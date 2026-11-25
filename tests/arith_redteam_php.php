@@ -170,5 +170,20 @@ check('RT-S3 ... written after them too (' . $units . ' units)', $v === true && 
 list($v, $lim, $units) = $paid('[p] < [a] / [z] + [q]*[q]', ['p' => '1', 'q' => str_repeat('7', 2000), 'a' => '1', 'z' => '0']);
 check('RT-S3 a division by zero beside a long product: no answer, the product not paid for (' . $units . ' units)', $v === true && $lim === false && $units === 0);
 
+// ---- RT-E6: a term past the digit limit inside and/or is a rule problem only when no other term decides,
+// whichever order the terms are written in.
+$x3 = str_repeat('7', 3000);
+foreach ([
+    ['[x]*[y] > 1 or [f] = 1', ['f' => '1'], true, false], ['[f] = 1 or [x]*[y] > 1', ['f' => '1'], true, false],
+    ['[x]*[y] > 1 and [f] = 1', ['f' => '0'], false, false], ['[f] = 1 and [x]*[y] > 1', ['f' => '0'], false, false],
+    ['[x]*[y] > 1 or [f] = 1', ['f' => '0'], null, true], ['[f] = 1 and [x]*[y] > 1', ['f' => '1'], null, true],
+    ['not ([x]*[y] > 1 or [f] = 1)', ['f' => '1'], false, false],
+] as list($t, $vals, $want, $wantLimited)) {
+    $lim = false;
+    $v = Logic::evaluate(Logic::parse($t, ['arith' => true])['ast'], $vals + ['x' => $x3, 'y' => $x3], Logic::BLANK_PASSES, false, [], [], false, null, $lim);
+    check('RT-E6 "' . $t . '" with ' . json_encode($vals) . ': ' . ($wantLimited ? 'a rule problem' : json_encode($want)) . ' (got ' . json_encode($v) . ', limited ' . json_encode($lim) . ')',
+        $lim === $wantLimited && ($wantLimited || $v === $want));
+}
+
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);

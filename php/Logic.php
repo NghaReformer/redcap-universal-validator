@@ -591,11 +591,23 @@ class Logic
             case 'const':
                 return !empty($ast[1]);
             case 'or':
-                foreach ($ast[1] as $c) { if (self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $limited)) return true; }
-                return false;
             case 'and':
-                foreach ($ast[1] as $c) { if (!self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $limited)) return false; }
-                return true;
+                // A term that passed the digit limit or the budget has no
+                // verdict, but another term may still decide: true decides an
+                // "or", false an "and", whichever term comes first. Only an
+                // undecided whole is limited, as TemporalLogic::evaluate reads
+                // it; the order the terms are written in no longer chooses
+                // between a verdict and a rule problem (RT-E6).
+                $decides = $ast[0] === 'or';
+                $undecided = false;
+                foreach ($ast[1] as $c) {
+                    $termLimited = false;
+                    $v = self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $termLimited);
+                    if ($termLimited) { $undecided = true; continue; }
+                    if ($v === $decides) return $decides;
+                }
+                if ($undecided) { $limited = true; return (bool) $blank; }
+                return !$decides;
             case 'not':
                 // THE FLIP. "No answer" has to mean the same thing about the
                 // WHOLE condition however deeply it is negated, so descending
