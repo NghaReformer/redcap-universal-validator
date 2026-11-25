@@ -507,9 +507,11 @@ MUTATIONS = [
     ('the page reads a tag character as a reason (J3A-3)', ENGINE,
      ' || (cp >= 0xE0000 && cp <= 0xE0FFF)){ i++; continue; }',
      '){ i++; continue; }', TWIN),
+    # anchored on the section after @UVJUSTIFY: since @UVCOUNTER sits between
+    # it and @UVREQUIRED, an anchor on the @UVREQUIRED header mutated the counter
     ('@UVJUSTIFY never attaches to a field drawn after load (J3A-5, J3A-8)', ENGINE,
-     '    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- required validator (@UVREQUIRED)',
-     '    pending.filter(function(f){ return !attach(f); });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- required validator (@UVREQUIRED)', DOM),
+     '    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- counter (@UVCOUNTER)',
+     '    pending.filter(function(f){ return !attach(f); });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- counter (@UVCOUNTER)', DOM),
     ('a reason field with @HIDDEN-FORM or @HIDDEN-SURVEY accepted (J3A-6)', UV,
      "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {",
      "        if (preg_match('/@HIDDEN()?(?![\\w-])/i', $raw, $m)) {", MODULE),

@@ -49,6 +49,10 @@ jobs:
         run: node tests/walkers_js.cjs
       - name: JS condition arithmetic is a superset (when_fixture and when_fuzz parse and answer the same with it on)
         run: node tests/arith_superset_js.cjs
+      - name: JS condition arithmetic vs fixture (both roles, under not, compiled trees), and the page (a hard rule, a blank item, the digit limit, a gate, the operand readers)
+        run: |
+          node tests/arith_js.cjs
+          node tests/arith_dom_js.cjs
       - name: JS exact-decimal comparator vs fixture (2^53, 400-digit, long fractions)
         run: node tests/numeric_js.cjs
       - name: JS "when" fuzz fixture is up to date
@@ -280,6 +284,11 @@ jobs:
         run: php tests/numeric_php.php
       - name: PHP exact rationals for condition arithmetic vs a digit-at-a-time reference
         run: php tests/exact_rational_php.php
+      - name: PHP condition arithmetic vs fixture, the limit and the budget, the parse option, the walks, fold, grammar, the setting, the kinds of field, page, audit, scan, and 66 mutations the suites must kill
+        run: |
+          php tests/arith_php.php
+          php tests/arith_module_php.php
+          PHP_BIN=php python3 tests/arith_mutations.py
       - name: PHP branch resolver (shared-field rules)
         run: php tests/branching_php.php
       - name: PHP mode registry (frozen maps, coverage, malformed file)

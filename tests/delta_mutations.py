@@ -625,9 +625,10 @@ MUTATIONS = [
      "        if (isset($cfg['when'])) {\n            if (!is_string($cfg['when']) || ",
      "        if (isset($cfg['when']) && is_string($cfg['when'])) {\n            if (", MODULE),
     ('a "when" that does not parse read as written (review R11-1)', RULES,
-     " || empty(Logic::parse($cfg['when'], ['qualified' => true])['ok'])) return null;", ') return null;', MODULE),
+     " || empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;", ') return null;', MODULE),
     ('a "when" naming another event read as one that does not parse (review R11-1)', RULES,
-     "Logic::parse($cfg['when'], ['qualified' => true])", "Logic::parse($cfg['when'], [])", MODULE),
+     "Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))",
+     "Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['arith' => true]))", MODULE),
     # R11-2: the held note says the rule the search applies
     ('the held note promises more than the search applies (review R11-2)', UV,
      """'unless just one of the two tags has a "when", or each "when" tests one field, written without an event or instance '\n"""
@@ -689,8 +690,8 @@ MUTATIONS = [
      'array_diff(array_keys($cfg), self::DELTA_KEYS)) return null;',
      "array_filter(array_keys($cfg), function ($k) { return !in_array($k, self::DELTA_KEYS, true) && in_array(strtolower($k), array_map('strtolower', self::DELTA_KEYS), true); })) return null;", MODULE),
     ('a "when" of only spaces read as none (review R12-3 W4)', RULES,
-     "            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ['qualified' => true])['ok'])) return null;",
-     "            if (!is_string($cfg['when'])) return null;\n            if (trim($cfg['when']) !== '' && empty(Logic::parse($cfg['when'], ['qualified' => true])['ok'])) return null;", MODULE),
+     "            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;",
+     "            if (!is_string($cfg['when'])) return null;\n            if (trim($cfg['when']) !== '' && empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;", MODULE),
     ('a "vs" that is not a text passed on (review R12-3 N1)', RULES,
      "        if (!isset($cfg['vs']) || !is_string($cfg['vs'])) return null;", "        if (!isset($cfg['vs'])) return null;", MODULE),
     ('a "when":null read as unreadable (review R12-3 N4)', RULES,
