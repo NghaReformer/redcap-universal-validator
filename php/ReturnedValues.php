@@ -449,7 +449,7 @@ trait ReturnedValues
             $conds = (isset($rule['branches']) && is_array($rule['branches'])) ? $rule['branches'] : [$rule];
             foreach ($conds as $b) {
                 if (!is_array($b) || !isset($b['when']) || !is_string($b['when']) || $b['when'] === '') continue;
-                $parsed = Logic::parse($b['when']);
+                $parsed = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                 if (empty($parsed['ok'])) continue;
                 foreach (Logic::referencedFields($parsed['ast']) as $ref) $need[(string) $ref[0]] = true;
             }

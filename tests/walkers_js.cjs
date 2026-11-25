@@ -54,6 +54,9 @@ const WALKERS = {
   QRID_whenEvaluateWith: 'tree',
   QRID_whenCodeCompared: 'tree',
   QRID_whenOperandVal: 'tree',
+  QRID_whenArithValue: 'tree',
+  QRID_whenArithLeaf: 'tree',
+  QRID_temporalNumber: 'compiled',
   QRID_whenCollectRefs: 'tree',
   walk: 'compiled',          /* QRID_whenCollectRefs on a compiled tree: every array, every kind */
   ws: 'unrelated',           /* a date field's format, QRID_DATE_FORMATS */
@@ -100,6 +103,16 @@ for (const name of Object.keys(sites)) {
         Object.prototype.hasOwnProperty.call(PARSE_SITES, name));
 }
 for (const name of Object.keys(PARSE_SITES)) check('parse sites: ' + name + ' is listed but parses no condition', !!sites[name]);
+/* The page parses only a rule's text fallback (the server sends every rule's
+   condition as a folded tree) and operands. Neither takes arithmetic: a rule
+   with arithmetic that reached the fallback goes inert, as a qualified one does. */
+fn = '(file)';
+fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8').split(/\r?\n/).forEach(function(line, i){
+  const m = /function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
+  if (m) fn = m[1];
+  if (/\bQRID_whenParse\(/.test(line) && !/function\s+QRID_whenParse\(/.test(line))
+    check('parse sites: ' + fn + ' line ' + (i + 1) + ' must not take arithmetic', !/arith/.test(line));
+});
 
 // ---- 2. probes ----------------------------------------------------------------
 function sampleOperand(kind, f) {
@@ -108,6 +121,7 @@ function sampleOperand(kind, f) {
     case 'lit': return ['lit', '1'];
     case 'qref': return ['qref', f, null, 'ev_one', null];
     case 'binding': return ['binding', f];
+    case 'arith': return ['arith', '+', [['ref', f, null], ['arith', 'neg', [['lit', '-2']]]]];
   }
   return null;
 }
@@ -188,12 +202,21 @@ operandKinds.forEach(function(k){
   if (!W.leaves(op).some(function(l){ return l[0] === 'ref'; })) return;
   const resolve = function(f){ return f === 'coded' ? 'UNK' : ''; };
   resolve.isMissing = function(v){ return v === 'UNK'; };
-  check('probe codeCompared: a Missing Data Code in a "' + k + '" operand is seen', W.codeCompared(['cmp', '>', op, ['lit', '5']], resolve) === true);
+  /* codeCompared for a plain comparison, QRID_whenArithCompare for one with arithmetic */
+  if (k !== 'arith') check('probe codeCompared: a Missing Data Code in a "' + k + '" operand is seen', W.codeCompared(['cmp', '>', op, ['lit', '5']], resolve) === true);
+  check('probe evaluate: a Missing Data Code in a "' + k + '" operand has no answer, in both roles',
+    W.evaluate(['cmp', '>', op, ['lit', '5']], { coded: 'UNK' }, W.BLANK_PASSES, false, undefined, ['UNK']) === true
+    && W.evaluate(['cmp', '>', op, ['lit', '5']], { coded: 'UNK' }, W.BLANK_INERT, false, undefined, ['UNK']) === false);
 });
 
 check('probe temporalEvaluate: a kind it does not know is an unknown', W.temporalEvaluate(['zz-probe'], function(){ return '1'; }, true, false) === null
       && W.temporalEvaluate(['cmp', '=', ['zz-probe', 'a'], ['lit', '1']], function(){ return '1'; }, true, false) === null
       && W.temporalEvaluate(['not', ['zz-probe']], function(){ return '1'; }, true, false) === null);
+check('probe temporalEvaluate: an unknown kind inside arithmetic is an unknown',
+      W.temporalEvaluate(['cmp', '=', ['arith', '+', [['zz-probe', 'a'], ['lit', '1']]], ['lit', '2']], function(){ return '1'; }, true, false) === null);
+check('probe temporalEvaluate: arithmetic reads every operand',
+      W.temporalEvaluate(['cmp', '=', ['arith', '+', [['ref', 'a', null], ['lit', '2']]], ['lit', '3']], function(){ return '1'; }, true, false) === true
+      && W.temporalEvaluate(['cmp', '=', ['arith', '+', [['ref', 'a', null], ['lit', '2']]], ['lit', '3']], function(){ return '2'; }, true, false) === false);
 check('probe referencedFields: a compiled tree is walked whole', W.referencedFields(['temporal', ['cmp', '=', ['guard', [['g', '1']], ['ref', 'x', null]], ['zz-probe', ['ref', 'y', null]]]])
       .map(function(r){ return r[0]; }).join(',') === 'g,x,y');
 

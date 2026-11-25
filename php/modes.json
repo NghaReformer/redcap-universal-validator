@@ -6,7 +6,8 @@
     "methods it names; tests/registry_php.php lists the hand-written places that must also name the new tag.",
     "Order matters: tags are read in this order, and branchKeys/clientKeys are unions in this order.",
     "refKeys kinds: cond = a condition string (role gate = decides whether the rule applies, role test =",
-    "the verdict itself); fieldList = a list of field names the rule reads; operand = one field reference whose",
+    "the verdict itself; arith true = it may hold arithmetic, + - * / and abs(), where the project allows it with",
+    "enable-condition-arithmetic, read through ModeRegistry::condOptions); fieldList = a list of field names the rule reads; operand = one field reference whose",
     "value the verdict reads (op = the key the browser gets the folded operand under, value = the key the",
     "server's extended compile writes the resolved value to). An operand's optional withholdIf names a rule key,",
     "or a list of them: when one is true and the operand cannot be resolved, only the operand is withheld (the page checks what",
@@ -51,7 +52,7 @@
   ],
   "common": {
     "refKeys": [
-      {"key": "when", "kind": "cond", "role": "gate", "ast": "whenAst"}
+      {"key": "when", "kind": "cond", "role": "gate", "ast": "whenAst", "arith": true}
     ],
     "surveyShape": {
       "_comment": ["What a survey page's config keeps of a rule and of each branch (ModeRegistry::clientShape). The page is public,",
@@ -117,7 +118,7 @@
       "missingCodes": "skip",
       "justify": true,
       "refKeys": [
-        {"key": "assert", "kind": "cond", "role": "test", "ast": "assertAst"}
+        {"key": "assert", "kind": "cond", "role": "test", "ast": "assertAst", "arith": true}
       ],
       "branchKeys": ["assert", "caseSensitive", "exact", "message", "references", "i18n"],
       "clientKeys": ["assert", "assertAst", "caseSensitive", "exact", "message", "deferred", "deferredWhy", "deferredChecked", "snapshotFields", "i18n"],
@@ -478,7 +479,7 @@
       "missingCodes": "skip",
       "justify": false,
       "refKeys": [
-        {"key": "counterWhen", "kind": "cond", "role": "count", "label": "when"},
+        {"key": "counterWhen", "kind": "cond", "role": "count", "label": "when", "arith": true},
         {"key": "counterKey", "kind": "fieldList", "role": "count"},
         {"key": "counterWith", "kind": "fieldList", "role": "count"}
       ],

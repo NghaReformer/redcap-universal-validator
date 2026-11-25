@@ -1498,7 +1498,7 @@ class AnnotationRules
             if ($d !== 'both') $out['deltaDirection'] = $d;
         }
         if (isset($cfg['when'])) {
-            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ['qualified' => true])['ok'])) return null;
+            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;
             require_once __DIR__ . '/TemporalRules.php';
             $refs = array_key_exists('references', $cfg) ? ['references' => $cfg['references']] : [];
             if (array_diff(TemporalRules::validate($refs + ['when' => $cfg['when']]), TemporalRules::validate($refs))) return null;
@@ -2572,7 +2572,7 @@ class AnnotationRules
             if (!is_string($frag['when'])) {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
                 if (empty($w['ok'])) {
                     $errors[] = 'the "when" condition ' . $w['error'];
                 }
@@ -3118,7 +3118,7 @@ class AnnotationRules
             $errors[] = self::TAG_ASSERT . ' needs a non-empty "assert" condition, '
                 . 'e.g. "[end_date]>=[start_date]".';
         } else {
-            $a = Logic::parse($assert, $opts);
+            $a = Logic::parse($assert, ModeRegistry::condOptions('assert', $opts));
             if (empty($a['ok'])) {
                 $errors[] = 'the "assert" condition ' . $a['error'];
             } else {
@@ -3141,7 +3141,7 @@ class AnnotationRules
             if (!is_string($frag['when'])) {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
                 if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
             }
         }
@@ -3375,7 +3375,7 @@ class AnnotationRules
             if (!is_string($frag['when']) || trim($frag['when']) === '') {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
                 if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
             }
         }
@@ -3579,7 +3579,8 @@ class AnnotationRules
         // event/instance reference in "when" would need the extended pipeline,
         // which this tag does not run yet.
         if (isset($frag['when']) && is_string($frag['when']) && trim($frag['when']) !== ''
-                && empty(Logic::parse($frag['when'])['ok']) && !empty(Logic::parse($frag['when'], $opts)['ok'])) {
+                && empty(Logic::parse($frag['when'], ModeRegistry::condOptions('when', ['arith' => !empty($opts['arith'])]))['ok'])
+                && !empty(Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts))['ok'])) {
             $errors[] = self::TAG_EXISTS . ' does not support event or instance references in "when" yet — use '
                 . 'fields of this entry.';
         }
@@ -3973,8 +3974,9 @@ class AnnotationRules
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
                 // No event or instance references: the condition is read in the
-                // entry being saved, as a plain "when" is.
-                $w = Logic::parse($frag['counterWhen']);
+                // entry being saved, as a plain "when" is. Arithmetic where the
+                // project allows it, as every condition key takes it.
+                $w = Logic::parse($frag['counterWhen'], ModeRegistry::condOptions('counterWhen', ['arith' => !empty($opts['arith'])]));
                 if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
             }
         }

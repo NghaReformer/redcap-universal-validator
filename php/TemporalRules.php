@@ -11,7 +11,7 @@ final class TemporalRules
     public static function extended(array $rule)
     {
         if(isset($rule['references'])||($rule['uniqueScope']??null)==='record')return true;
-        foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){$p=Logic::parse($rule[$key],['qualified'=>true]);if(!empty($p['ok'])&&Logic::qualifiedRefs($p['ast']))return true;}
+        foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){$p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(!empty($p['ok'])&&Logic::qualifiedRefs($p['ast']))return true;}
         foreach(self::operands($rule) as list(,$op))if($op[0]==='qref')return true;
         foreach($rule['branches']??[] as $b)if(self::extended($b))return true;
         return false;
@@ -32,7 +32,7 @@ final class TemporalRules
     {
         $out=$rule['fields']??[];foreach(ModeRegistry::refKeys('fieldList') as $rk){if(!$lookups&&($rk['role']??null)==='lookup')continue;$out=array_merge($out,is_array($rule[$rk['key']]??null)?$rule[$rk['key']]:[]);}
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok']))continue;
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))continue;
             foreach(Logic::referencedFields($p['ast']) as $r)$out[]=$r[0];
             foreach(Logic::qualifiedRefs($p['ast']) as $r)if($r[0]==='qref')$out[]=$r[1];
         }
@@ -58,7 +58,7 @@ final class TemporalRules
     {
         $out=($rule['uniqueScope']??null)==='record'?($rule['fields']??[]):[];
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok']))continue;
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))continue;
             foreach(Logic::qualifiedRefs($p['ast']) as $r)if($r[0]==='qref')$out[]=$r[1];
         }
         foreach(self::operands($rule) as list(,$op))if($op[0]==='qref')$out[]=$op[1];
@@ -113,15 +113,24 @@ final class TemporalRules
 
         }
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok']))continue;
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))continue;
             foreach(Logic::qualifiedRefs($p['ast']) as $r)if($r[0]==='binding'&&!array_key_exists($r[1],$refs))$errors[]='Undefined reference binding {'.$r[1].'}.';
             $collection=function($operand)use($refs){
                 return ($operand[0]==='qref'&&in_array($operand[4],['any-instance','all-instances'],true))
                     ||($operand[0]==='binding'&&(in_array($refs[$operand[1]]['aggregate']??null,['any','all'],true)||in_array($refs[$operand[1]]['instance']??null,['any-instance','all-instances'],true)));
             };
             // Every node kind through Logic::children(), so a kind this walk was not taught throws.
-            $check=function($tree)use(&$check,$collection,&$errors){
-                if($tree[0]==='cmp'){if($collection($tree[2])&&$collection($tree[3]))$errors[]='A comparison accepts only one collection operand.';return;}
+            $check=function($tree)use(&$check,$collection,&$errors,$refs){
+                if($tree[0]==='cmp'){
+                    if($collection($tree[2])&&$collection($tree[3]))$errors[]='A comparison accepts only one collection operand.';
+                    // Arithmetic needs one number from each operand, and does not work with dates.
+                    if($tree[2][0]==='arith'||$tree[3][0]==='arith')foreach(Logic::leaves($tree) as $leaf){
+                        if($leaf[0]!=='qref'&&$leaf[0]!=='binding')continue;
+                        if($collection($leaf))$errors[]='The set of entries '.Logic::refKey($leaf).' cannot be used in arithmetic, which needs one value. Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
+                        elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type']))$errors[]='Arithmetic in a condition does not work with dates: {'.$leaf[1].'} is a date or an elapsed time. Check a date against another date with @UVWINDOW.';
+                    }
+                    return;
+                }
                 foreach(Logic::children($tree) as $child)$check($child);
             };$check($p['ast']);
 
@@ -142,7 +151,7 @@ final class TemporalRules
         if(isset($rule['references'])||($rule['uniqueScope']??null)==='record')return null;
         $out=[];
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok']))return null;
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))return null;
             foreach(Logic::qualifiedRefs($p['ast']) as $r){if($r[0]!=='qref')return null;$out[]=['ref'=>$r,'walks'=>false];}
         }
         foreach(self::operands($rule) as list($rk,$op))if($op[0]==='qref')$out[]=['ref'=>$op,'walks'=>ModeRegistry::nearestKey($rk,$rule)!==null];
@@ -166,7 +175,7 @@ final class TemporalRules
             elseif($event['state']==='unreadable')$unknown=true;
         };
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok']))continue;
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))continue;
             foreach(Logic::qualifiedRefs($p['ast']) as $ref)if($ref[0]==='qref')$add($ref[1],$ref[3]);
         }
         foreach(self::operands($rule) as list($rk,$op))if($op[0]==='qref'){
@@ -204,7 +213,7 @@ final class TemporalRules
     {
         $errors=[];$references=[];
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
-            $p=Logic::parse($rule[$key],['qualified'=>true]);
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));
             if(!empty($p['ok']))foreach(Logic::qualifiedRefs($p['ast']) as $ref)if($ref[0]==='qref')$references[]=[$ref[1],$ref[3],$ref[4],true];
         }
         // [field, event, instance, true: reads one entry | false: a set or count | null: withheld when
@@ -342,14 +351,22 @@ final class TemporalRules
         // missing or ambiguous counts as denied, and its reason is "unresolved" whatever it
         // was. Each gave a different answer where one match was refused (wargame S1).
         $protected=function($form)use($browser,$mayRead){return $browser&&$mayRead&&!$mayRead($form);};
-        $member=function(array $r,$typed=null)use($context,$browser,$mayRead,$shape,&$snapshot,&$live,&$denied,&$problems,$unresolved){
+        // Whether the operand being compiled is inside a comparison with arithmetic: a saved value
+        // there is read as Logic::arithLeaf reads one (deltaNumber, every digit), and a Missing
+        // Data Code is a blank, which gives no answer.
+        $inArith=false;
+        $member=function(array $r,$typed=null)use($context,$browser,$mayRead,$shape,$resolver,&$snapshot,&$live,&$denied,&$problems,$unresolved,&$inArith){
             if(($r['state']??null)!=='ok'){$unresolved($r['state']??'unreadable');return ['unknown'];}
             $loc=$r['location'];$onPage=$browser&&!empty($r['self']);
             if($onPage){$live=true;$node=['ref',$loc['field'],$loc['code']];}
             else{$snapshot=$snapshot||$browser;if($browser&&$mayRead&&!$mayRead($loc['instrument']))$denied=true;
                 // A field that holds numbers is read as its number (12,5 as 12.5), as Logic::evaluate reads it (AST-1).
                 $fm=$shape->field($loc['field']);$mark=is_array($fm)?Logic::numberMark($fm['type']??'',$fm['validation']??''):null;
-                $node=['lit',($mark!==null&&($loc['code']??null)===null&&is_string($r['value']))?Logic::numberValue($r['value'],$loc['field'],[$loc['field']=>$mark]):$r['value']];}
+                if($inArith&&!$typed&&($loc['code']??null)===null&&is_string($r['value'])){
+                    $n=Logic::deltaNumber($r['value'],$mark==='comma');
+                    $node=['lit',$resolver->isMissingCode($r['value'])?'':(is_string($n)?$n:$r['value'])];
+                }
+                else $node=['lit',($mark!==null&&($loc['code']??null)===null&&is_string($r['value']))?Logic::numberValue($r['value'],$loc['field'],[$loc['field']=>$mark]):$r['value']];}
             if($typed){$format='ymd';if($onPage){$tv=TemporalValue::fromValidation($shape->field($loc['field'])['validation']??'');if($tv)$format=$tv['format'];}$node=['date',$typed,$format,$node];}
             return $node;
         };
@@ -403,14 +420,19 @@ final class TemporalRules
             return $member($r);
         };
         // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
-        // where the walk used to hand it on uncompiled.
-        $walk=function(array $ast)use($operand){return Logic::mapOperands($ast,$operand);};
+        // where the walk used to hand it on uncompiled. A comparison with arithmetic marks its operands.
+        $walk=function(array $ast)use(&$walk,$operand,&$inArith){
+            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;}}
+            if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c);return [$ast[0],$out];}
+            if($ast[0]==='not')return ['not',$walk($ast[1])];
+            return Logic::mapOperands($ast,$operand);   // a const; any other kind throws
+        };
         // Long exact arithmetic spends the same budget as the reads that fed it.
         $charge=function($units)use($resolver){return $resolver->charge($units);};
         $compiled=$rule;
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
             if(!$browser && in_array($key,ModeRegistry::condKeys('test'),true) && ($compiled['when']??null)==='1=0' && !$problems)continue;
-            $p=Logic::parse($rule[$key],['qualified'=>true]);if(empty($p['ok'])){$problems[]='invalid';continue;}
+            $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok'])){$problems[]='invalid';continue;}
             $cond=true;$pending=[];$tree=$walk($p['ast']);$cond=false;
             $test=in_array($key,ModeRegistry::condKeys('test'),true);
             // The browser evaluates its own tree; only saved-data callers need the verdict here.

@@ -26,9 +26,51 @@ final class TemporalLogic
                 $unknown=false;$and=$ast[0]==='and';
                 foreach($ast[1] as $child){$r=self::evaluate($child,$read,$blank,$case,$charge,$mixed);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
                 return $unknown?null:$and;
-            case 'cmp': return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
+            case 'cmp':
+                if($ast[2][0]==='arith'||$ast[3][0]==='arith')return self::arithCompare($ast,$read,$blank,$charge);
+                return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
         }
         return null;
+    }
+    /**
+     * A comparison with arithmetic on a side, over a compiled tree, as
+     * Logic::arithCompare works one out: $blank when an operand has no answer
+     * (blank, not a number, a division by zero; TemporalRules::compile bakes a
+     * Missing Data Code in as a blank), null when one is unknown, or passed the
+     * digit limit or the budget, which the caller reports as a rule problem.
+     * Twin: QRID_temporalArithCompare.
+     */
+    private static function arithCompare(array $cmp,callable $read,$blank,?callable $charge)
+    {
+        $x=self::number($cmp[2],$read,$charge);$y=self::number($cmp[3],$read,$charge);
+        $bad=Logic::ratJoin([$x,$y]);
+        if($bad!==null)return $bad['state']==='none'?$blank:null;
+        $r=Logic::ratVerdict($cmp[1],$x,$y,$charge);
+        return is_bool($r)?$r:null;
+    }
+    /**
+     * An operand of an arithmetic comparison as a rational, ['state'=>'none'|'limit'],
+     * or null when it is unknown. A saved value reads as Logic::arithNumber reads it; an
+     * average or an elapsed time is its fraction; a set or a date is unknown (validate
+     * refuses both in arithmetic).
+     */
+    private static function number(array $op,callable $read,?callable $charge)
+    {
+        if($op[0]==='arith'){
+            $kids=[];foreach($op[2] as $c)$kids[]=self::number($c,$read,$charge);
+            $bad=Logic::ratJoin($kids);
+            if($bad!==null)return $bad['state']==='unknown'?null:$bad;
+            return Logic::ratStep($op[1],$kids,$charge);
+        }
+        $v=self::value($op,$read,$charge);
+        if($v===null)return null;
+        if(is_array($v)){
+            if(isset($v['set'])||isset($v['date'])||!isset($v['numerator'],$v['denominator']))return null;
+            $n=Logic::arithNumber($v['numerator'],false);$d=Logic::arithNumber($v['denominator'],false);
+            $bad=Logic::ratJoin([$n,$d]);
+            return $bad!==null?$bad:Logic::ratStep('/',[$n,$d],$charge);
+        }
+        return Logic::arithNumber((string)$v,false);
     }
     public static function value(array $op, callable $read, ?callable $charge=null)
     {

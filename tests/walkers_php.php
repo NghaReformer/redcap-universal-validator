@@ -87,9 +87,13 @@ namespace {
         'Logic::arithOperandProblem' => 'parser',
         'Logic::arithComparisonProblem' => 'parser',
         'Logic::operandValue' => 'tree',
+        'Logic::arithValue' => 'tree',
+        'Logic::arithLeaf' => 'tree',
+        'Logic::arithCodeCompared' => 'tree',
         'ModeRegistry::operandRef' => 'shape',
         'TemporalLogic::evaluate' => 'compiled',
         'TemporalLogic::value' => 'compiled',
+        'TemporalLogic::number' => 'compiled',
         'TemporalRules::extended' => 'refs',
         'TemporalRules::fields' => 'refs',
         'TemporalRules::crossFields' => 'refs',
@@ -104,6 +108,7 @@ namespace {
         'UniversalValidator::anyOperandWithheld' => 'operand',
         'UniversalValidator::lockReadsCalc' => 'operand',
         'UniversalValidator::conditionKindProblem' => 'tree',
+        'UniversalValidator::arithKindProblem' => 'tree',
         'UniversalValidator::deltaFieldHook' => 'operand',
         'UniversalValidator::deltaDictionaryHook' => 'operand',
         'UniversalValidator::deltaReferenceLayout' => 'operand',
@@ -189,6 +194,7 @@ namespace {
         'TemporalRules::compile' => 'cond',
     ];
     $sites = [];
+    $siteText = [];
     foreach ($files as $file) {
         $class = basename($file, '.php');
         $fn = '(file)';
@@ -197,6 +203,7 @@ namespace {
             if (preg_match('/function\s+&?\s*([A-Za-z_]\w*)\s*\(/', $line, $m)) $fn = $m[1];
             if (preg_match('/\bLogic::parse\(/', $line) || ($class === 'Logic' && preg_match('/\bself::parse\(/', $line))) {
                 $sites[$class . '::' . $fn][] = $i + 1;
+                $siteText[$class . '::' . $fn][$i + 1] = $line;
             }
         }
     }
@@ -206,6 +213,25 @@ namespace {
     }
     foreach (PARSE_SITES as $name => $what) {
         check('parse sites: ' . $name . ' is listed in PARSE_SITES but parses no condition', isset($sites[$name]));
+    }
+    // Arithmetic is a parse option of the condition keys (modes.json "arith",
+    // ModeRegistry::condOptions). A condition parse that does not ask for it
+    // drops a rule with arithmetic, and its fields, without a word: the A1
+    // shape. Every 'cond' parse goes through condOptions; "where", REDCap
+    // branching logic and operands never take arithmetic. A binding's
+    // elapsedFrom, read as "<ref>=''" inside a 'cond' function, is an operand.
+    foreach ($siteText as $name => $lines) {
+        foreach ($lines as $ln => $text) {
+            $what = PARSE_SITES[$name] ?? null;
+            if ($what === 'cond' && strpos($text, '."=\'\'"') !== false) $what = 'operand';
+            if ($what === 'cond') {
+                check('parse sites: ' . $name . ' line ' . $ln . ' parses a condition key without ModeRegistry::condOptions', strpos($text, 'condOptions(') !== false);
+            } elseif ($what === 'key') {
+                check('parse sites: ' . $name . ' line ' . $ln . ' keys a condition without arithmetic, a superset of the dialect', strpos($text, "'arith' => true") !== false);
+            } elseif ($what !== null) {
+                check('parse sites: ' . $name . ' line ' . $ln . ' (' . $what . ') must not take arithmetic', stripos($text, 'arith') === false);
+            }
+        }
     }
 
     // ---- 2. probes -------------------------------------------------------------
@@ -217,6 +243,7 @@ namespace {
             case 'lit': return ['lit', '1'];
             case 'qref': return ['qref', $f, null, 'ev_one', null];
             case 'binding': return ['binding', $f];
+            case 'arith': return ['arith', '+', [['ref', $f, null], ['arith', 'neg', [['lit', '-2']]]]];
         }
         return null;
     }
@@ -338,7 +365,7 @@ namespace {
     foreach (plainFields($condKinds, $operandKinds, ['qref', 'binding']) as $f) $secret[$f] = 'SECRET' . $f;
     $secret['pad_or'] = 'SECRETpad';
     $secret['pad_and'] = 'SECRETpad';
-    foreach ([[], ['c_cmp' => true], ['o_ref' => true]] as $live) {
+    foreach ([[], ['c_cmp' => true], ['o_ref' => true], ['o_arith' => true]] as $live) {
         $fr = false; $bl = []; $sn = [];
         $out = json_encode(Logic::fold($allPlain, $secret, $live, [], $fr, [], $bl, $sn));
         check('probe fold: no off-page value inside any kind reaches the page (live ' . json_encode(array_keys($live)) . ')',
@@ -352,14 +379,20 @@ namespace {
     check('probe fold: a kind it does not know is refused, never sent on', refuses(function () use ($UNKNOWN_COND) { $fr = false; $bl = []; $sn = []; Logic::fold($UNKNOWN_COND, [], [], [], $fr, [], $bl, $sn); })
         && refuses(function () use ($UNKNOWN_OPERAND) { $fr = false; $bl = []; $sn = []; Logic::fold($UNKNOWN_OPERAND, [], [], [], $fr, [], $bl, $sn); }));
 
-    // codeCompared: a coded [field] in any operand kind gives the comparison no answer
+    // a coded [field] in any operand kind gives the comparison no answer: codeCompared for a
+    // plain comparison, arithCompare for one with arithmetic
     $cc = new \ReflectionMethod(Logic::class, 'codeCompared');
     $cc->setAccessible(true);
     foreach ($noQ as $k) {
         $op = sampleOperand($k, 'coded');
         if (!array_filter(Logic::leaves($op), function ($l) { return $l[0] === 'ref'; })) continue;
-        check('probe codeCompared: a Missing Data Code in a "' . $k . '" operand is seen',
-            $cc->invoke(null, ['cmp', '>', $op, ['lit', '5']], ['coded' => 'UNK'], ['UNK' => true]) === true);
+        if (Logic::isLeafOperand($op)) {
+            check('probe codeCompared: a Missing Data Code in a "' . $k . '" operand is seen',
+                $cc->invoke(null, ['cmp', '>', $op, ['lit', '5']], ['coded' => 'UNK'], ['UNK' => true]) === true);
+        }
+        check('probe evaluate: a Missing Data Code in a "' . $k . '" operand has no answer, in both roles',
+            Logic::evaluate(['cmp', '>', $op, ['lit', '5']], ['coded' => 'UNK'], Logic::BLANK_PASSES, false, [], ['UNK' => true]) === true
+            && Logic::evaluate(['cmp', '>', $op, ['lit', '5']], ['coded' => 'UNK'], Logic::BLANK_INERT, false, [], ['UNK' => true]) === false);
     }
 
     // canonicalKey's walk: two spellings of one condition share a key; a kind it does not know is refused
@@ -407,14 +440,27 @@ namespace {
         check('probe TemporalRules::validate: two collections in one comparison are found in ' . $text,
             in_array('A comparison accepts only one collection operand.', $errs, true));
     }
+    // ... and a set of entries inside arithmetic, which needs one value
+    foreach (["{s1}+1>2", "not (1+{s2}*2>2)", "[x]='1' or abs({s1})>2"] as $text) {
+        $errs = TemporalRules::validate(['assert' => $text, 'references' => $sets]);
+        check('probe TemporalRules::validate: a set of entries inside arithmetic is refused in ' . $text,
+            (bool) array_filter($errs, function ($e) { return strpos($e, 'arithmetic') !== false; }));
+    }
     // TemporalRules::fields reads every field of a condition
     $f = TemporalRules::fields(['fields' => ['h'], 'assert' => "not ([a]='1' or [ev][b]='2') and [c][2]='3'"]);
     check('probe TemporalRules::fields: every field of every kind', !array_diff(['h', 'a', 'b', 'c'], $f));
+    $f = TemporalRules::fields(['fields' => ['h'], 'assert' => "not ([a]+[ev][b]*2>[c][2]) or abs([d]-1)<1"]);
+    check('probe TemporalRules::fields: every field inside arithmetic', !array_diff(['h', 'a', 'b', 'c', 'd'], $f));
 
     // TemporalLogic (the compiled tree): a kind it does not know is an unknown, never true or false
     check('probe TemporalLogic::evaluate: a kind it does not know is an unknown', TemporalLogic::evaluate(['zz-probe'], function () { return '1'; }) === null
         && TemporalLogic::evaluate(['cmp', '=', ['zz-probe', 'a'], ['lit', '1']], function () { return '1'; }) === null);
     check('probe TemporalLogic::evaluate: an unknown kind under "not" stays unknown', TemporalLogic::evaluate(['not', ['zz-probe']], function () { return '1'; }) === null);
+    check('probe TemporalLogic::evaluate: an unknown kind inside arithmetic is an unknown',
+        TemporalLogic::evaluate(['cmp', '=', ['arith', '+', [['zz-probe', 'a'], ['lit', '1']]], ['lit', '2']], function () { return '1'; }) === null);
+    check('probe TemporalLogic::evaluate: arithmetic reads every operand',
+        TemporalLogic::evaluate(['cmp', '=', ['arith', '+', [['ref', 'a', null], ['value', '2']]], ['lit', '3']], function () { return '1'; }) === true
+        && TemporalLogic::evaluate(['cmp', '=', ['arith', '+', [['ref', 'a', null], ['value', '2']]], ['lit', '3']], function () { return '2'; }) === false);
 
     // the walkers that only answer for one shape claim nothing for another kind
     check('probe requiredValues: no required value from a kind it does not know', Logic::requiredValues($UNKNOWN_OPERAND) === []

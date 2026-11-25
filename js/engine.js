@@ -2342,8 +2342,51 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
   if(ast[0]==='and'||ast[0]==='or'){
     var and=ast[0]==='and',unknown=false;for(var i=0;i<ast[1].length;i++){var r=QRID_temporalEvaluate(ast[1][i],read,blank,cs,mixed);if(r===null)unknown=true;else if(r!==and)return !and;}return unknown?null:and;
   }
-  if(ast[0]==='cmp')return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed);
+  if(ast[0]==='cmp'){
+    if(ast[2][0]==='arith'||ast[3][0]==='arith')return QRID_temporalArithCompare(ast,read,blank,mixed);
+    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed);
+  }
   return null;
+}
+/* A comparison with arithmetic on a side over a compiled tree: blank when an
+   operand has no answer, null when one is unknown, mixed past the digit limit
+   (the page reads it as QRID_whenArithCompare does). Twin of
+   TemporalLogic::arithCompare, which reports the limit as a rule problem. */
+function QRID_temporalArithCompare(ast,read,blank,mixed){
+  var x=QRID_temporalNumber(ast[2],read),y=QRID_temporalNumber(ast[3],read),bad=QRID_ratJoin([x,y]);
+  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?mixed:null);
+  var c=QRID_ratCompare(x,y);if(c===null)return mixed;
+  return QRID_ratOrder(ast[1],c);
+}
+/* An operand of an arithmetic comparison as a rational, {state:"none"|"limit"},
+   or null when it is unknown. A live [field] is read as QRID_whenArithLeaf reads
+   it; a saved value as QRID_arithNumber; an average its fraction; a set or a
+   date is unknown. Twin of TemporalLogic::number. */
+function QRID_temporalNumber(op,read){
+  if(op[0]==='arith'){
+    var kids=[];for(var i=0;i<op[2].length;i++)kids.push(QRID_temporalNumber(op[2][i],read));
+    var bad=QRID_ratJoin(kids);if(bad!==null)return bad.state==='unknown'?null:bad;
+    return QRID_ratStep(op[1],kids);
+  }
+  if(op[0]==='ref'){
+    var rv=read(op[1],op[2]);
+    if(op[2]!=null)return QRID_arithNumber(rv==='1'?'1':'0',false);
+    if(typeof rv!=='string')return {state:'none'};
+    if(typeof read.isMissing==='function'&&read.isMissing(rv))return {state:'none'};
+    return QRID_arithNumber(rv,typeof read.arithComma==='function'&&read.arithComma(op[1]));
+  }
+  if(op[0]==='guard'){
+    for(var g=0;g<op[1].length;g++){var gv=read(op[1][g][0],null);if(typeof read.logicValue==='function')gv=read.logicValue(op[1][g][0],gv);if(String(gv)!==op[1][g][1])return null;}
+    return QRID_temporalNumber(op[2],read);
+  }
+  var v=QRID_temporalValue(op,read);
+  if(v===null)return null;
+  if(typeof v==='object'){
+    if(v.set||v.date||v.numerator===undefined||v.denominator===undefined)return null;
+    var n=QRID_arithNumber(v.numerator,false),d=QRID_arithNumber(v.denominator,false),b2=QRID_ratJoin([n,d]);
+    return b2!==null?b2:QRID_ratStep('/',[n,d]);
+  }
+  return QRID_arithNumber(String(v),false);
 }
 
 /* ---- @UVWINDOW date helpers. Twins of TemporalValue::family / canonical /
@@ -2735,12 +2778,14 @@ var QRID_WHEN_NODES = Object.create(null);
 QRID_WHEN_NODES.or = "list"; QRID_WHEN_NODES.and = "list"; QRID_WHEN_NODES.not = "one"; QRID_WHEN_NODES.cmp = "pair";
 QRID_WHEN_NODES["const"] = "const";
 QRID_WHEN_NODES.ref = "operand"; QRID_WHEN_NODES.lit = "operand"; QRID_WHEN_NODES.qref = "operand"; QRID_WHEN_NODES.binding = "operand";
+QRID_WHEN_NODES.arith = "arith";   /* ["arith", op, [operands]], the parse option arith */
 /* The children of one condition node. Twin of Logic::children. */
 function QRID_whenChildren(n){
   var kind = (Array.isArray(n) && typeof n[0] === "string" && QRID_WHEN_NODES[n[0]] !== undefined) ? QRID_WHEN_NODES[n[0]] : null;
   if(kind === "list") return n[1];
   if(kind === "one") return [n[1]];
   if(kind === "pair") return [n[2], n[3]];
+  if(kind === "arith") return n[2];
   if(kind === "const" || kind === "operand") return [];
   throw new Error("A condition holds a node of a kind this page does not know: " + (Array.isArray(n) ? String(n[0]).slice(0, 20) : "none") + ".");
 }
@@ -3188,6 +3233,7 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
          answer" means. mixed flips for the same reason blank does (AST-7). */
       return !QRID_whenEvaluateWith(ast[1], resolve, !blank, caseSensitive, !mixed);
     case "cmp":
+      if(ast[2][0] === "arith" || ast[3][0] === "arith") return QRID_whenArithCompare(ast, resolve, blank, mixed);
       if(typeof resolve.isMissing === "function" && QRID_whenCodeCompared(ast, resolve)) return blank;
       var exact = QRID_whenExactEquality(ast[1], caseSensitive);
       return QRID_whenCompare(ast[1],
@@ -3199,6 +3245,89 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
      "when" gate's rule off, so it throws (QRID_whenChildren). */
   QRID_whenChildren(ast);
   throw new Error('A condition node of kind "' + ast[0] + '" cannot be evaluated here.');
+}
+/* A comparison with arithmetic on a side, in exact rationals (QRID_ratArith,
+   QRID_ratCompare). Twin of Logic::arithCompare: a blank operand, a Missing
+   Data Code, a value that is not a number, or a division by zero has no
+   answer (blank) for all six operators. The page has no budget: a number past
+   the digit limit reads as mixed does (AST-7), so a test fails and holds the
+   save as the rule's blockSave says, and a gate stays off, as @UVDELTA reads a
+   number too long to compare (DLT-4). The server reports the same comparison
+   as one it could not check. */
+function QRID_whenArithCompare(ast, resolve, blank, mixed){
+  var x = QRID_whenArithValue(ast[2], resolve), y = QRID_whenArithValue(ast[3], resolve);
+  var bad = QRID_ratJoin([x, y]);
+  if(bad !== null) return bad.state === "limit" ? mixed : blank;
+  var c = QRID_ratCompare(x, y);
+  if(c === null) return mixed;
+  return QRID_ratOrder(ast[1], c);
+}
+/* Of operands worked out for one operation or comparison, the one that settles
+   it, or null when every one is a number: no answer first, then an unknown
+   (null), then the limit. Twin of Logic::ratJoin. */
+function QRID_ratJoin(kids){
+  var out = null;
+  for(var i = 0; i < kids.length; i++){
+    var k = kids[i];
+    if(k !== null && k.state === "ok") continue;
+    if(k !== null && k.state !== "limit") return { state: "none" };
+    if(k === null) out = { state: "unknown" };
+    else if(out === null) out = k;
+  }
+  return out;
+}
+/* What op says of an order c (-1, 0, 1); null for an operator that is not one of the six. */
+function QRID_ratOrder(op, c){
+  switch(op){
+    case "=": return c === 0;
+    case "<>": return c !== 0;
+    case ">": return c > 0;
+    case "<": return c < 0;
+    case ">=": return c >= 0;
+    case "<=": return c <= 0;
+  }
+  return null;
+}
+/* An arithmetic operand as a rational, {state:"none"} or {state:"limit"}. Twin of Logic::arithValue. */
+function QRID_whenArithValue(op, resolve){
+  if(op[0] !== "arith") return QRID_whenArithLeaf(op, resolve);
+  var kids = [];
+  for(var i = 0; i < op[2].length; i++) kids.push(QRID_whenArithValue(op[2][i], resolve));
+  var bad = QRID_ratJoin(kids);
+  return bad !== null ? bad : QRID_ratStep(op[1], kids);
+}
+/* One operation over worked-out operands. Twin of Logic::ratStep (the page pays no budget). */
+function QRID_ratStep(op, kids){
+  var r = QRID_ratArith(op, kids[0], kids.length > 1 ? kids[1] : null);
+  return r.state === "ok" || r.state === "limit" ? r : { state: "none" };
+}
+/* One operand with no child, read as a number: a literal as written, a [field]
+   by QRID_deltaNumber (resolve.arithNumber gives the field's decimal comma), a
+   checkbox option as 1 or 0. Twin of Logic::arithLeaf. */
+function QRID_whenArithLeaf(op, resolve){
+  if(!QRID_whenIsLeaf(op)){ QRID_whenChildren(op); throw new Error('An operand of kind "' + op[0] + '" has no number.'); }
+  if(op[0] === "lit") return QRID_arithNumber(op[1], false);
+  var v, f = op[1];
+  if(op[0] === "qref" || op[0] === "binding"){
+    if(!resolve.extendedValues) throw new Error("Resolve extended references before browser evaluation.");
+    v = resolve(QRID_whenRefKey(op), null, true);
+    if(typeof resolve.isMissing === "function" && resolve.isMissing(v)) return { state: "none" };
+    return QRID_arithNumber(v, op[0] === "qref" && typeof resolve.arithComma === "function" && resolve.arithComma(f));
+  }
+  v = resolve(f, op[2]);
+  if(op[2] !== null) return QRID_arithNumber(v === "1" ? "1" : "0", false);
+  if(typeof v !== "string") return { state: "none" };
+  if(typeof resolve.isMissing === "function" && resolve.isMissing(v)) return { state: "none" };
+  return QRID_arithNumber(v, typeof resolve.arithComma === "function" && resolve.arithComma(f));
+}
+/* A value as a rational for arithmetic: blank or not a number is none, past the
+   digit limit the limit. Twin of Logic::arithNumber. */
+function QRID_arithNumber(value, decimalComma){
+  var n = QRID_deltaNumber(value, !!decimalComma);
+  if(n === false) return { state: "limit" };
+  if(n === null || n === "") return { state: "none" };
+  var r = QRID_ratOf(n);
+  return r.state === "ok" || r.state === "limit" ? r : { state: "none" };
 }
 /* Whether op under the text mode compares two values character for character:
    = or <> of a rule with "exact": true. The two values are then read as typed,
@@ -3268,6 +3397,7 @@ function QRID_whenEvaluate(ast, values, blank, caseSensitive, numbers, codes){
   };
   resolve.extendedValues = true;
   if(numbers){
+    resolve.arithComma = function(f){ return Object.prototype.hasOwnProperty.call(numbers, f) && numbers[f] === "comma"; };
     resolve.logicValue = resolve.numberValue = function(f, v){ return QRID_numberValue(f, v, numbers); };
     resolve.exactValue = function(f, v){ return v; };
   }
@@ -4311,6 +4441,7 @@ var QRID_WHEN = (function(){
   readLogic.numberValue = QRID_pageNumberValue;
   readLogic.exactValue = QRID_exactValue;
   readLogic.isMissing = QRID_isMissingCode;
+  readLogic.arithComma = function(f){ return QRID_NUMBER_MARKS[f] === "comma"; };
   /* Whether the page carries (field, codeOrNull) at all - a live lookup sends
      only values the page really has (QRID_condValues). */
   function has(f, code){

@@ -252,6 +252,26 @@ trait TemporalIntegration
     }
 
     /**
+     * The record's evaluation budget as a charge for Logic::evaluate: arithmetic
+     * on long numbers pays before it is worked out, as @UVDELTA does. The extended
+     * audit and the scan start the budget per record; a save with no event or
+     * instance rule has not, and starts it here (findingsDelta does the same).
+     */
+    private function evaluationCharge($pid)
+    {
+        if($this->temporalBudget===null)$this->temporalBegin($pid);
+        $budget=$this->temporalBudget;
+        return function($units)use($budget){return $budget->take($units);};
+    }
+
+    /** What a rule problem says of a condition $key whose arithmetic was not worked out (Logic::evaluate's $limited). */
+    private static function arithLimitWhy($key)
+    {
+        return 'the "'.$key.'" condition was not worked out: a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS
+            .' digits, or the evaluation budget for this record is spent';
+    }
+
+    /**
      * Project metadata, once per request. A durable scan used to rebuild it for
      * EVERY record. Only a complete answer is kept, as dataDictionary() does, so
      * a transient metadata failure stays retryable.

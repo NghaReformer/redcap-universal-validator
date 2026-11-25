@@ -1166,7 +1166,7 @@ trait LiveLookups
             $else = null;
             foreach ($r['branches'] as $bi => $b) {
                 if (!isset($b['when']) || !is_string($b['when']) || $b['when'] === '') { $else = $bi; continue; }
-                $p = Logic::parse($b['when']);
+                $p = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                 if (empty($p['ok'])) return null;
                 $asts[$bi] = $p['ast'];
                 foreach (Logic::referencedFields($p['ast']) as $ref) $refs[$ref[0]] = true;
@@ -1179,7 +1179,12 @@ trait LiveLookups
             }
             $active = [];
             foreach ($asts as $bi => $ast) {
-                if (Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($r['branches'][$bi]['caseSensitive']), $this->conditionNumbers($pid), $this->missingDataCodes($pid))) $active[] = $bi;
+                $limited = false;
+                $on = Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($r['branches'][$bi]['caseSensitive']), $this->conditionNumbers($pid), $this->missingDataCodes($pid),
+                    false, $this->evaluationCharge($pid), $limited);
+                // arithmetic not worked out: no branch can be chosen, as for a conflict
+                if ($limited) return null;
+                if ($on) $active[] = $bi;
             }
             if (count($active) === 1) $pick = $active[0];
             elseif (!count($active) && $else !== null) $pick = $else;

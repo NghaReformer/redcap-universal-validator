@@ -145,6 +145,12 @@ final class AddressResolver
         return $this;
     }
 
+    /** Whether $value is one of the project's Missing Data Codes (notEntered()). */
+    public function isMissingCode($value)
+    {
+        return Logic::isMissingCode($value, $this->notEntered);
+    }
+
     /** Whether a resolved value was entered: not blank as Logic::compare sees blank, and no Missing Data Code. */
     private function holdsValue(array $r)
     {

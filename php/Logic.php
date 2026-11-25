@@ -165,7 +165,9 @@ class Logic
      * 'list' a list of conditions at [1] (and, or), 'one' one condition at
      * [1] (not), 'pair' two operands at [2] and [3] (cmp), 'const' no child
      * (what fold() settles a comparison to), 'operand' an operand with no
-     * child (ref, lit, qref, binding).
+     * child (ref, lit, qref, binding), 'arith' an operand worked out from
+     * the operands at [2] (['arith', op, [operands]], op one of + - * / neg
+     * abs; the parse option 'arith').
      *
      * children() reads this map and refuses any other kind, so a function
      * that walks a condition through it fails on a node it was not taught
@@ -178,12 +180,13 @@ class Logic
     const NODE_KINDS = [
         'or' => 'list', 'and' => 'list', 'not' => 'one', 'cmp' => 'pair', 'const' => 'const',
         'ref' => 'operand', 'lit' => 'operand', 'qref' => 'operand', 'binding' => 'operand',
+        'arith' => 'arith',
     ];
 
     /**
      * The children of one condition node, by NODE_KINDS: the conditions of an
-     * and/or, the condition of a not, the two operands of a comparison, none
-     * for a const or an operand. A node of a kind NODE_KINDS does not name
+     * and/or, the condition of a not, the two operands of a comparison, the
+     * operands of an arithmetic operation, none for a const or an operand. A node of a kind NODE_KINDS does not name
      * throws a DomainException. Twin: QRID_whenChildren.
      */
     public static function children(array $n)
@@ -192,6 +195,7 @@ class Logic
         if ($kind === 'list') return $n[1];
         if ($kind === 'one') return [$n[1]];
         if ($kind === 'pair') return [$n[2], $n[3]];
+        if ($kind === 'arith') return $n[2];
         if ($kind === 'const' || $kind === 'operand') return [];
         throw new \DomainException('A condition holds a node of a kind this module does not know: '
             . (isset($n[0]) && is_scalar($n[0]) ? '"' . substr((string) $n[0], 0, 20) . '"' : 'none') . '.');
@@ -237,6 +241,11 @@ class Logic
         }
         if ($kind === 'one') return [$ast[0], self::mapOperands($ast[1], $fn)];
         if ($kind === 'pair') return [$ast[0], $ast[1], self::mapOperands($ast[2], $fn), self::mapOperands($ast[3], $fn)];
+        if ($kind === 'arith') {
+            $out = [];
+            foreach ($ast[2] as $c) $out[] = self::mapOperands($c, $fn);
+            return [$ast[0], $ast[1], $out];
+        }
         self::children($ast);   // a const has no operand; any other kind throws
         return $ast;
     }
@@ -284,7 +293,8 @@ class Logic
      */
     public static function canonicalKey($text, $fold = false)
     {
-        $r = is_string($text) ? self::parse($text, ['qualified' => true]) : ['ok' => false];
+        // both options only add syntax, so a condition without them keys as before
+        $r = is_string($text) ? self::parse($text, ['qualified' => true, 'arith' => true]) : ['ok' => false];
         if (!$r['ok']) return 'text:' . trim((string) $text);
         return 'ast:' . json_encode(self::canonicalNode($r['ast'], $fold));
     }
@@ -306,6 +316,12 @@ class Logic
             return count($keyed) === 1 ? reset($keyed) : [$n[0], array_values($keyed)];
         }
         if ($n[0] === 'not') return ['not', self::canonicalNode($n[1], $fold)];
+        // an operation keeps its operands in order: [a]-[b] is not [b]-[a]
+        if ($n[0] === 'arith') {
+            $kids = [];
+            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);
+            return ['arith', $n[1], $kids];
+        }
         if ($n[0] === 'cmp') {
             $n = ['cmp', $n[1], self::canonicalNode($n[2], $fold), self::canonicalNode($n[3], $fold)];
             if (strcmp(json_encode($n[2]), json_encode($n[3])) > 0) {
@@ -535,17 +551,27 @@ class Logic
      * $mixed is what an ordered comparison of a number with a text yields
      * (AST-7). A caller leaves it false; it flips at each "not", so such a
      * comparison makes the condition false however it is negated.
+     *
+     * A comparison with arithmetic on a side (the parse option 'arith') is
+     * worked out in exact rationals (arithCompare): see there for what has no
+     * answer. $charge, when given, is the record's evaluation budget, paid
+     * before long numbers are worked on, as deltaVerdict pays it. A refused
+     * payment, or a number past ExactDecimal::MAX_DIGITS, gives that
+     * comparison no answer and sets $limited: the caller reports the rule as
+     * one it could not check, never as a pass. The browser has no budget; it
+     * reads a number past the limit as $mixed reads it, so a test fails and
+     * holds the save as blockSave says (QRID_whenArithCompare).
      */
-    public static function evaluate(array $ast, array $values, $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false)
+    public static function evaluate(array $ast, array $values, $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, &$limited = false)
     {
         switch ($ast[0]) {
             case 'const':
                 return !empty($ast[1]);
             case 'or':
-                foreach ($ast[1] as $c) { if (self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed)) return true; }
+                foreach ($ast[1] as $c) { if (self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $limited)) return true; }
                 return false;
             case 'and':
-                foreach ($ast[1] as $c) { if (!self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed)) return false; }
+                foreach ($ast[1] as $c) { if (!self::evaluate($c, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $limited)) return false; }
                 return true;
             case 'not':
                 // THE FLIP. "No answer" has to mean the same thing about the
@@ -557,8 +583,13 @@ class Logic
                 // Case sensitivity does NOT flip: it describes how two strings
                 // are matched, not what "no answer" means. $mixed flips for
                 // the same reason $blank does (AST-7).
-                return !self::evaluate($ast[1], $values, !$blank, $caseSensitive, $numbers, $codes, !$mixed);
+                return !self::evaluate($ast[1], $values, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $limited);
             case 'cmp':
+                if ($ast[2][0] === 'arith' || $ast[3][0] === 'arith') {
+                    $r = self::arithCompare($ast, $values, $numbers, $codes, $charge);
+                    if ($r === 'limit') { $limited = true; return $blank; }
+                    return $r === null ? $blank : $r;
+                }
                 if ($codes && self::codeCompared($ast, $values, $codes)) return $blank;
                 if (self::exactEquality($ast[1], $caseSensitive)) $numbers = [];
                 return self::compare(
@@ -642,6 +673,14 @@ class Logic
      * $frozen is set ONLY for a comparison that had a live side to lose. One
      * with no live ref at all cannot react anyway, so folding it is both
      * correct and leak-minimal.
+     *
+     * ARITHMETIC. Every [field] inside an arithmetic operand counts, as a
+     * whole operand does: [a]+[off]>10 with [off] on another form mixes a
+     * live and an off-page field. An off-page field is baked one at a time,
+     * as the number it holds (deltaNumber), never as a partial result:
+     * [off1]+[off2] worked out here would show the page a value no field
+     * holds. A comparison settled here that passes the digit limit settles
+     * to $mixed, as the page reads it (QRID_whenArithCompare).
      */
     public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false)
     {
@@ -659,26 +698,30 @@ class Logic
                 // $mixed flips with it (AST-7).
                 return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed)];
             case 'cmp':
+                $arith = $ast[2][0] === 'arith' || $ast[3][0] === 'arith';
                 $refs = 0;
                 $live = 0;
                 $offPage = [];                       // operand slots (2|3) needing the server
+                $offFields = [];                     // the off-page fields, inside arithmetic too
                 $thisBlocked = false;                // per-COMPARISON, never tree-wide
                 foreach ([2, 3] as $slot) {
-                    $op = $ast[$slot];
-                    if ($op[0] !== 'ref') continue;
-                    $refs++;
-                    // UNRESOLVED (1.6.0): the caller could not actually read this
-                    // field — off-event, on another repeating instrument, or the
-                    // read failed. Evaluating it would compare against a '' we
-                    // never saw, so this comparison is settled to a constant AND
-                    // the rule is frozen, whichever side the field is on.
-                    if (isset($unresolved[$op[1]])) {
-                        $blocked[$op[1]] = $unresolved[$op[1]];
-                        $frozen = true;
-                        $thisBlocked = true;
+                    // every [field] of the operand: one inside arithmetic too
+                    foreach (self::leaves($ast[$slot]) as $op) {
+                        if ($op[0] !== 'ref') continue;
+                        $refs++;
+                        // UNRESOLVED (1.6.0): the caller could not actually read this
+                        // field — off-event, on another repeating instrument, or the
+                        // read failed. Evaluating it would compare against a '' we
+                        // never saw, so this comparison is settled to a constant AND
+                        // the rule is frozen, whichever side the field is on.
+                        if (isset($unresolved[$op[1]])) {
+                            $blocked[$op[1]] = $unresolved[$op[1]];
+                            $frozen = true;
+                            $thisBlocked = true;
+                        }
+                        if (isset($liveFields[$op[1]])) $live++;
+                        else { $offPage[$slot] = $slot; $offFields[] = $op[1]; }
                     }
-                    if (isset($liveFields[$op[1]])) $live++;
-                    else $offPage[] = $slot;
                 }
                 // An unresolvable operand poisons only ITS OWN comparison; sibling
                 // terms of the same and/or still fold on their own merits. The
@@ -692,16 +735,26 @@ class Logic
                 // bake those in as literals and keep the comparison live.
                 if ($live > 0 && $offPage) {
                     $ok = true;
-                    foreach ($offPage as $slot) {
-                        if (!isset($disclosable[$ast[$slot][1]])) { $ok = false; break; }
+                    foreach ($offFields as $f) {
+                        if (!isset($disclosable[$f])) { $ok = false; break; }
                     }
                     if ($ok) {
                         // An off-page Missing Data Code gives the comparison no
                         // answer whatever the live side holds (AST-10); a baked
-                        // literal would lose that it was a code.
-                        if ($codes && self::codeCompared($ast, $values, $codes)) {
-                            foreach ($offPage as $slot) $snapshot[$ast[$slot][1]] = true;
+                        // literal would lose that it was a code. In arithmetic
+                        // a code in any field has no answer, whatever the operator.
+                        if ($codes && ($arith ? self::arithCodeCompared($ast, $values, $codes) : self::codeCompared($ast, $values, $codes))) {
+                            foreach ($offFields as $f) $snapshot[$f] = true;
                             return ['const', $blank];
+                        }
+                        if ($arith) {
+                            // one field at a time, never a partial result
+                            foreach ($offFields as $f) $snapshot[$f] = true;
+                            $bake = function ($op) use ($liveFields, $values, $numbers) {
+                                return $op[0] === 'ref' && !isset($liveFields[$op[1]]) ? ['lit', self::arithBaked($op, $values, $numbers)] : $op;
+                            };
+                            foreach ([2, 3] as $slot) $ast[$slot] = self::mapOperands($ast[$slot], $bake);
+                            return $ast;
                         }
                         foreach ($offPage as $slot) {
                             $snapshot[$ast[$slot][1]] = true;   // read once, at render
@@ -732,10 +785,14 @@ class Logic
                 // never go stale.
                 if ($refs > 0 && $live === 0) {
                     foreach ([2, 3] as $slot) {
-                        if ($ast[$slot][0] === 'ref') $snapshot[$ast[$slot][1]] = true;
+                        foreach (self::leaves($ast[$slot]) as $op) if ($op[0] === 'ref') $snapshot[$op[1]] = true;
                     }
                 }
-                return ['const', self::evaluate($ast, $values, $blank, $caseSensitive, $numbers, $codes, $mixed)];
+                // A number past the digit limit reads on the page as $mixed
+                // (QRID_whenArithCompare); the audit reports it as a rule problem.
+                $limited = false;
+                $v = self::evaluate($ast, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, null, $limited);
+                return ['const', $limited ? $mixed : $v];
             case 'const':
                 return $ast;   // already folded
         }
@@ -2005,6 +2062,163 @@ class Logic
             case '<':  return $blankSide ? $blank : ($apart ? $mixed : strcmp($a, $b) < 0);
             case '>=': return $blankSide ? $blank : ($apart ? $mixed : strcmp($a, $b) >= 0);
             case '<=': return $blankSide ? $blank : ($apart ? $mixed : strcmp($a, $b) <= 0);
+        }
+        return false;
+    }
+
+    /**
+     * A comparison with arithmetic on a side, in exact rationals
+     * (ExactDecimal::arith, ratCompare): true or false, null for no answer, or
+     * 'limit'. No answer, for all six operators: an operand that is blank, a
+     * Missing Data Code (any field: arithmetic needs a number from each), or
+     * not a number, or a division by zero. So [p1]+[p2]=100 passes as a test
+     * while [p2] is blank, as a REDCap calc that sums them is blank; = and <>
+     * here do not answer a blank by identity. 'limit': the budget refused a
+     * payment ($charge), or a number passed ExactDecimal::MAX_DIGITS. An
+     * operand with no answer settles the comparison whatever the others hold,
+     * a limit among them included (ratJoin). Twin: QRID_whenArithCompare.
+     */
+    private static function arithCompare(array $cmp, array $values, array $numbers, array $codes, ?callable $charge)
+    {
+        $x = self::arithValue($cmp[2], $values, $numbers, $codes, $charge);
+        $y = self::arithValue($cmp[3], $values, $numbers, $codes, $charge);
+        $bad = self::ratJoin([$x, $y]);
+        if ($bad !== null) return $bad['state'] === 'limit' ? 'limit' : null;
+        return self::ratVerdict($cmp[1], $x, $y, $charge);
+    }
+
+    /**
+     * Of operands worked out for one operation or comparison, the one that
+     * settles it, or null when every one is a number: no answer first (a
+     * blank item leaves a sum unanswered whatever the others hold), then an
+     * unknown (null, a saved value TemporalLogic could not resolve), then a
+     * limit. Twin: QRID_ratJoin.
+     */
+    public static function ratJoin(array $kids)
+    {
+        $out = null;
+        foreach ($kids as $k) {
+            if ($k !== null && $k['state'] === 'ok') continue;
+            if ($k !== null && $k['state'] !== 'limit') return ['state' => 'none'];
+            if ($k === null) $out = ['state' => 'unknown'];
+            elseif ($out === null) $out = $k;
+        }
+        return $out;
+    }
+
+    /**
+     * $op between the rationals $x and $y, paid for first: true, false,
+     * 'limit', or null for an operator that is not one of the six. Twin: the
+     * tail of QRID_whenArithCompare.
+     */
+    public static function ratVerdict($op, array $x, array $y, ?callable $charge)
+    {
+        if (!self::spendOn($charge, ExactDecimal::ratCompareCost($x, $y))) return 'limit';
+        $c = ExactDecimal::ratCompare($x, $y);
+        if ($c === null) return 'limit';
+        switch ($op) {
+            case '=':  return $c === 0;
+            case '<>': return $c !== 0;
+            case '>':  return $c > 0;
+            case '<':  return $c < 0;
+            case '>=': return $c >= 0;
+            case '<=': return $c <= 0;
+        }
+        return null;
+    }
+
+    /**
+     * An arithmetic operand as a rational: ['state' => 'ok', 'numerator',
+     * 'denominator'], ['state' => 'none'] (no answer) or ['state' => 'limit'].
+     * Each operation is paid for before it is worked out (ratStep).
+     */
+    private static function arithValue(array $op, array $values, array $numbers, array $codes, ?callable $charge)
+    {
+        if ($op[0] !== 'arith') return self::arithLeaf($op, $values, $numbers, $codes);
+        $kids = [];
+        foreach ($op[2] as $c) $kids[] = self::arithValue($c, $values, $numbers, $codes, $charge);
+        $bad = self::ratJoin($kids);
+        return $bad !== null ? $bad : self::ratStep($op[1], $kids, $charge);
+    }
+
+    /**
+     * One operation ($op of an 'arith' node) over worked-out operands, paid
+     * for first: a rational, ['state' => 'none'] for a division by zero, or
+     * ['state' => 'limit']. TemporalLogic works its operands out the same way.
+     */
+    public static function ratStep($op, array $kids, ?callable $charge)
+    {
+        $y = isset($kids[1]) ? $kids[1] : null;
+        if (!self::spendOn($charge, ExactDecimal::arithCost($op, $kids[0], $y))) return ['state' => 'limit'];
+        $r = ExactDecimal::arith($op, $kids[0], $y);
+        return $r['state'] === 'ok' || $r['state'] === 'limit' ? $r : ['state' => 'none'];
+    }
+
+    /**
+     * One operand with no child, read as a number for arithmetic: a literal as
+     * written, a [field] as deltaNumber reads it (every digit, and the comma
+     * of a *_comma_decimal field), a checkbox option as 1 or 0. An event or
+     * instance reference reads the value the caller resolved. A Missing Data
+     * Code has no answer.
+     */
+    private static function arithLeaf(array $op, array $values, array $numbers, array $codes)
+    {
+        if (!self::isLeafOperand($op)) {
+            self::children($op);
+            throw new \DomainException('An operand of kind "' . $op[0] . '" has no number.');
+        }
+        if ($op[0] === 'lit') return self::arithNumber($op[1], false);
+        if ($op[0] === 'qref' || $op[0] === 'binding') {
+            $key = self::refKey($op);
+            if (!array_key_exists($key, $values) || !is_scalar($values[$key])) {
+                throw new \UnexpectedValueException('Unresolved extended reference.');
+            }
+            $v = (string) $values[$key];
+            if (self::isMissingCode($v, $codes)) return ['state' => 'none'];
+            return self::arithNumber($v, $op[0] === 'qref' && isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');
+        }
+        $v = isset($values[$op[1]]) ? $values[$op[1]] : null;
+        if ($op[2] !== null) return self::arithNumber(is_array($v) && isset($v[$op[2]]) && (string) $v[$op[2]] === '1' ? '1' : '0', false);
+        if ($v === null || is_array($v)) return ['state' => 'none'];
+        if (self::isMissingCode($v, $codes)) return ['state' => 'none'];
+        return self::arithNumber((string) $v, isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');
+    }
+
+    /**
+     * A value as a rational for arithmetic, read by deltaNumber: blank or not
+     * a number is ['state' => 'none'], longer than MAX_PLAIN written out
+     * ['state' => 'limit']. Twin: QRID_arithNumber.
+     */
+    public static function arithNumber($value, $decimalComma)
+    {
+        $n = self::deltaNumber($value, $decimalComma);
+        if ($n === false) return ['state' => 'limit'];
+        if ($n === null || $n === '') return ['state' => 'none'];
+        $r = ExactDecimal::rational($n);
+        return $r['state'] === 'ok' || $r['state'] === 'limit' ? $r : ['state' => 'none'];
+    }
+
+    /**
+     * The literal fold() bakes in for the off-page [field] $op of an
+     * arithmetic comparison: the number deltaNumber reads (12,5 as 12.5, every
+     * digit), '' for blank, a checkbox option as 1 or 0, and a value that is
+     * not a number, or is too long, as saved, so the page finds no answer, or
+     * the limit, where the server does.
+     */
+    private static function arithBaked(array $op, array $values, array $numbers)
+    {
+        $v = isset($values[$op[1]]) ? $values[$op[1]] : null;
+        if ($op[2] !== null) return is_array($v) && isset($v[$op[2]]) && (string) $v[$op[2]] === '1' ? '1' : '0';
+        if ($v === null || is_array($v)) return '';
+        $n = self::deltaNumber((string) $v, isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');
+        return is_string($n) ? $n : (string) $v;
+    }
+
+    /** Whether a plain [field] anywhere in the comparison $cmp holds one of $codes, so an arithmetic comparison has no answer. */
+    private static function arithCodeCompared(array $cmp, array $values, array $codes)
+    {
+        foreach (self::leaves($cmp) as $op) {
+            if ($op[0] === 'ref' && $op[2] === null && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
         }
         return false;
     }

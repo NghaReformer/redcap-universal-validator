@@ -562,7 +562,7 @@ class UniversalValidator extends AbstractExternalModule
                         $asts[$bi] = null;
                         continue;
                     }
-                    $p = Logic::parse($b['when']);
+                    $p = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                     if (empty($p['ok'])) { $asts[$bi] = false; continue; }
                     $asts[$bi] = $p['ast'];
                     foreach (Logic::referencedFields($p['ast']) as $ref) $readSet[$ref[0]] = true;
@@ -571,7 +571,7 @@ class UniversalValidator extends AbstractExternalModule
                 continue;
             }
             if (!isset($r['when']) || !is_string($r['when']) || $r['when'] === '') continue;
-            $p = Logic::parse($r['when']);
+            $p = Logic::parse($r['when'], ModeRegistry::condOptions('when', ['arith' => true]));
             if (empty($p['ok'])) { $whenAst[$ruleIndex] = false; continue; }
             $whenAst[$ruleIndex] = $p['ast'];
             foreach (Logic::referencedFields($p['ast']) as $ref) $readSet[$ref[0]] = true;
@@ -844,7 +844,7 @@ class UniversalValidator extends AbstractExternalModule
                 $asts = [];
                 foreach ($rule['branches'] as $bi => $b) {
                     if (!isset($b['when']) || !is_string($b['when']) || $b['when'] === '') continue;
-                    $p = Logic::parse($b['when']);
+                    $p = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                     $asts[$bi] = empty($p['ok']) ? false : $p['ast'];
                 }
             } else {
@@ -888,7 +888,12 @@ class UniversalValidator extends AbstractExternalModule
                         continue 2;
                     }
                 }
-                if (Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($b['caseSensitive']), $this->conditionNumbers($project_id), $this->missingDataCodes($project_id))) $active[$g][] = $bi;
+                $limited = false;
+                $on = Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($b['caseSensitive']), $this->conditionNumbers($project_id), $this->missingDataCodes($project_id),
+                    false, $this->evaluationCharge($project_id), $limited);
+                // arithmetic not worked out: no branch can be chosen from it
+                if ($limited) { $broken[$g] = ['cannot be evaluated', null]; continue; }
+                if ($on) $active[$g][] = $bi;
             }
             if ($broken && count($groups) === 1) {
                 // One group: the field as a whole is not checked.
@@ -995,7 +1000,7 @@ class UniversalValidator extends AbstractExternalModule
         // silent pass); the scan passes null and the condition is parsed here.
         if (isset($rule['when']) && $rule['when'] !== '') {
             if ($whenAst === null) {
-                $p = Logic::parse($rule['when']);
+                $p = Logic::parse($rule['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                 $whenAst = empty($p['ok']) ? false : $p['ast'];
             }
             if (!is_array($whenAst)) {
@@ -1015,7 +1020,15 @@ class UniversalValidator extends AbstractExternalModule
                     return $out;
                 }
             }
-            if (!Logic::evaluate($whenAst, $values, Logic::BLANK_INERT, !empty($rule['caseSensitive']), $this->conditionNumbers($project_id), $this->missingDataCodes($project_id))) {
+            $limited = false;
+            $on = Logic::evaluate($whenAst, $values, Logic::BLANK_INERT, !empty($rule['caseSensitive']), $this->conditionNumbers($project_id), $this->missingDataCodes($project_id),
+                false, $this->evaluationCharge($project_id), $limited);
+            if ($limited) {
+                // never a silent pass: the rule could not be checked
+                $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('when') . ' — field skipped'];
+                return $out;
+            }
+            if (!$on) {
                 // inert here: nothing to report, and the fields it returns to are emptied
                 if (!empty($meta['returns']) && ($blank = self::ownedReturns($rule, $meta))) $out['returns'] = $blank;
                 return $out;
@@ -4070,7 +4083,7 @@ class UniversalValidator extends AbstractExternalModule
     private function findingsConstraint(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
         $out = ['invalid' => [], 'unconfigurable' => []];
-        $a = Logic::parse(isset($rule['assert']) ? (string) $rule['assert'] : '');
+        $a = Logic::parse(isset($rule['assert']) ? (string) $rule['assert'] : '', ModeRegistry::condOptions('assert', ['arith' => true]));
         if (empty($a['ok'])) {
             $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => 'the "assert" condition cannot be evaluated — field skipped'];
             return $out;
@@ -4092,6 +4105,7 @@ class UniversalValidator extends AbstractExternalModule
         }
         $numbers = $this->conditionNumbers($project_id);
         $codes = $this->missingDataCodes($project_id);
+        $held = null;
         foreach ($rule['fields'] as $field) {
             if (isset($dupes[$field])) continue;
             if ($onForm !== null && !isset($onForm[$field])) continue;
@@ -4103,7 +4117,18 @@ class UniversalValidator extends AbstractExternalModule
             // server logged a violation (M-04).
             if ($value === null || is_array($value)) continue;
             if (trim((string) $value, " \t\r\n") === '') continue;
-            if (!Logic::evaluate($a['ast'], $values, Logic::BLANK_PASSES, self::testTextMode($rule), $numbers, $codes)) {
+            // The test reads the same values for every field: worked out once per rule.
+            if ($held === null) {
+                $limited = false;
+                $held = Logic::evaluate($a['ast'], $values, Logic::BLANK_PASSES, self::testTextMode($rule), $numbers, $codes,
+                    false, $this->evaluationCharge($project_id), $limited);
+                if ($limited) {
+                    // never a silent pass: the rule could not be checked
+                    $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('assert') . ' — field skipped'];
+                    return $out;
+                }
+            }
+            if (!$held) {
                 $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'constraint', 'type' => 'constraint', 'reason' => 'assert:' . ($rule['_temporalAssertLabel'] ?? $rule['assert'])];
             }
         }
@@ -5081,7 +5106,7 @@ class UniversalValidator extends AbstractExternalModule
             }
         }
         if (isset($frag['counterWhen']) && is_string($frag['counterWhen'])) {
-            $p = Logic::parse($frag['counterWhen']);
+            $p = Logic::parse($frag['counterWhen'], ModeRegistry::condOptions('counterWhen', ['arith' => true]));
             if (!empty($p['ok'])) {
                 foreach (Logic::referencedFields($p['ast']) as $ref) {
                     if ((string) $ref[0] === $name) {
@@ -5227,9 +5252,12 @@ class UniversalValidator extends AbstractExternalModule
         $codes = $this->missingDataCodes($pid);
         $case = !empty($r['counterCase']);
         if (isset($r['counterWhen']) && is_string($r['counterWhen']) && $r['counterWhen'] !== '') {
-            $p = Logic::parse($r['counterWhen']);
+            $p = Logic::parse($r['counterWhen'], ModeRegistry::condOptions('counterWhen', ['arith' => true]));
             if (empty($p['ok'])) return ['state' => 'unresolved', 'why' => 'the "when" condition cannot be evaluated — no number given'];
-            if (!Logic::evaluate($p['ast'], $values, Logic::BLANK_INERT, $case, $this->conditionNumbers($pid), $codes)) {
+            $limited = false;
+            $on = Logic::evaluate($p['ast'], $values, Logic::BLANK_INERT, $case, $this->conditionNumbers($pid), $codes, false, $this->evaluationCharge($pid), $limited);
+            if ($limited) return ['state' => 'unresolved', 'why' => self::arithLimitWhy('when') . ' — no number given'];
+            if (!$on) {
                 return ['state' => 'not-counted'];
             }
         }
@@ -7635,9 +7663,9 @@ class UniversalValidator extends AbstractExternalModule
             // Both the "when" gate and the "assert" test (constraint mode) are
             // folded the same way: a comparison the browser can read live stays
             // live; one needing an off-instrument field is settled on the server.
-            foreach (ModeRegistry::conditionTexts($r) as $w) {
+            foreach (ModeRegistry::conditionTextsByKey($r) as list($k, $w)) {
                 if (isset($asts[$w])) continue;
-                $p = Logic::parse($w);
+                $p = Logic::parse($w, ModeRegistry::condOptions($k, ['arith' => true]));
                 if (empty($p['ok'])) continue; // a bad condition is already a configError rule
                 $asts[$w] = $p['ast'];
                 foreach (Logic::referencedFields($p['ast']) as $ref) $refs[$ref[0]] = true;
@@ -9092,7 +9120,7 @@ class UniversalValidator extends AbstractExternalModule
             // Dictionary-dependent reference checks for every condition key.
             foreach (ModeRegistry::condKeys() as $condKey) {
                 if (isset($rule[$condKey]) && $types !== null) {
-                    $w = Logic::parse($rule[$condKey], $opts);
+                    $w = Logic::parse($rule[$condKey], ModeRegistry::condOptions($condKey, $opts));
                     if (!empty($w['ok'])) {
                         $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : [], ModeRegistry::condLabel($condKey));
                         foreach ($refErrs as $e) $errors[] = $e;
@@ -9249,7 +9277,7 @@ class UniversalValidator extends AbstractExternalModule
         // needs a real (code), no file/descriptive refs) — only when the
         // dictionary is available, like the field-name checks above.
         if (isset($rule['when']) && $types !== null) {
-            $w = Logic::parse($rule['when'], $opts);
+            $w = Logic::parse($rule['when'], ModeRegistry::condOptions('when', $opts));
             if (!empty($w['ok'])) {
                 $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : []);
                 foreach ($refErrs as $e) $errors[] = $e;
@@ -9626,7 +9654,7 @@ class UniversalValidator extends AbstractExternalModule
                 $mode = ModeRegistry::modeOfType(isset($frag['type']) ? $frag['type'] : '');
                 foreach (ModeRegistry::condKeys() as $condKey) {
                     if (!isset($frag[$condKey])) continue;
-                    $w = Logic::parse($frag[$condKey], $this->temporalOptions($pid));
+                    $w = Logic::parse($frag[$condKey], ModeRegistry::condOptions($condKey, $this->temporalOptions($pid)));
                     if (empty($w['ok'])) continue; // syntax error already surfaced
                     if ($types === null) {
                         $types = $this->projectFieldTypes($pid);
@@ -10123,8 +10151,9 @@ class UniversalValidator extends AbstractExternalModule
         // A node of a kind this check was not taught throws (Logic::children)
         // rather than passing as "nothing to check" (review A1).
         if ($n[0] !== 'cmp') { Logic::children($n); return null; }
-        foreach ([$n[2], $n[3]] as $op) if (!Logic::isLeafOperand($op)) Logic::children($op);
         $label = '"' . $key . '"';
+        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label);
+        foreach ([$n[2], $n[3]] as $op) if (!Logic::isLeafOperand($op)) Logic::children($op);
         // A checkbox box ([cb(code)]) reads "1" or "0": no kind to compare.
         $field = function ($op) {
             return (($op[0] === 'ref' || $op[0] === 'qref') && $op[2] === null) ? $op[1] : null;
@@ -10176,6 +10205,43 @@ class UniversalValidator extends AbstractExternalModule
         if (!$sameMark && $mark($f) !== null && isset(Logic::ORDERED_OPS[$n[1]]) && !preg_match(Logic::NUM_RE, trim($v, " \t\r\n"))) {
             return $label . ' compares ' . $shown . ', which holds numbers, with \'' . $v . '\', which is not a number written in digits, '
                 . 'so ' . $n[1] . ' could never hold. Write a number, such as 5 or 12.5.';
+        }
+        return null;
+    }
+
+    /**
+     * Why a comparison with arithmetic ($cmp) cannot answer against the
+     * fields of $dd, or null. Every field in it, inside the arithmetic or
+     * compared with it, must hold numbers: a Text field validated as a number
+     * or an integer, a calc, a slider, a yes/no or true/false field, a
+     * checkbox option, or a radio or dropdown field whose codes are all
+     * numbers. A date or a time is refused with a pointer to @UVWINDOW. A
+     * field the dictionary does not have is Logic::checkRefs' to name.
+     */
+    private static function arithKindProblem(array $cmp, array $dd, $label)
+    {
+        foreach (Logic::leaves($cmp) as $op) {
+            if (($op[0] !== 'ref' && $op[0] !== 'qref') || $op[2] !== null || !isset($dd[$op[1]]) || !is_array($dd[$op[1]])) continue;
+            $f = $op[1];
+            $meta = $dd[$f];
+            $type = isset($meta['field_type']) ? (string) $meta['field_type'] : '';
+            if (self::numberMarkOf($meta) !== null || $type === 'yesno' || $type === 'truefalse') continue;
+            $shown = '"[' . $f . ']"';
+            $kind = self::storedKindOf(self::validationOf($meta));
+            if ($type === 'text' && $kind !== 'no date or time') {
+                return $label . ' uses ' . $shown . ', which holds ' . $kind . ', in arithmetic. Arithmetic in a condition does not work with '
+                    . 'dates or times: check a date against another date with @UVWINDOW.';
+            }
+            if ($type === 'radio' || $type === 'dropdown') {
+                $codes = Logic::parseChoiceCodes(isset($meta['select_choices_or_calculations']) ? $meta['select_choices_or_calculations'] : '');
+                $text = array_values(array_filter($codes, function ($c) { return !preg_match(Logic::NUM_RE, (string) $c); }));
+                if ($codes && !$text) continue;
+                return $label . ' uses ' . $shown . ' in arithmetic, but ' . ($text ? 'its choice code "' . $text[0] . '" is not a number' : 'it has no choices')
+                    . '. Arithmetic reads a choice by its code, so every code must be a number.';
+            }
+            return $label . ' uses ' . $shown . ' in arithmetic, but it ' . ($type === 'text' ? 'is a Text field with no number validation' : 'is a ' . $type . ' field')
+                . ', which can hold text. Arithmetic needs a field that holds numbers: a Text field validated as a number or an integer, a calc, '
+                . 'a slider, a yes/no or true/false field, a checkbox option, or a radio or dropdown field whose codes are all numbers.';
         }
         return null;
     }
@@ -12264,8 +12330,8 @@ class UniversalValidator extends AbstractExternalModule
             foreach ($r['fields'] as $f) if (is_string($f) && isset($pageOf[$f])) $own[$f] = $pageOf[$f];
             if (!$own) continue;
             $read = [];
-            foreach (ModeRegistry::conditionTexts($r) as $w) {
-                $p = Logic::parse($w);
+            foreach (ModeRegistry::conditionTextsByKey($r) as list($k, $w)) {
+                $p = Logic::parse($w, ModeRegistry::condOptions($k, ['arith' => true]));
                 if (empty($p['ok'])) continue;
                 foreach (Logic::referencedFields($p['ast']) as $ref) $read[$ref[0]] = true;
             }

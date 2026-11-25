@@ -352,8 +352,8 @@ class Branching
         $wa = self::whenOf($a);
         $wb = self::whenOf($b);
         if ($wa === null || $wb === null) return false;
-        $pa = Logic::parse($wa, ['qualified' => true]);
-        $pb = Logic::parse($wb, ['qualified' => true]);
+        $pa = Logic::parse($wa, ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]));
+        $pb = Logic::parse($wb, ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]));
         if (empty($pa['ok']) || empty($pb['ok'])) return false;
         $fold = empty($a['caseSensitive']) || empty($b['caseSensitive']);
         $need = Logic::requiredValues($pb['ast']);

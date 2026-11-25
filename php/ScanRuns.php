@@ -1734,7 +1734,7 @@ trait ScanRuns
                         if (isset($prepared['branch'])) $preparedBranch = (int) $prepared['branch'];
                     }
                     if ($evaluatedMode === 'unique' && !isset($evaluatedRule['uniqueRecordResults'])) {
-                        self::collectUniqueCandidates($uniqueSeen, $unconf, $evaluatedRule, $i, $ctx, $rec, $recDag, $plan['dupes'], $onForm, $resCache[$ck], $hostForm, $plan, $preparedBranch);
+                        self::collectUniqueCandidates($uniqueSeen, $unconf, $evaluatedRule, $i, $ctx, $rec, $recDag, $plan['dupes'], $onForm, $resCache[$ck], $hostForm, $plan, $preparedBranch, $this->evaluationCharge($pid));
                         continue;
                     }
                     // Branches scanPlan found another project will not answer for
@@ -2047,7 +2047,7 @@ trait ScanRuns
      * for scope=event, the record's DAG for scope=dag). Branch rules resolve
      * their active branch against this context first.
      */
-    private static function collectUniqueCandidates(array &$seen, array &$unconf, array $rule, $ruleIndex, array $ctx, $rec, $recDag, array $dupes, $onForm = null, array $resolution = [], $hostForm = null, array $plan = [], $branch = null)
+    private static function collectUniqueCandidates(array &$seen, array &$unconf, array $rule, $ruleIndex, array $ctx, $rec, $recDag, array $dupes, $onForm = null, array $resolution = [], $hostForm = null, array $plan = [], $branch = null, ?callable $charge = null)
     {
         // Every reference this aggregation consumes goes through the SAME
         // resolution the rest of the scan uses. Without it the composite key was
@@ -2077,7 +2077,7 @@ trait ScanRuns
             $else = null;
             foreach ($rule['branches'] as $bi => $b) {
                 if (!isset($b['when']) || !is_string($b['when']) || $b['when'] === '') { $else = $bi; continue; }
-                $p = Logic::parse($b['when']);
+                $p = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                 if (empty($p['ok'])) {
                     // A branch condition that no longer parses means the value is not
                     // checked here — surface it rather than a silent skip (M-05).
@@ -2089,7 +2089,13 @@ trait ScanRuns
                         . ' No branch can be chosen, so the value is not checked here.', 'branch-unresolved');
                     return;
                 }
-                if (Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($b['caseSensitive']), $numbers, $codes)) $active[] = $bi;
+                $limited = false;
+                $on = Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($b['caseSensitive']), $numbers, $codes, false, $charge, $limited);
+                if ($limited) {
+                    $refuse('a unique-rule branch ' . self::arithLimitWhy('when') . '. No branch can be chosen, so the value is not checked here.', 'branch-limit');
+                    return;
+                }
+                if ($on) $active[] = $bi;
             }
             if (count($active) === 1) {
                 $pick = $active[0];
@@ -2109,7 +2115,7 @@ trait ScanRuns
             $branch = $pick;
         }
         if (isset($cfg['when']) && is_string($cfg['when']) && $cfg['when'] !== '') {
-            $p = Logic::parse($cfg['when']);
+            $p = Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['arith' => true]));
             if (empty($p['ok'])) {
                 $refuse('the unique rule\'s "when" condition cannot be evaluated — the value is not checked', 'when-unparseable');
                 return;
@@ -2118,7 +2124,13 @@ trait ScanRuns
                 $refuse('the unique rule\'s "when" condition ' . self::resolutionProblem($u[0], $u[1]), 'when-unresolved');
                 return;
             }
-            if (!Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($cfg['caseSensitive']), $numbers, $codes)) return;
+            $limited = false;
+            $on = Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($cfg['caseSensitive']), $numbers, $codes, false, $charge, $limited);
+            if ($limited) {
+                $refuse('the unique rule\'s ' . self::arithLimitWhy('when') . ' — the value is not checked', 'when-limit');
+                return;
+            }
+            if (!$on) return;
         }
         $with  = (isset($cfg['uniqueWith']) && is_array($cfg['uniqueWith'])) ? $cfg['uniqueWith'] : [];
         $scope = isset($cfg['uniqueScope']) ? $cfg['uniqueScope'] : 'project';
