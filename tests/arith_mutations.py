@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Mutations of arithmetic in conditions, applied only to a disposable copy.
+
+Each mutation breaks one guarantee the suites claim to hold. The named suite must then fail;
+a mutation it survives is a hole in the tests. The anchors are exact text and must occur once.
+
+The list covers the plan's (a memo key that ignores the option; walks that do not go into
+arithmetic; fold pre-summing or baking for a viewer not entitled; normalizeNumber for
+deltaNumber; = answering blanks by identity; not polarity; the divisor's sign; the budget;
+the minus and bracket rules) and the review's (conditionKindProblem, operandRef,
+requiredValues, canonicalKey and the window and delta readers of the page; operandRef is
+checked by tests/arith_php.php, and why it has no mutation is said below).
+
+Usage: PHP_BIN=php python tests/arith_mutations.py
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+PHP = os.environ.get('PHP_BIN', 'php')
+NODE = os.environ.get('NODE_BIN', 'node')
+UV = 'UniversalValidator.php'
+LOGIC = 'php/Logic.php'
+DECIMAL = 'php/ExactDecimal.php'
+TLOGIC = 'php/TemporalLogic.php'
+TRULES = 'php/TemporalRules.php'
+TINTEG = 'php/TemporalIntegration.php'
+SCANRUNS = 'php/ScanRuns.php'
+RULES = 'php/AnnotationRules.php'
+MODEREG = 'php/ModeRegistry.php'
+MODES = 'php/modes.json'
+ENGINE = 'js/engine.js'
+ARITH = 'tests/arith_php.php'
+TWIN = 'tests/arith_js.cjs'
+MODULE = 'tests/arith_module_php.php'
+DOM = 'tests/arith_dom_js.cjs'
+TEMPORAL = 'tests/temporal_integration_php.php'
+SCOPE = 'tests/rule_scope_php.php'
+
+# fold's baking of an operand with arithmetic, one field at a time
+FOLD_BAKE = '                            foreach ([2, 3] as $slot) $ast[$slot] = self::mapOperands($ast[$slot], $bake);'
+# fold worked out an operand of off-page fields only, and sent the page its sum
+FOLD_PRESUM = ('                            foreach ([2, 3] as $slot) {\n'
+               '                                $own = array_filter(self::leaves($ast[$slot]), function ($o) use ($liveFields) { return $o[0] === \'ref\' && isset($liveFields[$o[1]]); });\n'
+               '                                $v = $ast[$slot][0] === \'arith\' && !$own ? self::arithValue($ast[$slot], $values, $numbers, $codes, null) : null;\n'
+               '                                $ast[$slot] = $v !== null && $v[\'state\'] === \'ok\' ? [\'arith\', \'/\', [[\'lit\', $v[\'numerator\']], [\'lit\', $v[\'denominator\']]]]\n'
+               '                                    : self::mapOperands($ast[$slot], $bake);\n'
+               '                            }')
+# Logic::arithCompare's verdict where an operand has no answer
+NO_ANSWER = '                    return $r === null ? $blank : $r;'
+# the page's verdict where an operand has no answer or passed the limit
+PAGE_NO_ANSWER = '  if(bad !== null) return bad.state === "limit" ? mixed : blank;'
+# ExactDecimal's division: the sign of the divisor moves to the numerator
+DIVIDE = ("            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],ltrim($y['numerator'],'-'));\n"
+          "            if($n!==null&&$y['numerator'][0]==='-')$n=self::negate($n);")
+PAGE_DIVIDE = ("    var n=scale(x.numerator,y.denominator),dd=scale(x.denominator,y.numerator.replace(/^-/,''));\n"
+               "    if(n!==null&&y.numerator.charAt(0)==='-')n=QRID_decimalNegate(n);")
+# An operand is one field. operandRef has no mutation here: it drops the option, and
+# "[a]+1=''" would not parse even with it (a text literal compared with arithmetic is
+# refused), so no one change lets an operand read arithmetic; tests/arith_php.php checks
+# the answer, and the page's readers of an operand from the server are mutated below.
+# findingsConstraint's test, worked out once per rule with the record's budget
+ASSERT_CHARGE = ("                    false, $this->evaluationCharge($project_id), $limited);\n"
+                 "                if ($limited) {\n"
+                 "                    // never a silent pass: the rule could not be checked\n"
+                 "                    $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('assert')")
+WHEN_LIMIT = ("            if ($limited) {\n"
+              "                // never a silent pass: the rule could not be checked\n"
+              "                $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('when')")
+CANON = ("            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);\n"
+         "            return ['arith', $n[1], $kids];")
+
+# (name, file, original, replacement, suite)
+MUTATIONS = [
+    # ---- the parse option ----
+    ('the parse memo ignores the arithmetic option', LOGIC,
+     "        $key = (empty($opts['qualified']) ? 'p' : 'q') . (empty($opts['arith']) ? 'n' : 'a') . $expr;",
+     "        $key = (empty($opts['qualified']) ? 'p' : 'q') . $expr;", ARITH),
+    ('condOptions gives arithmetic to a key that is no condition key', MODEREG,
+     "        $arith = false;\n        if (!empty($opts['arith'])) {",
+     "        $arith = !empty($opts['arith']);\n        if (!empty($opts['arith'])) {", ARITH),
+    ('the @UVCOUNTER "when" takes no arithmetic', MODES,
+     '{"key": "counterWhen", "kind": "cond", "role": "count", "label": "when", "arith": true}',
+     '{"key": "counterWhen", "kind": "cond", "role": "count", "label": "when"}', ARITH),
+    # ---- the parser ----
+    ('a minus after an operand is not a subtraction', LOGIC,
+     "                if ($arith && $ch === '-' && self::endsOperand($tokens)) { $tokens[] = ['ar', '-']; $i++; continue; }",
+     '', ARITH),
+    ('a bracket before an arithmetic operator is not an operand', LOGIC,
+     "                if ($after !== null && ($after[0] === 'op' || $after[0] === 'ar')) return self::parseCmp($st, $depth);",
+     "                if ($after !== null && $after[0] === 'op') return self::parseCmp($st, $depth);", ARITH),
+    ('- reads right to left', LOGIC,
+     '            $r = self::parseTerm($st, $depth);',
+     '            $r = self::parseSum($st, $depth);', ARITH),
+    ('the right of * or / reads a whole sum', LOGIC,
+     '            $r = self::parseUnary($st, $depth);',
+     '            $r = self::parseSum($st, $depth);', ARITH),
+    ('a unary minus dropped', LOGIC,
+     "            return self::arithNode($st, 'neg', [$x]);",
+     '            return $x;', ARITH),
+    ('the page: a minus after an operand is not a subtraction', ENGINE,
+     '      if(arith && ch === "-" && QRID_whenEndsOperand(tokens)){ tokens.push(["ar", "-"]); i++; continue; }',
+     '', TWIN),
+    ('the page: a bracket before an arithmetic operator is not an operand', ENGINE,
+     '      if(after !== null && (after[0] === "op" || after[0] === "ar")) return QRID_whenCmp(st, depth);',
+     '      if(after !== null && after[0] === "op") return QRID_whenCmp(st, depth);', TWIN),
+    ('the page: - reads right to left', ENGINE,
+     '    var r = QRID_whenTerm(st, depth);',
+     '    var r = QRID_whenSum(st, depth);', TWIN),
+    # ---- the walks ----
+    ('the walks do not go into arithmetic (collectRefs, leaves)', LOGIC,
+     "        if ($kind === 'arith') return $n[2];",
+     "        if ($kind === 'arith') return [];", ARITH),
+    ('refFields reads a condition without arithmetic', MODEREG,
+     "                $p = Logic::parse($kt[1], self::condOptions($kt[0], ['arith' => true]));",
+     "                $p = Logic::parse($kt[1], self::condOptions($kt[0], []));", ARITH),
+    ('the page: the walks do not go into arithmetic (QRID_whenCollectRefs)', ENGINE,
+     '  if(kind === "arith") return n[2];',
+     '  if(kind === "arith") return [];', TWIN),
+    ('requiredValues takes arithmetic for a value', LOGIC,
+     "            if ($p[0][0] === 'ref' && $p[1][0] === 'lit') $out[$p[0][1] . '(' . (string) $p[0][2] . ')'][] = $p[1][1];",
+     "            if ($p[0][0] === 'ref' && $p[1][0] !== 'ref') $out[$p[0][1] . '(' . (string) $p[0][2] . ')'][] = $p[1][1];", ARITH),
+    ('canonicalKey drops the operation', LOGIC,
+     "            return ['arith', $n[1], $kids];",
+     "            return ['arith', '+', $kids];", ARITH),
+    ('canonicalKey drops the order of the operands', LOGIC, CANON,
+     CANON.replace("            return ['arith'", "            sort($kids);\n            return ['arith'"), ARITH),
+    ('the page reads a "from" operand with arithmetic', ENGINE,
+     '      else if(op && op.length && (op[0] === "ref" || op[0] === "lit" || op[0] === "withheld")) fromOp = op;',
+     '      else if(op && op.length) fromOp = op;', DOM),
+    ('the page reads a "vs" operand with arithmetic', ENGINE,
+     '      if(op && op.length && (op[0] === "ref" || op[0] === "lit" || op[0] === "withheld")) vsOp = op;',
+     '      if(op && op.length) vsOp = op;', DOM),
+    # ---- the verdict ----
+    ('= answers blanks by identity', LOGIC, NO_ANSWER,
+     "                    return $r === null ? ($ast[1] === '=' ? true : $blank) : $r;", ARITH),
+    ('no answer ignores the polarity of not', LOGIC, NO_ANSWER,
+     '                    return $r === null ? self::BLANK_PASSES : $r;', ARITH),
+    ('the limit is not said', LOGIC,
+     "                    if ($r === 'limit') { $limited = true; return $blank; }",
+     "                    if ($r === 'limit') return $blank;", ARITH),
+    ('the limit is lost under not', LOGIC,
+     '                return !self::evaluate($ast[1], $values, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $limited);',
+     '                return !self::evaluate($ast[1], $values, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge);', ARITH),
+    ('an unknown settles before no answer', LOGIC,
+     "            if ($k !== null && $k['state'] !== 'limit') return ['state' => 'none'];\n            if ($k === null) $out = ['state' => 'unknown'];",
+     "            if ($k === null) return ['state' => 'unknown'];\n            if ($k !== null && $k['state'] !== 'limit') return ['state' => 'none'];", ARITH),
+    ('normalizeNumber reads the operands', LOGIC,
+     '        $n = self::deltaNumber($value, $decimalComma);',
+     '        $n = self::normalizeNumber($value, $decimalComma);', ARITH),
+    ('a Missing Data Code read as a number', LOGIC,
+     "        if (self::isMissingCode($v, $codes)) return ['state' => 'none'];\n        return self::arithNumber((string) $v,",
+     "        return self::arithNumber((string) $v,", ARITH),
+    ('a checkbox option read as blank', LOGIC,
+     "        if ($op[2] !== null) return self::arithNumber(is_array($v) && isset($v[$op[2]]) && (string) $v[$op[2]] === '1' ? '1' : '0', false);",
+     "        if ($op[2] !== null) return ['state' => 'none'];", ARITH),
+    ('a decimal comma not read', LOGIC,
+     "        return self::arithNumber((string) $v, isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');",
+     "        return self::arithNumber((string) $v, false);", ARITH),
+    ('the divisor keeps its sign in the denominator', DECIMAL, DIVIDE,
+     "            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],$y['numerator']);", ARITH),
+    ('division by zero answered', DECIMAL,
+     "            if($y['numerator']==='0')return ['state'=>'none'];", '', ARITH),
+    ('abs keeps the sign', DECIMAL,
+     "        if($op==='abs')return self::ratio(ltrim($x['numerator'],'-'),$x['denominator']);",
+     "        if($op==='abs')return self::ratio($x['numerator'],$x['denominator']);", ARITH),
+    ('a comparison past the digit limit answered', LOGIC,
+     "        if ($c === null) return 'limit';",
+     '        if ($c === null) return false;', ARITH),
+    ('the page: = answers blanks by identity', ENGINE, PAGE_NO_ANSWER,
+     '  if(bad !== null) return bad.state === "limit" ? mixed : (ast[1] === "=" ? true : blank);', TWIN),
+    ('the page: no answer ignores the polarity of not', ENGINE, PAGE_NO_ANSWER,
+     '  if(bad !== null) return bad.state === "limit" ? mixed : QRID_BLANK_PASSES;', TWIN),
+    ('the page: the limit ignores the polarity of not', ENGINE, PAGE_NO_ANSWER,
+     '  if(bad !== null) return bad.state === "limit" ? false : blank;', TWIN),
+    ('the page: the limit passes a test (DLT-4)', ENGINE, PAGE_NO_ANSWER,
+     '  if(bad !== null) return blank;', DOM),
+    ('the page: a decimal comma not read', ENGINE,
+     '  var n = QRID_deltaNumber(value, !!decimalComma);',
+     '  var n = QRID_deltaNumber(value, false);', TWIN),
+    ('the page: a number past the limit read as no answer', ENGINE,
+     '  if(n === false) return { state: "limit" };\n  if(n === null || n === "") return { state: "none" };\n  var r = QRID_ratOf(n);',
+     '  if(n === false) return { state: "none" };\n  if(n === null || n === "") return { state: "none" };\n  var r = QRID_ratOf(n);', TWIN),
+    ('the page: a Missing Data Code read as a number', ENGINE,
+     '  if(typeof resolve.isMissing === "function" && resolve.isMissing(v)) return { state: "none" };\n  return QRID_arithNumber(v, typeof',
+     '  return QRID_arithNumber(v, typeof', TWIN),
+    ('the page: the divisor keeps its sign in the denominator', ENGINE, PAGE_DIVIDE,
+     '    var n=scale(x.numerator,y.denominator),dd=scale(x.denominator,y.numerator);', TWIN),
+    ('the page: a compiled tree past the limit is unknown', ENGINE,
+     "  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?mixed:null);",
+     "  if(bad!==null)return bad.state==='none'?blank:null;", TWIN),
+    ('the page: an average read as its sum', ENGINE,
+     "    return b2!==null?b2:QRID_ratStep('/',[n,d]);", '    return n;', TWIN),
+    ('an average read as its sum', TLOGIC,
+     "            return $bad!==null?$bad:Logic::ratStep('/',[$n,$d],$charge);", '            return $n;', ARITH),
+    ('a compiled unknown read as no answer', TLOGIC,
+     "        if($bad!==null)return $bad['state']==='none'?$blank:null;",
+     '        if($bad!==null)return $blank;', ARITH),
+    # ---- the budget ----
+    ('an operation not charged', LOGIC,
+     "        if (!self::spendOn($charge, ExactDecimal::arithCost($op, $kids[0], $y))) return ['state' => 'limit'];", '', ARITH),
+    ('a comparison not charged', LOGIC,
+     "        if (!self::spendOn($charge, ExactDecimal::ratCompareCost($x, $y))) return 'limit';", '', ARITH),
+    ('the save evaluates a test without the record budget', UV, ASSERT_CHARGE,
+     ASSERT_CHARGE.replace('$this->evaluationCharge($project_id)', 'null'), MODULE),
+    ('a test not worked out passes silently', UV, ASSERT_CHARGE,
+     ASSERT_CHARGE.replace('                if ($limited) {', '                if (false) {'), MODULE),
+    ('a gate not worked out is read as off', UV, WHEN_LIMIT,
+     WHEN_LIMIT.replace('            if ($limited) {', '            if (false) {'), MODULE),
+    ('the scan reads a unique rule whose gate was not worked out as off', SCANRUNS,
+     "            if ($limited) {\n                $refuse('the unique rule\\'s ' . self::arithLimitWhy('when')",
+     "            if (false) {\n                $refuse('the unique rule\\'s ' . self::arithLimitWhy('when')", MODULE),
+    # ---- fold ----
+    ('fold bakes a field for a viewer not entitled to it', LOGIC,
+     '                        if (!isset($disclosable[$f])) { $ok = false; break; }', '', ARITH),
+    ('fold asks about the first off-page field only', LOGIC,
+     '                        else { $offPage[$slot] = $slot; $offFields[] = $op[1]; }',
+     '                        else { $offPage[$slot] = $slot; if (!$offFields) $offFields[] = $op[1]; }', ARITH),
+    ('fold sends the page the sum of off-page fields', LOGIC, FOLD_BAKE, FOLD_PRESUM, ARITH),
+    ('fold bakes a Missing Data Code', LOGIC,
+     '($arith ? self::arithCodeCompared($ast, $values, $codes) : self::codeCompared($ast, $values, $codes))',
+     '($arith ? false : self::codeCompared($ast, $values, $codes))', ARITH),
+    ('fold settles a comparison past the limit as its blank verdict', LOGIC,
+     "                return ['const', $limited ? $mixed : $v];",
+     "                return ['const', $v];", ARITH),
+    # ---- the kinds of field (conditionKindProblem) ----
+    ('arithmetic not checked for the kind of its fields', UV,
+     "        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label);", '', MODULE),
+    ('arithmetic reads a field of any kind', UV,
+     "            if (self::numberMarkOf($meta) !== null || $type === 'yesno' || $type === 'truefalse') continue;",
+     '            continue;', MODULE),
+    ('arithmetic reads a choice field with a code that is no number', UV,
+     '                if ($codes && !$text) continue;', '                continue;', MODULE),
+    ('a date field in arithmetic not pointed to @UVWINDOW', UV,
+     "            if ($type === 'text' && $kind !== 'no date or time') {", '            if (false) {', MODULE),
+    ('an extended rule takes a set of entries in arithmetic', TRULES,
+     "if($collection($leaf))$errors[]='The set of entries '",
+     "if(false)$errors[]='The set of entries '", TEMPORAL),
+    ('an extended rule takes a date in arithmetic', TRULES,
+     "elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type']))$errors[]='Arithmetic in a condition",
+     "elseif(false)$errors[]='Arithmetic in a condition", TEMPORAL),
+    # ---- the setting ----
+    ('the setting read as on', TINTEG,
+     "            'arith'=>in_array($this->getProjectSetting('enable-condition-arithmetic',$pid),[true,1,'1','true'],true)];",
+     "            'arith'=>true];", MODULE),
+    ('the rule list memo ignores the setting', UV,
+     " . '|arith=' . (empty($topts['arith']) ? '0' : '1');", ';', SCOPE),
+    ('the Configure dialog takes arithmetic with the setting off', UV,
+     "            $parseArith = $arithWas || in_array($settings['enable-condition-arithmetic'] ?? $arithWas, [true,1,'1','true'], true);",
+     '            $parseArith = true;', MODULE),
+    ('the refusal does not say how to allow arithmetic', RULES,
+     "            return 'uses arithmetic (+ - * / or abs), which is off for this project. ' . self::ARITH_OFF;",
+     '            return $error;', ARITH),
+    ('a bare condition read without arithmetic where the project allows it', RULES,
+     "            $p = Logic::parsePrefix($rest, ['arith' => !empty($opts['arith'])]);",
+     '            $p = Logic::parsePrefix($rest);', ARITH),
+]
+
+
+def run(suite, cwd):
+    cmd = [NODE, suite] if suite.endswith('.cjs') else [PHP, suite]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+def main():
+    survived = []
+    with tempfile.TemporaryDirectory(prefix='uv-arith-mutations-') as directory:
+        copy = Path(directory)
+        for folder in ['php', 'js', 'tests', 'data', 'docs', 'site', 'pages']:
+            shutil.copytree(ROOT / folder, copy / folder)
+        for filename in [UV, 'config.json']:
+            shutil.copy2(ROOT / filename, copy / filename)
+        # in the copy, so a suite the copy alone breaks stops the run
+        for suite in sorted({m[-1] for m in MUTATIONS}):
+            res = run(suite, copy)
+            if res.returncode != 0:
+                sys.exit(f'{suite} fails in the copy before any mutation:\n{res.stdout[-2000:]}{res.stderr[-2000:]}')
+        for name, filename, original, replacement, suite in MUTATIONS:
+            path = copy / filename
+            source = path.read_text(encoding='utf-8')
+            if source.count(original) != 1:
+                sys.exit(f'{name}: the anchor must occur once in {filename}, found {source.count(original)}')
+            path.write_text(source.replace(original, replacement), encoding='utf-8', newline='')
+            if filename.endswith('.php'):
+                subprocess.run([PHP, '-l', str(path)], check=True, stdout=subprocess.DEVNULL)
+            result = run(suite, copy)
+            path.write_text(source, encoding='utf-8', newline='')
+            if result.returncode == 0:
+                survived.append(name)
+                print(f'SURVIVED: {name} ({suite})')
+            else:
+                print(f'killed: {name}')
+    if survived:
+        sys.exit(f'arith_mutations: {len(survived)} of {len(MUTATIONS)} mutations survived')
+    print(f'arith_mutations: {len(MUTATIONS)} mutations, every one killed')
+
+
+if __name__ == '__main__':
+    main()
