@@ -24,7 +24,10 @@ branching logic can act on it.</p>
 <tbody>
 <tr><td><code>when</code></td><td>Who is counted, written in REDCap's logic, such as
     <code>"[eligible]='1' and [age] &gt;= 18"</code>. Without it every entry is counted.
-    It cannot read the counter's own field</td></tr>
+    It cannot read the counter's own field. With arithmetic turned on for the project
+    it may work a score out (<a href="../uvassert/"><code>@UVASSERT</code></a> says
+    how); a blank item gives the condition no answer, and the entry is not counted
+    until it has one</td></tr>
 <tr><td><code>scope</code></td><td>Keeps a separate count, each starting at
     <code>from</code>, for each <code>dag</code> (data access group), <code>event</code>,
     <code>arm</code> or <code>user</code> (the REDCap username of the person who saved).

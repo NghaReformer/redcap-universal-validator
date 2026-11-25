@@ -341,8 +341,8 @@ two together (see Verification below).
 ### Arithmetic in conditions — opt-in
 
 Turn on "Enable arithmetic in conditions" in the module's project settings
-(`enable-condition-arithmetic`) and a `when`, an `@UVASSERT` test and a
-`@UVCOUNTER` `when` may work a value out:
+(`enable-condition-arithmetic`) and a `when`, an `@UVASSERT` test, a
+`@UVCOUNTER` `when` and an `@UVEXISTS` `where` may work a value out:
 
 ```text
 @UVASSERT={"assert":"[total] = [part_a] + [part_b] + [part_c]","message":"The total is not the sum of the parts"}
@@ -359,34 +359,52 @@ Turn on "Enable arithmetic in conditions" in the module's project settings
 - The fields must hold numbers: a Text field validated as a number or an
   integer (a `*_comma_decimal` field reads `12,5` as 12.5), a calc, a slider, a
   yes/no or true/false field, a checkbox option (`[cb(2)]`, 1 when ticked and
-  0 when not), or a radio or dropdown field whose codes are all numbers.
+  0 when not), or a radio or dropdown field whose codes are all numbers. In
+  an extended rule, a binding with `elapsedFrom` and `unit` is the time
+  between two dates as a number, and takes arithmetic too.
   Anything else, a date field included, is a configuration error when the
   rule is saved.
 - The arithmetic is exact, with no rounding, so `[a] + 0.2 = 0.3` holds for
-  `0.1`, and `[a] / 3 * 3 = [a]` for any `[a]`. Numbers keep every digit up to
-  4,096; a value or a result longer than that is not worked out (see below).
-- A blank item, a Missing Data Code, a value that is not a number, or a
-  division by zero gives no answer, for every operator. An `@UVASSERT` test
+  `0.1`, and `[a] / 3 * 3 = [a]` for any `[a]` within the digit limit. Numbers
+  keep every digit up to 4,096; a value or a result longer than that is not
+  worked out (see below). A REDCap calc is worked out in floating point when
+  the form is saved, so a calc that does not round its result can hold
+  `0.30000000000000004` for `0.1 + 0.2`. Compare such a calc within a
+  tolerance, `abs([calc_total] - ([a] + [b])) < 0.000001`, or round it in the
+  calc itself.
+- A blank item, a Missing Data Code, a checkbox marked with a Missing Data
+  Code, a value that is not a number, or a division by zero gives no answer,
+  for every operator. An `@UVASSERT` test
   with no answer passes, so a sum check passes while an item is blank:
   `[total] = [a] + [b]` holds while `[b]` is empty, whatever `[total]` says.
   Mark each item `@UVREQUIRED` when the check must wait for every item. A
   `when` with no answer keeps its rule off.
-- A comparison that cannot be worked out (a number past 4,096 digits, or the
-  record's evaluation budget spent) is never a silent pass. On the page it
-  fails the test, and a rule with `"blockSave":"hard"` holds the save; the
-  audit and the scan report it as a rule problem (`uvalidate-unconfigurable`)
-  instead of judging the field.
+- A comparison that cannot be worked out is never a silent pass. A number
+  past 4,096 digits stops it everywhere. On the page a test then fails, and
+  a rule with `"blockSave":"hard"` holds the save; a `when` the page cannot
+  work out leaves its rule unchecked, holding nothing, and the page says so;
+  a `when` worked out on the server before the page is drawn, because every
+  field in it is on another instrument, keeps its rule off. On the server
+  the record's arithmetic budget can stop it too: 100,000 units per record,
+  kept apart from the budget for event and instance reads, where an
+  operation on two numbers of 14 digits or fewer costs nothing. The page has
+  no budget of its own and gives its own verdict. The audit and the scan
+  report a comparison they could not work out as a rule problem
+  (`uvalidate-unconfigurable`) instead of judging the field.
 - A field on another instrument is read on the server, as any condition reads
   it, and sent to the page one field at a time, never as a result worked out
   from several fields, and only to a viewer with rights to that instrument. A
   survey respondent, or a user without those rights, gets no value, and the
   rule is deferred. A finding logs the rule's text, never a computed value.
-- Arithmetic counts toward the caps: 20 field references, 10 nesting levels (a
-  bracket, a minus and `abs()` each add one), and at most 32 operations in one
-  condition.
-- An `@UVEXISTS` `where`, the operand keys (`from` of `@UVWINDOW`, `vs` of
-  `@UVDELTA`), `elapsedFrom` and REDCap's own branching logic take no
-  arithmetic.
+- Arithmetic counts toward the caps: 500 characters, 20 field references, 10
+  nesting levels (a bracket, a minus and `abs()` each add one), and at most 32
+  operations in one condition. A total checked against its items therefore
+  takes at most 19 items (`[total] = [i1] + ... + [i19]`), and fewer when the
+  field names are long. For a longer scale (CES-D, PCL-5, DASS-21), add the
+  items up in a REDCap calc field and check the total against it:
+  `@UVASSERT="[total] = [items_sum]"`.
+- The operand keys (`from` of `@UVWINDOW`, `vs` of `@UVDELTA`), `elapsedFrom`
+  and REDCap's own branching logic take no arithmetic.
 - With the setting off, a rule that uses arithmetic is a configuration error
   that says how to turn it on. Turning the setting off keeps stored rules,
   which then show that error until it is turned on again.
@@ -1127,7 +1145,11 @@ the specimen ID on the collection form.
   rights, survey Identifier checks and another project's agreement, and must be
   on the form searched or a form that does not repeat, in every event the entry
   can be found in. The condition stays on the server, and a survey page does not
-  get `whereMessage` either.
+  get `whereMessage` either. In a project with arithmetic on, `where` takes it
+  too (`"where":"[ga_weeks] * 7 + [ga_days] >= 259"`, see
+  [Arithmetic in conditions](#arithmetic-in-conditions--opt-in)); an entry that
+  holds the value and whose `where` cannot be worked out makes the lookup
+  unknown, never *not found*, so it holds no save.
 - Works on Text, dropdown, radio and SQL fields; composes with the other modes on
   the same field (for example `@UVEXISTS` with `@UVUNIQUE`). Configure via field
   annotation only.
@@ -1397,7 +1419,8 @@ and flags a change larger than its limit:
   back, two such tags without a condition are refused, and so are two whose
   conditions say the same thing, however written (keyword case, spacing,
   quote style, parentheses, the order of `and`/`or` members and of a
-  comparison's sides aside, and letter case when neither tag is
+  comparison's sides aside, the order and grouping of a chain of `+` or of
+  `*` too, and letter case when neither tag is
   `caseSensitive`). Two other conditions that are true at once are a runtime
   conflict, and the field validates nothing while both hold. Two conditions
   count as never true at once only when each tests one field, written
