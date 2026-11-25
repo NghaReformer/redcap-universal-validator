@@ -71,13 +71,13 @@ ASSERT_CHARGE = ("                    false, $this->evaluationCharge($project_id
 WHEN_LIMIT = ("            if ($limited) {\n"
               "                // never a silent pass: the rule could not be checked\n"
               "                $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('when')")
-CANON = ("            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);\n"
-         "            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];\n"
-         "            return ['arith', $n[1], $kids];")
+CANON_SORT = "            if ($n[1] === '+' || $n[1] === '*') usort($kids, function ($x, $y) { return strcmp(json_encode($x), json_encode($y)); });\n"
+CANON = CANON_SORT + "            return ['arith', $n[1], $kids];"
 REDTEAM = 'tests/arith_redteam_php.php'
 AGG = 'tests/arith_aggregate_php.php'
 RESOLVER = 'php/AddressResolver.php'
 COUNTER_MOD = 'tests/counter_module_php.php'
+RATIONAL = 'tests/exact_rational_php.php'
 
 # (name, file, original, replacement, suite)
 MUTATIONS = [
@@ -118,8 +118,11 @@ MUTATIONS = [
      '    var r = QRID_whenSum(st, depth);', TWIN),
     # ---- the walks ----
     ('the walks do not go into arithmetic (collectRefs, leaves)', LOGIC,
+     "            $kids = $kind === 'arith' ? $n[2] : ",
+     "            $kids = $kind === 'arith' ? [] : ", ARITH),
+    ('children() does not go into arithmetic (the visitor)', LOGIC,
      "        if ($kind === 'arith') return $n[2];",
-     "        if ($kind === 'arith') return [];", ARITH),
+     "        if ($kind === 'arith') return [];", 'tests/walkers_php.php'),
     ('refFields reads a condition without arithmetic', MODEREG,
      "                $p = Logic::parse($kt[1], self::condOptions($kt[0], ['arith' => true]));",
      "                $p = Logic::parse($kt[1], self::condOptions($kt[0], []));", ARITH),
@@ -166,10 +169,21 @@ MUTATIONS = [
     ('a decimal comma not read', LOGIC,
      "        return self::arithNumber((string) $v, isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');",
      "        return self::arithNumber((string) $v, false);", ARITH),
+    # the digits' division: short values take the machine-integer paths, so the chains of
+    # tests/exact_rational_php.php over long values are what reach it
     ('the divisor keeps its sign in the denominator', DECIMAL, DIVIDE,
-     "            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],$y['numerator']);", ARITH),
+     "            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],$y['numerator']);", RATIONAL),
     ('division by zero answered', DECIMAL,
-     "            if($y['numerator']==='0')return ['state'=>'none'];", '', ARITH),
+     "            if($y['numerator']==='0')return ['state'=>'none'];", '', RATIONAL),
+    ("a small division keeps the divisor's sign in the denominator", DECIMAL,
+     "        $n=self::smallMul($xn,$yd);$d=self::smallMul($xd,[$yn[0]<0?-$yn[0]:$yn[0],$yn[1]]);",
+     "        $n=self::smallMul($xn,$yd);$d=self::smallMul($xd,$yn);", RATIONAL),
+    ('a small division by zero answered', DECIMAL,
+     "        if($y['numerator']==='0')return ['state'=>'none'];\n        $abs=",
+     "        $abs=", RATIONAL),
+    ('a small sum over one denominator written over the other', DECIMAL,
+     "                    'denominator'=>$y['denominator']==='1'?$x['denominator']:self::smallText($d[0],$d[1])];\n        }\n        if($op==='*'){",
+     "                    'denominator'=>$y['denominator']];\n        }\n        if($op==='*'){", RATIONAL),
     ('abs keeps the sign', DECIMAL,
      "        if($op==='abs')return self::ratio(ltrim($x['numerator'],'-'),$x['denominator']);",
      "        if($op==='abs')return self::ratio($x['numerator'],$x['denominator']);", ARITH),
@@ -230,8 +244,8 @@ MUTATIONS = [
      '($arith ? self::arithCodeCompared($ast, $values, $codes, $offSet) : self::codeCompared($ast, $values, $codes, $offSet))',
      '($arith ? false : self::codeCompared($ast, $values, $codes, $offSet))', ARITH),
     ('fold settles a comparison past the limit as its blank verdict', LOGIC,
-     "                return ['const', $limited ? $mixed : $v];",
-     "                return ['const', $v];", ARITH),
+     "                    return ['const', $r === 'limit' ? $mixed : ($r === null ? $blank : $r)];",
+     "                    return ['const', $r === 'limit' || $r === null ? $blank : $r];", ARITH),
     # ---- the kinds of field (conditionKindProblem) ----
     ('arithmetic not checked for the kind of its fields', UV,
      "        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label, $references);", '', MODULE),
@@ -246,7 +260,7 @@ MUTATIONS = [
      "if($collection($leaf))$errors[]='The set of entries '",
      "if(false)$errors[]='The set of entries '", TEMPORAL),
     ('an extended rule takes a date in arithmetic', TRULES,
-     "elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type']))$errors[]='Arithmetic in a condition",
+     "elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type'])&&!isset($refs[$leaf[1]]['elapsedFrom']))$errors[]='Arithmetic in a condition",
      "elseif(false)$errors[]='Arithmetic in a condition", TEMPORAL),
     # ---- the setting ----
     ('the setting read as on', TINTEG,
@@ -292,9 +306,13 @@ MUTATIONS = [
     ('the page keeps "- 5" as arithmetic (RT-P7)', ENGINE,
      '      return { node: ["lit", v.charAt(0) === "-" ? v.slice(1) : "-" + v], quoted: false };',
      '      return QRID_whenArithNode(st, "neg", [x]);', TWIN),
-    ('canonicalKey keeps the operands of + in order (RT-P10)', LOGIC,
-     "            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];\n",
-     "", REDTEAM),
+    ('canonicalKey keeps the operands of + in order (RT-P10)', LOGIC, CANON_SORT, "", REDTEAM),
+    ('canonicalKey keeps a chain of + or * apart (RT-P10)', LOGIC,
+     "                if (($n[1] === '+' || $n[1] === '*') && $c[0] === 'arith' && $c[1] === $n[1]) { foreach ($c[2] as $g) $kids[] = $g; }\n                else $kids[] = $c;",
+     "                $kids[] = $c;", REDTEAM),
+    ('canonicalKey takes a chain of - into one operation (RT-P10)', LOGIC,
+     "                if (($n[1] === '+' || $n[1] === '*') && $c[0] === 'arith' && $c[1] === $n[1]) { foreach",
+     "                if ($c[0] === 'arith' && $c[1] === $n[1]) { foreach", REDTEAM),
     ('a frozen comparison worked out from the saved live value (RT-S1)', LOGIC,
      "                    return ['const', $blank];   // no saved value chooses it (RT-S1)\n",
      "", REDTEAM),
@@ -305,8 +323,8 @@ MUTATIONS = [
      "        if(self::significantDigits($a)+self::significantDigits($b)>self::MAX_DIGITS)return 0;\n",
      "", REDTEAM),
     ('a blank item found after the products beside it are paid for (RT-S3)', LOGIC,
-     "            if ($op[0] !== 'arith' && self::arithLeaf($op, $values, $numbers, $codes)['state'] === 'none') return null;",
-     "            if (false) return null;", REDTEAM),
+     "            $r = self::arithLeaf($op, $values, $numbers, $codes);\n            if ($r['state'] === 'none') return null;",
+     "            $r = self::arithLeaf($op, $values, $numbers, $codes);\n            if (false) return null;", REDTEAM),
     ('an operation works out every operand after one with no answer (RT-S3)', LOGIC,
      "            if ($k['state'] === 'none') return $k;   // settles the operation (ratJoin): the rest is not paid for\n",
      "", REDTEAM),
@@ -438,6 +456,75 @@ MUTATIONS = [
     ('the page accepts a literal divisor of 0 (integration 4)', ENGINE,
      '  return v.state === "ok" && QRID_whenDecCmp(v.numerator, "0") === 0;\n}\nfunction QRID_whenTrimWs',
      '  return false;\n}\nfunction QRID_whenTrimWs', TWIN),
+    # ---- the machine-integer paths (red team 2026-11-25, finding 3) ----
+    ('a small value of 19 or 20 digits read as a saturated integer', DECIMAL,
+     "        if($int+$frac===0||$int+$frac>18)return false;",
+     "        if($int+$frac===0)return false;", RATIONAL),
+    ('text after the decimals of a small value ignored', DECIMAL,
+     "            if($j+1+$frac!==$n)return false;\n",
+     "", RATIONAL),
+    ('a letter after the digits of a small value ignored', DECIMAL,
+     "            if($v[$j]!=='.')return false;\n",
+     "", RATIONAL),
+    ('a product past 18 nines written from a float', DECIMAL,
+     "            if($p<=self::SMALL_MAX&&$p>=-self::SMALL_MAX)return self::smallText($p,$x[1]+$y[1]);",
+     "            return self::smallText($p,$x[1]+$y[1]);", RATIONAL),
+    ('a sum past 18 nines written from a float', DECIMAL,
+     "            if($m>self::SMALL_MAX||$m<-self::SMALL_MAX)return null;\n",
+     "", RATIONAL),
+    ('a sum made a float by a zero scaled past 10^18 kept', DECIMAL,
+     "        return !is_int($m)||$m>self::SMALL_MAX",
+     "        return $m>self::SMALL_MAX", RATIONAL),
+    ('four 16-character parts of a "+" counted as free', DECIMAL,
+     "        foreach($parts as $p)if(strlen((string)$p)>15)return false;",
+     "        foreach($parts as $p)if(strlen((string)$p)>16)return false;", RATIONAL),
+    ('any text taken as a canonical whole number', DECIMAL,
+     "if(PHP_INT_SIZE>=8&&is_string($value)&&$value===(string)(int)$value)return",
+     "if(PHP_INT_SIZE>=8&&is_string($value))return", RATIONAL),
+    # tinyOf's TINY_MAX has no mutation: with SMALL_MAX on every product and sum and TINY_SCALE on
+    # every scale, no condition reaches a float or an unpaid step without it. It keeps each part
+    # within 15 characters directly, which is what makes the steps free.
+    ('a tiny step past TINY_SCALE kept, so its payment is skipped', DECIMAL,
+     "        return $ns>self::TINY_SCALE||$ds>self::TINY_SCALE?null:[$n,$ns,$d,$ds];",
+     "        return [$n,$ns,$d,$ds];", REDTEAM),
+    ("a tiny division keeps the divisor's sign in the denominator", DECIMAL,
+     "            return self::tinyOf($y[0]<0?-$n:$n,$x[1]+$y[3],$x[2]*($y[0]<0?-$y[0]:$y[0]),$x[3]+$y[1]);",
+     "            return self::tinyOf($n,$x[1]+$y[3],$x[2]*$y[0],$x[3]+$y[1]);", REDTEAM),
+    ('a tiny division by zero answered', DECIMAL,
+     "            if($y[0]===0)return 'none';",
+     "            if(false)return 'none';", ARITH),
+    ('a tiny cross product past SMALL_MAX compared as a float', DECIMAL,
+     "        return $a===null||$b===null?null:self::smallCmp($a,$b);",
+     "        return self::smallCmp([$x[0]*$y[2],$x[1]+$y[3]],[$y[0]*$x[2],$y[1]+$x[3]]);", REDTEAM),
+    ('the tiny pass reads a division by zero as a verdict', LOGIC,
+     "            if ($x === 'none' || $y === 'none') return null;\n",
+     "", ARITH),
+    # ---- fold (red team 2026-11-25, S6) ----
+    ("fold works a comparison's arithmetic out once per fold", LOGIC,
+     "                    if (!array_key_exists($key, $arithMemo)) $arithMemo[$key] =",
+     "                    if (true) $arithMemo[$key] =", REDTEAM),
+    ('fold does not pay for the arithmetic it settles', LOGIC,
+     "$arithMemo[$key] = self::arithCompare($ast, $values, $numbers, $codes, $charge);",
+     "$arithMemo[$key] = self::arithCompare($ast, $values, $numbers, $codes, null);", REDTEAM),
+    ('the page build folds with no budget', UV,
+     "        $charge = $pid !== null ? $this->evaluationCharge($pid) : null;",
+     "        $charge = null;", MODULE),
+    # ---- a checkbox marked with a Missing Data Code (red team 2026-11-25, E8) ----
+    ('a checkbox marked with a code read option by option', LOGIC,
+     "            if (self::checkboxCoded($v, $codes)) return ['state' => 'none'];\n",
+     "", ARITH),
+    ('a checkbox option named like a code read as a code without the project\'s codes', LOGIC,
+     "        if (!is_array($v) || !$codes) return false;\n        foreach ($codes as $code => $_) {\n            if (isset($v[$code]) && (string) $v[$code] === '1') return true;",
+     "        if (!is_array($v)) return false;\n        foreach ($v as $code => $_) {\n            if (!is_numeric($code) && (string) $v[$code] === '1') return true;", ARITH),
+    ('fold bakes an off-page checkbox marked with a code as its boxes', LOGIC,
+     "            if ($op[2] === null ? self::isMissingCode($values[$op[1]], $codes) : self::checkboxCoded($values[$op[1]], $codes)) return true;",
+     "            if ($op[2] === null && self::isMissingCode($values[$op[1]], $codes)) return true;", REDTEAM),
+    ('the page reads a checkbox marked with a code option by option', ENGINE,
+     '    if(QRID_checkboxCoded(f, resolve)) return { state: "none" };\n',
+     '', TWIN),
+    ('the page form gives its reader no codes for a checkbox', ENGINE,
+     '  readLogic.codes = Object.keys(QRID_MISSING_CODES);\n',
+     '', DOM),
 ]
 
 

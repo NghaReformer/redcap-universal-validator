@@ -284,7 +284,7 @@ jobs:
         run: php tests/numeric_php.php
       - name: PHP exact rationals for condition arithmetic vs a digit-at-a-time reference
         run: php tests/exact_rational_php.php
-      - name: PHP condition arithmetic vs fixture, the limit and the budget, the parse option, the walks, fold, grammar, the setting, the kinds of field, page, audit, scan, and 121 mutations the suites must kill
+      - name: PHP condition arithmetic vs fixture, the limit and the budget, the parse option, the walks, fold, grammar, the setting, the kinds of field, page, audit, scan, and 148 mutations the suites must kill
         run: |
           php tests/arith_php.php
           php tests/arith_module_php.php

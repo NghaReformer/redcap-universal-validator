@@ -419,6 +419,21 @@ namespace {
     $tb = new \ReflectionProperty($m, 'temporalBudget'); $tb->setAccessible(true);
     check('RT-S3: arithmetic that spends its budget leaves the event and instance budget whole', $spent === false && !$tb->getValue($m)->exhausted());
 
+    // S6: the page build pays for the arithmetic it settles out of the record's budget, once per
+    // comparison for all its folds (two as a gate, three as a test).
+    $DP = ['record_id' => f('enrol_form'), 'x' => f('enrol_form', '', 'integer'), 'y' => f('enrol_form', '', 'integer'),
+           'w' => f('visit_form', '@UVREQUIRED={"when":"[x] * [y] > 0"}', 'integer')];
+    $rowP = ['2' => [351 => ['record_id' => '2', 'x' => '7' . str_repeat('3', 1999), 'y' => '9' . str_repeat('1', 1999), 'w' => '']]];
+    $r = ruleOn(page(mod($DP, $rowP, $FULL, ON), '2', 'visit_form'), 'w');
+    check('S6: a page settles an off-page product of long numbers it can pay for (' . json_encode($r['whenAst'] ?? null) . ')',
+        ($r['whenAst'] ?? null) === ['const', true]);
+    $m = mod($DP, $rowP, $FULL, ON);
+    $ab = new \ReflectionProperty($m, 'arithBudget'); $ab->setAccessible(true);
+    $ab->setValue($m, new \INSPIRE\UniversalValidator\ReferenceBudget(1));
+    $r = ruleOn(page($m, '2', 'visit_form'), 'w');
+    check('S6: ... and settles it as the digit limit does when the record\'s budget is spent (' . json_encode($r['whenAst'] ?? null) . ')',
+        ($r['whenAst'] ?? null) === ['const', false]);
+
 
     // ---- a branch "when" past the limit: the rule problem and the live answer say the arithmetic
     // was not worked out (red team 2026-11-25, integration 6 and 7)

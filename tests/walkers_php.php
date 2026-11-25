@@ -70,6 +70,7 @@ namespace {
         'Logic::children' => 'visitor',
         'Logic::isLeafOperand' => 'visitor',
         'Logic::mapOperands' => 'visitor',
+        'Logic::leaves' => 'visitor',
         'Logic::canonicalNode' => 'tree',
         'Logic::requiredValues' => 'shape',
         'Logic::evaluate' => 'tree',
@@ -90,7 +91,7 @@ namespace {
         'Logic::arithComparisonProblem' => 'parser',
         'Logic::operandValue' => 'tree',
         'Logic::arithValue' => 'tree',
-        'Logic::arithCompare' => 'tree',
+        'Logic::arithTiny' => 'tree',
         'Logic::arithLeaf' => 'tree',
         'Logic::arithCodeCompared' => 'tree',
         'ModeRegistry::operandRef' => 'shape',
@@ -420,6 +421,9 @@ namespace {
     $mapped = [];
     Logic::mapOperands($all, function ($op) use (&$mapped) { $mapped[] = $op; return $op; });
     check('probe mapOperands: every operand of every kind', count($mapped) === count(Logic::leaves($all)));
+    // children() is the visitor every new walk starts from; leaves() reads an operation's operands in place
+    $opnds = [['ref', 'a', null], ['arith', 'neg', [['lit', '1']]]];
+    check('visitor children: the operands of an operation are its children', Logic::children(['arith', '+', $opnds]) === $opnds);
     check('probe mapOperands: a kind it does not know is refused', refuses(function () use ($UNKNOWN_COND) { Logic::mapOperands($UNKNOWN_COND, function ($o) { return $o; }); })
         && refuses(function () use ($UNKNOWN_OPERAND) { Logic::mapOperands($UNKNOWN_OPERAND, function ($o) { return $o; }); }));
 

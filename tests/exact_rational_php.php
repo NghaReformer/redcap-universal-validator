@@ -188,5 +188,59 @@ for ($i = 0; $i < 4000; $i++) {
 }
 check('decimal compare equals the reference order on 4,000 pairs', $bad === 0);
 
+// ---- the machine-integer paths (red team 2026-11-25, finding 3): the same text as the digit paths ----
+check('machine integers: a product of exactly -2^63 is written in digits, not as a float',
+    ExactDecimal::multiply('-2147483648', '4294967296') === '-9223372036854775808'
+    && ExactDecimal::multiply('2147483648', '-4294967296') === '-9223372036854775808');
+check('machine integers: a product past the integer range falls back to the digits',
+    ExactDecimal::multiply('3037000500', '3037000500') === '9223372037000250000'
+    && ExactDecimal::multiply('999999999999999999', '999999999999999999') === '999999999999999998000000000000000001');
+check('machine integers: a sum past 18 nines falls back to the digits',
+    ExactDecimal::sum(['999999999999999999', '1'])['value'] === '1000000000000000000'
+    && ExactDecimal::sum(['-999999999999999999', '-0.5'])['value'] === '-999999999999999999.5'
+    && ExactDecimal::sum(['0.000000000000000001', '999999999999999999'])['value'] === '999999999999999999.000000000000000001');
+check('machine integers: a comparison whose scales do not fit falls back to the digits',
+    ExactDecimal::compare('999999999999999999', '0.000000000000000001') === 1
+    && ExactDecimal::compare('-0.000000000000000001', '-999999999999999999') === 1
+    && ExactDecimal::compare('123456789012345678', '123456789012345678.0') === 0);
+check('machine integers: the shapes the digit paths accept, canonical out',
+    ExactDecimal::sum(['+.5', '5.', '-007'])['value'] === '-1.5' && ExactDecimal::multiply('-.5', '-4.') === '2'
+    && ExactDecimal::multiply('-0.0', '5') === '0' && ExactDecimal::sum(['-0.25', '0.25'])['value'] === '0'
+    && ExactDecimal::multiply('0.001', '0.001') === '0.000001' && ExactDecimal::sum(['1.50', '2.50'])['value'] === '4');
+check('machine integers: a sum of exactly -2^63 is written in digits, not as a float',
+    ExactDecimal::sum(['-922337203685477580', '-0.8'])['value'] === '-922337203685477580.8');
+check('machine integers: 19 and 20 digits are read as digits, never as a saturated integer',
+    ExactDecimal::compare('99999999999999999999', '99999999999999999998') === 1
+    && ExactDecimal::compare('-99999999999999999998', '-99999999999999999999') === 1
+    && ExactDecimal::compare('9999999999999999999.9', '9999999999999999999.8') === 1);
+check('machine integers: text after the decimals is not a number', ExactDecimal::multiply('1.5e3', '2') === null
+    && ExactDecimal::multiply('2', '1.5.5') === null && ExactDecimal::sum(['1.5-'])['state'] === 'invalid');
+// the four parts of a "+" over other denominators, 16 characters each: 64 bytes pay one unit
+$p16 = ['state' => 'ok', 'numerator' => '1234567890123456', 'denominator' => '1234567890123457'];
+$q16 = ['state' => 'ok', 'numerator' => '6543210987654321', 'denominator' => '7654321098765432'];
+check('cost: four 16-character parts of a "+" over other denominators pay one unit', ExactDecimal::arithCost('+', $p16, $q16) === 1);
+// a zero cross product scaled by 10 ** 19 is the float 0.0: the sum must not become a float
+$z = ['state' => 'ok', 'numerator' => '0', 'denominator' => '0.01'];
+$w = ['state' => 'ok', 'numerator' => '0.12345678901234567', 'denominator' => '1'];
+check('machine integers: a zero scaled past 10^18 leaves the sum exact',
+    ExactDecimal::arith('+', $z, $w) === ['state' => 'ok', 'numerator' => '0.0012345678901234567', 'denominator' => '0.01']
+    && ExactDecimal::arith('-', $z, $w)['numerator'] === '-0.0012345678901234567');
+check('machine integers: what is not a number is still refused', ExactDecimal::multiply('1e5', '2') === null
+    && ExactDecimal::multiply('.', '2') === null && ExactDecimal::sum(['-'])['state'] === 'invalid' && ExactDecimal::sum([' 5'])['value'] === '5');
+$bad = 0;
+for ($i = 0; $i < 6000; $i++) {
+    $a = $num(9); $b = $num(9);
+    $ca = ExactDecimal::sum([$a])['value'];
+    $fa = ref_frac($a); $fb = ref_frac($b);
+    $p = ExactDecimal::multiply($a, $b); $fp = ref_frac($p);
+    $s = ExactDecimal::sum([$a, $b])['value']; $fs = ref_frac($s);
+    $ok = canonical($p) && canonical($s) && canonical($ca)
+        && ref_same($fp, [ref_mul($fa[0], $fb[0]), ref_mul($fa[1], $fb[1])])
+        && ref_same($fs, [ref_add(ref_mul($fa[0], $fb[1]), ref_mul($fb[0], $fa[1])), ref_mul($fa[1], $fb[1])])
+        && ExactDecimal::compare($a, $b) === ref_sign(ref_add(ref_mul($fa[0], $fb[1]), ref_neg(ref_mul($fb[0], $fa[1]))));
+    if (!$ok && $bad++ < 3) fwrite(STDERR, "machine integers: $a $b gave $p $s\n");
+}
+check('machine integers: short products, sums and comparisons equal the reference on 6,000 pairs', $bad === 0);
+
 echo "exact_rational_php: $n checks, $fail failure(s)\n";
 exit($fail === 0 ? 0 : 1);

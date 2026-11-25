@@ -2382,7 +2382,7 @@ function QRID_temporalNumber(op,read){
   }
   if(op[0]==='ref'){
     var rv=read(op[1],op[2]);
-    if(op[2]!=null)return QRID_arithNumber(rv==='1'?'1':'0',false);
+    if(op[2]!=null)return QRID_checkboxCoded(op[1],read)?{state:'none'}:QRID_arithNumber(rv==='1'?'1':'0',false);
     if(typeof rv!=='string')return {state:'none'};
     if(typeof read.isMissing==='function'&&read.isMissing(rv))return {state:'none'};
     return QRID_arithNumber(rv,typeof read.arithComma==='function'&&read.arithComma(op[1]));
@@ -3339,7 +3339,8 @@ function QRID_ratStep(op, kids){
 }
 /* One operand with no child, read as a number: a literal as written, a [field]
    by QRID_deltaNumber (resolve.arithNumber gives the field's decimal comma), a
-   checkbox option as 1 or 0. Twin of Logic::arithLeaf. */
+   checkbox option as 1 or 0, and no answer for a checkbox marked with a
+   Missing Data Code (QRID_checkboxCoded). Twin of Logic::arithLeaf. */
 function QRID_whenArithLeaf(op, resolve){
   if(!QRID_whenIsLeaf(op)){ QRID_whenChildren(op); throw new Error('An operand of kind "' + op[0] + '" has no number.'); }
   if(op[0] === "lit") return QRID_arithNumber(op[1], false);
@@ -3351,10 +3352,22 @@ function QRID_whenArithLeaf(op, resolve){
     return QRID_arithNumber(v, op[0] === "qref" && typeof resolve.arithComma === "function" && resolve.arithComma(f));
   }
   v = resolve(f, op[2]);
-  if(op[2] !== null) return QRID_arithNumber(v === "1" ? "1" : "0", false);
+  if(op[2] !== null){
+    if(QRID_checkboxCoded(f, resolve)) return { state: "none" };
+    return QRID_arithNumber(v === "1" ? "1" : "0", false);
+  }
   if(typeof v !== "string") return { state: "none" };
   if(typeof resolve.isMissing === "function" && resolve.isMissing(v)) return { state: "none" };
   return QRID_arithNumber(v, typeof resolve.arithComma === "function" && resolve.arithComma(f));
+}
+/* Whether checkbox f is marked with one of the project's Missing Data Codes
+   (resolve.codes): REDCap keeps the code as one more option ticked, read as
+   any option is (resolve(f, code)). Twin of Logic::checkboxCoded (E8). */
+function QRID_checkboxCoded(f, resolve){
+  var cs = resolve.codes;
+  if(!cs) return false;
+  for(var i = 0; i < cs.length; i++) if(resolve(f, cs[i]) === "1") return true;
+  return false;
 }
 /* A value as a rational for arithmetic: blank or not a number is none, past the
    digit limit the limit. Twin of Logic::arithNumber. */
@@ -3441,6 +3454,7 @@ function QRID_whenEvaluate(ast, values, blank, caseSensitive, numbers, codes){
     var set = Object.create(null);
     for(var i = 0; i < codes.length; i++) set[String(codes[i])] = true;
     resolve.isMissing = function(v){ return QRID_codeIn(v, set); };
+    resolve.codes = Object.keys(set);
   }
   return QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, false);
 }
@@ -4477,6 +4491,7 @@ var QRID_WHEN = (function(){
   readLogic.numberValue = QRID_pageNumberValue;
   readLogic.exactValue = QRID_exactValue;
   readLogic.isMissing = QRID_isMissingCode;
+  readLogic.codes = Object.keys(QRID_MISSING_CODES);
   readLogic.arithComma = function(f){ return QRID_NUMBER_MARKS[f] === "comma"; };
   /* readLogic for a gate. A comparison past the digit limit has no verdict, so
      a gate it decides is unknown (unresolved): the page then defers, as the

@@ -218,8 +218,13 @@ class Logic
         $stack = [$ast];
         while ($stack) {
             $n = array_pop($stack);
-            if (self::isLeafOperand($n)) { $out[] = $n; continue; }
-            $kids = self::children($n);
+            $kind = isset($n[0]) && is_string($n[0]) && isset(self::NODE_KINDS[$n[0]]) ? self::NODE_KINDS[$n[0]] : null;
+            if ($kind === 'operand') { $out[] = $n; continue; }
+            // An operation's and a comparison's operands are read in place (every
+            // arithmetic comparison walks its leaves once per evaluation); any
+            // other kind goes through children(), which throws for one it does
+            // not know.
+            $kids = $kind === 'arith' ? $n[2] : ($kind === 'pair' ? [$n[2], $n[3]] : self::children($n));
             for ($i = count($kids) - 1; $i >= 0; $i--) $stack[] = $kids[$i];
         }
         return $out;
@@ -317,11 +322,19 @@ class Logic
         }
         if ($n[0] === 'not') return ['not', self::canonicalNode($n[1], $fold)];
         // "-" and "/" keep their operands in order ([a]-[b] is not [b]-[a]);
-        // "+" and "*" sort them, so [a]+[b] and [b]+[a] are one condition (RT-P10)
+        // "+" and "*" take in the operands of the same operation inside them
+        // and sort them all, so [a]+[b]+[c], [c]+([b]+[a]) and [b]+[a]+[c] are
+        // one condition (RT-P10). Exact rationals make both operations
+        // associative and commutative. The key is compared, never evaluated,
+        // so an operation may hold more than two operands here.
         if ($n[0] === 'arith') {
             $kids = [];
-            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);
-            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];
+            foreach ($n[2] as $c) {
+                $c = self::canonicalNode($c, $fold);
+                if (($n[1] === '+' || $n[1] === '*') && $c[0] === 'arith' && $c[1] === $n[1]) { foreach ($c[2] as $g) $kids[] = $g; }
+                else $kids[] = $c;
+            }
+            if ($n[1] === '+' || $n[1] === '*') usort($kids, function ($x, $y) { return strcmp(json_encode($x), json_encode($y)); });
             return ['arith', $n[1], $kids];
         }
         if ($n[0] === 'cmp') {
@@ -721,22 +734,29 @@ class Logic
      * [off1]+[off2] worked out here would show the page a value no field
      * holds. A comparison settled here that passes the digit limit settles
      * to $mixed, as the page reads it (QRID_whenArithCompare).
+     *
+     * An arithmetic comparison settled here pays out of $charge, as the audit
+     * does, and a payment refused settles it as the digit limit does. Its
+     * outcome depends on the values alone, not on the role, the text mode or
+     * $mixed, so it is kept in $arithMemo: the caller folds one condition
+     * once per role and text mode (five times) and works its arithmetic out
+     * once (red team 2026-11-25, S6).
      */
-    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false)
+    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, array &$arithMemo = [])
     {
         if (self::qualifiedRefs($ast)) throw new \LogicException('Resolve extended references before folding.');
         switch ($ast[0]) {
             case 'or':
             case 'and':
                 $out = [];
-                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed);
+                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $arithMemo);
                 return [$ast[0], $out];
             case 'not':
                 // Flipped exactly as evaluate() flips it, so a comparison
                 // settled into a ['const', b] here sits under the same number
                 // of "not"s as the live one it replaced and agrees with it.
                 // $mixed flips with it (AST-7).
-                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed)];
+                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $arithMemo)];
             case 'cmp':
                 $arith = $ast[2][0] === 'arith' || $ast[3][0] === 'arith';
                 $refs = 0;
@@ -832,11 +852,18 @@ class Logic
                         foreach (self::leaves($ast[$slot]) as $op) if ($op[0] === 'ref') $snapshot[$op[1]] = true;
                     }
                 }
-                // A number past the digit limit reads on the page as $mixed
-                // (QRID_whenArithCompare); the audit reports it as a rule problem.
-                $limited = false;
-                $v = self::evaluate($ast, $values, $blank, $caseSensitive, $numbers, $codes, $mixed, null, $limited);
-                return ['const', $limited ? $mixed : $v];
+                // Arithmetic as evaluate() works it out, once for every fold of
+                // the comparison. A number past the digit limit, or a payment
+                // refused, reads on the page as $mixed (QRID_whenArithCompare);
+                // the audit reports it as a rule problem. A comparison without
+                // arithmetic has no limit.
+                if ($arith) {
+                    $key = serialize($ast);
+                    if (!array_key_exists($key, $arithMemo)) $arithMemo[$key] = self::arithCompare($ast, $values, $numbers, $codes, $charge);
+                    $r = $arithMemo[$key];
+                    return ['const', $r === 'limit' ? $mixed : ($r === null ? $blank : $r)];
+                }
+                return ['const', self::evaluate($ast, $values, $blank, $caseSensitive, $numbers, $codes, $mixed)];
             case 'const':
                 return $ast;   // already folded
         }
@@ -2148,8 +2175,28 @@ class Logic
     {
         // A blank item settles the comparison: found first, it spares the
         // products beside it, which were paid for and then thrown away (RT-S3).
+        // The items read here are kept as tiny rationals while every one is
+        // tiny, in the order arithTiny() walks them.
+        $tiny = [];
+        $allTiny = true;
         foreach (self::leaves($cmp) as $op) {
-            if ($op[0] !== 'arith' && self::arithLeaf($op, $values, $numbers, $codes)['state'] === 'none') return null;
+            $r = self::arithLeaf($op, $values, $numbers, $codes);
+            if ($r['state'] === 'none') return null;
+            if (!$allTiny) continue;
+            $t = $r['state'] === 'ok' ? ExactDecimal::tiny($r) : null;
+            if ($t === null) $allTiny = false;
+            else $tiny[] = $t;
+        }
+        if ($allTiny) {
+            // Machine integers (red team 2026-11-25, finding 3): nothing to pay
+            // for, and the verdict the rationals below give. Null: a step was
+            // not tiny, and the rationals work it out.
+            $i = 0;
+            $x = self::arithTiny($cmp[2], $tiny, $i);
+            $y = $x === null || $x === 'none' ? $x : self::arithTiny($cmp[3], $tiny, $i);
+            if ($x === 'none' || $y === 'none') return null;
+            $c = $x !== null && $y !== null ? ExactDecimal::tinyCompare($x, $y) : null;
+            if ($c !== null) return self::cmpVerdict($cmp[1], $c);
         }
         $x = self::arithValue($cmp[2], $values, $numbers, $codes, $charge);
         $y = $x['state'] === 'none' ? $x : self::arithValue($cmp[3], $values, $numbers, $codes, $charge);
@@ -2187,6 +2234,30 @@ class Logic
         if (!self::spendOn($charge, ExactDecimal::ratCompareCost($x, $y))) return 'limit';
         $c = ExactDecimal::ratCompare($x, $y);
         if ($c === null) return 'limit';
+        return self::cmpVerdict($op, $c);
+    }
+
+    /**
+     * An arithmetic operand over tiny rationals (ExactDecimal::tiny): a tiny
+     * rational, 'none' for a division by zero, or null when a step is not
+     * tiny. $tiny holds the items in the order leaves() gives them, which is
+     * the order this walks them; $i is the next one.
+     */
+    private static function arithTiny(array $op, array $tiny, &$i)
+    {
+        if ($op[0] !== 'arith') return $tiny[$i++];
+        $kids = [];
+        foreach ($op[2] as $c) {
+            $k = self::arithTiny($c, $tiny, $i);
+            if ($k === null || $k === 'none') return $k;
+            $kids[] = $k;
+        }
+        return ExactDecimal::tinyStep($op[1], $kids[0], isset($kids[1]) ? $kids[1] : null);
+    }
+
+    /** Operator $op of a comparison whose sides compare as $c (-1, 0, 1): true, false, or null for an operator that is not one of the six. */
+    private static function cmpVerdict($op, $c)
+    {
         switch ($op) {
             case '=':  return $c === 0;
             case '<>': return $c !== 0;
@@ -2234,7 +2305,7 @@ class Logic
      * written, a [field] as deltaNumber reads it (every digit, and the comma
      * of a *_comma_decimal field), a checkbox option as 1 or 0. An event or
      * instance reference reads the value the caller resolved. A Missing Data
-     * Code has no answer.
+     * Code has no answer, a checkbox marked with one too (checkboxCoded).
      */
     private static function arithLeaf(array $op, array $values, array $numbers, array $codes)
     {
@@ -2253,10 +2324,29 @@ class Logic
             return self::arithNumber($v, $op[0] === 'qref' && isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');
         }
         $v = isset($values[$op[1]]) ? $values[$op[1]] : null;
-        if ($op[2] !== null) return self::arithNumber(is_array($v) && isset($v[$op[2]]) && (string) $v[$op[2]] === '1' ? '1' : '0', false);
+        if ($op[2] !== null) {
+            if (self::checkboxCoded($v, $codes)) return ['state' => 'none'];
+            return self::arithNumber(is_array($v) && isset($v[$op[2]]) && (string) $v[$op[2]] === '1' ? '1' : '0', false);
+        }
         if ($v === null || is_array($v)) return ['state' => 'none'];
         if (self::isMissingCode($v, $codes)) return ['state' => 'none'];
         return self::arithNumber((string) $v, isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma');
+    }
+
+    /**
+     * Whether checkbox $v (option code => '1' or '0') is marked with one of
+     * $codes. REDCap keeps a Missing Data Code set on a checkbox as one more
+     * option ticked (the export's cb___unk), so every real option reads 0;
+     * arithmetic needs a number from each option, and a code gives none
+     * (red team 2026-11-25, E8). Twin: QRID_checkboxCoded.
+     */
+    private static function checkboxCoded($v, array $codes)
+    {
+        if (!is_array($v) || !$codes) return false;
+        foreach ($codes as $code => $_) {
+            if (isset($v[$code]) && (string) $v[$code] === '1') return true;
+        }
+        return false;
     }
 
     /**
@@ -2290,14 +2380,16 @@ class Logic
     }
 
     /**
-     * Whether a plain [field] anywhere in the comparison $cmp holds one of
-     * $codes, so an arithmetic comparison has no answer. $only (field =>
-     * true) limits the question to those fields.
+     * Whether a [field] anywhere in the comparison $cmp holds one of $codes,
+     * or a checkbox option's field is marked with one (checkboxCoded), so an
+     * arithmetic comparison has no answer. $only (field => true) limits the
+     * question to those fields.
      */
     private static function arithCodeCompared(array $cmp, array $values, array $codes, array $only)
     {
         foreach (self::leaves($cmp) as $op) {
-            if ($op[0] === 'ref' && $op[2] === null && isset($only[$op[1]]) && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
+            if ($op[0] !== 'ref' || !isset($only[$op[1]]) || !isset($values[$op[1]])) continue;
+            if ($op[2] === null ? self::isMissingCode($values[$op[1]], $codes) : self::checkboxCoded($values[$op[1]], $codes)) return true;
         }
         return false;
     }

@@ -132,6 +132,15 @@ check('RT-P10 "+" sorts its operands in the canonical key', $key('[a]+[b] > 10')
 check('RT-P10 "*" sorts its operands in the canonical key', $key('[a]*[b] > 10') === $key('[b]*[a] > 10'));
 check('RT-P10 "-" keeps its operands in order', $key('[a]-[b] > 10') !== $key('[b]-[a] > 10'));
 check('RT-P10 "/" keeps its operands in order', $key('[a]/[b] > 10') !== $key('[b]/[a] > 10'));
+// chains of one operation: exact rationals make + and * associative too
+check('RT-P10 a chain of "+" is one condition however it is grouped or ordered',
+    $key('[a]+[b]+[c] > 10') === $key('[c] + ([b] + [a]) > 10') && $key('[a]+[b]+[c] > 10') === $key('[b]+[c]+[a] > 10'));
+check('RT-P10 a chain of "*" is one condition however it is grouped or ordered',
+    $key('[a]*[b]*[c] > 10') === $key('[c] * ([a] * [b]) > 10') && $key('([a]+[b])*([c]+[d]) > 1') === $key('([d]+[c])*([b]+[a]) > 1'));
+check('RT-P10 a chain of "-" or "/" keeps its grouping', $key('[a]-[b]-[c] > 10') !== $key('[a]-([b]-[c]) > 10')
+    && $key('[a]/[b]/[c] > 10') !== $key('[a]/([b]/[c]) > 10'));
+check('RT-P10 "+" inside "*" is not taken into it', $key('([a]+[b])*[c] > 10') !== $key('[a]+[b]*[c] > 10')
+    && $key('[a]*[b]+[c] > 10') !== $key('[a]*([b]+[c]) > 10'));
 
 // ---- RT-S1: a comparison that mixes a live field with an off-page field this viewer may not read is frozen to
 // the constant for no answer. Worked out from the live field's saved value, it told the viewer one bit per save,
@@ -201,6 +210,79 @@ $ops = function ($k) { return '[a]' . str_repeat(' + 1', $k) . ' > 0'; };
 check('integration 4: 32 operations parse', !empty(Logic::parse($ops(32), ['arith' => true])['ok']));
 $p33 = Logic::parse($ops(33), ['arith' => true]);
 check('integration 4: a 33rd is refused (' . ($p33['error'] ?? 'ok') . ')', empty($p33['ok']) && strpos($p33['error'], 'more than 32 arithmetic operations') !== false);
+
+// ---- S6 (red team 2026-11-25): fold works each comparison's arithmetic out once, and pays for it ----
+$pf = Logic::parse('[p] * [q] > [r] * [s] and [p] + [s] > 0', ['arith' => true]);
+$long = ['p' => '7' . str_repeat('3', 1999), 'q' => '9' . str_repeat('1', 1999), 'r' => '5' . str_repeat('2', 1999), 's' => '8' . str_repeat('4', 1999)];
+$units = 0;
+$count = function ($u) use (&$units) { $units += $u; return true; };
+$lim = false;
+Logic::evaluate($pf['ast'], $long, Logic::BLANK_PASSES, false, [], [], false, $count, $lim);
+$once = $units;
+$units = 0;
+$memo = [];
+$out = [];
+foreach ([[Logic::BLANK_INERT, false], [Logic::BLANK_INERT, true], [Logic::BLANK_PASSES, false], [Logic::BLANK_PASSES, true], [Logic::BLANK_PASSES, Logic::EXACT]] as $pass) {
+    $fr = false; $bl = []; $sn = [];
+    $out[] = Logic::fold($pf['ast'], $long, [], [], $fr, [], $bl, $sn, $pass[0], $pass[1], [], [], false, $count, $memo);
+}
+check('S6: five folds of one condition pay for its arithmetic once (' . $units . ' units against ' . $once . ' for one evaluation)', $once > 0 && $units === $once);
+check('S6: ... and every fold settles it as one evaluation does (' . json_encode($out[0]) . ')',
+    count(array_unique(array_map('json_encode', $out))) === 1 && $out[0] === ['and', [['const', true], ['const', true]]]);
+$refuse = function ($u) { return false; };
+foreach ([false, true] as $mx) {
+    $fr = false; $bl = []; $sn = []; $memo = [];
+    $f = Logic::fold($pf['ast'], $long, [], [], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], $mx, $refuse, $memo);
+    check('S6: a fold whose payment is refused settles the comparison as the digit limit does, to $mixed = ' . json_encode($mx) . ' (' . json_encode($f) . ')',
+        $f === ['and', [['const', $mx], ['const', $mx]]]);
+}
+$fr = false; $bl = []; $sn = []; $memo = [];
+$f = Logic::fold($pf['ast'], ['p' => '2', 'q' => '3', 'r' => '1', 's' => '1'], [], [], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], false, $refuse, $memo);
+check('S6: short values pay nothing, so a spent budget does not stop them (' . json_encode($f) . ')', $f === ['and', [['const', true], ['const', true]]]);
+$fr = false; $bl = []; $sn = []; $memo = [];
+$f = Logic::fold(Logic::parse('[p] / ([q] - [q]) > 1', ['arith' => true])['ast'], ['p' => '2', 'q' => '3'], [], [], $fr, [], $bl, $sn, Logic::BLANK_INERT, false, [], [], false, null, $memo);
+check('S6: a settled division by zero has no answer: the role\'s blank (' . json_encode($f) . ')', $f === ['const', Logic::BLANK_INERT]);
+
+// ---- E8 (red team 2026-11-25): a checkbox marked with a Missing Data Code gives arithmetic no answer ----
+$pe = Logic::parse('[t] = [cb(1)] + [cb(2)]', ['arith' => true]);
+$coded = ['t' => '1', 'cb' => ['1' => '0', '2' => '0', 'UNK' => '1']];
+check('E8: a checkbox marked UNK gives a test no answer, so it passes', Logic::evaluate($pe['ast'], $coded, Logic::BLANK_PASSES, false, [], ['UNK' => true]) === true
+    && Logic::evaluate($pe['ast'], $coded, Logic::BLANK_INERT, false, [], ['UNK' => true]) === false);
+check('E8: ... and an option named UNK in a project without that code is only an option',
+    Logic::evaluate($pe['ast'], $coded, Logic::BLANK_PASSES, false, [], []) === false);
+$fr = false; $bl = []; $sn = [];
+$f = Logic::fold($pe['ast'], $coded, ['t' => true], ['cb' => true], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], ['UNK' => true]);
+check('E8: an off-page checkbox marked UNK is not baked as 0 and 0: the comparison has no answer (' . json_encode($f) . ')', $f === ['const', Logic::BLANK_PASSES]);
+$fr = false; $bl = []; $sn = [];
+$f = Logic::fold($pe['ast'], ['t' => '1', 'cb' => ['1' => '1', '2' => '0', 'UNK' => '0']], ['t' => true], ['cb' => true], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], ['UNK' => true]);
+check('E8: ... and one whose code is not ticked is baked option by option (' . json_encode($f) . ')',
+    $f === ['cmp', '=', ['ref', 't', null], ['arith', '+', [['lit', '1'], ['lit', '0']]]]);
+
+// ---- finding 3 (red team 2026-11-25): the machine-integer pass gives the digits' verdict, and pays what they pay ----
+$t3 = Logic::parse('[a] * [b] - [c] * [d] = 1', ['arith' => true]);
+check('finding 3: a product past the machine integers is worked out in digits, not as a float',
+    Logic::evaluate($t3['ast'], ['a' => '1000000000001', 'b' => '1000000000001', 'c' => '1000000000000', 'd' => '1000000000002']) === true);
+$t3 = Logic::parse('[a] / [b] > [c] / [d] and [a] / [b] <> [c] / [d]', ['arith' => true]);
+check('finding 3: cross products of two 13-digit fractions are compared in digits, not as floats',
+    Logic::evaluate($t3['ast'], ['a' => '1000000000001', 'b' => '1000000000000', 'c' => '1000000000002', 'd' => '1000000000001']) === true);
+$t3 = Logic::parse('[a] / [b] < 0 and [a] / [b] * [b] = [a] and abs([b]) / [b] = -1', ['arith' => true]);
+check('finding 3: a division by a negative number keeps the sign in the numerator', Logic::evaluate($t3['ast'], ['a' => '7.5', 'b' => '-2.5']) === true);
+// four 16-character parts in one "+" over other denominators: 64 bytes, one unit, as the digits pay
+$t3 = Logic::parse('([a] * [b]) / ([c] * [d]) + ([e] * [f]) / ([g] * [h]) > 0', ['arith' => true]);
+$units = 0;
+$lim = false;
+$v = Logic::evaluate($t3['ast'], ['a' => '0.0000001', 'b' => '0.0000001', 'c' => '0.0000003', 'd' => '0.0000003',
+    'e' => '0.0000001', 'f' => '0.0000001', 'g' => '0.0000002', 'h' => '0.0000002'], Logic::BLANK_PASSES, false, [], [], false, $count, $lim);
+check('finding 3: a step whose parts are past 15 characters is paid for (' . $units . ' units)', $v === true && $units === 1 && !$lim);
+// the same with whole numbers of 16 digits: past TINY_MAX, so the digits work it out and pay
+$t3 = Logic::parse('[a] / [b] + [c] / [d] > 0', ['arith' => true]);
+$units = 0;
+$lim = false;
+$v = Logic::evaluate($t3['ast'], ['a' => '1234567890123456', 'b' => '2345678901234567', 'c' => '3456789012345678', 'd' => '4567890123456789'],
+    Logic::BLANK_PASSES, false, [], [], false, $count, $lim);
+check('finding 3: 16-digit whole numbers are paid for as the digits pay (' . $units . ' units)', $v === true && $units === 1 && !$lim);
+$t3 = Logic::parse('[a] + [b] = [c] and [a] * 3 = 1.5', ['arith' => true]);
+check('finding 3: short decimals add and multiply exactly', Logic::evaluate($t3['ast'], ['a' => '0.5', 'b' => '0.25', 'c' => '0.75']) === true);
 
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);

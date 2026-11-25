@@ -329,5 +329,31 @@ function shownText(env, field) {
   check('broken test: and nothing reads as a failure', t.getAttribute('aria-invalid') !== 'true' && !/Broken/.test(shownText(env, 't')));
 }
 
+// ---- a checkbox marked with a Missing Data Code gives arithmetic no answer (E8) -------------
+/* REDCap 17 keeps each option as a mirror named __chk__<field>_RC_<code> whose
+   value is filled while it is ticked; a code set with the "M" button is one
+   more option of that kind. */
+{
+  const t = makeEl('input'); t.name = 't'; t.value = '1';
+  const o1 = makeEl('input'); o1.name = '__chk__cb_RC_1'; o1.type = 'text'; o1.value = '';
+  const o2 = makeEl('input'); o2.name = '__chk__cb_RC_2'; o2.type = 'text'; o2.value = '';
+  const unk = makeEl('input'); unk.name = '__chk__cb_RC_UNK'; unk.type = 'text'; unk.value = 'UNK';
+  const env = boot([t, o1, o2, unk], {
+    singleFields: [], pooledFields: [], missingCodes: ['UNK'],
+    rules: [{ type: 'constraint', fields: ['t'], assert: '[cb(1)] + [cb(2)] >= 1',
+              assertAst: ['cmp', '>=', ['arith', '+', [['ref', 'cb', '1'], ['ref', 'cb', '2']]], ['lit', '1']],
+              message: 'Tick one option', blockSave: 'hard' }],
+  });
+  let ev = submitEv(); env.doc.fire('submit', ev);
+  check('coded checkbox: a checkbox marked UNK gives no answer: not flagged, the save goes on (' + shownText(env, 't') + ')',
+    ev._prevented === false && !/Tick one option/.test(shownText(env, 't')));
+  unk.value = ''; unk.fire('change'); t.fire('change');
+  ev = submitEv(); env.doc.fire('submit', ev);
+  check('coded checkbox: with the code cleared and no option ticked the test fails', ev._prevented === true && /Tick one option/.test(shownText(env, 't')));
+  o2.value = '2'; o2.fire('change'); t.fire('change');
+  ev = submitEv(); env.doc.fire('submit', ev);
+  check('coded checkbox: an option ticked passes', ev._prevented === false);
+}
+
 console.log(`arith_dom_js: ${n} checks, ${fail} failure(s)`);
 process.exit(fail === 0 ? 0 : 1);
