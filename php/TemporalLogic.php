@@ -52,7 +52,10 @@ final class TemporalLogic
      * An operand of an arithmetic comparison as a rational, ['state'=>'none'|'limit'],
      * or null when it is unknown. A saved value reads as Logic::arithNumber reads it; an
      * average or an elapsed time is its fraction; a set or a date is unknown (validate
-     * refuses both in arithmetic).
+     * refuses both in arithmetic). On the server a plain [field] never reaches this:
+     * TemporalRules::compile bakes every reference into a literal, with its decimal
+     * comma and its Missing Data Code already read. Only the page meets a
+     * live [field], and QRID_temporalNumber reads it as QRID_whenArithLeaf does (RT-P8).
      */
     private static function number(array $op,callable $read,?callable $charge)
     {

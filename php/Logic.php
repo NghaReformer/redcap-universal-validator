@@ -316,10 +316,12 @@ class Logic
             return count($keyed) === 1 ? reset($keyed) : [$n[0], array_values($keyed)];
         }
         if ($n[0] === 'not') return ['not', self::canonicalNode($n[1], $fold)];
-        // an operation keeps its operands in order: [a]-[b] is not [b]-[a]
+        // "-" and "/" keep their operands in order ([a]-[b] is not [b]-[a]);
+        // "+" and "*" sort them, so [a]+[b] and [b]+[a] are one condition (RT-P10)
         if ($n[0] === 'arith') {
             $kids = [];
             foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);
+            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];
             return ['arith', $n[1], $kids];
         }
         if ($n[0] === 'cmp') {
@@ -454,7 +456,24 @@ class Logic
         if (!$sameLine) $after = ltrim($after, " \t\r\n");
         $continues = $best > 0 && preg_match($arith ? '/^(?:(?:and|or)\b|not\s*[\[(]|[=<>!&|+*\/]|-\s*[\[(0-9])/i'
             : '/^(?:(?:and|or)\b|not\s*[\[(]|[=<>!&|])/i', $after) === 1;
+        // The next line of the annotation may be a note that starts with
+        // "*", "+", "/" or "- (": it goes on with the condition only when the
+        // condition joined to it reads further, as "[a] <= [b]" then "* 2"
+        // does. Otherwise turning arithmetic on would refuse a rule that
+        // reads the same with it off (RT-P1). A line that does read as more
+        // of it ("- 2 nurses sign") is refused, never guessed at, and the
+        // refusal says which line.
         $hint = null;
+        if ($continues && $arith && !$sameLine && preg_match('/^(?:[+*\/]|-\s*[\[(0-9])/', $after) === 1) {
+            $next = substr($after, 0, strcspn($after, "\r\n"));
+            $joined = strtr(substr($s, 0, $best) . ' ' . $next, "\t", ' ');
+            if (preg_match('/[^\x20-\x7E]/', $joined, $m, PREG_OFFSET_CAPTURE)) $joined = substr($joined, 0, $m[0][1]);
+            $continues = self::prefixEnd($joined, $joined, ['qualified' => true, 'arith' => true]) > $best;
+            if ($continues) {
+                $hint = 'goes on as arithmetic at the start of the next line ("'
+                    . preg_replace('/[^\x20-\x7E]/', '?', substr(rtrim($next), 0, 24)) . '"); if that line is a note, begin it with a word.';
+            }
+        }
         if ($continues && preg_match('/^(?:&&?|\|\|?|!(?!=))/', $after, $m)) {
             $lex = self::lex($m[0]);
             $hint = isset($lex['error']) ? $lex['error'] : null;
@@ -504,10 +523,14 @@ class Logic
      * quote, or that names a [field] or compares something, may be the rest
      * of a condition the dialect does not read (arithmetic, a function, a
      * word such as "xor" or "if"), so it is never dropped as a note (AST-1).
+     * Nor is arithmetic in words, an operator word and then a number
+     * ("x 2", "x2", "times 2", "plus 7", "divided by 2"): dropped, it left
+     * the shorter rule "[dose] <= [max]" enforced (RT-P3).
      */
     private static function plainNote($line)
     {
-        return preg_match('/^\(?[A-Za-z\x80-\xFF]/', $line) === 1 && strpbrk($line, '[]{}=<>') === false;
+        return preg_match('/^\(?[A-Za-z\x80-\xFF]/', $line) === 1 && strpbrk($line, '[]{}=<>') === false
+            && preg_match('/^\(?\s*(?:x|times|plus|minus|mod|modulo|div|divided\s+by|multiplied\s+by|over)\s*\(?\s*[0-9.]/i', $line) !== 1;
     }
 
     private static function parseText($expr, array $opts)
@@ -743,7 +766,10 @@ class Logic
                         // answer whatever the live side holds (AST-10); a baked
                         // literal would lose that it was a code. In arithmetic
                         // a code in any field has no answer, whatever the operator.
-                        if ($codes && ($arith ? self::arithCodeCompared($ast, $values, $codes) : self::codeCompared($ast, $values, $codes))) {
+                        // Only the off-page fields: a live field saved as a code is
+                        // read again on the page as the person types (RT-P6).
+                        $offSet = array_fill_keys($offFields, true);
+                        if ($codes && ($arith ? self::arithCodeCompared($ast, $values, $codes, $offSet) : self::codeCompared($ast, $values, $codes, $offSet))) {
                             foreach ($offFields as $f) $snapshot[$f] = true;
                             return ['const', $blank];
                         }
@@ -818,14 +844,15 @@ class Logic
     /**
      * Whether the comparison $cmp is ordered (< > <= >=) and a plain [field]
      * operand holds one of $codes, so it has no answer (AST-10). A live
-     * comparison on the page asks the same (QRID_whenCodeCompared).
+     * comparison on the page asks the same (QRID_whenCodeCompared). $only
+     * (field => true), when given, limits the question to those fields.
      */
-    private static function codeCompared(array $cmp, array $values, array $codes)
+    private static function codeCompared(array $cmp, array $values, array $codes, $only = null)
     {
         if (!isset(self::ORDERED_OPS[$cmp[1]])) return false;
         foreach ([2, 3] as $slot) {
             $op = $cmp[$slot];
-            if ($op[0] === 'ref' && $op[2] === null && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
+            if ($op[0] === 'ref' && $op[2] === null && ($only === null || isset($only[$op[1]])) && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
         }
         return false;
     }
@@ -1221,7 +1248,7 @@ class Logic
         // never reads the value (AST-11). Twin: QRID_whenCmp.
         if ($lhs['node'][0] !== 'lit' && $lhs['node'] === $rhs['node']) {
             $n = $lhs['node'];
-            $name = $n[0] === 'ref' ? '"[' . $n[1] . ($n[2] !== null ? '(' . $n[2] . ')' : '') . ']"' : 'a reference';
+            $name = $n[0] === 'ref' ? '"[' . $n[1] . ($n[2] !== null ? '(' . $n[2] . ')' : '') . ']"' : (self::literalOnly($n) ? 'a value' : 'a reference');
             return ['error' => 'compares ' . $name . ' with itself, so the answer never depends on the value. '
                 . 'Compare it with another field or a value.'];
         }
@@ -1272,7 +1299,8 @@ class Logic
             $st['p']++;
             $r = self::parseUnary($st, $depth);
             if (isset($r['error'])) return $r;
-            if ($t[1] === '/' && self::literalZero($r['node'])) {
+            // quoted text is refused as text (arithNode), not as a zero (RT-P4)
+            if ($t[1] === '/' && !$r['quoted'] && self::literalZero($r['node'])) {
                 return ['error' => 'divides by zero: no value can be worked out from "/ 0".'];
             }
             $l = self::arithNode($st, $t[1], [$l, $r]);
@@ -1290,6 +1318,12 @@ class Logic
             $st['p']++;
             $x = self::parseUnary($st, $depth + 1);
             if (isset($x['error'])) return $x;
+            // A minus over a number is that number: "- 5" reads as "-5", so
+            // one number written two ways gives one verdict (RT-P7).
+            if ($x['node'][0] === 'lit' && !$x['quoted'] && preg_match('/^-?[0-9]+(\.[0-9]+)?$/D', $x['node'][1])) {
+                $v = $x['node'][1];
+                return ['node' => ['lit', $v[0] === '-' ? substr($v, 1) : '-' . $v], 'quoted' => false];
+            }
             return self::arithNode($st, 'neg', [$x]);
         }
         return self::parseArithPrimary($st, $depth);
@@ -1333,11 +1367,25 @@ class Logic
         return ['node' => ['arith', $op, $nodes], 'quoted' => false];
     }
 
-    /** Whether $n is a literal zero, or minus one: what "/" may never divide by. */
+    /** Whether $n holds no field: every leaf is a literal. */
+    private static function literalOnly(array $n)
+    {
+        foreach (self::leaves($n) as $leaf) {
+            if ($leaf[0] !== 'lit') return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether $n is zero by its literals alone, what "/" may never divide by:
+     * "0", "-0", "(1-1)", "abs(0)", "(0*5)" (RT-P5). A divisor with a field in
+     * it is worked out when the condition is.
+     */
     private static function literalZero(array $n)
     {
-        while ($n[0] === 'arith' && $n[1] === 'neg') $n = $n[2][0];
-        return $n[0] === 'lit' && preg_match(self::NUM_RE, $n[1]) && self::decCmp($n[1], '0') === 0;
+        if (!self::literalOnly($n)) return false;
+        $v = self::arithValue($n, [], [], [], null);
+        return $v['state'] === 'ok' && self::decCmp($v['numerator'], '0') === 0;
     }
 
     /** Why $n cannot be an operand of arithmetic: text in quotes, or a set of entries. Null when it can. */
@@ -1368,9 +1416,9 @@ class Logic
                 return 'compares arithmetic with the text \'' . $side[1] . '\' — arithmetic gives a number, so compare it with '
                     . 'a number or a [field].';
             }
-            if ($side[0] !== 'arith') {
-                $why = self::arithOperandProblem($side, false);
-                if ($why !== null) return $why;
+            if ($side[0] === 'qref' && in_array($side[4], ['any-instance', 'all-instances'], true)) {
+                return 'compares arithmetic with the set of entries ' . self::refKey($side) . ', which needs one value. '
+                    . 'Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
             }
         }
         return null;
@@ -2214,11 +2262,15 @@ class Logic
         return is_string($n) ? $n : (string) $v;
     }
 
-    /** Whether a plain [field] anywhere in the comparison $cmp holds one of $codes, so an arithmetic comparison has no answer. */
-    private static function arithCodeCompared(array $cmp, array $values, array $codes)
+    /**
+     * Whether a plain [field] anywhere in the comparison $cmp holds one of
+     * $codes, so an arithmetic comparison has no answer. $only (field =>
+     * true) limits the question to those fields.
+     */
+    private static function arithCodeCompared(array $cmp, array $values, array $codes, array $only)
     {
         foreach (self::leaves($cmp) as $op) {
-            if ($op[0] === 'ref' && $op[2] === null && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
+            if ($op[0] === 'ref' && $op[2] === null && isset($only[$op[1]]) && isset($values[$op[1]]) && self::isMissingCode($values[$op[1]], $codes)) return true;
         }
         return false;
     }

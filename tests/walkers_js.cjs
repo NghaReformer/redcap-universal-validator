@@ -48,7 +48,9 @@ const WALKERS = {
   QRID_whenCmp: 'parser',
   QRID_whenOperandTok: 'parser',
   QRID_whenArithPrimary: 'parser',
-  QRID_whenLiteralZero: 'parser',
+  QRID_whenUnary: 'parser',
+  QRID_whenEndsOperand: 'parser',
+  QRID_whenLiteralOnly: 'parser',
   QRID_whenArithOperandProblem: 'parser',
   QRID_whenArithComparisonProblem: 'parser',
   QRID_whenEvaluateWith: 'tree',
@@ -73,7 +75,12 @@ const WALKERS = {
 // ---- 1. inventory -------------------------------------------------------------
 const kinds = Object.keys(W.nodes).concat(['temporal', 'unknown', 'value', 'guard', 'date', 'elapsed', 'set', 'aggregate', 'withheld']);
 const alt = kinds.map(function(k){ return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
-const kindTest = new RegExp("\\[0\\]\\s*(?:===|!==|==|!=)\\s*[\"'](?:" + alt + ")[\"']|case\\s+[\"'](?:" + alt + ")[\"']|QRID_WHEN_NODES\\[\\w+\\[0\\]\\]");
+/* also the test written the other way round, and a kind held in a local (kind === "arith"); "and",
+   "or" and "not" are left out of the second, as the lexer tests its words the same way (RT-P9) */
+const nodeAlt = Object.keys(W.nodes).filter(function(k){ return ['and', 'or', 'not'].indexOf(k) < 0; }).join('|');
+const kindTest = new RegExp("\\[0\\]\\s*(?:===|!==|==|!=)\\s*[\"'](?:" + alt + ")[\"']|case\\s+[\"'](?:" + alt + ")[\"']|QRID_WHEN_NODES\\[\\w+\\[0\\]\\]"
+  + "|[\"'](?:" + alt + ")[\"']\\s*(?:===|!==|==|!=)\\s*\\w+(?:\\[\\w+\\])*\\[0\\]"
+  + "|\\b\\w+\\s*(?:===|!==)\\s*[\"'](?:" + nodeAlt + ")[\"']");
 const found = Object.create(null);
 let fn = '(file)';
 fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8').split(/\r?\n/).forEach(function(line, i){

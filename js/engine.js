@@ -3060,7 +3060,7 @@ function QRID_whenCmp(st, depth){
      reads the value (AST-11). Twin of Logic::parseCmp. */
   if(lhs.node[0] !== "lit" && JSON.stringify(lhs.node) === JSON.stringify(rhs.node)){
     var nd = lhs.node;
-    var name = nd[0] === "ref" ? '"[' + nd[1] + (nd[2] !== null ? "(" + nd[2] + ")" : "") + ']"' : "a reference";
+    var name = nd[0] === "ref" ? '"[' + nd[1] + (nd[2] !== null ? "(" + nd[2] + ")" : "") + ']"' : (QRID_whenLiteralOnly(nd) ? "a value" : "a reference");
     return { error: "compares " + name + " with itself, so the answer never depends on the value. " +
       "Compare it with another field or a value." };
   }
@@ -3104,7 +3104,8 @@ function QRID_whenTerm(st, depth){
     st.p++;
     var r = QRID_whenUnary(st, depth);
     if(r.error) return r;
-    if(t[1] === "/" && QRID_whenLiteralZero(r.node)){
+    /* quoted text is refused as text (QRID_whenArithNode), not as a zero (RT-P4) */
+    if(t[1] === "/" && !r.quoted && QRID_whenLiteralZero(r.node)){
       return { error: 'divides by zero: no value can be worked out from "/ 0".' };
     }
     l = QRID_whenArithNode(st, t[1], [l, r]);
@@ -3120,6 +3121,11 @@ function QRID_whenUnary(st, depth){
     st.p++;
     var x = QRID_whenUnary(st, depth + 1);
     if(x.error) return x;
+    /* a minus over a number is that number: "- 5" reads as "-5" (RT-P7) */
+    if(x.node[0] === "lit" && !x.quoted && /^-?[0-9]+(\.[0-9]+)?$/.test(x.node[1])){
+      var v = x.node[1];
+      return { node: ["lit", v.charAt(0) === "-" ? v.slice(1) : "-" + v], quoted: false };
+    }
     return QRID_whenArithNode(st, "neg", [x]);
   }
   return QRID_whenArithPrimary(st, depth);
@@ -3159,10 +3165,18 @@ function QRID_whenArithNode(st, op, kids){
   if(++st.ops > QRID_WHEN_MAX_ARITH_OPS) return { error: "uses more than " + QRID_WHEN_MAX_ARITH_OPS + " arithmetic operations." };
   return { node: ["arith", op, nodes], quoted: false };
 }
-/* Whether n is a literal zero, or minus one: what "/" may never divide by. */
+/* Whether n holds no field: every leaf is a literal. Twin of Logic::literalOnly. */
+function QRID_whenLiteralOnly(n){
+  var leaves = QRID_whenLeaves(n);
+  for(var i = 0; i < leaves.length; i++) if(leaves[i][0] !== "lit") return false;
+  return true;
+}
+/* Whether n is zero by its literals alone, what "/" may never divide by:
+   "0", "-0", "(1-1)", "abs(0)", "(0*5)" (RT-P5). Twin of Logic::literalZero. */
 function QRID_whenLiteralZero(n){
-  while(n[0] === "arith" && n[1] === "neg") n = n[2][0];
-  return n[0] === "lit" && QRID_WHEN_NUM_RE.test(n[1]) && QRID_whenDecCmp(n[1], "0") === 0;
+  if(!QRID_whenLiteralOnly(n)) return false;
+  var v = QRID_whenArithValue(n, function(){ return ""; });
+  return v.state === "ok" && QRID_whenDecCmp(v.numerator, "0") === 0;
 }
 function QRID_whenTrimWs(v){ return v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, ""); }
 /* Why n cannot be an operand of arithmetic: text in quotes, or a set of entries. Null when it can. */
@@ -3190,9 +3204,9 @@ function QRID_whenArithComparisonProblem(a, b){
       return "compares arithmetic with the text '" + side[1] + "' — arithmetic gives a number, so compare it with " +
         "a number or a [field].";
     }
-    if(side[0] !== "arith"){
-      var why = QRID_whenArithOperandProblem(side, false);
-      if(why !== null) return why;
+    if(side[0] === "qref" && (side[4] === "any-instance" || side[4] === "all-instances")){
+      return "compares arithmetic with the set of entries " + QRID_whenRefKey(side) + ", which needs one value. " +
+        'Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
     }
   }
   return null;

@@ -1,0 +1,137 @@
+<?php
+/**
+ * arith_redteam_php.php: the findings of the red teams of 2026-11-25 on
+ * arithmetic in conditions (reports/arith-redteam-2026-11-25/), each held as the
+ * behaviour the fix gives. RT-P* are the parser findings, RT-S* the privacy and
+ * security ones, RT-E* the evaluator ones.
+ *
+ * Run:  php tests/arith_redteam_php.php
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once __DIR__ . '/../php/ExactDecimal.php';
+require_once __DIR__ . '/../php/Logic.php';
+require_once __DIR__ . '/../php/ModeRegistry.php';
+require_once __DIR__ . '/../php/AnnotationRules.php';
+
+use INSPIRE\UniversalValidator\AnnotationRules;
+use INSPIRE\UniversalValidator\Logic;
+
+$n = 0; $fails = 0;
+function check($label, $ok) { global $n, $fails; $n++; if (!$ok) { $fails++; echo "FAIL: $label\n"; } }
+/** The first fragment of an annotation, read with arithmetic on or off. */
+function frag($ann, $arith) { $r = AnnotationRules::parseAllTags($ann, ['arith' => $arith]); return $r[0]; }
+function shown($f) { return isset($f['error']) ? 'error: ' . $f['error'] : 'assert ' . json_encode($f['assert'] ?? ($f['when'] ?? null)); }
+
+// ---- RT-P1: turning the setting on breaks bare conditions that had nothing to do with arithmetic.
+// The next line of the annotation starts with "*", "+", "/" or "- <digit|[|(>": with arithmetic off the
+// condition reads and the next line is ignored; with it on parsePrefix calls that "goes on as a condition"
+// and the rule is refused. A project that enables arithmetic loses rules it already had.
+foreach ([
+    "* both dates are required", "+ checked at every visit", "/ see the SOP",
+    "- (see the SOP)", "*Note: entered by the nurse",
+] as $next) {
+    $ann = "@UVASSERT=[end] >= [start]\n" . $next;
+    $off = frag($ann, false);
+    $on = frag($ann, true);
+    check('RT-P1 next line ' . json_encode($next) . ': arithmetic off reads the condition (' . shown($off) . ')', ($off['assert'] ?? null) === '[end] >= [start]');
+    check('RT-P1 next line ' . json_encode($next) . ': arithmetic on reads the same condition (' . shown($on) . ')', ($on['assert'] ?? null) === '[end] >= [start]');
+}
+// A next line that does read as more of the condition with arithmetic is refused, never guessed at, and the
+// refusal names that line.
+foreach (["- 2 nurses sign the form", "- [start] is the consent date", "* 2"] as $next) {
+    $on = frag("@UVASSERT=[end] >= [start]\n" . $next, true);
+    check('RT-P1 next line ' . json_encode($next) . ' that reads as arithmetic is refused, naming the line (' . shown($on) . ')',
+        isset($on['error']) && strpos($on['error'], 'start of the next line') !== false);
+}
+// the same text as @UVREQUIRED (a "when")
+$on = frag("@UVREQUIRED=[consent] = '1'\n* required once consent is given", true);
+check('RT-P1 @UVREQUIRED next line "* ...": arithmetic on reads the condition (' . shown($on) . ')', !isset($on['error']));
+
+// ---- RT-P2: with arithmetic off, the refusal of a bare condition that uses arithmetic does not name the setting
+// in the most common spellings. AnnotationRules::readValue falls back to the first word when parsePrefix finds no
+// prefix that ends at a space, so condError never sees the whole condition.
+foreach ([
+    '@UVASSERT=[p1] + [p2] = 100', '@UVASSERT=[a] <= [b]*2', '@UVASSERT=abs([a]-[b]) <= 1', '@UVASSERT=-[a] <= [b]',
+    '@UVASSERT=([a]+[b])*2 <= [c]', '@UVASSERT=[t] = [a]+[b]', '@UVREQUIRED=[a] - [b] > 2',
+] as $ann) {
+    $off = frag($ann, false);
+    $on = frag($ann, true);
+    check('RT-P2 ' . $ann . ': parses with arithmetic on (' . shown($on) . ')', !isset($on['error']));
+    check('RT-P2 ' . $ann . ': with arithmetic off the refusal names the setting (' . shown($off) . ')',
+        isset($off['error']) && strpos($off['error'], AnnotationRules::ARITH_OFF) !== false);
+}
+
+// ---- RT-P3 (pre-existing, AST-1 class, more likely now): arithmetic spelled in words after a bare condition
+// is read as a note in plain words, so a shorter rule is enforced without a word, arithmetic on or off.
+foreach (['x 2', 'times 2', 'plus 7', 'minus 7', 'mod 5', 'divided by 2', 'x2'] as $tail) {
+    foreach ([false, true] as $arith) {
+        $f = frag('@UVASSERT=[dose] <= [max] ' . $tail, $arith);
+        check('RT-P3 "[dose] <= [max] ' . $tail . '" (arith ' . ($arith ? 'on' : 'off') . ') is not enforced as "[dose] <= [max]" (' . shown($f) . ')',
+            ($f['assert'] ?? null) !== '[dose] <= [max]');
+    }
+}
+
+// ---- RT-P4 (Info): refusal texts that name the wrong thing.
+$p = Logic::parse('1+1=1+1', ['arith' => true]);
+check('RT-P4 "1+1=1+1" is not said to compare a reference with itself (' . ($p['error'] ?? 'ok') . ')',
+    empty($p['ok']) && strpos($p['error'], 'reference') === false);
+$p = Logic::parse("[a] / '0' > 1", ['arith' => true]);
+$q = Logic::parse("[a] * '0' > 1", ['arith' => true]);
+check("RT-P4 \"[a] / '0'\" is refused as text in arithmetic, as \"[a] * '0'\" is (" . ($p['error'] ?? 'ok') . ')',
+    empty($p['ok']) && strpos($p['error'], 'text') !== false && strpos($q['error'], 'text') !== false);
+$p = Logic::parse('[b][any-instance] > [a] + 1', ['arith' => true, 'qualified' => true]);
+check('RT-P4 a set compared with arithmetic is not said to be "in arithmetic" (' . ($p['error'] ?? 'ok') . ')',
+    empty($p['ok']) && strpos($p['error'], 'puts the set') === false);
+
+// ---- RT-P5 (Info): a divisor written only with literals that is zero is accepted, and never has an answer.
+foreach (['abs(0)', '(1-1)', '(0*5)', '(0+0)', '-abs(-0)'] as $d) {
+    $p = Logic::parse('[a] / ' . $d . ' > 1', ['arith' => true]);
+    check('RT-P5 "[a] / ' . $d . '" is refused as a division by zero (' . (empty($p['ok']) ? $p['error'] : 'accepted') . ')', empty($p['ok']));
+}
+
+// ---- RT-P6 (pre-existing in AST-10's codeCompared, widened by arithmetic to all six operators): fold asks
+// whether ANY plain [field] of a mixed comparison holds a Missing Data Code, the live one included, using the
+// value SAVED for it. A field on this page saved as UNK settles the comparison to a constant, so the page never
+// judges the number the user now types into it: a hard-block test passes, and a gate stays off, until reload.
+foreach (['[a] + [b] > 10', '[a] * 1 = [b]', '[b] - [a] < 0', '[a] > [b]'] as $t) {
+    $p = Logic::parse($t, ['arith' => true]);
+    $fr = false; $bl = []; $sn = [];
+    $f = Logic::fold($p['ast'], ['a' => 'UNK', 'b' => '3'], ['a' => true], ['b' => true], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], ['UNK' => true]);
+    check('RT-P6 "' . $t . '" with live [a] saved as UNK stays live for the page (folded to ' . json_encode($f) . ')', $f[0] === 'cmp');
+    $fr = false; $bl = []; $sn = [];
+    $g = Logic::fold($p['ast'], ['a' => '4', 'b' => 'UNK'], ['a' => true], ['b' => true], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], ['UNK' => true]);
+    check('sound: "' . $t . '" with off-page [b] saved as UNK has no answer (folded to ' . json_encode($g) . ')', $g === ['const', true]);
+}
+
+// ---- RT-P7 (Low): a space after a unary minus turns a literal into arithmetic, and arithmetic has no answer on a
+// blank where "=" answers by identity, so two spellings of one number give two verdicts.
+$lit = Logic::parse('[a] = -5', ['arith' => true]);
+$neg = Logic::parse('[a] = - 5', ['arith' => true]);
+foreach ([Logic::BLANK_PASSES => 'test', Logic::BLANK_INERT => 'gate'] as $blank => $role) {
+    $x = Logic::evaluate($lit['ast'], ['a' => ''], (bool) $blank);
+    $y = Logic::evaluate($neg['ast'], ['a' => ''], (bool) $blank);
+    check('RT-P7 as a ' . $role . ', "[a] = -5" and "[a] = - 5" agree on a blank [a] (' . json_encode($x) . ' vs ' . json_encode($y) . ')', $x === $y);
+}
+
+// ---- sound (no finding): the memo, the trailing note, the setting named where the reading has a prefix
+$t = '[a] + 1 > 2';
+check('sound: memo keeps the readings apart (off, on, off)', empty(Logic::parse($t)['ok']) && !empty(Logic::parse($t, ['arith' => true])['ok'])
+    && empty(Logic::parse($t)['ok']) && !empty(Logic::parse($t, ['arith' => true, 'qualified' => true])['ok']) && empty(Logic::parse($t, ['qualified' => true])['ok']));
+$f = frag('@UVASSERT=[a] <= [b] * 2 trailing note', true);
+check('sound: "[a] <= [b] * 2 trailing note" reads whole with arithmetic on (' . shown($f) . ')', ($f['assert'] ?? null) === '[a] <= [b] * 2');
+$f = frag('@UVASSERT=[a] <= [b] * 2 trailing note', false);
+check('sound: ... and is refused, naming the setting, with it off (' . shown($f) . ')', isset($f['error']) && strpos($f['error'], AnnotationRules::ARITH_OFF) !== false);
+$f = frag('@UVASSERT=[a] <= [b] * 2 3 more', true);
+check('sound: a note that starts with a digit is refused (' . shown($f) . ')', isset($f['error']));
+$f = frag('@UVASSERT=[a] <= [b] -see note', true);
+check('sound: a note that starts with a sign is refused (' . shown($f) . ')', isset($f['error']));
+
+// ---- RT-P10: [a]+[b] and [b]+[a] are one condition; [a]-[b] and [b]-[a] are two.
+$key = function ($t) { return Logic::canonicalKey($t); };
+check('RT-P10 "+" sorts its operands in the canonical key', $key('[a]+[b] > 10') === $key('[b]+[a] > 10'));
+check('RT-P10 "*" sorts its operands in the canonical key', $key('[a]*[b] > 10') === $key('[b]*[a] > 10'));
+check('RT-P10 "-" keeps its operands in order', $key('[a]-[b] > 10') !== $key('[b]-[a] > 10'));
+check('RT-P10 "/" keeps its operands in order', $key('[a]/[b] > 10') !== $key('[b]/[a] > 10'));
+
+echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
+exit($fails === 0 ? 0 : 1);

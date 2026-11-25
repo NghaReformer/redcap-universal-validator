@@ -83,7 +83,9 @@ namespace {
         'Logic::parseCmp' => 'parser',
         'Logic::parseOperand' => 'parser',
         'Logic::parseArithPrimary' => 'parser',
-        'Logic::literalZero' => 'parser',
+        'Logic::parseUnary' => 'parser',
+        'Logic::endsOperand' => 'parser',
+        'Logic::literalOnly' => 'parser',
         'Logic::arithOperandProblem' => 'parser',
         'Logic::arithComparisonProblem' => 'parser',
         'Logic::operandValue' => 'tree',
@@ -125,9 +127,16 @@ namespace {
     $kinds = array_merge(array_keys(Logic::NODE_KINDS),
         ['temporal', 'unknown', 'value', 'guard', 'date', 'elapsed', 'set', 'aggregate', 'withheld']);
     $alt = implode('|', array_map(function ($k) { return preg_quote($k, '/'); }, $kinds));
+    // a kind held in a local ($kind === 'arith'); "and", "or" and "not" are left out, as the
+    // lexer tests its words the same way
+    $nodeAlt = implode('|', array_map(function ($k) { return preg_quote($k, '/'); },
+        array_diff(array_keys(Logic::NODE_KINDS), ['and', 'or', 'not'])));
     $kindTest = '/\[0\]\s*(?:===|!==|==|!=)\s*[\'"](?:' . $alt . ')[\'"]|case\s+[\'"](?:' . $alt . ')[\'"]'
         . '|in_array\(\$\w+(?:\[\d\])*\[0\]|\(\$\w+\[0\]\s*\?\?\s*null\)\s*===\s*[\'"]'
-        . '|NODE_KINDS\[/';
+        . '|NODE_KINDS\['
+        // the same test written the other way round, or a kind first copied into a local (RT-P9)
+        . '|[\'"](?:' . $alt . ')[\'"]\s*(?:===|!==|==|!=)\s*\$\w+(?:\[\w+\])*\[0\]'
+        . '|\$\w+\s*(?:===|!==)\s*[\'"](?:' . $nodeAlt . ')[\'"]/';
     $root = dirname(__DIR__);
     $files = array_merge([$root . '/UniversalValidator.php'], glob($root . '/php/*.php'), glob($root . '/php/Scan/*.php'));
     $found = [];

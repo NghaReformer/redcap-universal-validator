@@ -570,8 +570,15 @@ class AnnotationRules
                 }
                 return $out;
             }
-            // nothing parses: keep the first token, so the parser reports the
-            // condition's own error, as before
+            // Nothing parses. A line that reads with arithmetic, in a project
+            // that has not turned it on ("[p1] + [p2] = 100"), is kept whole,
+            // so the refusal names the setting (RT-P2). Otherwise keep the
+            // first token, so the parser reports the condition's own error,
+            // as before.
+            if (empty($opts['arith'])) {
+                $pa = Logic::parsePrefix($rest, ['arith' => true]);
+                if ($pa['length'] > 0 && !$pa['continues'] && $pa['extra'] === null) return $plain(substr($rest, 0, $pa['length']));
+            }
         }
         preg_match('/^\S+/', $rest, $m);
         return $plain($m ? $m[0] : '');

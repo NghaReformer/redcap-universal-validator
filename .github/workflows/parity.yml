@@ -288,6 +288,7 @@ jobs:
         run: |
           php tests/arith_php.php
           php tests/arith_module_php.php
+          php tests/arith_redteam_php.php
           PHP_BIN=php python3 tests/arith_mutations.py
       - name: PHP branch resolver (shared-field rules)
         run: php tests/branching_php.php
