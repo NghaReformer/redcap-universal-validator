@@ -278,6 +278,8 @@ jobs:
         run: php tests/arith_superset_php.php
       - name: PHP exact-decimal comparator vs fixture (2^53, 400-digit, long fractions)
         run: php tests/numeric_php.php
+      - name: PHP exact rationals for condition arithmetic vs a digit-at-a-time reference
+        run: php tests/exact_rational_php.php
       - name: PHP branch resolver (shared-field rules)
         run: php tests/branching_php.php
       - name: PHP mode registry (frozen maps, coverage, malformed file)

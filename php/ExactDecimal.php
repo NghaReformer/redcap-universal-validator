@@ -136,6 +136,123 @@ final class ExactDecimal
         return $digits===''?'0':$digits;
     }
 
+    // -- Exact rationals, for arithmetic in a condition (the parse option 'arith').
+    // A rational is ['state'=>'ok','numerator'=>N,'denominator'=>D]: N a canonical
+    // decimal, D a canonical decimal above zero, so a comparison cross-multiplies
+    // without a sign check. A result too long for MAX_DIGITS is ['state'=>'limit'];
+    // a division by zero is ['state'=>'none']. No float is involved and nothing is
+    // reduced: the digits stay bounded by MAX_DIGITS and the 32-operation cap.
+    // Twins: QRID_ratOf, QRID_ratArith, QRID_ratCompare, QRID_decimalCompare.
+
+    /** $value (a decimal) as a rational, or ['state'=>'invalid'|'limit']. */
+    public static function rational($value)
+    {
+        $r=self::sum([$value]);
+        return $r['state']==='ok'?['state'=>'ok','numerator'=>$r['value'],'denominator'=>'1']:$r;
+    }
+
+    /**
+     * $op over rationals: '+', '-', '*', '/' take $x and $y, 'neg' and 'abs'
+     * take $x. Callers charge arithCost() first.
+     */
+    public static function arith($op,array $x,?array $y=null)
+    {
+        if($op==='neg')return self::ratio(self::negate($x['numerator']),$x['denominator']);
+        if($op==='abs')return self::ratio(ltrim($x['numerator'],'-'),$x['denominator']);
+        if($y===null)return ['state'=>'invalid'];
+        if($op==='-'){$y['numerator']=self::negate($y['numerator']);$op='+';}
+        if($op==='+'){
+            // the same denominator (a whole number's "1") adds the numerators
+            if($x['denominator']===$y['denominator'])return self::sumOver([$x['numerator'],$y['numerator']],$x['denominator']);
+            $a=self::scale($x['numerator'],$y['denominator']);$b=self::scale($y['numerator'],$x['denominator']);$d=self::scale($x['denominator'],$y['denominator']);
+            return $a===null||$b===null||$d===null?['state'=>'limit']:self::sumOver([$a,$b],$d);
+        }
+        if($op==='*')return self::ratio(self::multiply($x['numerator'],$y['numerator']),self::scale($x['denominator'],$y['denominator']));
+        if($op==='/'){
+            if($y['numerator']==='0')return ['state'=>'none'];
+            // x/y = (xn*yd)/(xd*|yn|): the sign of yn moves to the numerator, so
+            // the denominator stays above zero
+            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],ltrim($y['numerator'],'-'));
+            if($n!==null&&$y['numerator'][0]==='-')$n=self::negate($n);
+            return self::ratio($n,$d);
+        }
+        return ['state'=>'invalid'];
+    }
+
+    /** Budget units arith($op,$x,$y) costs, on the scale of sumCost(): long digits pay, short ones are free. */
+    public static function arithCost($op,array $x,?array $y=null)
+    {
+        if($op==='neg'||$op==='abs'||$y===null)return 0;
+        if($op==='+'||$op==='-'){
+            if($x['denominator']===$y['denominator'])return self::sumCost([$x['numerator'],$y['numerator']]);
+            return self::scaleCost($x['numerator'],$y['denominator'])+self::scaleCost($y['numerator'],$x['denominator'])
+                +self::scaleCost($x['denominator'],$y['denominator'])
+                +intdiv(strlen($x['numerator'])+strlen($y['denominator'])+strlen($y['numerator'])+strlen($x['denominator']),64);
+        }
+        if($op==='*')return self::multiplyCost($x['numerator'],$y['numerator'])+self::scaleCost($x['denominator'],$y['denominator']);
+        return self::scaleCost($x['numerator'],$y['denominator'])+self::scaleCost($x['denominator'],$y['numerator']);
+    }
+
+    /** -1, 0 or 1 as rational $x is below, equal to or above $y; null when the cross products pass MAX_DIGITS. */
+    public static function ratCompare(array $x,array $y)
+    {
+        $a=self::scale($x['numerator'],$y['denominator']);$b=self::scale($y['numerator'],$x['denominator']);
+        return $a===null||$b===null?null:self::compare($a,$b);
+    }
+
+    /** Budget units ratCompare($x,$y) costs. */
+    public static function ratCompareCost(array $x,array $y)
+    {
+        return self::scaleCost($x['numerator'],$y['denominator'])+self::scaleCost($y['numerator'],$x['denominator']);
+    }
+
+    /** -1, 0 or 1 as decimal $a is below, equal to or above decimal $b. "-0" and "0.00" are 0. */
+    public static function compare($a,$b)
+    {
+        $s=[];
+        foreach([$a,$b] as $k=>$v){
+            $neg=$v[0]==='-';$p=explode('.',ltrim($v,'+-'),2);
+            $int=ltrim($p[0],'0');$frac=rtrim($p[1]??'','0');
+            $s[$k]=[$int===''&&$frac===''?false:$neg,$int,$frac];
+        }
+        if($s[0][0]!==$s[1][0])return $s[0][0]?-1:1;
+        $c=strlen($s[0][1])<=>strlen($s[1][1]);
+        if($c===0)$c=strcmp($s[0][1],$s[1][1])<=>0;
+        if($c===0){$w=max(strlen($s[0][2]),strlen($s[1][2]));$c=strcmp(str_pad($s[0][2],$w,'0'),str_pad($s[1][2],$w,'0'))<=>0;}
+        return $s[0][0]?-$c:$c;
+    }
+
+    /** $n/$d as a rational; a null part is a result past MAX_DIGITS. */
+    private static function ratio($n,$d)
+    {
+        return $n===null||$d===null?['state'=>'limit']:['state'=>'ok','numerator'=>$n,'denominator'=>$d];
+    }
+
+    /** The sum of $values over $d. */
+    private static function sumOver(array $values,$d)
+    {
+        $s=self::sum($values);
+        return $s['state']==='ok'?['state'=>'ok','numerator'=>$s['value'],'denominator'=>$d]:$s;
+    }
+
+    /** $v times $d, skipping the product when $d is "1": a whole number's denominator. */
+    private static function scale($v,$d)
+    {
+        return $d==='1'?$v:self::multiply($v,$d);
+    }
+
+    private static function scaleCost($v,$d)
+    {
+        return $d==='1'?0:self::multiplyCost($v,$d);
+    }
+
+    /** -$v for a canonical decimal; zero has no sign. */
+    private static function negate($v)
+    {
+        if($v==='0')return '0';
+        return $v[0]==='-'?substr($v,1):'-'.$v;
+    }
+
     private static function add($a,$b)
     {
         // Both operands fit a machine integer with room for the carry. That is

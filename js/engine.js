@@ -2197,6 +2197,60 @@ function QRID_temporalSum(values){
   var sum=QRID_fromLimbs(total,7);if(scale){while(sum.length<scale+1)sum='0'+sum;sum=sum.slice(0,-scale)+'.'+sum.slice(-scale);sum=QRID_trimZerosRight(sum).replace(/\.$/,'');}
   sum=sum.replace(/^0+/,'');if(!sum||sum[0]==='.')sum='0'+sum;return (negative&&sum!=='0'?'-':'')+sum;
 }
+/* Exact rationals for arithmetic in a condition (the parse option arith). Twins of
+   ExactDecimal::rational, arith, ratCompare and compare. A rational is
+   {state:"ok", numerator, denominator}: canonical decimals, the denominator above
+   zero, so a comparison cross-multiplies without a sign check. A result past 4,096
+   digits is {state:"limit"}; a division by zero is {state:"none"}. No float is
+   involved and nothing is reduced. */
+function QRID_ratOf(v){
+  if(typeof v==='object'||!QRID_WHEN_NUM_RE.test(QRID_whenTrim(v)))return {state:'invalid'};
+  var s=QRID_temporalSum([v]);return s===null?{state:'limit'}:{state:'ok',numerator:s,denominator:'1'};
+}
+/* -v for a canonical decimal; zero has no sign. */
+function QRID_decimalNegate(v){ return v==='0'?'0':(v.charAt(0)==='-'?v.slice(1):'-'+v); }
+/* op over rationals: + - * / take x and y, "neg" and "abs" take x. */
+function QRID_ratArith(op,x,y){
+  function ratio(n,d){return n===null||d===null?{state:'limit'}:{state:'ok',numerator:n,denominator:d};}
+  function scale(v,d){return d==='1'?v:QRID_temporalMultiply(v,d);}   /* a whole number's denominator needs no product */
+  function over(values,d){var s=QRID_temporalSum(values);return s===null?{state:'limit'}:{state:'ok',numerator:s,denominator:d};}
+  if(op==='neg')return ratio(QRID_decimalNegate(x.numerator),x.denominator);
+  if(op==='abs')return ratio(x.numerator.replace(/^-/,''),x.denominator);
+  if(!y)return {state:'invalid'};
+  if(op==='-'){y={numerator:QRID_decimalNegate(y.numerator),denominator:y.denominator};op='+';}
+  if(op==='+'){
+    if(x.denominator===y.denominator)return over([x.numerator,y.numerator],x.denominator);
+    var a=scale(x.numerator,y.denominator),b=scale(y.numerator,x.denominator),d=scale(x.denominator,y.denominator);
+    return a===null||b===null||d===null?{state:'limit'}:over([a,b],d);
+  }
+  if(op==='*')return ratio(QRID_temporalMultiply(x.numerator,y.numerator),scale(x.denominator,y.denominator));
+  if(op==='/'){
+    if(y.numerator==='0')return {state:'none'};
+    /* x/y = (xn*yd)/(xd*|yn|): the sign of yn moves to the numerator */
+    var n=scale(x.numerator,y.denominator),dd=scale(x.denominator,y.numerator.replace(/^-/,''));
+    if(n!==null&&y.numerator.charAt(0)==='-')n=QRID_decimalNegate(n);
+    return ratio(n,dd);
+  }
+  return {state:'invalid'};
+}
+/* -1, 0 or 1 as rational x is below, equal to or above y; null past 4,096 digits. */
+function QRID_ratCompare(x,y){
+  var a=y.denominator==='1'?x.numerator:QRID_temporalMultiply(x.numerator,y.denominator);
+  var b=x.denominator==='1'?y.numerator:QRID_temporalMultiply(y.numerator,x.denominator);
+  return a===null||b===null?null:QRID_decimalCompare(a,b);
+}
+/* -1, 0 or 1 as decimal a is below, equal to or above decimal b. "-0" and "0.00" are 0. */
+function QRID_decimalCompare(a,b){
+  var s=[a,b].map(function(v){
+    var neg=v.charAt(0)==='-',p=v.replace(/^[+-]/,'').split('.'),i=0,whole=p[0],frac=p.length>1?p[1]:'';
+    while(i<whole.length&&whole.charCodeAt(i)===48)i++;whole=whole.slice(i);frac=QRID_trimZerosRight(frac);
+    return [whole===''&&frac===''?false:neg,whole,frac];
+  });
+  if(s[0][0]!==s[1][0])return s[0][0]?-1:1;
+  var c=s[0][1].length===s[1][1].length?(s[0][1]<s[1][1]?-1:(s[0][1]>s[1][1]?1:0)):(s[0][1].length<s[1][1].length?-1:1);
+  if(c===0){var w=Math.max(s[0][2].length,s[1][2].length),fa=s[0][2]+'0'.repeat(w-s[0][2].length),fb=s[1][2]+'0'.repeat(w-s[1][2].length);c=fa<fb?-1:(fa>fb?1:0);}
+  return s[0][0]?-c:c;
+}
 function QRID_temporalDate(value,type,format){
   if(typeof value!=='string'||!['date','datetime','datetime_seconds'].includes(type)||!['ymd','dmy','mdy'].includes(format))return null;
   var pattern=format==='ymd'?'(\\d{4})[-/](\\d{2})[-/](\\d{2})':'(\\d{2})[-/](\\d{2})[-/](\\d{4})';
@@ -11347,7 +11401,8 @@ window.INSPIREUniversalValidator = {
                 periodStart: QRID_periodStart, periodShift: QRID_periodShift, periodEnd: QRID_periodEnd }
   },
   exactDecimal: {                            /* ExactDecimal twins, locked by tests/exact_decimal_js.cjs */
-    sum: QRID_temporalSum, multiply: QRID_temporalMultiply
+    sum: QRID_temporalSum, multiply: QRID_temporalMultiply,
+    rational: QRID_ratOf, arith: QRID_ratArith, ratCompare: QRID_ratCompare, compare: QRID_decimalCompare
   },
   rangeLogic: {                              /* @UVRANGE twins, locked by tests/range_js.cjs */
     verdict: QRID_rangeVerdict, number: QRID_rangeNumber, plainDecimal: QRID_plainDecimal
