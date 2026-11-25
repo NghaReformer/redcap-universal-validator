@@ -365,6 +365,21 @@ MUTATIONS = [
     ('a numbered entry whose counter "when" is not worked out passed in silence (integration 1)', UV,
      "                    elseif ($in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];\n",
      "", COUNTER_MOD),
+    ('a branch "when" past the limit logged in the words of a syntax error (integration 6)', UV,
+     "                if ($limited) { $broken[$g] = ['limit', null]; continue; }",
+     "                if ($limited) { $broken[$g] = ['cannot be evaluated', null]; continue; }", MODULE),
+    ('a live unique lookup past the limit answered "not a checkable field" (integration 7)', 'php/LiveLookups.php',
+     "            // Staff are told the check was not done; a survey gets the one wording (UNQ-9).\n"
+     "            if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];",
+     "            if ($rule === null) return ['error' => $refused];", MODULE),
+    ('a live existence lookup past the limit answered "not a checkable field" (integration 7)', 'php/LiveLookups.php',
+     "                $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch);\n"
+     "            if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];",
+     "                $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch);\n"
+     "            if ($rule === null) return ['error' => $refused];", MODULE),
+    ('the scan names a unique branch past the limit as "the condition" (integration 6)', 'php/ScanRuns.php',
+     "self::arithLimitWhy('when', 'a unique-rule branch \"when\" condition')",
+     "'a unique-rule branch ' . self::arithLimitWhy('when')", MODULE),
 ]
 
 

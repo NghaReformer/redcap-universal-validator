@@ -152,8 +152,10 @@ trait LiveLookups
 
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
-            $rule = $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, $isAuthenticated && !$isSurvey, $live);
-            if ($rule === null) return ['error' => $refused];
+            $limitedBranch = false;
+            $rule = $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, $isAuthenticated && !$isSurvey, $live, $limitedBranch);
+            // Staff are told the check was not done; a survey gets the one wording (UNQ-9).
+            if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];
             if (!$isAuthenticated) {
                 // An unauthenticated caller gets an answer ONLY for a rule whose
                 // designer opted surveys in...
@@ -387,9 +389,10 @@ trait LiveLookups
             if (!$isAuthenticated && $this->surveyRateLimited($project_id)) return ['error' => 'too many checks — slow down'];
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
+            $limitedBranch = false;
             $rule = $this->activeRuleFor($this->getRules($project_id, [$field]), 'exists', $field, $project_id, $record,
-                $event_id, $instrument, $repeat_instance, false, $live);
-            if ($rule === null) return ['error' => $refused];
+                $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch);
+            if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];
             $locals = (isset($rule['existsLocal']) && is_array($rule['existsLocal'])) ? $rule['existsLocal'] : [];
             $targets = (isset($rule['existsTargets']) && is_array($rule['existsTargets'])) ? $rule['existsTargets'] : [];
             if (!$isAuthenticated) {
@@ -1123,9 +1126,9 @@ trait LiveLookups
      * branch situation is unresolvable (conflict / unparseable) — the client
      * then fails open and the audit logs the config problem on save.
      */
-    private function uniqueRuleFor(array $rules, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [])
+    private function uniqueRuleFor(array $rules, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false)
     {
-        return $this->activeRuleFor($rules, 'unique', $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead, $live);
+        return $this->activeRuleFor($rules, 'unique', $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead, $live, $limited);
     }
 
     /**
@@ -1137,9 +1140,15 @@ trait LiveLookups
      * over the saved values, because the page picked its branch from them: a
      * selector just changed and not saved yet, or a record not saved at all,
      * must not be judged by another branch than the one the page enforces.
+     *
+     * $limited is set when null comes from a branch "when" whose arithmetic
+     * was not worked out, so the answer can say the check was not done
+     * rather than that the field is not checkable (red team 2026-11-25,
+     * integration 7).
      */
-    private function activeRuleFor(array $rules, $mode, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [])
+    private function activeRuleFor(array $rules, $mode, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false)
     {
+        $limited = false;
         foreach ($rules as $r) {
             if (!empty($r['configError'])) continue;
             if (ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== $mode) continue;
@@ -1179,7 +1188,6 @@ trait LiveLookups
             }
             $active = [];
             foreach ($asts as $bi => $ast) {
-                $limited = false;
                 $on = Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($r['branches'][$bi]['caseSensitive']), $this->conditionNumbers($pid), $this->missingDataCodes($pid),
                     false, $this->evaluationCharge($pid), $limited);
                 // arithmetic not worked out: no branch can be chosen, as for a conflict

@@ -270,10 +270,14 @@ trait TemporalIntegration
         return function($units)use($budget){return $budget->take($units);};
     }
 
-    /** What a rule problem says of a condition $key whose arithmetic was not worked out (Logic::evaluate's $limited). */
-    private static function arithLimitWhy($key)
+    /**
+     * What a rule problem says of a condition $key whose arithmetic was not
+     * worked out (Logic::evaluate's $limited). $subject names the condition
+     * when "the "$key" condition" does not, as for a branch.
+     */
+    private static function arithLimitWhy($key, $subject = null)
     {
-        return 'the "'.$key.'" condition was not worked out: a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS
+        return ($subject !== null ? $subject : 'the "'.$key.'" condition').' was not worked out: a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS
             .' digits, or the evaluation budget for this record is spent';
     }
 

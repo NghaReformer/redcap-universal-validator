@@ -929,15 +929,16 @@ class UniversalValidator extends AbstractExternalModule
                 $limited = false;
                 $on = Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($b['caseSensitive']), $this->conditionNumbers($project_id), $this->missingDataCodes($project_id),
                     false, $this->evaluationCharge($project_id), $limited);
-                // arithmetic not worked out: no branch can be chosen from it
-                if ($limited) { $broken[$g] = ['cannot be evaluated', null]; continue; }
+                // arithmetic not worked out: no branch can be chosen from it, and the
+                // problem says so, not the words of a condition that does not parse
+                if ($limited) { $broken[$g] = ['limit', null]; continue; }
                 if ($on) $active[$g][] = $bi;
             }
             if ($broken && count($groups) === 1) {
                 // One group: the field as a whole is not checked.
                 list($state, $refField) = reset($broken);
                 $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => $refField === null
-                    ? 'a branch "when" condition cannot be evaluated — field skipped'
+                    ? ($state === 'limit' ? self::arithLimitWhy('when', 'a branch "when" condition') : 'a branch "when" condition cannot be evaluated') . ' — field skipped'
                     : 'a branch "when" condition ' . self::resolutionProblem($state, $refField)
                       . ' No branch can be chosen, so the field is not checked here.'];
                 return $out;
@@ -962,8 +963,8 @@ class UniversalValidator extends AbstractExternalModule
                 $which = $g === '' ? 'the limits without a ' . $groupName : 'the ' . $groupName . ' "' . $g . '"';
                 $part = $g === '' ? 'those limits are' : 'that ' . $groupName . ' is';
                 $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => $bk[1] === null
-                    ? 'a branch "when" condition for ' . $which . ' cannot be evaluated — '
-                      . ($none ? 'field skipped' : $part . ' skipped')
+                    ? ($bk[0] === 'limit' ? self::arithLimitWhy('when', 'a branch "when" condition for ' . $which) : 'a branch "when" condition for ' . $which . ' cannot be evaluated')
+                      . ' — ' . ($none ? 'field skipped' : $part . ' skipped')
                     : 'a branch "when" condition for ' . $which . ' ' . self::resolutionProblem($bk[0], $bk[1])
                       . ($none ? ' No branch can be chosen, so the field is not checked here.'
                                : ' No branch of it can be chosen, so ' . $part . ' not checked here; the rest of the field is.')];
@@ -2963,6 +2964,14 @@ class UniversalValidator extends AbstractExternalModule
     const CROSS_UNAVAILABLE = 'project %d cannot be searched from this project. It must have this module enabled and '
         . 'list this project, with every field this lookup searches or filters on, under "Projects that may look up '
         . 'values here" in its module settings, and an "event" must be one of its unique event names.';
+
+    /**
+     * What a live lookup answers staff when a branch "when" of the field's
+     * rule has arithmetic that was not worked out: no branch is chosen, so
+     * nothing was checked (activeRuleFor). The save audit names the rule.
+     */
+    const LIVE_BRANCH_LIMIT = 'not checked: a branch "when" condition was not worked out (a number in its arithmetic is too long, '
+        . 'or the evaluation budget is spent), so no branch could be chosen';
 
     /**
      * The one refusal of a "where" whose reason would describe another

@@ -2096,7 +2096,7 @@ trait ScanRuns
                 $limited = false;
                 $on = Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($b['caseSensitive']), $numbers, $codes, false, $charge, $limited);
                 if ($limited) {
-                    $refuse('a unique-rule branch ' . self::arithLimitWhy('when') . '. No branch can be chosen, so the value is not checked here.', 'branch-limit');
+                    $refuse(self::arithLimitWhy('when', 'a unique-rule branch "when" condition') . '. No branch can be chosen, so the value is not checked here.', 'branch-limit');
                     return;
                 }
                 if ($on) $active[] = $bi;
@@ -2131,7 +2131,7 @@ trait ScanRuns
             $limited = false;
             $on = Logic::evaluate($p['ast'], $ctx['values'], Logic::BLANK_INERT, !empty($cfg['caseSensitive']), $numbers, $codes, false, $charge, $limited);
             if ($limited) {
-                $refuse('the unique rule\'s ' . self::arithLimitWhy('when') . ' — the value is not checked', 'when-limit');
+                $refuse(self::arithLimitWhy('when', 'the unique rule\'s "when" condition') . ' — the value is not checked', 'when-limit');
                 return;
             }
             if (!$on) return;

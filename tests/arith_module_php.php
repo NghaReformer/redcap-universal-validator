@@ -363,11 +363,16 @@ namespace {
     $UD = $DICT;
     $UD['uq'] = f('visit_form', '@UVUNIQUE={"when":"[big] * [big] > 0"}');
     $UD['uq2'] = f('visit_form', '@UVUNIQUE={"when":"[a] * 2 > 5"}');
-    $res = mod($UD, ['2' => [351 => array_merge($ROW, ['big' => $big, 'uq' => 'U1', 'uq2' => 'V1'])],
-                     '3' => [351 => array_merge($ROW, ['record_id' => '3', 'big' => $big, 'uq' => 'U1', 'uq2' => 'V1'])]], $FULL, ON)->scanProject(PID);
+    $UD['uq3'] = f('visit_form', "@UVUNIQUE={\"when\":\"[big] * [big] > 0\"}\n@UVUNIQUE={\"when\":\"[big] * [big] <= 0\"}");
+    $res = mod($UD, ['2' => [351 => array_merge($ROW, ['big' => $big, 'uq' => 'U1', 'uq2' => 'V1', 'uq3' => 'W1'])],
+                     '3' => [351 => array_merge($ROW, ['record_id' => '3', 'big' => $big, 'uq' => 'U1', 'uq2' => 'V1', 'uq3' => 'W1'])]], $FULL, ON)->scanProject(PID);
     $su = array_values(array_filter($res['unconfigurable'], function ($u) { return in_array('uq', (array) $u['fields'], true); }));
     check('scan: a unique rule whose "when" passes the digit limit is a rule problem (' . json_encode($su) . ')',
-        count($su) === 1 && strpos($su[0]['why'], 'was not worked out') !== false);
+        count($su) === 1 && strpos($su[0]['why'], 'the unique rule\'s "when" condition was not worked out') !== false);
+    $su = array_values(array_filter($res['unconfigurable'], function ($u) { return in_array('uq3', (array) $u['fields'], true); }));
+    check('scan: so is a unique rule whose branch "when" passes it, in words that name the branch (' . json_encode($su) . ')',
+        count($su) === 1 && strpos($su[0]['why'], 'a unique-rule branch "when" condition was not worked out') !== false);
+    check('scan: and no duplicate is reported from the branches', !array_filter($res['violations'], function ($v) { return $v['field'] === 'uq3'; }));
     check('scan: and no duplicate is reported from it', !array_filter($res['violations'], function ($v) { return $v['field'] === 'uq'; }));
     check('scan: a unique rule whose "when" holds finds the duplicate', count(array_filter($res['violations'], function ($v) { return $v['field'] === 'uq2'; })) >= 1);
     $res = mod($DICT, ['2' => [351 => array_merge($ROW, ['b' => '', 't' => '8'])]], $FULL, ON)->scanProject(PID);
@@ -407,6 +412,76 @@ namespace {
     $spent = $charge(1000000);
     $tb = new \ReflectionProperty($m, 'temporalBudget'); $tb->setAccessible(true);
     check('RT-S3: arithmetic that spends its budget leaves the event and instance budget whole', $spent === false && !$tb->getValue($m)->exhausted());
+
+
+    // ---- a branch "when" past the limit: the rule problem and the live answer say the arithmetic
+    // was not worked out (red team 2026-11-25, integration 6 and 7)
+    (function () {
+    $big = str_repeat('7', 2100);
+    $DICT = ['record_id' => f('f1'), 'x' => f('f1', '', 'integer'), 'y' => f('f1', '', 'integer'),
+        'sid' => f('f1', "@UVALIDATE={\"algorithm\":\"none\",\"pattern\":\"A[0-9]{3}\",\"when\":\"[x] * [y] > 0\"}\n@UVALIDATE={\"algorithm\":\"none\",\"pattern\":\"B[0-9]{3}\"}")];
+    $m = new UniversalValidator();
+    $m->projectSettings = ['log-values' => 'raw', 'enable-condition-arithmetic' => true];
+    $m->projectIdReturn = PID;
+    \REDCap::$dictionary = $DICT; \REDCap::$rights = ['nurse' => ['forms' => ['f1' => '1']]];
+    \REDCap::$data = ['2' => [351 => ['record_id' => '2', 'x' => $big, 'y' => $big, 'sid' => 'B123']]];
+    $m->redcap_save_record(PID, '2', 'f1', 351, null, null, null, 1);
+    $u = array_values(array_map(function ($c) { return $c[1]; }, array_filter($m->logCalls, function ($c) { return $c[0] === 'uvalidate-unconfigurable'; })));
+    check('branch: a branch "when" past the digit limit is a rule problem', count($u) === 1);
+    check('branch: and the rule problem says the arithmetic was not worked out (not "cannot be evaluated", the words of a syntax error)',
+        $u && strpos(json_encode($u[0]), 'not worked out') !== false);
+    // the live lookup's branch choice (activeRuleFor), by reflection
+    $rules = (new \ReflectionMethod(UniversalValidator::class, 'getRules'));
+    $rules->setAccessible(true);
+    $rl = $rules->invoke($m, PID);
+    $ar = new \ReflectionMethod(UniversalValidator::class, 'activeRuleFor'); $ar->setAccessible(true);
+    $pick = $ar->invoke($m, $rl, 'check', 'sid', PID, '2', 351, 'f1', 1, false, []);
+    check('live lookup: no branch is chosen from a "when" not worked out', $pick === null);
+    })();
+    (function () {
+    foreach (['number', 'integer'] as $vt) {
+        $DICT = ['record_id' => f('f1'), 'x' => f('f1', '', $vt), 'y' => f('f1', '', $vt),
+            'sid' => f('f1', "@UVUNIQUE={\"when\":\"[x] * [y] > 0\"}
+@UVUNIQUE={\"when\":\"[x] * [y] <= 0\",\"blockSave\":\"hard\"}")];
+        $m = new UniversalValidator();
+        $m->projectSettings = ['log-values' => 'raw', 'enable-condition-arithmetic' => true];
+        $m->projectIdReturn = PID;
+        \REDCap::$dictionary = $DICT; \REDCap::$rights = ['nurse' => ['forms' => ['f1' => '1']]];
+        \REDCap::$data = ['1' => [351 => ['record_id' => '1', 'sid' => 'S1']]];
+        foreach (['short' => ['2', '3'], 'short, other branch' => ['-2', '3'], 'past the limit' => ['9e2100', '9e2100']] as $what => $xy) {
+            try {
+                $r = $m->redcap_module_ajax('unique-check', ['field' => 'sid', 'values' => ['sid' => 'S1'], 'cond' => ['x' => $xy[0], 'y' => $xy[1]]],
+                    PID, '2', 'f1', 351, 1, null, null, null, '', '', 'nurse', null);
+            } catch (\Throwable $e) { $r = ['threw' => get_class($e) . ': ' . $e->getMessage()]; }
+            if ($what === 'past the limit') {
+                check("live unique-check ($vt): a branch \"when\" past the limit says the check was not done (got " . json_encode($r) . ')',
+                    ($r['error'] ?? null) === UniversalValidator::LIVE_BRANCH_LIMIT);
+            } else {
+                check("live unique-check ($vt, $what): a branch \"when\" worked out chooses its branch (got " . json_encode($r) . ')',
+                    ($r['used'] ?? null) === true);
+            }
+        }
+    }
+    // the same for @UVEXISTS, whose branches are chosen the same way
+    $DICT = ['record_id' => f('f1'), 'x' => f('f1', '', 'number'), 'y' => f('f1', '', 'number'), 'specimen_id' => f('f1'),
+        'res' => f('f1', "@UVEXISTS={\"in\":\"[specimen_id]\",\"when\":\"[x] * [y] > 0\"}\n@UVEXISTS={\"in\":\"[specimen_id]\",\"when\":\"[x] * [y] <= 0\"}")];
+    $m = new UniversalValidator();
+    $m->projectSettings = ['log-values' => 'raw', 'enable-condition-arithmetic' => true];
+    $m->projectIdReturn = PID;
+    \REDCap::$dictionary = $DICT; \REDCap::$rights = ['nurse' => ['forms' => ['f1' => '1']]];
+    \REDCap::$data = ['1' => [351 => ['record_id' => '1', 'specimen_id' => 'S1']]];
+    $ask = function ($x, $y) use ($m) {
+        try {
+            return $m->redcap_module_ajax('exists-check', ['field' => 'res', 'values' => ['res' => 'S1'], 'cond' => ['x' => $x, 'y' => $y]],
+                PID, '2', 'f1', 351, 1, null, null, null, '', '', 'nurse', null);
+        } catch (\Throwable $e) { return ['threw' => get_class($e) . ': ' . $e->getMessage()]; }
+    };
+    $r = $ask('9e2100', '9e2100');
+    check('live exists-check: a branch "when" past the limit says the check was not done (got ' . json_encode($r) . ')',
+        ($r['error'] ?? null) === UniversalValidator::LIVE_BRANCH_LIMIT);
+    $r = $ask('2', '3');
+    check('live exists-check: a branch "when" worked out is answered (got ' . json_encode($r) . ')', !isset($r['error']) && !isset($r['threw']));
+    })();
 
     fwrite(STDOUT, "arith_module_php: $n checks, $fail failure(s)\n");
     exit($fail ? 1 : 0);
