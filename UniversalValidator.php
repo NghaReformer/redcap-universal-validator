@@ -8535,6 +8535,11 @@ class UniversalValidator extends AbstractExternalModule
                 // because only the selected one's BLOCK setting is ever consulted
                 // (H-01).
                 $selectorSnapshot = [];  // group => field => true
+                // A FROZEN selector (it reads a field this viewer may not read)
+                // carries no verdict at all (Logic::fold, RT-S1), so it can choose
+                // no branch: like a blocked one, it defers its whole group, or the
+                // page would enforce the fallback branch (RT-S2).
+                $selectorFrozen = [];    // group => true
                 $groupsSeen = [];
                 foreach ($r['branches'] as $bi => $b) {
                     $g = Branching::groupOf($b, $groupKey);
@@ -8544,6 +8549,7 @@ class UniversalValidator extends AbstractExternalModule
                         foreach ($blocked[$b['when']] as $bf => $bstate) $selectorBlocked[$g][$bf] = $bstate;
                     }
                     foreach (isset($snapshot[$b['when']]) ? $snapshot[$b['when']] : [] as $sf => $_) $selectorSnapshot[$g][$sf] = true;
+                    if (!empty($frozen[$b['when']])) $selectorFrozen[$g] = true;
                 }
                 $severalGroups = count($groupsSeen) > 1;
                 foreach ($r['branches'] as $bi => $b) {
@@ -8594,11 +8600,12 @@ class UniversalValidator extends AbstractExternalModule
                         if ($severalGroups) $rules[$i]['branches'][$bi]['selectorBlocked'] = true;
                         foreach ($gBlocked as $bf => $bs) $bWhy[$bf . '|' . $bs] = self::resolutionProblem($bs, $bf);
                     }
+                    if (isset($selectorFrozen[$g])) $rules[$i]['branches'][$bi]['deferred'] = true;
                     if ($bWhy) $rules[$i]['branches'][$bi]['deferredWhy'] = array_values($bWhy);
                 }
                 // Only when no group can choose a branch is the field not
                 // checked here at all.
-                if ($selectorBlocked && count($selectorBlocked) === count($groupsSeen)) {
+                if (($selectorBlocked || $selectorFrozen) && count($selectorBlocked + $selectorFrozen) === count($groupsSeen)) {
                     $rules[$i]['deferred'] = true;
                     foreach ($selectorBlocked as $gBlocked) {
                         foreach ($gBlocked as $bf => $bs) {

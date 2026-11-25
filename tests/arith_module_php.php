@@ -376,6 +376,29 @@ namespace {
     check('scan: with the setting off the rule finds nothing and is reported', !array_filter($res['violations'], function ($v) { return $v['field'] === 't'; })
         && strpos(json_encode($res['unconfigurable']), AnnotationRules::ARITH_OFF) !== false);
 
+    // ---- 5) red team 2026-11-25: frozen comparisons carry no verdict --------------------------
+    // RT-S1: for a viewer without rights to the other form, the frozen rule's constant is the same
+    // whatever the live field was saved as; a constant worked out from it was a one-bit oracle.
+    $DS = ['record_id' => f('enrol_form'), 'x' => f('enrol_form', '', 'integer'), 'y' => f('enrol_form', '', 'integer'),
+           'u' => f('visit_form', '@UVASSERT="[u] >= [x] + [y]"', 'integer')];
+    $seen = [];
+    foreach (['73760', '73761'] as $u) {
+        $r = ruleOn(page(mod($DS, ['2' => [351 => ['record_id' => '2', 'x' => '70000', 'y' => '3761', 'u' => $u]]], $VISIT, ON), '2', 'visit_form'), 'u');
+        $seen[] = json_encode([$r['assertAst'] ?? null, $r['whenAst'] ?? null, !empty($r['deferred'])]);
+    }
+    check('RT-S1: the frozen rule sent to the page does not depend on the saved live value (' . implode(' | ', $seen) . ')',
+        count(array_unique($seen)) === 1 && strpos($seen[0], 'true]') !== false);
+    // RT-S2: a frozen branch selector defers its whole group: the else branch is not enforced on
+    // page-load truth, so a value the server accepts can be saved.
+    $DB = ['record_id' => f('enrol_form'), 'x' => f('enrol_form', '', 'integer'), 'a' => f('visit_form', '', 'integer'),
+           'v' => f('visit_form', '@UVASSERT={"assert":"[v] <= 1000","when":"[a] + [x] > 10","message":"lenient","blockSave":"hard"} '
+                                . '@UVASSERT={"assert":"[v] <= 10","message":"strict else","blockSave":"hard"}', 'integer')];
+    $r = ruleOn(page(mod($DB, ['2' => [351 => ['record_id' => '2', 'x' => '5', 'a' => '1', 'v' => '']]], $VISIT, ON), '2', 'visit_form'), 'v');
+    check('RT-S2: every branch of a group whose selector is frozen is deferred (' . json_encode($r) . ')',
+        $r && !empty($r['deferred']) && count(array_filter($r['branches'] ?? [], function ($b) { return empty($b['deferred']); })) === 0);
+    $m = save(mod($DB, ['2' => [351 => ['record_id' => '2', 'x' => '5', 'a' => '20', 'v' => '500']]], $VISIT, ON), 'visit_form');
+    check('RT-S2: ... and the audit takes the lenient branch for a=20, v=500', !invalidOn($m, 'v'));
+
     fwrite(STDOUT, "arith_module_php: $n checks, $fail failure(s)\n");
     exit($fail ? 1 : 0);
 }
