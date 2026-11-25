@@ -691,7 +691,12 @@ class Logic
      * When the off-page field is NOT disclosable (survey respondent, or a user
      * without rights to that instrument) the comparison is still folded whole
      * — the privacy rule wins — and $frozen is set so the caller can mark the
-     * rule advisory instead of letting a stale verdict block a save.
+     * rule advisory instead of letting a stale verdict block a save. Its
+     * constant is ['const', $blank], the answer to no answer, never one worked
+     * out: the viewer chooses the saved value of the live field, and a
+     * constant worked out from it and the protected field was an oracle, one
+     * bit per save and reload, that a binary search over saved values turned
+     * into the protected value (RT-S1).
      *
      * $frozen is set ONLY for a comparison that had a live side to lose. One
      * with no live ref at all cannot react anyway, so folding it is both
@@ -792,6 +797,7 @@ class Logic
                         return $ast;
                     }
                     $frozen = true;   // a live side existed but had to be given up
+                    return ['const', $blank];   // no saved value chooses it (RT-S1)
                 }
                 // Otherwise the browser could never resolve it: settle it here.
                 //

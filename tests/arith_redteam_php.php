@@ -133,5 +133,22 @@ check('RT-P10 "*" sorts its operands in the canonical key', $key('[a]*[b] > 10')
 check('RT-P10 "-" keeps its operands in order', $key('[a]-[b] > 10') !== $key('[b]-[a] > 10'));
 check('RT-P10 "/" keeps its operands in order', $key('[a]/[b] > 10') !== $key('[b]/[a] > 10'));
 
+// ---- RT-S1: a comparison that mixes a live field with an off-page field this viewer may not read is frozen to
+// the constant for no answer. Worked out from the live field's saved value, it told the viewer one bit per save,
+// and a binary search over saved values found the protected sum.
+foreach (['[u] >= [x] + [y]', '[u] >= [x]'] as $t) {
+    $p = Logic::parse($t, ['arith' => true]);
+    foreach ([Logic::BLANK_PASSES, Logic::BLANK_INERT] as $blank) {
+        $seen = [];
+        foreach (['73760', '73761', '0', '99999999'] as $u) {
+            $fr = false; $bl = []; $sn = [];
+            $seen[] = json_encode(Logic::fold($p['ast'], ['u' => $u, 'x' => '70000', 'y' => '3761'], ['u' => true], [], $fr, [], $bl, $sn, $blank));
+            if (!$fr) $seen[] = 'not frozen';
+        }
+        check('RT-S1 "' . $t . '" frozen for a viewer who may not read [x]: the same constant whatever [u] holds (' . implode(' ', array_unique($seen)) . ')',
+            array_unique($seen) === [json_encode(['const', (bool) $blank])]);
+    }
+}
+
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);
