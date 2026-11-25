@@ -53,7 +53,7 @@ FOLD_PRESUM = ('                            foreach ([2, 3] as $slot) {\n'
 # Logic::arithCompare's verdict where an operand has no answer
 NO_ANSWER = '                    return $r === null ? $blank : $r;'
 # the page's verdict where an operand has no answer or passed the limit
-PAGE_NO_ANSWER = '  if(bad !== null) return bad.state === "limit" ? mixed : blank;'
+PAGE_NO_ANSWER = '  if(bad !== null) return bad.state === "limit" ? limit : blank;'
 # ExactDecimal's division: the sign of the divisor moves to the numerator
 DIVIDE = ("            $n=self::scale($x['numerator'],$y['denominator']);$d=self::scale($x['denominator'],ltrim($y['numerator'],'-'));\n"
           "            if($n!==null&&$y['numerator'][0]==='-')$n=self::negate($n);")
@@ -177,9 +177,9 @@ MUTATIONS = [
      "        if ($c === null) return 'limit';",
      '        if ($c === null) return false;', ARITH),
     ('the page: = answers blanks by identity', ENGINE, PAGE_NO_ANSWER,
-     '  if(bad !== null) return bad.state === "limit" ? mixed : (ast[1] === "=" ? true : blank);', TWIN),
+     '  if(bad !== null) return bad.state === "limit" ? limit : (ast[1] === "=" ? true : blank);', TWIN),
     ('the page: no answer ignores the polarity of not', ENGINE, PAGE_NO_ANSWER,
-     '  if(bad !== null) return bad.state === "limit" ? mixed : QRID_BLANK_PASSES;', TWIN),
+     '  if(bad !== null) return bad.state === "limit" ? limit : QRID_BLANK_PASSES;', TWIN),
     ('the page: the limit ignores the polarity of not', ENGINE, PAGE_NO_ANSWER,
      '  if(bad !== null) return bad.state === "limit" ? false : blank;', TWIN),
     ('the page: the limit passes a test (DLT-4)', ENGINE, PAGE_NO_ANSWER,
@@ -196,14 +196,14 @@ MUTATIONS = [
     ('the page: the divisor keeps its sign in the denominator', ENGINE, PAGE_DIVIDE,
      '    var n=scale(x.numerator,y.denominator),dd=scale(x.denominator,y.numerator);', TWIN),
     ('the page: a compiled tree past the limit is unknown', ENGINE,
-     "  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?mixed:null);",
+     "  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?limit:null);",
      "  if(bad!==null)return bad.state==='none'?blank:null;", TWIN),
     ('the page: an average read as its sum', ENGINE,
      "    return b2!==null?b2:QRID_ratStep('/',[n,d]);", '    return n;', TWIN),
     ('an average read as its sum', TLOGIC,
      "            return $bad!==null?$bad:Logic::ratStep('/',[$n,$d],$charge);", '            return $n;', ARITH),
     ('a compiled unknown read as no answer', TLOGIC,
-     "        if($bad!==null)return $bad['state']==='none'?$blank:null;",
+     "        if($bad!==null){if($bad['state']==='limit')$limited=true;return $bad['state']==='none'?$blank:null;}",
      '        if($bad!==null)return $blank;', ARITH),
     # ---- the budget ----
     ('an operation not charged', LOGIC,
