@@ -166,6 +166,9 @@ final class ExactDecimal
     {
         // A whole number written as PHP writes an int is already canonical.
         if(PHP_INT_SIZE>=8&&is_string($value)&&$value===(string)(int)$value)return ['state'=>'ok','numerator'=>$value,'denominator'=>'1'];
+        // So is a short decimal written as sum() writes one: no "+", no zero
+        // before the units or after the last digit (red team 2026-11-25, finding 3).
+        if(is_string($value)&&strlen($value)<=20&&preg_match('/^-?(?:0|[1-9][0-9]*)\.[0-9]*[1-9]$/D',$value))return ['state'=>'ok','numerator'=>$value,'denominator'=>'1'];
         $r=self::sum([$value]);
         return $r['state']==='ok'?['state'=>'ok','numerator'=>$r['value'],'denominator'=>'1']:$r;
     }
@@ -462,15 +465,20 @@ final class ExactDecimal
         if($y===null)return null;
         if($op==='-'){$y[0]=-$y[0];$op='+';}
         if($op==='+'){
+            // smallMul() and smallAdd() written out on the parts, with no pair
+            // built for each (red team 2026-11-25, finding 3). A sum that is an
+            // int is exact, and tinyOf() keeps it only within TINY_MAX; a part
+            // past the integer range is a float, and so is the sum.
             // The same denominator, as arith() finds it: equal canonical texts are
             // equal values, and tinyOf() writes each value one way only.
             if($x[2]===$y[2]&&$x[3]===$y[3]){
-                $n=self::smallAdd([$x[0],$x[1]],[$y[0],$y[1]]);
-                return $n===null?null:self::tinyOf($n[0],$n[1],$x[2],$x[3]);
+                $a=$x[0];$b=$y[0];$as=$x[1];$bs=$y[1];$d=$x[2];$ds=$x[3];
+            }else{
+                $a=$x[0]*$y[2];$b=$y[0]*$x[2];$as=$x[1]+$y[3];$bs=$y[1]+$x[3];$d=$x[2]*$y[2];$ds=$x[3]+$y[3];
             }
-            $a=self::smallMul([$x[0],$x[1]],[$y[2],$y[3]]);$b=self::smallMul([$y[0],$y[1]],[$x[2],$x[3]]);
-            $n=$a===null||$b===null?null:self::smallAdd($a,$b);
-            return $n===null?null:self::tinyOf($n[0],$n[1],$x[2]*$y[2],$x[3]+$y[3]);
+            if($as<$bs){$a*=10**($bs-$as);$as=$bs;}elseif($as>$bs)$b*=10**($as-$bs);
+            $m=$a+$b;
+            return is_int($m)?self::tinyOf($m,$as,$d,$ds):null;
         }
         if($op==='*')return self::tinyOf($x[0]*$y[0],$x[1]+$y[1],$x[2]*$y[2],$x[3]+$y[3]);
         if($op==='/'){
@@ -484,8 +492,12 @@ final class ExactDecimal
     /** -1, 0 or 1 as tiny rational $x is below, equal to or above $y; null when a cross product passes SMALL_MAX. */
     public static function tinyCompare(array $x,array $y)
     {
-        $a=self::smallMul([$x[0],$x[1]],[$y[2],$y[3]]);$b=self::smallMul([$y[0],$y[1]],[$x[2],$x[3]]);
-        return $a===null||$b===null?null:self::smallCmp($a,$b);
+        // smallMul() and smallCmp() written out on the parts, as in tinyStep().
+        $a=$x[0]*$y[2];$b=$y[0]*$x[2];
+        if($a>self::SMALL_MAX||$a<-self::SMALL_MAX||$b>self::SMALL_MAX||$b<-self::SMALL_MAX)return null;
+        $as=$x[1]+$y[3];$bs=$y[1]+$x[3];
+        if($as<$bs)$a*=10**($bs-$as);elseif($as>$bs)$b*=10**($as-$bs);
+        return $a<=>$b;
     }
 
     /**

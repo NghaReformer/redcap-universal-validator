@@ -2173,30 +2173,22 @@ class Logic
      */
     private static function arithCompare(array $cmp, array $values, array $numbers, array $codes, ?callable $charge)
     {
+        // Machine integers first (red team 2026-11-25, finding 3): one walk
+        // reads each item and works each step out as a tiny rational, with
+        // nothing to pay for and the verdict the rationals below give.
+        $x = self::arithTiny($cmp[2], $values, $numbers, $codes);
+        $y = $x === 'none' || $x === false ? $x : self::arithTiny($cmp[3], $values, $numbers, $codes);
+        if ($x === 'none' || $y === 'none') return null;
+        if ($x !== false && $y !== false) {
+            $c = ExactDecimal::tinyCompare($x, $y);
+            if ($c !== null) return self::cmpVerdict($cmp[1], $c);
+        }
         // A blank item settles the comparison: found first, it spares the
         // products beside it, which were paid for and then thrown away (RT-S3).
-        // The items read here are kept as tiny rationals while every one is
-        // tiny, in the order arithTiny() walks them.
-        $tiny = [];
-        $allTiny = true;
+        // A step that divides by zero lands here too, so that every item is
+        // read before the rationals answer, as on the page.
         foreach (self::leaves($cmp) as $op) {
-            $r = self::arithLeaf($op, $values, $numbers, $codes);
-            if ($r['state'] === 'none') return null;
-            if (!$allTiny) continue;
-            $t = $r['state'] === 'ok' ? ExactDecimal::tiny($r) : null;
-            if ($t === null) $allTiny = false;
-            else $tiny[] = $t;
-        }
-        if ($allTiny) {
-            // Machine integers (red team 2026-11-25, finding 3): nothing to pay
-            // for, and the verdict the rationals below give. Null: a step was
-            // not tiny, and the rationals work it out.
-            $i = 0;
-            $x = self::arithTiny($cmp[2], $tiny, $i);
-            $y = $x === null || $x === 'none' ? $x : self::arithTiny($cmp[3], $tiny, $i);
-            if ($x === 'none' || $y === 'none') return null;
-            $c = $x !== null && $y !== null ? ExactDecimal::tinyCompare($x, $y) : null;
-            if ($c !== null) return self::cmpVerdict($cmp[1], $c);
+            if (self::arithLeaf($op, $values, $numbers, $codes)['state'] === 'none') return null;
         }
         $x = self::arithValue($cmp[2], $values, $numbers, $codes, $charge);
         $y = $x['state'] === 'none' ? $x : self::arithValue($cmp[3], $values, $numbers, $codes, $charge);
@@ -2238,21 +2230,59 @@ class Logic
     }
 
     /**
-     * An arithmetic operand over tiny rationals (ExactDecimal::tiny): a tiny
-     * rational, 'none' for a division by zero, or null when a step is not
-     * tiny. $tiny holds the items in the order leaves() gives them, which is
-     * the order this walks them; $i is the next one.
+     * An arithmetic operand as a tiny rational (ExactDecimal::tiny), its items
+     * read in the order leaves() gives them: 'none' at the first item with no
+     * answer, or false when an item or a step is not tiny, or a step divides
+     * by zero, so that arithCompare() works it out with the rationals. A
+     * [field] is read as arithLeaf() reads it.
      */
-    private static function arithTiny(array $op, array $tiny, &$i)
+    private static function arithTiny(array $op, array $values, array $numbers, array $codes)
     {
-        if ($op[0] !== 'arith') return $tiny[$i++];
-        $kids = [];
-        foreach ($op[2] as $c) {
-            $k = self::arithTiny($c, $tiny, $i);
-            if ($k === null || $k === 'none') return $k;
-            $kids[] = $k;
+        if ($op[0] !== 'arith') {
+            if ($op[0] === 'ref' && $op[2] === null) {
+                $v = isset($values[$op[1]]) ? $values[$op[1]] : null;
+                if ($v === null || is_array($v) || ($codes && self::isMissingCode($v, $codes))) return 'none';
+                $comma = isset($numbers[$op[1]]) && $numbers[$op[1]] === 'comma';
+                $key = ($comma ? ',' : '.') . $v;
+                return isset(self::$tinyMemo[$key]) ? self::$tinyMemo[$key] : self::tinyNumber((string) $v, $comma);
+            }
+            if ($op[0] === 'lit') {
+                return isset(self::$tinyMemo['.' . $op[1]]) ? self::$tinyMemo['.' . $op[1]] : self::tinyNumber($op[1], false);
+            }
+            $r = self::arithLeaf($op, $values, $numbers, $codes);
+            if ($r['state'] === 'none') return 'none';
+            $t = $r['state'] === 'ok' ? ExactDecimal::tiny($r) : null;
+            return $t === null ? false : $t;
         }
-        return ExactDecimal::tinyStep($op[1], $kids[0], isset($kids[1]) ? $kids[1] : null);
+        $x = self::arithTiny($op[2][0], $values, $numbers, $codes);
+        if ($x === 'none' || $x === false) return $x;
+        $y = null;
+        if (isset($op[2][1])) {
+            $y = self::arithTiny($op[2][1], $values, $numbers, $codes);
+            if ($y === 'none' || $y === false) return $y;
+        }
+        $r = ExactDecimal::tinyStep($op[1], $x, $y);
+        return $r === null || $r === 'none' ? false : $r;
+    }
+
+    /**
+     * Value text $s as arithNumber() reads it, as a tiny rational: 'none' for
+     * no answer, false when it is not tiny or past the limit. Kept for the
+     * request (at most NUMBER_MEMO_SIZE texts of up to NUMBER_MEMO_TEXT
+     * characters), since the items of a scale repeat a few values.
+     */
+    private static function tinyNumber($s, $decimalComma)
+    {
+        $key = ($decimalComma ? ',' : '.') . $s;
+        if (isset(self::$tinyMemo[$key])) return self::$tinyMemo[$key];
+        $r = self::arithNumber($s, $decimalComma);
+        $t = $r['state'] === 'none' ? 'none' : ($r['state'] === 'ok' ? ExactDecimal::tiny($r) : null);
+        if ($t === null) $t = false;
+        if (strlen($s) <= self::NUMBER_MEMO_TEXT) {
+            if (count(self::$tinyMemo) >= self::NUMBER_MEMO_SIZE) self::$tinyMemo = [];
+            self::$tinyMemo[$key] = $t;
+        }
+        return $t;
     }
 
     /** Operator $op of a comparison whose sides compare as $c (-1, 0, 1): true, false, or null for an operator that is not one of the six. */
@@ -2362,6 +2392,12 @@ class Logic
         $r = ExactDecimal::rational($n);
         return $r['state'] === 'ok' || $r['state'] === 'limit' ? $r : ['state' => 'none'];
     }
+
+    /** Longest value text tinyNumber() keeps, and how many texts it keeps before it starts again. */
+    const NUMBER_MEMO_TEXT = 40;
+    const NUMBER_MEMO_SIZE = 4096;
+    /** @var array<string, array|string|false> value text (comma flag first) => tinyNumber() answer */
+    private static $tinyMemo = [];
 
     /**
      * The literal fold() bakes in for the off-page [field] $op of an

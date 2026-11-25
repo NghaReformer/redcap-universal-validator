@@ -284,5 +284,55 @@ check('finding 3: 16-digit whole numbers are paid for as the digits pay (' . $un
 $t3 = Logic::parse('[a] + [b] = [c] and [a] * 3 = 1.5', ['arith' => true]);
 check('finding 3: short decimals add and multiply exactly', Logic::evaluate($t3['ast'], ['a' => '0.5', 'b' => '0.25', 'c' => '0.75']) === true);
 
+// Two cross products past the integer range that cancel: as floats their sum is 0, in digits 1.
+$t3 = Logic::parse('[a] / [b] + [c] / [d] > 0 and [a] / [b] + [c] / [d] = 1 / 9000003000000', ['arith' => true]);
+check('finding 3: a sum of cross products past the integer range is worked out in digits, not as floats',
+    Logic::evaluate($t3['ast'], ['a' => '9999999333331', 'b' => '3000001', 'c' => '-9999995999999', 'd' => '3000000']) === true);
+
+// One walk reads the items and works the steps out (finding 3, second pass). A division by zero
+// leaves the walk, and every item is read before the rationals answer, as on the page: an event
+// value the caller did not resolve is still an error there.
+$t3 = Logic::parse('[a] / [z] + [event_1_arm_1][b] > 0', ['qualified' => true, 'arith' => true]);
+$threw = false;
+try {
+    Logic::evaluate($t3['ast'], ['a' => '1', 'z' => '0']);
+} catch (\UnexpectedValueException $e) {
+    $threw = true;
+}
+check('finding 3: a division by zero before an unresolved event value still reads that value, and fails', $threw);
+$threw = false;
+try {
+    $v = Logic::evaluate($t3['ast'], ['a' => '', 'z' => '0']);
+} catch (\UnexpectedValueException $e) {
+    $threw = true;
+    $v = null;
+}
+check('finding 3: ... while a blank item before it settles the comparison, as it did before (' . json_encode($v) . ')', !$threw && $v === true);
+// The walk keeps what it read of each value text. The same text reads differently in a
+// *_comma_decimal field, and a Missing Data Code is no number whatever was kept for its text.
+$t3 = Logic::parse('[a] * 2 = 25', ['arith' => true]);
+check('finding 3: 12,5 in a plain field is no number (a gate stays off)',
+    Logic::evaluate($t3['ast'], ['a' => '12,5'], Logic::BLANK_INERT) === false);
+check('finding 3: ... and 12,5 in a comma field read next is 12.5',
+    Logic::evaluate($t3['ast'], ['a' => '12,5'], Logic::BLANK_INERT, false, ['a' => 'comma']) === true);
+$t3 = Logic::parse('[a] * 2 = -198', ['arith' => true]);
+check('finding 3: -99 with no codes is a number',
+    Logic::evaluate($t3['ast'], ['a' => '-99'], Logic::BLANK_INERT) === true);
+check('finding 3: ... and -99 read next in a project whose code it is has none',
+    Logic::evaluate($t3['ast'], ['a' => '-99'], Logic::BLANK_INERT, false, [], ['-99' => true]) === false);
+// The texts kept are bounded: a long text is not kept, and the store starts again at its size.
+$memo = new \ReflectionProperty(Logic::class, 'tinyMemo');
+if (PHP_VERSION_ID < 80100) $memo->setAccessible(true);
+$memo->setValue(null, []);
+$long = str_repeat('1', Logic::NUMBER_MEMO_TEXT + 1);
+Logic::evaluate(Logic::parse('[a] > 0', ['arith' => true])['ast'], ['a' => $long]);
+Logic::evaluate(Logic::parse('[a] + 0 > 0', ['arith' => true])['ast'], ['a' => $long]);
+check('finding 3: a value text past NUMBER_MEMO_TEXT characters is not kept', !array_key_exists('.' . $long, $memo->getValue()));
+$t3 = Logic::parse('[a] + 1 > 0', ['arith' => true]);
+for ($k = 0; $k < Logic::NUMBER_MEMO_SIZE + 10; $k++) Logic::evaluate($t3['ast'], ['a' => (string) $k]);
+check('finding 3: the texts kept stop at NUMBER_MEMO_SIZE (' . count($memo->getValue()) . ')', count($memo->getValue()) <= Logic::NUMBER_MEMO_SIZE);
+check('finding 3: ... and a value read after the store starts again is right',
+    Logic::evaluate($t3['ast'], ['a' => '-1']) === false && Logic::evaluate($t3['ast'], ['a' => '5']) === true);
+
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);

@@ -97,6 +97,14 @@ function canonical($v) { $s = ExactDecimal::sum([$v]); return is_string($v) && $
 $R = function ($v) { return ExactDecimal::rational($v); };
 
 check('rational: a decimal is itself over 1, canonical', $R(' +007.50 ') === ['state' => 'ok', 'numerator' => '7.5', 'denominator' => '1']);
+// A short decimal already written canonically is taken as it is; every other form is written out.
+foreach (['0.5' => '0.5', '-0.5' => '-0.5', '123.4' => '123.4', '0.50' => '0.5', '00.5' => '0.5', '-00.5' => '-0.5', '.5' => '0.5',
+    '5.' => '5', '-0.0' => '0', '+1.5' => '1.5', '10.10' => '10.1', '99999999999999999.9' => '99999999999999999.9',
+    '0099999999999999999.9' => '99999999999999999.9', '1.' . str_repeat('0', 19) . '1' => '1.' . str_repeat('0', 19) . '1'] as $in => $want) {
+    $got = $R($in);
+    check("rational: $in is written $want (got " . json_encode($got) . ')', $got === ['state' => 'ok', 'numerator' => $want, 'denominator' => '1']);
+}
+check('rational: a canonical decimal past 4,096 characters is the limit', $R('0.' . str_repeat('1', 4095))['state'] === 'limit');
 check('rational: text is invalid, past 4,096 characters is the limit',
     $R('1e3')['state'] === 'invalid' && $R('x')['state'] === 'invalid' && $R(str_repeat('1', 4097))['state'] === 'limit');
 
