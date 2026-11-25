@@ -203,5 +203,24 @@ function shownText(env, field) {
     /cannot read its (&quot;|")vs(&quot;|") value/.test(shownText(env, 'weight')));
 }
 
+// ---- an aggregate with a live member: a Missing Data Code is not entered, a decimal comma is read (RT-E1, RT-E7)
+{
+  const AGG = ['temporal', ['cmp', '>=', ['arith', '+', [['ref', 'a', null], ['aggregate', 'sum', [['ref', 'b', null], ['lit', '11']]]]], ['lit', '15']]];
+  const run = (bValue, marks) => {
+    const a = makeEl('input'); a.name = 'a'; a.value = '5';
+    const b = makeEl('input'); b.name = 'b'; b.value = bValue;
+    const env = boot([a, b], {
+      singleFields: [], pooledFields: [], missingCodes: ['-99', 'UNK'], numberMarks: marks || {},
+      rules: [{ type: 'constraint', fields: ['a'], assert: '[a] + {s} >= 15', assertAst: AGG, message: 'Too small', blockSave: 'hard' }],
+    });
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return ev._prevented ? 'held' : 'saved';
+  };
+  check('aggregate: a live member saved as -99 is not summed (5 + 11 >= 15)', run('-99') === 'saved');
+  check('aggregate: ... nor one saved as UNK', run('UNK') === 'saved');
+  check('aggregate: a live member with a decimal comma is read with it (5 + 11 - 2,5 < 15)', run('-2,5', { b: 'comma' }) === 'held');
+  check('aggregate: ... and a number is summed (5 + 11 - 2 < 15)', run('-2') === 'held');
+}
+
 console.log(`arith_dom_js: ${n} checks, ${fail} failure(s)`);
 process.exit(fail === 0 ? 0 : 1);

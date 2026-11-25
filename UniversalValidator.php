@@ -9732,7 +9732,8 @@ class UniversalValidator extends AbstractExternalModule
                     if (!empty($w['ok'])) {
                         $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : [], ModeRegistry::condLabel($condKey));
                         foreach ($refErrs as $e) $errors[] = $e;
-                        $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, ModeRegistry::condLabel($condKey), false, $codes) : null;
+                        $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, ModeRegistry::condLabel($condKey), false, $codes,
+                            isset($rule['references']) && is_array($rule['references']) ? $rule['references'] : []) : null;
                         if ($why !== null) $errors[] = $why;
                     }
                 }
@@ -9889,7 +9890,8 @@ class UniversalValidator extends AbstractExternalModule
             if (!empty($w['ok'])) {
                 $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : []);
                 foreach ($refErrs as $e) $errors[] = $e;
-                $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, 'when', false, $codes) : null;
+                $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, 'when', false, $codes,
+                    isset($rule['references']) && is_array($rule['references']) ? $rule['references'] : []) : null;
                 if ($why !== null) $errors[] = $why;
             }
         }
@@ -10276,7 +10278,7 @@ class UniversalValidator extends AbstractExternalModule
                     if (!$errs && $types !== null) {
                         $ddNow = $this->dataDictionary($pid);
                         $why = (is_array($ddNow) && $ddNow) ? self::conditionKindProblem($w['ast'], $ddNow, ModeRegistry::condLabel($condKey), false,
-                            $pid ? $this->missingDataCodes($pid) : []) : null;
+                            $pid ? $this->missingDataCodes($pid) : [], isset($frag['references']) && is_array($frag['references']) ? $frag['references'] : []) : null;
                         if ($why !== null) $errs = [$why];
                     }
                     if ($errs) {
@@ -10750,21 +10752,21 @@ class UniversalValidator extends AbstractExternalModule
      * $codes are the project's Missing Data Codes: = and <> may compare a
      * field with one as written, [visit_date]<>'UNK' (AST-10).
      */
-    private static function conditionKindProblem(array $n, array $dd, $key, $sameMark, array $codes = [])
+    private static function conditionKindProblem(array $n, array $dd, $key, $sameMark, array $codes = [], array $references = [])
     {
         if ($n[0] === 'and' || $n[0] === 'or') {
             foreach ($n[1] as $c) {
-                $why = self::conditionKindProblem($c, $dd, $key, $sameMark, $codes);
+                $why = self::conditionKindProblem($c, $dd, $key, $sameMark, $codes, $references);
                 if ($why !== null) return $why;
             }
             return null;
         }
-        if ($n[0] === 'not') return self::conditionKindProblem($n[1], $dd, $key, $sameMark, $codes);
+        if ($n[0] === 'not') return self::conditionKindProblem($n[1], $dd, $key, $sameMark, $codes, $references);
         // A node of a kind this check was not taught throws (Logic::children)
         // rather than passing as "nothing to check" (review A1).
         if ($n[0] !== 'cmp') { Logic::children($n); return null; }
         $label = '"' . $key . '"';
-        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label);
+        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label, $references);
         foreach ([$n[2], $n[3]] as $op) if (!Logic::isLeafOperand($op)) Logic::children($op);
         // A checkbox box ([cb(code)]) reads "1" or "0": no kind to compare.
         $field = function ($op) {
@@ -10829,16 +10831,32 @@ class UniversalValidator extends AbstractExternalModule
      * checkbox option, or a radio or dropdown field whose codes are all
      * numbers. A date or a time is refused with a pointer to @UVWINDOW. A
      * field the dictionary does not have is Logic::checkRefs' to name.
+     *
+     * A binding ({k}) of $references reads its field the same way, unless
+     * its aggregate counts (count, exists, populated-count, distinct-count)
+     * or it is an elapsed time: those are numbers whatever the field holds.
+     * A typed binding and a set are TemporalRules::validate's to refuse
+     * (RT-E2).
      */
-    private static function arithKindProblem(array $cmp, array $dd, $label)
+    private static function arithKindProblem(array $cmp, array $dd, $label, array $references = [])
     {
         foreach (Logic::leaves($cmp) as $op) {
-            if (($op[0] !== 'ref' && $op[0] !== 'qref') || $op[2] !== null || !isset($dd[$op[1]]) || !is_array($dd[$op[1]])) continue;
-            $f = $op[1];
+            if ($op[0] === 'binding') {
+                $b = isset($references[$op[1]]) && is_array($references[$op[1]]) ? $references[$op[1]] : null;
+                $agg = $b !== null && isset($b['aggregate']) ? $b['aggregate'] : null;
+                if ($b === null || !isset($b['field']) || !is_string($b['field']) || isset($b['type']) || isset($b['elapsedFrom'])
+                    || in_array($agg, ['count', 'exists', 'populated-count', 'distinct-count', 'any', 'all'], true)) continue;
+                $f = $b['field'];
+                $shown = '"{' . $op[1] . '}" (field "' . $f . '")';
+            } else {
+                if (($op[0] !== 'ref' && $op[0] !== 'qref') || $op[2] !== null) continue;
+                $f = $op[1];
+                $shown = '"[' . $f . ']"';
+            }
+            if (!isset($dd[$f]) || !is_array($dd[$f])) continue;
             $meta = $dd[$f];
             $type = isset($meta['field_type']) ? (string) $meta['field_type'] : '';
             if (self::numberMarkOf($meta) !== null || $type === 'yesno' || $type === 'truefalse') continue;
-            $shown = '"[' . $f . ']"';
             $kind = self::storedKindOf(self::validationOf($meta));
             if ($type === 'text' && $kind !== 'no date or time') {
                 return $label . ' uses ' . $shown . ', which holds ' . $kind . ', in arithmetic. Arithmetic in a condition does not work with '

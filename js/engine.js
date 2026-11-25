@@ -2293,7 +2293,16 @@ function QRID_temporalValue(op,read,raw){
     return {numerator:String(b.seconds-a.seconds),denominator:String(units[op[1]])};
   }
   if(op[0]==='set'||op[0]==='aggregate'){
-    var values=op[2].map(function(x){return QRID_temporalValue(x,read,raw);});if(values.includes(null))return null;
+    /* a live member: a Missing Data Code was not entered, and a decimal comma is read
+       with it (9,5 as 9.5), as the server's resolver reads saved members (RT-E1, RT-E7) */
+    var values=op[2].map(function(x){
+      var v=QRID_temporalValue(x,read,raw);
+      if(op[0]==='aggregate'&&x[0]==='ref'&&x[2]==null&&typeof v==='string'){
+        if(typeof read.isMissing==='function'&&read.isMissing(v))return '';
+        if(typeof read.arithComma==='function'&&read.arithComma(x[1])){var n=QRID_deltaNumber(v,true);if(typeof n==='string'&&n!=='')return n;}
+      }
+      return v;
+    });if(values.includes(null))return null;
     if(op[0]==='set')return {set:op[1],values:values};var k=op[1];if(k==='count')return String(values.length);if(k==='exists')return values.length?'1':'0';
     /* a value of spaces is blank to every comparison, so it is no value here either (wargame C6) */
     values=values.filter(function(v){return !QRID_temporalBlank(v);});if(k==='populated-count')return String(values.length);if(k==='distinct-count')return String(new Set(values.map(String)).size);

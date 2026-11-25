@@ -401,7 +401,9 @@ final class TemporalRules
                     $node=isset($r['numerator'])?['value',['numerator'=>$r['numerator'],'denominator'=>$r['denominator']]]:['lit',$r['value']];
                 }
                 elseif(isset($b['aggregate'])&&in_array($b['aggregate'],['any','all'],true))$node=$collection($r,$b['aggregate']);
-                elseif(isset($b['aggregate'])){$members=[];foreach($r['members']??[] as $m)$members[]=$member($m);$node=['aggregate',$b['aggregate'],$members];}
+                // A member saved as a Missing Data Code was not entered: the page skips it as
+                // the resolver does (RT-E1).
+                elseif(isset($b['aggregate'])){$members=[];foreach($r['members']??[] as $m){$mn=$member($m);if($mn[0]==='lit'&&$resolver->isMissingCode($m['value']??null))$mn=['lit',''];$members[]=$mn;}$node=['aggregate',$b['aggregate'],$members];}
                 elseif(isset($r['members']))$node=$collection($r,$r['quantifier']);
                 else $node=$member($r,$type);
                 if($from!==null){$p=Logic::parse($from."=''",['qualified'=>true]);if(empty($p['ok'])||!in_array($p['ast'][2][0],['ref','qref'],true)){$problems[]='invalid';return ['unknown'];}

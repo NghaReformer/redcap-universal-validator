@@ -151,6 +151,22 @@ final class AddressResolver
         return Logic::isMissingCode($value, $this->notEntered);
     }
 
+    /**
+     * A member's value as an aggregate reads it: a field with a decimal comma
+     * read with that comma (9,5 as 9.5, as Logic::arithLeaf reads it), any
+     * other value as saved (RT-E7).
+     */
+    private function memberNumber(array $member)
+    {
+        $v = $member['value'];
+        $f = isset($member['location']['field']) && ($member['location']['code'] ?? null) === null ? $this->shape->field($member['location']['field']) : null;
+        if (is_string($v) && is_array($f) && Logic::numberMark($f['type'] ?? '', $f['validation'] ?? '') === 'comma') {
+            $n = Logic::deltaNumber($v, true);
+            if (is_string($n) && $n !== '') return $n;
+        }
+        return $v;
+    }
+
     /** Whether a resolved value was entered: not blank as Logic::compare sees blank, and no Missing Data Code. */
     private function holdsValue(array $r)
     {
@@ -430,8 +446,9 @@ final class AddressResolver
         }
         if ($op==='count' || $op==='exists') return ['state'=>'ok','value'=>(string)($op==='count'?count($members):($members?1:0)),'members'=>$members];
         $values=[];
-        // Blank as Logic::compare sees it: a value of spaces is no value (wargame C6).
-        foreach ($members as $member) if (trim($member['value']," \t\r\n")!=='') $values[]=$member['value'];
+        // Blank as Logic::compare sees it: a value of spaces is no value (wargame C6), and a
+        // Missing Data Code was not entered, as a direct reference reads it (RT-E1).
+        foreach ($members as $member) if ($this->holdsValue($member)) $values[]=$this->memberNumber($member);
         if ($op==='populated-count' || $op==='distinct-count') return ['state'=>'ok','value'=>(string)($op==='populated-count'?count($values):count(array_unique($values,SORT_STRING))),'members'=>$members];
         if (!$members) return self::problem('absent');
         if ($op==='any' || $op==='all') return ['state'=>'ok','quantifier'=>$op,'members'=>$members];
@@ -493,8 +510,8 @@ final class AddressResolver
         $s=$this->summary($groupKey,$group['members']);
         // Long values are charged per host context and summed in full (wargame P1).
         if ($s['long']) return $this->aggregate($op,$members);
-        $mine=$skip===null?null:$group['members'][$skip]['value'];
-        $minePopulated=$mine!==null && trim($mine," \t\r\n")!=='';
+        $minePopulated=$skip!==null && $this->holdsValue($group['members'][$skip]);
+        $mine=$minePopulated?$this->memberNumber($group['members'][$skip]):null;
         $populated=$s['populated']-($minePopulated?1:0);
         if ($op==='populated-count') return ['state'=>'ok','value'=>(string)$populated,'members'=>$members];
         if ($op==='distinct-count') return ['state'=>'ok','value'=>(string)(count($s['multiplicity'])-($minePopulated&&$s['multiplicity'][$mine]===1?1:0)),'members'=>$members];
@@ -585,8 +602,8 @@ final class AddressResolver
         if (isset($this->summaries[$groupKey])) return $this->summaries[$groupKey];
         $s=['populated'=>0,'multiplicity'=>[],'invalid'=>[],'long'=>false];$valid=[];$numbers=[];
         foreach ($members as $at=>$member) {
-            $value=$member['value'];$t=trim($value," \t\r\n");
-            if ($t==='') continue;
+            if (!$this->holdsValue($member)) continue;   // blank, or a Missing Data Code (RT-E1)
+            $value=$this->memberNumber($member);$t=trim($value," \t\r\n");
             $s['populated']++;$s['multiplicity'][$value]=($s['multiplicity'][$value]??0)+1;
             if (ExactDecimal::sumCost([$value])>0) $s['long']=true;
             if (!preg_match(Logic::NUM_RE,$t)) $s['invalid'][]=$at;
