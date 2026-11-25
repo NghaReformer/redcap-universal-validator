@@ -48,10 +48,10 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 
 - New `tests/walkers_php.php` (307 checks) and `tests/walkers_js.cjs` (102): each function that tests a node's kind or parses a condition is listed, reaches every kind and refuses an unknown one.
 - New `tests/arith_superset_php.php` (27,728 checks) and `tests/arith_superset_js.cjs` (29,897): every condition of `when_fixture.json` and `when_fuzz.json` parses and answers the same with arithmetic on.
-- New `tests/exact_rational_php.php` (46 checks) against a digit-at-a-time reference, the machine-integer paths included; `tests/exact_decimal_js.cjs` (56) covers the twins.
-- New `tests/arith_fixture.json` with `tests/arith_php.php` (805 checks) and `tests/arith_js.cjs` (427): both roles, under not, compiled trees, the limit and the budget, the parse option, the walks, fold and the annotation grammar.
+- New `tests/exact_rational_php.php` (61 checks) against a digit-at-a-time reference, the machine-integer paths included; `tests/exact_decimal_js.cjs` (56) covers the twins.
+- New `tests/arith_fixture.json` with `tests/arith_php.php` (807 checks) and `tests/arith_js.cjs` (427): both roles, under not, compiled trees, the limit and the budget, the parse option, the walks, fold and the annotation grammar.
 - New `tests/arith_module_php.php` (73 checks): the setting, the kinds of field, the page fold and its privacy, the audit, the budget per save, and the scan. New `tests/arith_dom_js.cjs` (43 checks) drives the page, and `tests/temporal_integration_php.php` covers extended rules with arithmetic.
-- New `tests/arith_redteam_php.php` (114 checks) holds each red-team finding, and `tests/arith_aggregate_php.php` (49) aggregates read from the pool.
+- New `tests/arith_redteam_php.php` (124 checks) holds each red-team finding, and `tests/arith_aggregate_php.php` (49) aggregates read from the pool.
 - New `tests/arith_mutations.py`: 158 mutations, every one killed. `tests/delta_mutations.py` and `tests/writeonce_mutations.py` anchors updated (the latter had two anchors that occurred twice since `@UVCOUNTER`).
 - `tests/docs_examples_php.php` parses a fenced block marked `arith` (` ```text arith `) with arithmetic on and every other block with it off, so the example docs can show the opt-in tags and their refusal while the setting is off.
 
