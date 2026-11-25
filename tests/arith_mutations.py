@@ -77,6 +77,7 @@ CANON = ("            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $f
 REDTEAM = 'tests/arith_redteam_php.php'
 AGG = 'tests/arith_aggregate_php.php'
 RESOLVER = 'php/AddressResolver.php'
+COUNTER_MOD = 'tests/counter_module_php.php'
 
 # (name, file, original, replacement, suite)
 MUTATIONS = [
@@ -351,6 +352,19 @@ MUTATIONS = [
     ('an operand past the digit limit not marked as the limit (RT-S8)', TLOGIC,
      "        if($bad!==null){if($bad['state']==='limit')$limited=true;return $bad['state']==='none'?$blank:null;}",
      "        if($bad!==null){return $bad['state']==='none'?$blank:null;}", AGG),
+    ('a counter "when" not worked out settled as not counted on save (integration 1)', UV,
+     "                    if ($in['state'] === 'unresolved') {\n"
+     "                        $this->logUnconfigurable($i, [$field], $in['why'], $instrument, $event_id, $instance);",
+     "                    if (false) {\n"
+     "                        $this->logUnconfigurable($i, [$field], $in['why'], $instrument, $event_id, $instance);", COUNTER_MOD),
+    ('a counter "when" not worked out dropped by the audit (integration 1)', UV,
+     "            } elseif ($in['state'] === 'unresolved') {\n"
+     "                // a \"when\" that could not be worked out",
+     "            } elseif (false) {\n"
+     "                // a \"when\" that could not be worked out", COUNTER_MOD),
+    ('a numbered entry whose counter "when" is not worked out passed in silence (integration 1)', UV,
+     "                    elseif ($in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];\n",
+     "", COUNTER_MOD),
 ]
 
 

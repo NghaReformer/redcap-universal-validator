@@ -5429,6 +5429,13 @@ class UniversalValidator extends AbstractExternalModule
                     $in = $this->counterInputs($r, $field, $form, $pid, $record, $event_id, $instance, null);
                     // A field that could not be read is not settled; the audit says why.
                     if (!array_key_exists('value', $in)) continue;
+                    // Nor is an entry whose "when" or other fields could not be worked out: it is
+                    // neither counted nor not counted, and a silent "not counted" gave no number
+                    // and said nothing (red team 2026-11-25, integration 1).
+                    if ($in['state'] === 'unresolved') {
+                        $this->logUnconfigurable($i, [$field], $in['why'], $instrument, $event_id, $instance);
+                        continue;
+                    }
                     $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
                     $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance, $place, $queue);
                 } catch (\Throwable $e) {
@@ -6046,6 +6053,7 @@ class UniversalValidator extends AbstractExternalModule
                 if ($refsOk === true && $entry['status'] === Scan\CounterStore::STATUS_ASSIGNED) {
                     $in = $this->counterInputs($rule, $field, $form, $project_id, $record, $event_id, $instance, $values);
                     if ($in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];
+                    elseif ($in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];
                 }
                 continue;
             }
@@ -6059,6 +6067,9 @@ class UniversalValidator extends AbstractExternalModule
             $in = $this->counterInputs($rule, $field, $form, $project_id, $record, $event_id, $instance, $values);
             if ($in['state'] === 'counted') {
                 $out['invalid'][] = $finding + ['reason' => $cur === '' ? 'not-numbered' : 'differs'];
+            } elseif ($in['state'] === 'unresolved') {
+                // a "when" that could not be worked out: a rule problem, never a silent pass
+                $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];
             } elseif ($in['state'] === 'blank' && $in['mdc'] !== null) {
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => 'the counter\'s "' . (in_array($in['mdc'], (array) ($rule['counterKey'] ?? []), true) ? 'key' : 'with')
                     . '" field "' . $in['mdc'] . '" holds a Missing Data Code, so this entry is not counted'];

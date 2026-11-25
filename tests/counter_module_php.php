@@ -622,6 +622,67 @@ namespace {
     check('a save that finds another request numbering the record reports nothing', val('9', 'screen_seq') === ''
         && !array_filter(counterFindings($m), function ($e) { return $e['record'] === '9'; }));
 
+    // ============================================================================
+    // A "when" with arithmetic that cannot be worked out (red team 2026-11-25, integration 1)
+    // ============================================================================
+    $AD = [
+        'record_id' => f('screen_form'),
+        'a'         => f('screen_form', '', 'number'),
+        'b'         => f('screen_form', '', 'number'),
+        'ar_seq'    => f('screen_form', '@UVCOUNTER={"when":"[a] * [b] > 0"}', 'integer'),
+    ];
+    $ar = function ($id, array $vals) { return [351 => array_merge(['record_id' => (string) $id, 'a' => '', 'b' => '', 'ar_seq' => ''], $vals)]; };
+    $amod = function ($data) use ($AD) {
+        $m = mod($AD, $data);
+        $m->projectSettings['enable-condition-arithmetic'] = true;
+        return $m;
+    };
+    // 1. the rule is live with the setting on, and a product that holds numbers the record
+    $m = $amod(['1' => $ar(1, ['a' => '3', 'b' => '4'])]);
+    $p = page($m, '1', 'screen_form');
+    check('arith counter: the rule is live with the setting on (' . errOf($p, 'ar_seq') . ')', ruleFor($p, 'ar_seq') !== null && errOf($p, 'ar_seq') === '');
+    save($m, '1');
+    check('arith counter: a "when" with arithmetic that holds numbers the record (got "' . val('1', 'ar_seq') . '")', val('1', 'ar_seq') === '1');
+
+    // 2. a product past the digit limit: the counter cannot tell whether the person is counted
+    $big = str_repeat('7', 2100);
+    $m = $amod(['2' => $ar(2, ['a' => $big, 'b' => $big])]);
+    save($m, '2');
+    $u = array_values(array_filter(logged($m, 'uvalidate-unconfigurable'), function ($e) { return strpos(json_encode($e), 'not worked out') !== false; }));
+    check('arith counter: a "when" past the digit limit gives no number', val('2', 'ar_seq') === '');
+    check('arith counter: the save says why ("not worked out" as a rule problem), never a silent skip (got ' . json_encode(logged($m, 'uvalidate-unconfigurable')) . ')', count($u) >= 1);
+    // settling the entry, even as not counted, would have made the counter in the ledger
+    check('arith counter: and the entry is not settled (got ' . json_encode($m->ledger->def) . ')', !$m->ledger->def && !$m->ledger->entry);
+
+    // 3. the audit / scan evaluator (findingsCounter) on the same entry
+    $m = $amod(['2' => $ar(2, ['a' => $big, 'b' => $big])]);
+    $rules = callPrivate($m, 'getRules', [PID]);
+    $rule = null; foreach ($rules as $r) if (in_array('ar_seq', $r['fields'] ?? [], true)) $rule = $r;
+    $vals = ['record_id' => '2', 'a' => $big, 'b' => $big, 'ar_seq' => ''];
+    $out = callPrivate($m, 'findingsCounter', [$rule, $rule['type'], $vals, [], null, PID, '2', 351, [], ['instance' => 1]]);
+    check('arith counter: the audit and the scan report a "when" not worked out as a rule problem (got ' . json_encode($out) . ')',
+        count(array_filter($out['unconfigurable'], function ($e) { return strpos((string) $e['why'], 'not worked out') !== false; })) >= 1);
+    // control: the same entry with a product that holds is a "not-numbered" finding
+    $vals2 = ['record_id' => '2', 'a' => '3', 'b' => '4', 'ar_seq' => ''];
+    $out2 = callPrivate($m, 'findingsCounter', [$rule, $rule['type'], $vals2, [], null, PID, '2', 351, [], ['instance' => 1]]);
+    check('arith counter: control: a "when" that holds, not numbered, is a finding (got ' . json_encode($out2) . ')', count($out2['invalid']) === 1 && $out2['invalid'][0]['reason'] === 'not-numbered');
+
+    // 4. a numbered entry whose "when" can no longer be worked out: no-longer-counted is not said, and nothing else is
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($AD, ['3' => $ar(3, ['a' => '3', 'b' => '4'])], 'nurse', $ledger);
+    $m->projectSettings['enable-condition-arithmetic'] = true;
+    save($m, '3');
+    $n3 = val('3', 'ar_seq');
+    \REDCap::$data['3'][351]['a'] = $big; \REDCap::$data['3'][351]['b'] = $big;
+    $m->logCalls = [];
+    save($m, '3');
+    check('arith counter: a numbered entry whose "when" is not worked out is reported, not passed in silence',
+        count(array_filter(logged($m, 'uvalidate-unconfigurable'), function ($e) { return strpos(json_encode($e), 'not worked out') !== false; })) >= 1);
+    $rule = null; foreach (callPrivate($m, 'getRules', [PID]) as $r) if (in_array('ar_seq', $r['fields'] ?? [], true)) $rule = $r;
+    $out = callPrivate($m, 'findingsCounter', [$rule, $rule['type'], ['record_id' => '3', 'a' => $big, 'b' => $big, 'ar_seq' => $n3], [], null, PID, '3', 351, [], ['instance' => 1]]);
+    check('arith counter: the audit and the scan report it for a numbered entry too (got ' . json_encode($out) . ')', $n3 !== '' && !$out['invalid']
+        && count(array_filter($out['unconfigurable'], function ($e) { return strpos((string) $e['why'], 'not worked out') !== false; })) === 1);
+
     echo "counter_module_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);
 }
