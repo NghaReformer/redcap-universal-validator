@@ -643,6 +643,14 @@ namespace {
     check('arith counter: the rule is live with the setting on (' . errOf($p, 'ar_seq') . ')', ruleFor($p, 'ar_seq') !== null && errOf($p, 'ar_seq') === '');
     save($m, '1');
     check('arith counter: a "when" with arithmetic that holds numbers the record (got "' . val('1', 'ar_seq') . '")', val('1', 'ar_seq') === '1');
+    // the counter's own field read inside arithmetic is refused as it is outside it (integration 4)
+    $SD = $AD;
+    $SD['ar_seq'] = f('screen_form', '@UVCOUNTER={"when":"[ar_seq] * 2 + [a] > 0"}', 'integer');
+    $m = mod($SD, ['1' => $ar(1, ['a' => '3', 'b' => '4'])]);
+    $m->projectSettings['enable-condition-arithmetic'] = true;
+    $p = page($m, '1', 'screen_form');
+    check('arith counter: a "when" that reads the counter inside arithmetic is refused (' . errOf($p, 'ar_seq') . ')',
+        strpos(errOf($p, 'ar_seq'), 'the field this counter numbers') !== false);
 
     // 2. a product past the digit limit: the counter cannot tell whether the person is counted
     $big = str_repeat('7', 2100);

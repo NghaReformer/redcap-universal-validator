@@ -193,7 +193,6 @@ namespace {
         'Logic::canonicalKey' => 'key',
         'ModeRegistry::operandRef' => 'operand',
         'ModeRegistry::refFields' => 'cond',
-        'ReturnedValues::returnedChoiceText' => 'cond',
         'ScanRuns::collectUniqueCandidates' => 'cond',
         'TemporalRules::extended' => 'cond',
         'TemporalRules::fields' => 'cond',

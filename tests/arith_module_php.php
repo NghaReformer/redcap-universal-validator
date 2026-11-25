@@ -302,6 +302,12 @@ namespace {
     check('fold: the sum is not in the rule sent to the page', strpos(json_encode($r), '73761') === false);
     check('fold: both baked fields are named for the reload warning', $r && isset($r['snapshotFields']) && in_array('x', (array) $r['snapshotFields'], true)
         && in_array('y', (array) $r['snapshotFields'], true));
+    // an off-page checkbox option is baked as 1 when ticked and 0 when not (integration 4)
+    $CD = $DICT;
+    $CD['w'] = f('visit_form', '@UVASSERT="[w] = [cb(2)] + [cb(1)]"', 'integer');
+    $r = ruleOn(page(mod($CD, $data(['cb' => ['1' => '0', '2' => '1'], 'w' => '1']), $FULL, ON), '2', 'visit_form'), 'w');
+    check('fold: an off-page checkbox option is baked as 1 or 0 (' . json_encode($r['assertAst'] ?? null) . ')',
+        $r && $r['assertAst'] === ['cmp', '=', ['ref', 'w', null], ['arith', '+', [['lit', '1'], ['lit', '0']]]]);
     $p = page(mod($DICT, $data(), $VISIT, ON), '2', 'visit_form');
     $r = ruleOn($p, 'u');
     check('fold: a viewer without rights to the other form gets no value of it', strpos($p['html'], '31337') === false && strpos($p['html'], '42424') === false

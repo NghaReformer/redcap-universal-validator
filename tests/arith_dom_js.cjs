@@ -222,6 +222,24 @@ function shownText(env, field) {
   check('aggregate: ... and a number is summed (5 + 11 - 2 < 15)', run('-2') === 'held');
 }
 
+// ---- a field marked for a decimal comma is read with it inside arithmetic (integration 4)
+{
+  const run = (aValue, marks) => {
+    const t = makeEl('input'); t.name = 't'; t.value = '5';
+    const a = makeEl('input'); a.name = 'a'; a.value = aValue;
+    const env = boot([t, a], {
+      singleFields: [], pooledFields: [], numberMarks: marks,
+      rules: [{ type: 'constraint', fields: ['t'], assert: '[t] = [a] * 2',
+                assertAst: ['cmp', '=', ['ref', 't', null], ['arith', '*', [['ref', 'a', null], ['lit', '2']]]],
+                message: 'Twice a', blockSave: 'hard' }],
+    });
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return ev._prevented ? 'held' : 'saved';
+  };
+  check('comma: 2,5 in a field marked for a decimal comma is 2.5 (5 = 2,5 * 2)', run('2,5', { a: 'comma' }) === 'saved');
+  check('comma: 2,4 is read as 2.4, so the test fails', run('2,4', { a: 'comma' }) === 'held');
+}
+
 // ---- a gate past the digit limit does not know: the page defers, never enforces the fallback (RT-S4)
 /* The server refuses to choose a branch whose selector it cannot work out.
    Reading the selector as false chose the else branch here and enforced it,

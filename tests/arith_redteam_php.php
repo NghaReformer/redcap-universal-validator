@@ -185,5 +185,22 @@ foreach ([
         $lim === $wantLimited && ($wantLimited || $v === $want));
 }
 
+// ---- integration 4: an event or instance value that is a Missing Data Code has no number, as a
+// [field] holding one has none; and the 32-operation cap is 32.
+$q = Logic::parse('[event_1_arm_1][a] + 1 > 0', ['qualified' => true, 'arith' => true]);
+check('integration 4: an event reference parses in arithmetic', !empty($q['ok']));
+$key = Logic::refKey(['qref', 'a', null, 'event_1_arm_1', null]);
+foreach ([['-99', true], ['UNK', true], ['3', true], ['-5', false]] as list($held, $want)) {
+    // a test (BLANK_PASSES): no answer passes; -5 + 1 > 0 is false
+    $v = Logic::evaluate($q['ast'], [$key => $held], Logic::BLANK_PASSES, false, [], ['-99' => true, 'UNK' => true]);
+    check('integration 4: an event value of ' . $held . ' in arithmetic gives ' . json_encode($want) . ' (got ' . json_encode($v) . ')', $v === $want);
+}
+$v = Logic::evaluate($q['ast'], [$key => '-99'], Logic::BLANK_INERT, false, [], ['-99' => true]);
+check('integration 4: ... and a gate over a Missing Data Code stays off (got ' . json_encode($v) . ')', $v === false);
+$ops = function ($k) { return '[a]' . str_repeat(' + 1', $k) . ' > 0'; };
+check('integration 4: 32 operations parse', !empty(Logic::parse($ops(32), ['arith' => true])['ok']));
+$p33 = Logic::parse($ops(33), ['arith' => true]);
+check('integration 4: a 33rd is refused (' . ($p33['error'] ?? 'ok') . ')', empty($p33['ok']) && strpos($p33['error'], 'more than 32 arithmetic operations') !== false);
+
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);
