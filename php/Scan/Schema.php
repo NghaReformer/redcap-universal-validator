@@ -112,6 +112,20 @@ final class Schema
     ];
 
     /**
+     * The tables a system-wide disable never drops, even with
+     * scan-system-drop-tables-on-disable on (ScanMaintenance::dropTables):
+     * the @UVCOUNTER ledger is the record of which numbers were given, and
+     * made again empty it would give them again.
+     */
+    const KEPT_ON_DROP = ['counter_def', 'counter', 'counter_entry', 'counter_unit'];
+
+    /** The real names of KEPT_ON_DROP. */
+    public static function keptOnDrop()
+    {
+        return array_map([self::class, 'table'], self::KEPT_ON_DROP);
+    }
+
+    /**
      * A table's real name, or a throw.
      *
      * Callers pass the short name; this is the only function that produces a
@@ -984,15 +998,25 @@ final class Schema
      *
      * uv_counter_def: one row per counter (project, field). key_print says
      * which secret its keys were made with; a counter whose secret changed is
-     * paused, never restarted (CounterStore::defOf).
+     * paused, never restarted (CounterStore::defOf). config_print names the
+     * settings that decide where a number goes ("each", "scope", "with",
+     * "key", "distinct", "caseSensitive"); a counter whose settings changed
+     * after it gave a number is paused too. adopt_below: the numbers below it
+     * were in the field before the counter was made, and no number below it
+     * is ever given (CounterStore::allocate).
      * uv_counter: one row per counter and stratum, holding the next number.
      * uv_counter_entry: one row per counted record, event or instance. A
      * number is unique within its counter and stratum (uq_counter_seq); a
      * claim and a repeat hold no number of their own, and NULLs do not clash
      * in a UNIQUE key. claim_token fences the request that claimed the row.
      * label is the text written into the field (the number, or its "format").
+     * retired is 0 for the entry of a record that is there; an entry whose
+     * record was deleted, or whose record id was made again for another
+     * record, is retired (CounterStore::retire): it keeps its number, so the
+     * number is never given again, and frees its place for the new record.
      * uv_counter_unit: one row per distinct "key" value of a counter, so two
-     * saves of one person cannot both get a number.
+     * saves of one person cannot both get a number. retired follows the
+     * owning entry.
      *
      * @return string[]
      */
@@ -1004,6 +1028,8 @@ final class Schema
                 project_id INT UNSIGNED NOT NULL,
                 counter_id VARBINARY(100) NOT NULL,
                 key_print CHAR(8) NOT NULL,
+                config_print CHAR(16) NOT NULL,
+                adopt_below BIGINT UNSIGNED NOT NULL DEFAULT 0,
                 created_at INT UNSIGNED NOT NULL,
                 PRIMARY KEY (project_id, counter_id)
             )' . $opts,
@@ -1032,9 +1058,11 @@ final class Schema
                 assigned_at INT UNSIGNED NOT NULL DEFAULT 0,
                 unit_key BINARY(16) NULL,
                 label VARBINARY(400) NULL,
-                PRIMARY KEY (project_id, counter_id, record, event_id, instance),
+                retired INT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (project_id, counter_id, record, event_id, instance, retired),
                 UNIQUE KEY uq_counter_seq (project_id, counter_id, stratum_key, seq),
-                KEY ix_status (project_id, status, claimed_at)
+                KEY ix_status (project_id, status, claimed_at),
+                KEY ix_label (project_id, counter_id, stratum_key, label)
             )' . $opts,
             'CREATE TABLE IF NOT EXISTS ' . self::table('counter_unit') . ' (
                 project_id INT UNSIGNED NOT NULL,
@@ -1045,6 +1073,7 @@ final class Schema
                 event_id INT UNSIGNED NOT NULL,
                 instance INT UNSIGNED NOT NULL,
                 seq BIGINT UNSIGNED NULL,
+                retired INT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (project_id, counter_id, part, unit_key)
             )' . $opts,
         ];

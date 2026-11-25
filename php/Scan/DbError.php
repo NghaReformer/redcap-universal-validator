@@ -122,6 +122,23 @@ final class DbError
     }
 
     /**
+     * Did the statement fail on a key another row holds (errno 1062)? The
+     * errno where the driver gives one, else the server's own sentence,
+     * through every previous exception, as isMissingTable() reads it.
+     */
+    public static function isDuplicateKey(\Throwable $e)
+    {
+        for ($depth = 0; $e !== null && $depth < 8; $e = $e->getPrevious(), $depth++) {
+            if ((int) $e->getCode() === 1062) return true;
+            $raw = (string) $e->getMessage();
+            $w = strlen($raw) > 2 * self::WINDOW
+                ? substr($raw, 0, self::WINDOW) . ' ' . substr($raw, -self::WINDOW) : $raw;
+            if (preg_match("/Duplicate entry '.{0,500}?' for key /s", $w)) return true;
+        }
+        return false;
+    }
+
+    /**
      * One window against the known shapes.
      *
      * Unanchored on purpose, so a shape is still found inside a wrapper's

@@ -8937,7 +8937,22 @@ function QRIDCounterInit(QRID_CONFIG){
     }
     return true;
   }
+  /* A respondent sees nothing of a counter (plan 5.6): its rows are hidden on
+     a survey page by a style rule, which REDCap's branching logic, setting
+     the row's own style, cannot undo. Whether a number is new or repeated
+     would tell a respondent whether a person was counted before. */
+  function hideOnSurvey(fields){
+    if(typeof QRID_IS_SURVEY === "undefined" || !QRID_IS_SURVEY || !document.head) return;
+    var rows = fields.filter(function(f){ return /^[a-z][a-z0-9_]*$/.test(String(f)); })
+      .map(function(f){ return "#" + f + "-tr"; });
+    if(!rows.length) return;
+    var st = document.createElement("style");
+    st.setAttribute("data-qrid-counter-hide", "1");
+    st.textContent = rows.join(",") + "{display:none !important}";
+    document.head.appendChild(st);
+  }
   function boot(){
+    hideOnSurvey(QRID_CONFIG.fields || []);
     if(configError){
       var missing = (QRID_CONFIG.fields || []).filter(function(f){ return !QRID_attachErrorRegion(f, configError); });
       if(missing.length) QRID_configErrorNotice(configError);

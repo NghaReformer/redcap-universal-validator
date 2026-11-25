@@ -399,8 +399,12 @@ trait ScanRuns
         // The saved day of the values a @UVWINDOW rule judges comes from the
         // project log, read for these records together (WIN-3).
         $savedDays = ModeRegistry::rulesNeed($plan['live'], 'clock');
-        $read = function (array $recordIds) use ($pid, $plan, $pk, $savedDays) {
+        // The @UVCOUNTER entries of these records too, in batches (ScanRuns
+        // findingsCounter would read one per record and field).
+        $ledger = ModeRegistry::rulesNeed($plan['live'], 'ledger');
+        $read = function (array $recordIds) use ($pid, $plan, $pk, $savedDays, $ledger) {
             if ($savedDays) $this->expectSavedDays($pid, $recordIds);
+            if ($ledger) $this->expectCounterEntries($pid, $plan['live'], $recordIds);
             try {
                 if (!is_callable(['\REDCap', 'getData'])) {
                     return ['ok' => false, 'data' => [],

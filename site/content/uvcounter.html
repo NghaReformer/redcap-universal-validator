@@ -29,8 +29,9 @@ branching logic can act on it.</p>
     <code>from</code>, for each <code>dag</code> (data access group), <code>event</code>,
     <code>arm</code> or <code>user</code> (the REDCap username of the person who saved).
     One value or a list, such as <code>["dag","user"]</code>. Default: one count for the
-    project. A survey respondent has no username, so with <code>user</code> all survey
-    saves share one count</td></tr>
+    project. A survey respondent has no username, so a counter with <code>user</code>
+    gives a survey save no number. <code>event</code> needs <code>each</code>
+    <code>event</code> or <code>instance</code></td></tr>
 <tr><td><code>with</code></td><td>Up to 5 fields whose values split the count further, such
     as <code>["clinic"]</code> or <code>["clinic","sex"]</code>. An entry with one of
     these fields blank is not counted yet</td></tr>
@@ -41,13 +42,16 @@ branching logic can act on it.</p>
     <code>["national_id"]</code> or <code>["last_name","dob"]</code>. A person counted
     before is not counted again when they are screened a second time. Values are
     compared without spaces at the ends and, unless <code>caseSensitive</code> is true,
-    without case. An entry with a blank key field is not counted yet</td></tr>
+    without case. An entry with a blank key field, or a Missing Data Code in one, is not
+    counted</td></tr>
 <tr><td><code>repeat</code></td><td>With <code>key</code>: what the second entry of a person
     gets. <code>same</code> (default) writes the person's first number again;
     <code>none</code> leaves the field blank</td></tr>
 <tr><td><code>distinct</code></td><td>With <code>key</code>: <code>counter</code> (default)
     counts a person once across the whole counter; <code>stratum</code> counts them once
-    in each count that <code>scope</code> and <code>with</code> make</td></tr>
+    in each count that <code>scope</code> and <code>with</code> make. A count per group
+    with <code>key</code> needs <code>stratum</code>, or <code>repeat</code>
+    <code>none</code></td></tr>
 <tr><td><code>caseSensitive</code></td><td><code>true</code> compares <code>key</code> and
     <code>with</code> values with case, and the <code>when</code> condition as the other
     tags do</td></tr>
@@ -57,7 +61,8 @@ branching logic can act on it.</p>
     number. <code>{seq}</code> is the number, <code>{seq:4}</code> the number padded with
     zeros to 4 digits, and <code>{dag}</code> the data access group's unique name. Example:
     <code>"{dag}-{seq:4}"</code> writes <code>site_a-0007</code>. At most 100 characters,
-    <code>{seq}</code> exactly once</td></tr>
+    <code>{seq}</code> exactly once, no control or invisible characters, and its text with
+    the longest number and group name within 400 bytes</td></tr>
 </tbody>
 </table>
 </div>
@@ -68,8 +73,13 @@ instance references: it never holds a save.</p>
 <h2>Which fields</h2>
 
 <ul>
-<li>A Text field with no validation or with integer validation. With <code>format</code>
-    the field takes no validation, because the text is not a number.</li>
+<li>A Text field with no validation, or with <code>integer</code> or <code>number</code>
+    validation. With <code>format</code> the field takes no validation, because the text is
+    not a number.</li>
+<li>Not the record ID field, not the reason field of a <code>@UVJUSTIFY</code>, and not a
+    field that a rule returning values (<code>@UVRANGE</code>, <code>@UVEXISTS</code>
+    <code>return</code>) reads.</li>
+<li>On a repeating form or event, <code>each</code> must be <code>instance</code>.</li>
 <li>No action tag that writes the field: <code>@DEFAULT</code>, <code>@CALCTEXT</code>,
     <code>@CALCDATE</code>, <code>@SETVALUE</code>, <code>@PREFILL</code>,
     <code>@NOW</code>, <code>@TODAY</code> and their <code>-SERVER</code> and
@@ -77,22 +87,34 @@ instance references: it never holds a save.</p>
     <code>@LANGUAGE-CURRENT-FORM</code> and <code>@LANGUAGE-CURRENT-SURVEY</code>. A field
     that searches an ontology is refused too.</li>
 <li><code>key</code> and <code>with</code> fields hold one value each: no checkbox, file
-    or descriptive field, and not the counter's own field.</li>
+    or descriptive field, and not the counter's own field. On a survey form a
+    <code>key</code> field may not be an Identifier: whether a number is new or repeated
+    would tell a respondent whether a person was counted before.</li>
+<li>Two counters may not read each other's fields. A counter that reads another
+    counter's field numbers after it in the same save.</li>
 </ul>
 
 <h2>When the number is given</h2>
 
 <ul>
-<li>After the save, on the server. The field is read-only on the form and the survey page
-    and shows "Assigned when the record is saved" until then.</li>
+<li>After the save, on the server. The field is read-only on the form and shows
+    "Assigned when the record is saved" until then; the next page says which number the
+    module wrote. On a survey page the field is hidden. Do not pipe it into survey
+    text.</li>
 <li>When the saved form holds the counter's field or a field its <code>when</code>,
     <code>key</code> or <code>with</code> reads, in an event that holds the counter's form.
-    A data import or an API save counts too.</li>
+    A Data Import Tool import runs no save hook on REDCap 17.0.6, so an imported record is
+    numbered on its next save of a form. A survey response is numbered once it is
+    complete.</li>
 <li>Once. A number given stays with its entry when <code>when</code> later stops holding
     or a key is cleared, and it is written back if the field is found blank. A number is
-    never given twice, also after its record is deleted, so numbers can have gaps but
+    never given twice. When REDCap's log shows the record was deleted, or its id made again,
+    since it was numbered, the number stays with the deleted record and the new record of
+    that id is counted as new. A renamed record keeps its number. Numbers can have gaps but
     never repeats.</li>
-<li>A hand-typed value in the field is never overwritten. The scan reports it.</li>
+<li>A value already in the field is never overwritten. A number the field held before the
+    counter was made is adopted, and the counter starts past the largest of them. Any other
+    text is reported by the scan.</li>
 </ul>
 
 <h2>How the count is kept</h2>
@@ -100,19 +122,26 @@ instance references: it never holds a save.</p>
 <p>The module keeps each count in its own database tables, and takes the next number with
 one atomic step of the database, so two saves at the same moment get two numbers. The
 values of <code>with</code>, <code>scope</code> and <code>key</code> are kept only as
-keyed hashes, made with the module's hashing key: an administrator must have that key
-set. A counter started under one hashing key gives no new numbers under another, and says
-so in the log, until the first key is put back.</p>
+keyed hashes, made with the module's hashing key, which the module makes on first use. The
+record id, the username of the person who saved and the text written into the field (with
+<code>{dag}</code>, the group's name) are kept in clear. A counter started under one
+hashing key gives no new numbers under another, and says so in the log, until the first
+key is put back: back up the system setting <code>log-hmac-key</code> with the database.
+Changing <code>each</code>, <code>scope</code>, <code>with</code>, <code>key</code>,
+<code>distinct</code> or <code>caseSensitive</code> after the counter gave numbers pauses
+it until they are put back. Disabling the module keeps these tables.</p>
 
 <h2>Audit and scan</h2>
 
-<p>Each number given is logged as <code>uvalidate-counter</code> with the field, the
-number and whether it was new or a repeat of a person counted before. No
-<code>key</code> or <code>with</code> value is logged. The Validation scan reports a
+<p>Each number given is logged as <code>uvalidate-counter</code> with the field and
+whether it was new, a repeat of a person counted before, adopted or moved with a renamed
+record; the number is in clear, a keyed hash or left out, as the project's log mode says.
+No <code>key</code> or <code>with</code> value is logged. The Validation scan reports a
 field that does not hold the number the counter gave (reason <code>differs</code>, or
-<code>unwritten</code> when the field is blank) and an entry that meets
-<code>when</code> but has no number yet (<code>not-numbered</code>). Saving such an
-entry again gives it its number.</p>
+<code>unwritten</code> when the field is blank), an entry that meets <code>when</code> but
+has no number yet (<code>not-numbered</code>; saving it again gives it its number), and a
+numbered entry that <code>when</code> no longer holds for (<code>no-longer-counted</code>).
+A paused counter is shown as a rule problem.</p>
 
 <h2>Every 5th eligible person</h2>
 

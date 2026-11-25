@@ -1059,7 +1059,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $all = implode("\n", $v10);
         check('v10: a number is unique within its counter and stratum, and an entry is keyed by its place',
             strpos($all, 'UNIQUE KEY uq_counter_seq (project_id, counter_id, stratum_key, seq)') !== false
-            && strpos($all, 'PRIMARY KEY (project_id, counter_id, record, event_id, instance)') !== false
+            && strpos($all, 'PRIMARY KEY (project_id, counter_id, record, event_id, instance, retired)') !== false
             && strpos($all, 'PRIMARY KEY (project_id, counter_id, stratum_key)') !== false
             && strpos($all, 'PRIMARY KEY (project_id, counter_id, part, unit_key)') !== false);
         check('v10: no study value is kept in clear: strata, parts and persons are 16-byte keys',

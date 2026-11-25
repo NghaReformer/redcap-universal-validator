@@ -153,8 +153,8 @@ MUTATIONS = [
 
     # ---- pairing a reason with the rules it stands for (applyJustify) ----
     ('applyJustify never run', UV,
-     '        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markReturnClashes(Branching::resolve($out))), $pid);',
-     '        $resolved = $this->justifyAcrossPages(self::markReturnClashes(Branching::resolve($out)), $pid);', MODULE),
+     '        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),',
+     '        $resolved = $this->justifyAcrossPages((self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),', MODULE),
     ('a refused rule paired with a reason', UV,
      "            if ($by && empty($r['configError'])) $rules[$i]['justifyBy'] = $by;",
      "            if ($by) $rules[$i]['justifyBy'] = $by;", MODULE),
@@ -632,8 +632,8 @@ MUTATIONS = [
      "            foreach ($this->justifyBranchingRefs($pid, $r) as $f) $readSet[$f] = true;\n",
      '', MODULE),
     ('a reason field on another page of the survey kept (JUS-5)', UV,
-     "        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markReturnClashes(Branching::resolve($out))), $pid);",
-     "        $resolved = self::applyJustify(self::markReturnClashes(Branching::resolve($out)));", MODULE),
+     "        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: [])), $pid);",
+     "        $resolved = self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: []));", MODULE),
     ('a refused pair across survey pages still releasing in the audit (JUS-5)', UV,
      "            $by = array_diff_key($r['justifyBy'], $refused);",
      "            $by = $r['justifyBy'];", MODULE),

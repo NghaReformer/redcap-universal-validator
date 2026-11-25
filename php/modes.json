@@ -476,7 +476,8 @@
       },
       "hooks": {"field": "annotateCounterField", "dictionary": "annotateCounterDictionary"},
       "evaluator": "findingsCounter",
-      "missingCodes": "skip",
+      "missingCodes": "answer",
+      "surveySave": "complete",
       "justify": false,
       "refKeys": [
         {"key": "counterWhen", "kind": "cond", "role": "count", "label": "when", "arith": true},
@@ -488,11 +489,11 @@
       "clientKeys": [],
       "serverKeys": ["counterWhen", "counterKey", "counterDistinct", "counterRepeat", "counterCase", "counterScope",
                      "counterWith", "counterEach", "counterFrom", "counterFormat"],
-      "needs": [],
+      "needs": ["ledger"],
       "dialog": false,
       "js": {"factories": {"counter": "QRIDCounterInit"}},
       "lock": {"returnWhy": "@UVCOUNTER cannot number \"[{field}]\": the rule on \"{by}\" returns a value to it, which is written again on every save."},
-      "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "*": "Not the number the counter gave"}}
+      "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "no-longer-counted": "Numbered, but no longer counted", "*": "Not the number the counter gave"}}
     }
   ]
 }

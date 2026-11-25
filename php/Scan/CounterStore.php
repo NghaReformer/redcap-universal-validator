@@ -11,21 +11,38 @@ use INSPIRE\UniversalValidator\Logic;
  * once, on the server, after REDCap has written the record
  * (UniversalValidator::assignCounters), and never given again: a deleted
  * record, a voided entry or a failed save leaves a gap, never a reused number.
+ * An entry whose record was deleted, or whose record id now names another
+ * record, is retired (retire): it keeps its number, so uq_counter_seq still
+ * holds it, and its place is free for the record that has the id now.
  *
  * NO GAP LOCKS, NO SELECT ... FOR UPDATE. Every write is one statement under
  * InnoDB's row lock, as SqlScanStore::allocateSeq is, for the reason it gives:
  * a gap lock on a row that does not exist yet is not portable across the four
  * database servers this module supports. Who may number an entry is settled by
  * a claim row (claimEntry), and who may number a person by a unit row
- * (claimUnit). Each is an insert whose row count says whether this request won.
+ * (claimUnit). Each is an insert whose row count says whether this request won;
+ * a duplicate key is a lost race, any other error (a deadlock, a lock wait)
+ * an error. A person's number is written to the entry and to its unit in one
+ * statement (assignWithUnit), fenced by the claim token and by who owns the
+ * person, so a request that lost either writes nothing.
+ *
+ * THE DATABASE'S CLOCK times a claim (claimed_at, and 'db_now' in entry()),
+ * so web servers whose clocks differ agree on when a claim is stale.
  *
  * Keys. A stratum (the counter's group, event, arm, user and "with" values)
  * and a unit (the "key" values of one person) are kept as the first 16 bytes
  * of an HMAC-SHA-256, keyed with the module's secret and the project id, so
- * the tables hold no study value in clear. A counter remembers which secret
- * made its keys (key_print): under another secret every key would differ, the
- * counter would start again at its first number and hand out numbers already
- * given, so it is paused instead (defOf).
+ * the tables hold no "key" or "with" value in clear. The message hashed is
+ * the values' bytes, each with its length (canon), so text that is not
+ * UTF-8 is a value of its own too. A counter remembers which secret made its
+ * keys (key_print): under another secret every key would differ, the counter
+ * would start again at its first number and hand out numbers already given,
+ * so it is paused instead (def). It remembers the settings that decide where
+ * a number goes in the same way (config_print).
+ *
+ * What is kept in clear: the record id, the event and instance, the user name
+ * of the save that numbered an entry, and the text written into the field
+ * (label), which holds the group's name when "format" has {dag}.
  *
  * PHP 7.4: no constructor promotion, no match, no enums.
  */
@@ -40,6 +57,8 @@ final class CounterStore
     const SOURCE_SAVE    = 'save';
     const SOURCE_CATCHUP = 'catch-up';
     const SOURCE_STAFF   = 'staff';
+    /** An entry made from a number the field held before the counter gave one (adopt). */
+    const SOURCE_ADOPTED = 'adopted';
 
     /** The part of a unit row under "distinct":"counter": every stratum shares one. */
     const NO_PART = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
@@ -49,6 +68,15 @@ final class CounterStore
 
     /** The shortest secret taken: the module's is 64 hex characters (UniversalValidator::hmacKey). */
     const SECRET_MIN = 32;
+
+    /** How many retired values retire() tries for one place: each later one is a second later. */
+    const RETIRE_TRIES = 8;
+
+    /** Most entries findByLabel() returns: more than one gone record is no answer anyway. */
+    const LABEL_MATCHES = 3;
+
+    /** Records per statement in entries(). */
+    const ENTRIES_BATCH = 200;
 
     /** @var ScanDb */
     private $db;
@@ -62,11 +90,23 @@ final class CounterStore
 
     /**
      * Eight hex characters that name $secret and say nothing else about it.
-     * Stored with each counter, so a changed secret is noticed (defOf).
+     * Stored with each counter, so a changed secret is noticed (def).
      */
     public static function keyPrintOf($secret)
     {
         return substr(hash('sha256', 'uv-counter-key-id|' . (string) $secret), 0, 8);
+    }
+
+    /**
+     * Sixteen hex characters that name a counter's settings: the ones that
+     * decide where a number goes ("each", "scope", "with", "key",
+     * "distinct", "caseSensitive"), as the caller gives them. Not keyed:
+     * the settings are in the data dictionary anyway.
+     */
+    public static function configPrintOf(array $settings)
+    {
+        ksort($settings);
+        return substr(hash('sha256', 'uv-counter-config|' . self::canon($settings)), 0, 16);
     }
 
     /**
@@ -125,66 +165,143 @@ final class CounterStore
         return substr(hash_hmac('sha256', $message, $secret . '|counter|' . (int) $pid, true), 0, 16);
     }
 
-    /** Canonical JSON of a part map or value list: one spelling per value. */
-    private static function canon(array $v)
+    /**
+     * One spelling per value, read as bytes: a string is "s<length>:" and its
+     * bytes, an integer "i<digits>;", a list or map "a<count>{" and its keys
+     * and values "}", true and false "b1" and "b0", null "n". JSON was used
+     * before, and turned every value that is not UTF-8 into null, so two such
+     * people were one.
+     */
+    private static function canon($v)
     {
-        $s = json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
-        return is_string($s) ? $s : '';
+        if (is_array($v)) {
+            $s = 'a' . count($v) . '{';
+            foreach ($v as $k => $x) $s .= self::canon($k) . self::canon($x);
+            return $s . '}';
+        }
+        if (is_int($v)) return 'i' . $v . ';';
+        if (is_bool($v)) return $v ? 'b1' : 'b0';
+        if ($v === null) return 'n';
+        $v = (string) $v;
+        return 's' . strlen($v) . ':' . $v;
     }
 
     // -- the counter ---------------------------------------------------------
 
     /**
-     * Whether counter $counter of $pid may number under $keyPrint: 'ok', or
-     * 'paused' when it was started under another secret. The first call for a
-     * counter records $keyPrint.
+     * Whether counter $counter of $pid may number now, read first and made
+     * on its first call: ['state' => 'ok' | 'paused-key' | 'paused-config',
+     * 'adoptBelow' => int].
+     *
+     * paused-key: the counter was started under another secret.
+     * paused-config: its settings ($configPrint) are not the ones it gave
+     * numbers under; settings changed before it gave any are taken.
+     * adoptBelow: computed once, by $adoptBelow(), when the counter is made:
+     * one more than the largest number the field held then. Those numbers
+     * are adopted (the caller's adopt path), and none below it is ever given.
      */
-    public function defOf($pid, $counter, $keyPrint, $now)
+    public function def($pid, $counter, $keyPrint, $configPrint, callable $adoptBelow, $now)
     {
-        $t = Schema::table('counter_def');
-        $this->db->execNoCount('INSERT INTO ' . $t . ' (project_id, counter_id, key_print, created_at)
-            VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE project_id = project_id',
-            [(int) $pid, (string) $counter, (string) $keyPrint, (int) $now]);
-        $r = $this->db->select('SELECT key_print FROM ' . $t . ' WHERE project_id = ? AND counter_id = ?',
-            [(int) $pid, (string) $counter]);
-        if (!isset($r[0][0])) throw new ScanStoreUnavailable('the counter definition could not be read back');
-        return (string) $r[0][0] === (string) $keyPrint ? 'ok' : 'paused';
+        $row = $this->defRow($pid, $counter);
+        if ($row === null) {
+            $below = (int) call_user_func($adoptBelow);
+            if ($below < 0) $below = 0;
+            $this->db->execNoCount('INSERT INTO ' . Schema::table('counter_def') . ' (project_id, counter_id, key_print, config_print, adopt_below, created_at)
+                VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE project_id = project_id',
+                [(int) $pid, (string) $counter, (string) $keyPrint, (string) $configPrint, $below, (int) $now]);
+            $row = $this->defRow($pid, $counter);
+            if ($row === null) throw new ScanStoreUnavailable('the counter definition could not be read back');
+        }
+        $out = ['state' => 'ok', 'adoptBelow' => $row['adoptBelow']];
+        if ($row['keyPrint'] !== (string) $keyPrint) {
+            $out['state'] = 'paused-key';
+        } elseif ($row['configPrint'] !== (string) $configPrint) {
+            if ($this->hasEntries($pid, $counter)) {
+                $out['state'] = 'paused-config';
+            } else {
+                // Nothing given under the old settings: the new ones are taken.
+                $this->db->execNoCount('UPDATE ' . Schema::table('counter_def') . ' SET config_print = ?
+                    WHERE project_id = ? AND counter_id = ? AND config_print = ?',
+                    [(string) $configPrint, (int) $pid, (string) $counter, $row['configPrint']]);
+            }
+        }
+        return $out;
     }
 
     /**
-     * The next number of counter $counter in stratum $stratum: $from on its
-     * first call, then one more each call. One statement, atomic under the
-     * row lock (SqlScanStore::allocateSeq). LAST_INSERT_ID(expr) is read on
-     * the same connection that wrote it.
+     * What counter $counter's definition says, without making it or taking
+     * new settings: null when it was never made, else 'ok', 'paused-key'
+     * (another secret) or 'paused-config' (other settings, and numbers
+     * given). For the audit and the scan, which only read.
      */
-    public function allocate($pid, $counter, $stratum, $from, $now)
+    public function defState($pid, $counter, $keyPrint, $configPrint)
     {
-        $from = (int) $from;
-        if ($from < 0 || $from > self::MAX_FROM) throw new \InvalidArgumentException('a counter starts at 0 to ' . self::MAX_FROM);
+        $row = $this->defRow($pid, $counter);
+        if ($row === null) return null;
+        if ($row['keyPrint'] !== (string) $keyPrint) return 'paused-key';
+        if ($row['configPrint'] !== (string) $configPrint && $this->hasEntries($pid, $counter)) return 'paused-config';
+        return 'ok';
+    }
+
+    /** The definition row of a counter, or null. */
+    private function defRow($pid, $counter)
+    {
+        $r = $this->db->select('SELECT key_print, config_print, adopt_below FROM ' . Schema::table('counter_def') . '
+            WHERE project_id = ? AND counter_id = ?', [(int) $pid, (string) $counter]);
+        if (!isset($r[0][0])) return null;
+        return ['keyPrint' => (string) $r[0][0], 'configPrint' => (string) $r[0][1], 'adoptBelow' => (int) $r[0][2]];
+    }
+
+    /** Whether counter $counter has any entry: a claim, a number, a retired one. */
+    private function hasEntries($pid, $counter)
+    {
+        $r = $this->db->select('SELECT 1 FROM ' . Schema::table('counter_entry') . '
+            WHERE project_id = ? AND counter_id = ? LIMIT 1', [(int) $pid, (string) $counter]);
+        return (bool) $r;
+    }
+
+    /**
+     * The next number of counter $counter in stratum $stratum: $start on its
+     * first call, then one more each call, and never less than $start (a
+     * "from" raised later moves every stratum up to it). One statement,
+     * atomic under the row lock (SqlScanStore::allocateSeq).
+     * LAST_INSERT_ID(expr) is read on the same connection that wrote it.
+     */
+    public function allocate($pid, $counter, $stratum, $start, $now)
+    {
+        $start = (int) $start;
+        if ($start < 0 || $start > self::MAX_FROM) throw new \InvalidArgumentException('a counter starts at 0 to ' . self::MAX_FROM);
         $this->db->execNoCount('INSERT INTO ' . Schema::table('counter') . '
             (project_id, counter_id, stratum_key, next_seq, created_at) VALUES (?, ?, ?, LAST_INSERT_ID(?) + 1, ?)
-            ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(next_seq) + 1',
-            [(int) $pid, (string) $counter, (string) $stratum, $from, (int) $now]);
+            ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(GREATEST(next_seq, ?)) + 1',
+            [(int) $pid, (string) $counter, (string) $stratum, $start, (int) $now, $start]);
         $r = $this->db->select('SELECT LAST_INSERT_ID()', []);
-        if (!isset($r[0][0]) || $r[0][0] === null || $r[0][0] === '') {
+        if (!isset($r[0][0]) || $r[0][0] === null || $r[0][0] === '' || !ctype_digit((string) $r[0][0])) {
             // Never a guess: a number that may repeat is what this class exists to prevent.
             throw new ScanStoreUnavailable('the counter did not report the number it gave');
         }
-        return (int) $r[0][0];
+        $seq = (int) $r[0][0];
+        // A number below the start is no number this statement gave (another
+        // statement on the connection moved LAST_INSERT_ID): never written.
+        if ($seq < $start) throw new ScanStoreUnavailable('the counter reported a number below its start');
+        return $seq;
     }
 
     // -- entries ---------------------------------------------------------------
 
     /**
-     * The ledger entry of one record, event and instance, or null:
+     * The ledger entry of one record, event and instance, or null; a retired
+     * entry is none:
      * ['seq' => ?int, 'repeat_of' => ?int, 'status', 'stratum_key', 'claim_token',
-     *  'claimed_at' => int, 'assigned_at' => int, 'username', 'source', 'label' => ?string].
+     *  'claimed_at' => int, 'assigned_at' => int, 'username', 'source', 'label' => ?string,
+     *  'db_now' => int, the database's clock as it read the row].
      */
     public function entry($pid, $counter, $record, $event, $instance)
     {
-        $r = $this->db->select('SELECT seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label
+        $r = $this->db->select('SELECT seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label,
+                UNIX_TIMESTAMP()
             FROM ' . Schema::table('counter_entry') . '
-            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?',
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0',
             [(int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance]);
         if (!$r) return null;
         $row = $r[0];
@@ -199,14 +316,55 @@ final class CounterStore
             'username' => (string) $row[7],
             'source' => (string) $row[8],
             'label' => ($row[9] === null) ? null : (string) $row[9],
+            'db_now' => (int) $row[10],
         ];
+    }
+
+    /**
+     * Every entry of counters $counters for records $records, none retired,
+     * as entry() gives each, with 'counter', 'record', 'event_id' and
+     * 'instance' too: one statement per ENTRIES_BATCH records, through the
+     * primary key (the scan reads ahead with it).
+     *
+     * @param string[] $counters
+     * @param string[] $records
+     * @return array[]
+     */
+    public function entries($pid, array $counters, array $records)
+    {
+        $counters = array_values(array_unique(array_map('strval', $counters)));
+        $records = array_values(array_unique(array_map('strval', $records)));
+        if (!$counters || !$records) return [];
+        $out = [];
+        foreach (array_chunk($records, self::ENTRIES_BATCH) as $chunk) {
+            $rows = $this->db->select('SELECT counter_id, record, event_id, instance, seq, repeat_of, status, stratum_key, claim_token,
+                    claimed_at, assigned_at, username, source, label, UNIX_TIMESTAMP()
+                FROM ' . Schema::table('counter_entry') . '
+                WHERE project_id = ? AND counter_id IN (' . implode(', ', array_fill(0, count($counters), '?')) . ')
+                  AND record IN (' . implode(', ', array_fill(0, count($chunk), '?')) . ') AND retired = 0',
+                array_merge([(int) $pid], $counters, $chunk));
+            foreach ($rows ?: [] as $row) {
+                $out[] = [
+                    'counter' => (string) $row[0], 'record' => (string) $row[1],
+                    'event_id' => (int) $row[2], 'instance' => (int) $row[3],
+                    'seq' => ($row[4] === null || $row[4] === '') ? null : (int) $row[4],
+                    'repeat_of' => ($row[5] === null || $row[5] === '') ? null : (int) $row[5],
+                    'status' => (string) $row[6], 'stratum_key' => (string) $row[7], 'claim_token' => (string) $row[8],
+                    'claimed_at' => (int) $row[9], 'assigned_at' => (int) $row[10], 'username' => (string) $row[11],
+                    'source' => (string) $row[12], 'label' => $row[13] === null ? null : (string) $row[13],
+                    'db_now' => (int) $row[14],
+                ];
+            }
+        }
+        return $out;
     }
 
     /**
      * Claim the entry of one record, event and instance for this request:
      * true when this request now holds it, false when the entry was already
      * there (another request numbers it, or numbered it). The claim holds no
-     * number yet. $token fences the later writes of this claim.
+     * number yet. $token fences the later writes of this claim. The claim is
+     * timed by the database's clock.
      */
     public function claimEntry($pid, $counter, $record, $event, $instance, $stratum, $username, $source, $token, $now)
     {
@@ -215,20 +373,22 @@ final class CounterStore
         // A plain INSERT: it either adds the row or fails. "ON DUPLICATE KEY
         // UPDATE x = x" would say 1 for a row already there on a connection
         // opened with CLIENT_FOUND_ROWS, and INSERT IGNORE would cut a value
-        // that is too long instead of refusing it. A failure is a lost race
-        // only when the row is there afterwards.
+        // that is too long instead of refusing it. Only a duplicate key is a
+        // lost race, and only when the row there is not this claim's own (an
+        // error after the row went in); a deadlock or a lock wait is an error.
         try {
-            $this->db->execNoCount('INSERT INTO ' . Schema::table('counter_entry') . '
+            $this->db->exec('INSERT INTO ' . Schema::table('counter_entry') . '
                 (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source,
-                 username, claim_token, claimed_at, assigned_at, unit_key)
-                VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, 0, NULL)',
+                 username, claim_token, claimed_at, assigned_at, unit_key, retired)
+                VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, UNIX_TIMESTAMP(), 0, NULL, 0)',
                 [(int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance, (string) $stratum,
-                 self::STATUS_CLAIMING, (string) $source, (string) $username, (string) $token, (int) $now]);
-            return true;
+                 self::STATUS_CLAIMING, (string) $source, (string) $username, (string) $token]);
+            if ($this->db->affected() === 1) return true;
         } catch (\Throwable $e) {
-            if ($this->entry($pid, $counter, $record, $event, $instance) !== null) return false;
-            throw $e;
+            if (!DbError::isDuplicateKey($e)) throw $e;
         }
+        $there = $this->entry($pid, $counter, $record, $event, $instance);
+        return $there !== null && $there['status'] === self::STATUS_CLAIMING && $there['claim_token'] === (string) $token;
     }
 
     /** Refuse a value longer than its column, rather than let any server cut it. */
@@ -239,23 +399,52 @@ final class CounterStore
         }
     }
 
+    /** Throws when $label does not fit the entry's label column (checked before a number is taken). */
+    public static function fitsLabel($label)
+    {
+        self::fits($label, 400, 'number text');
+    }
+
     /**
      * Number a claimed entry: $seq, status assigned, $label the text the
      * field gets (null: the number itself). False when the claim is
      * no longer this request's ($token), which leaves $seq given to nobody:
-     * a gap, never a second holder.
+     * a gap, never a second holder. A $seq another entry of the stratum
+     * holds is refused by uq_counter_seq, and throws.
      */
     public function assign($pid, $counter, $record, $event, $instance, $token, $seq, $unitKey, $label, $now)
     {
         if ($label !== null) self::fits($label, 400, 'number text');
         $this->db->exec('UPDATE ' . Schema::table('counter_entry') . '
             SET seq = ?, status = ?, assigned_at = ?, unit_key = ?, label = ?
-            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
               AND status = ? AND claim_token = ?',
             [(int) $seq, self::STATUS_ASSIGNED, (int) $now, $unitKey, $label,
              (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
              self::STATUS_CLAIMING, (string) $token]);
         return $this->db->affected() === 1;
+    }
+
+    /**
+     * Number a claimed entry and the person it owns in one statement: the
+     * entry gets $seq as assign() gives it, and unit $unit gets $seq, only
+     * while this request still holds the claim ($token) and the unit is
+     * still this entry's and holds no number. Both rows change, or neither:
+     * false leaves $seq a gap. A multi-table UPDATE counts both rows.
+     */
+    public function assignWithUnit($pid, $counter, $record, $event, $instance, $token, $seq, $part, $unit, $label, $now)
+    {
+        if ($label !== null) self::fits($label, 400, 'number text');
+        $this->db->exec('UPDATE ' . Schema::table('counter_entry') . ' e JOIN ' . Schema::table('counter_unit') . ' u
+              ON u.project_id = e.project_id AND u.counter_id = e.counter_id AND u.part = ? AND u.unit_key = ?
+             AND u.record = e.record AND u.event_id = e.event_id AND u.instance = e.instance AND u.seq IS NULL AND u.retired = 0
+            SET e.seq = ?, e.status = ?, e.assigned_at = ?, e.unit_key = ?, e.label = ?, u.seq = ?
+            WHERE e.project_id = ? AND e.counter_id = ? AND e.record = ? AND e.event_id = ? AND e.instance = ? AND e.retired = 0
+              AND e.status = ? AND e.claim_token = ?',
+            [(string) $part, (string) $unit, (int) $seq, self::STATUS_ASSIGNED, (int) $now, (string) $unit, $label, (int) $seq,
+             (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
+             self::STATUS_CLAIMING, (string) $token]);
+        return $this->db->affected() === 2;
     }
 
     /**
@@ -269,7 +458,7 @@ final class CounterStore
         if ($label !== null) self::fits($label, 400, 'number text');
         $this->db->exec('UPDATE ' . Schema::table('counter_entry') . '
             SET repeat_of = ?, status = ?, assigned_at = ?, unit_key = ?, label = ?
-            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
               AND status = ? AND claim_token = ?',
             [(int) $of, self::STATUS_REPEAT, (int) $now, $unitKey, $label,
              (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
@@ -284,11 +473,88 @@ final class CounterStore
     public function releaseClaim($pid, $counter, $record, $event, $instance, $token)
     {
         $this->db->exec('DELETE FROM ' . Schema::table('counter_entry') . '
-            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
               AND status = ? AND claim_token = ? AND seq IS NULL',
             [(int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
              self::STATUS_CLAIMING, (string) $token]);
         return $this->db->affected() === 1;
+    }
+
+    /**
+     * Retire the entry of one record, event and instance: its record was
+     * deleted, or its record id now names another record. It becomes
+     * "deleted" under a retired value of its own (a time, a second later for
+     * each try that finds the value taken), so it keeps its number and frees
+     * the place; the person it numbered (its unit) follows it. A claim is
+     * never retired: a request is numbering it. False when there was no such
+     * entry to retire.
+     */
+    public function retire($pid, $counter, $record, $event, $instance, $now)
+    {
+        $t = Schema::table('counter_entry');
+        for ($i = 0; $i < self::RETIRE_TRIES; $i++) {
+            $mark = max(1, (int) $now + $i);
+            try {
+                $this->db->exec('UPDATE ' . $t . ' SET retired = ?, status = ?
+                    WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
+                      AND status <> ?',
+                    [$mark, self::STATUS_DELETED, (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
+                     self::STATUS_CLAIMING]);
+            } catch (\Throwable $e) {
+                // That place was retired at this very time before: the next second.
+                if (DbError::isDuplicateKey($e)) continue;
+                throw $e;
+            }
+            if ($this->db->affected() !== 1) return false;
+            $this->db->exec('UPDATE ' . Schema::table('counter_unit') . ' SET retired = ?
+                WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0',
+                [$mark, (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance]);
+            return true;
+        }
+        throw new ScanStoreUnavailable('the counter entry could not be retired');
+    }
+
+    /**
+     * The entries of a stratum that hold text $label in the field, at most
+     * LABEL_MATCHES: ['record', 'event_id' => int, 'instance' => int,
+     * 'status'], numbered or repeats, none retired.
+     */
+    public function findByLabel($pid, $counter, $stratum, $label)
+    {
+        $r = $this->db->select('SELECT record, event_id, instance, status FROM ' . Schema::table('counter_entry') . '
+            WHERE project_id = ? AND counter_id = ? AND stratum_key = ? AND label = ? AND retired = 0
+              AND status IN (?, ?) LIMIT ' . self::LABEL_MATCHES,
+            [(int) $pid, (string) $counter, (string) $stratum, (string) $label, self::STATUS_ASSIGNED, self::STATUS_REPEAT]);
+        $out = [];
+        foreach ($r ?: [] as $row) {
+            $out[] = ['record' => (string) $row[0], 'event_id' => (int) $row[1], 'instance' => (int) $row[2], 'status' => (string) $row[3]];
+        }
+        return $out;
+    }
+
+    /**
+     * Move a numbered entry from record $from to record $to (the record was
+     * renamed), with the person it owns. False when there was no such entry,
+     * or $to holds an entry there already.
+     */
+    public function moveEntry($pid, $counter, $from, $to, $event, $instance)
+    {
+        self::fits($to, 400, 'record id');
+        try {
+            $this->db->exec('UPDATE ' . Schema::table('counter_entry') . ' SET record = ?
+                WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
+                  AND status IN (?, ?)',
+                [(string) $to, (int) $pid, (string) $counter, (string) $from, (int) $event, (int) $instance,
+                 self::STATUS_ASSIGNED, self::STATUS_REPEAT]);
+        } catch (\Throwable $e) {
+            if (DbError::isDuplicateKey($e)) return false;
+            throw $e;
+        }
+        if ($this->db->affected() !== 1) return false;
+        $this->db->exec('UPDATE ' . Schema::table('counter_unit') . ' SET record = ?
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0',
+            [(string) $to, (int) $pid, (string) $counter, (string) $from, (int) $event, (int) $instance]);
+        return true;
     }
 
     // -- units (distinct "key") ----------------------------------------------------
@@ -302,25 +568,27 @@ final class CounterStore
     {
         self::fits($record, 400, 'record id');
         try {
-            $this->db->execNoCount('INSERT INTO ' . Schema::table('counter_unit') . '
-                (project_id, counter_id, part, unit_key, record, event_id, instance, seq)
-                VALUES (?, ?, ?, ?, ?, ?, ?, NULL)',
+            $this->db->exec('INSERT INTO ' . Schema::table('counter_unit') . '
+                (project_id, counter_id, part, unit_key, record, event_id, instance, seq, retired)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 0)',
                 [(int) $pid, (string) $counter, (string) $part, (string) $unit, (string) $record, (int) $event, (int) $instance]);
-            return true;
+            if ($this->db->affected() === 1) return true;
         } catch (\Throwable $e) {
-            if ($this->unitOwner($pid, $counter, $part, $unit) !== null) return false;
-            throw $e;
+            // Only a duplicate key is someone else's person (claimEntry).
+            if (!DbError::isDuplicateKey($e)) throw $e;
         }
+        return false;
     }
 
     /**
      * Who owns unit $unit, or null: ['record', 'event_id' => int,
-     * 'instance' => int, 'seq' => ?int]. A null seq means the owner is still
-     * being numbered, or failed part way.
+     * 'instance' => int, 'seq' => ?int, 'retired' => int]. A null seq means
+     * the owner is still being numbered, or failed part way. A retired owner
+     * is the entry of a deleted record: the person keeps its number.
      */
     public function unitOwner($pid, $counter, $part, $unit)
     {
-        $r = $this->db->select('SELECT record, event_id, instance, seq FROM ' . Schema::table('counter_unit') . '
+        $r = $this->db->select('SELECT record, event_id, instance, seq, retired FROM ' . Schema::table('counter_unit') . '
             WHERE project_id = ? AND counter_id = ? AND part = ? AND unit_key = ?',
             [(int) $pid, (string) $counter, (string) $part, (string) $unit]);
         if (!$r) return null;
@@ -329,6 +597,7 @@ final class CounterStore
             'event_id' => (int) $r[0][1],
             'instance' => (int) $r[0][2],
             'seq' => ($r[0][3] === null || $r[0][3] === '') ? null : (int) $r[0][3],
+            'retired' => (int) $r[0][4],
         ];
     }
 

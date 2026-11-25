@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Mutations of @UVCOUNTER, applied only to a disposable copy.
+
+Each mutation breaks one guarantee the counter suites claim to hold (most
+from the four red teams of 2026-11-25). The named suite must then fail; a
+mutation it survives is a hole in the tests. The anchors are exact text and
+must occur once.
+
+Usage: PHP_BIN=php python tests/counter_mutations.py [part of a mutation's name ...]
+       python tests/counter_mutations.py --check   (the anchors only, no suite run)
+
+The mutations of the SQL (suite tests/mysql/run.php, case counter) run only
+when UV_DB_HOST and the other UV_DB_* variables name a MySQL or MariaDB
+server; without one they are reported as skipped, never as killed.
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+PHP = os.environ.get('PHP_BIN', 'php')
+NODE = os.environ.get('NODE_BIN', 'node')
+UV = 'UniversalValidator.php'
+STORE = 'php/Scan/CounterStore.php'
+ASSIGNER = 'php/Scan/CounterAssigner.php'
+RULES = 'php/AnnotationRules.php'
+HISTORY = 'php/ValueHistory.php'
+DBERROR = 'php/Scan/DbError.php'
+MAINT = 'php/Scan/ScanMaintenance.php'
+ENGINE = 'js/engine.js'
+
+CP = 'tests/counter_php.php'
+CM = 'tests/counter_module_php.php'
+CH = 'tests/counter_history_php.php'
+CD = 'tests/counter_dom_js.cjs'
+CRON = 'tests/scan_cron_php.php'
+MYSQL = 'tests/mysql/run.php'
+
+MUTATIONS = [
+    # ---- the grammar (AnnotationRules) ------------------------------------------------
+    ('a setting named twice kept', RULES,
+     "            $twice = self::duplicateKey($val);\n            if ($twice !== null) {\n                return ['error' => self::TAG_COUNTER . ' names",
+     "            $twice = null;\n            if ($twice !== null) {\n                return ['error' => self::TAG_COUNTER . ' names", CP),
+    ('an invisible character in format kept', RULES,
+     "if (preg_match('/[\\x00-\\x1F\\x7F]|[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/u', $t))",
+     "if (preg_match('/[\\x00-\\x1F\\x7F]/', $t))", CP),
+    ('a format too long for its column kept', RULES,
+     "        if ($bytes > self::MAX_COUNTER_LABEL_BYTES) {",
+     "        if (false) {", CP),
+    ('scope event with each record kept', RULES,
+     "        if ($eachOk && in_array('event', $scope, true) && (!isset($frag['counterEach']) || $frag['counterEach'] === 'record')) {",
+     "        if (false) {", CP),
+    ('key with a count per group and repeat same kept', RULES,
+     "        if ($hasKey && $strata && (!isset($frag['counterDistinct']) || $frag['counterDistinct'] === 'counter')",
+     "        if (false && (!isset($frag['counterDistinct']) || $frag['counterDistinct'] === 'counter')", CP),
+    ('counterNumber reads past the pad', RULES,
+     "                    $re .= '([0-9]{' . (isset($p[1]) && $p[1] !== '' ? (int) $p[1] : 1) . ',})';",
+     "                    $re .= '([0-9]{1,})';", CP),
+    ('counterNumber takes a number past the largest "from"', RULES,
+     "        return $n <= self::MAX_COUNTER_FROM ? $n : null;",
+     "        return $n;", CP),
+
+    # ---- the ledger (CounterStore) -------------------------------------------------------
+    ('a claim lost to an error other than a duplicate key taken for a lost race', STORE,
+     "            if ($this->db->affected() === 1) return true;\n        } catch (\\Throwable $e) {\n            if (!DbError::isDuplicateKey($e)) throw $e;\n        }\n        $there",
+     "            if ($this->db->affected() === 1) return true;\n        } catch (\\Throwable $e) {\n        }\n        $there", CP),
+    ("another request's claim read as this one's", STORE,
+     "        return $there !== null && $there['status'] === self::STATUS_CLAIMING && $there['claim_token'] === (string) $token;",
+     "        return $there !== null && $there['status'] === self::STATUS_CLAIMING;", CP),
+    ('a number below the start taken', STORE,
+     "        if ($seq < $start) throw new ScanStoreUnavailable('the counter reported a number below its start');",
+     "", CP),
+    # (a write of one row of the two cannot happen: the join changes both or neither)
+    ('the joined write taken without its rows', STORE,
+     "        return $this->db->affected() === 2;",
+     "        return true;", MYSQL),
+    ('a retired entry read as live', STORE,
+     "            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0',\n            [(int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance]);\n        if (!$r) return null;",
+     "            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?',\n            [(int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance]);\n        if (!$r) return null;", MYSQL),
+    ("a retire that leaves the person's row live", STORE,
+     "            if ($this->db->affected() !== 1) return false;\n            $this->db->exec('UPDATE ' . Schema::table('counter_unit') . ' SET retired = ?",
+     "            if ($this->db->affected() !== 1) return false;\n            if (false) $this->db->exec('UPDATE ' . Schema::table('counter_unit') . ' SET retired = ?", CP),
+    ('the audit reads a changed setting as no pause', STORE,
+     "        if ($row['configPrint'] !== (string) $configPrint && $this->hasEntries($pid, $counter)) return 'paused-config';",
+     "", CM),
+    ('a changed setting taken although numbers were given', STORE,
+     "            if ($this->hasEntries($pid, $counter)) {\n                $out['state'] = 'paused-config';",
+     "            if (false) {\n                $out['state'] = 'paused-config';", CP),
+    ('a field text too long only refused after the number', STORE,
+     "    public static function fitsLabel($label)\n    {\n        self::fits($label, 400, 'number text');",
+     "    public static function fitsLabel($label)\n    {\n        return;", CP),
+    ('a duplicate key read as another error', DBERROR,
+     "            if ((int) $e->getCode() === 1062) return true;",
+     "            if ((int) $e->getCode() === 1062) return false;", CP),
+
+    # ---- the assigner (CounterAssigner) --------------------------------------------------
+    ('a short key goes on to the ledger', ASSIGNER,
+     "        if (strlen($this->secret) < CounterStore::SECRET_MIN) {",
+     "        if (false) {", CP),
+    ('a paused change of settings numbers on', ASSIGNER,
+     "        if ($def['state'] === 'paused-config') return self::out('paused-config');",
+     "", CP),
+    ('a log that cannot answer taken for no delete', ASSIGNER,
+     "                if ($ended === 'unknown') return self::out('unsure');",
+     "", CP),
+    ('a deleted record keeps its number', ASSIGNER,
+     "                if ($ended === 'yes') {",
+     "                if (false) {", CP),
+    ('the log read for a field that holds its number', ASSIGNER,
+     "            if ($value === '') {\n                $ended =",
+     "            if (true) {\n                $ended =", CP),
+    ("a claim timed by the web server's clock", ASSIGNER,
+     "if ($entry['seq'] !== null || $entry['db_now'] - $entry['claimed_at'] < self::STALE_CLAIM_SECONDS)",
+     "if ($entry['seq'] !== null || $now - $entry['claimed_at'] < self::STALE_CLAIM_SECONDS)", CP),
+    ('a field holding text numbered over', ASSIGNER,
+     "        if ($value !== '') {\n            $r = $this->takeOver(",
+     "        if (false) {\n            $r = $this->takeOver(", CP),
+    ('a number past the held ones adopted', ASSIGNER,
+     "if (!is_int($n) || $n < 0 || $n >= (int) $def['adoptBelow']) return self::out('foreign');",
+     "if (!is_int($n) || $n < 0) return self::out('foreign');", CP),
+    ("a live record's number moved", ASSIGNER,
+     "                if (call_user_func($gone, $c['record']) !== true) continue;",
+     "", CP),
+    ('the counter starts below the held numbers', ASSIGNER,
+     "        return max(isset($spec['from']) ? (int) $spec['from'] : 1, (int) $def['adoptBelow']);",
+     "        return isset($spec['from']) ? (int) $spec['from'] : 1;", CP),
+    ('the field text made only after a number is taken', ASSIGNER,
+     "            $probe = call_user_func($labelOf, self::WIDEST_SEQ, false);\n            if ($probe !== null) CounterStore::fitsLabel($probe);",
+     "", CP),
+    ('a late failure leaves its claim', ASSIGNER,
+     "            // $seq stays a gap; the claims go back, so the next save numbers the entry.\n            $this->store->releaseClaim($pid, $counter, $record, $event, $instance, $token);",
+     "            // $seq stays a gap.", CP),
+    ('an entry that claimed its person and died stays busy', ASSIGNER,
+     "                    // This entry claimed the person before and died: it goes on.\n                    $ownUnit = true;",
+     "                    return self::out('busy', null, null, null, $retired);", CP),
+    ("a person row missing its owner's number left as it is", ASSIGNER,
+     "                        $this->store->setUnitSeq($pid, $counter, $part, $unit, $oe['seq']);",
+     "", CP),
+    ('a retired owner kept as the person', ASSIGNER,
+     "        if ($owner['retired'] !== 0) return true;",
+     "", CP),
+
+    # ---- the log (ValueHistory::endedSince) ----------------------------------------------
+    ('an erase of the project since read as none', HISTORY,
+     "            if ($erase) return 'yes';",
+     "", CH),
+    ('a new record of that id read as none', HISTORY,
+     "                if ($start === true) return 'yes';",
+     "", CH),
+    ('an INSERT at the moment of the number read as a new record', HISTORY,
+     "                if ((string) $row[1] <= $ts) continue;",
+     "                if ((string) $row[1] < $ts) continue;", CH),
+    ('a record delete read as none', HISTORY,
+     "            if (self::wholeRecordDelete($row)) return 'yes';",
+     "", CH),
+    ('a delete the reader cannot place read as none', HISTORY,
+     "            if (!self::partDelete($row)) { $unknown = true; continue; }",
+     "            if (!self::partDelete($row)) continue;", CH),
+    ("another instance's delete read as this one's", HISTORY,
+     "            if ((int) $scope[0] !== (int) $instance) continue;",
+     "", CH),
+    ('more rows than read taken as all', HISTORY,
+     "        if (!is_array($rows) || count($rows) > self::ENDED_ROWS) return 'unknown';",
+     "        if (!is_array($rows)) return 'unknown';", CH),
+
+    # ---- the module ----------------------------------------------------------------------
+    ('the record ID field numbered', UV,
+     "        if ($pid !== null && $name === $this->recordIdFieldOf($pid)) {",
+     "        if (false) {", CM),
+    ('each record on a repeating form kept', UV,
+     "        if ($each !== 'instance' && $this->formRepeatsAnywhere($pid, $form) === true) {",
+     "        if (false) {", CM),
+    ('an Identifier key on a survey kept', UV,
+     "        if (isset($frag['counterKey']) && is_array($frag['counterKey']) && $this->instrumentIsSurvey($pid, $form) === true) {",
+     "        if (false) {", CM),
+    ('counters that read each other kept', UV,
+     "            if ($via === null || !empty($rules[$start]['configError'])) continue;",
+     "            continue;", CM),
+    ('counters numbered in the order they are written', UV,
+     "                if (array_diff_key($deps, $out)) continue;",
+     "", CM),
+    ('a counter reads a number not written yet', UV,
+     "            if ($queue && array_intersect_key($queue, self::counterReads($r, $dd))) {",
+     "            if (false) {", CM),
+    ('an open survey response numbered', UV,
+     "        if ($this->surveySave && $this->surveyResponseOpen($pid, $record, $instrument, $event_id, $instance)) return;",
+     "", CM),
+    ("a save inside a caller's transaction numbered", UV,
+     "        if ($this->inOpenTransaction()) {",
+     "        if (false) {", CM),
+    ('a Missing Data Code in key counted', UV,
+     "                if (self::isMissingCode($v, $codes)) return ['state' => 'blank', 'mdc' => (string) $f] + $out;\n                if (Logic::lookupTrim($v) === '') return ['state' => 'blank'] + $out;",
+     "                if (Logic::lookupTrim($v) === '') return ['state' => 'blank'] + $out;", CM),
+    ('a survey save counted under scope user', UV,
+     "                if (!is_string($u) || $u === '') return ['state' => 'blank', 'why' => 'the save has no user'] + $out;",
+     "", CM),
+    ('a fresh claim reported', UV,
+     "                    && $entry['db_now'] - $entry['claimed_at'] < Scan\\CounterAssigner::STALE_CLAIM_SECONDS) continue;",
+     "                    && false) continue;", CM),
+    ('a number "when" no longer holds for not reported', UV,
+     "                    if ($in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];",
+     "", CM),
+    ('a paused counter reported as not-numbered', UV,
+     "                if ($state === 'paused-key' || $state === 'paused-config') {",
+     "                if (false) {", CM),
+    ('the read ahead left incomplete', UV,
+     "        foreach (array_keys($fields) as $f) foreach ($recordIds as $rec) $this->counterEntryLoaded[$pid . '|' . $f . '|' . $rec] = true;",
+     "", CM),
+    ('the number in clear under log mode hashed', UV,
+     "            } elseif ($mode !== 'none' && $shown !== '') {",
+     "            } elseif ($mode !== 'none' && $shown !== '') {\n                $entry['value'] = $shown;", CM),
+    ('no note of the number after the save', UV,
+     "        if ($o === 'numbered' || $o === 'repeat') {\n            $this->noteAfterSave(",
+     "        if (false) {\n            $this->noteAfterSave(", CM),
+    ("the module's own write audited as a person's save", UV,
+     "        if (self::$returnWriting) return;",
+     "", CM),
+    ('the ledger dropped with the scan tables', MAINT,
+     "array_diff(Schema::tables(), [$last], Schema::keptOnDrop())",
+     "array_diff(Schema::tables(), [$last])", CRON),
+
+    # ---- the page ----------------------------------------------------------------------
+    ('the counter shown on a survey page', ENGINE,
+     '    if(typeof QRID_IS_SURVEY === "undefined" || !QRID_IS_SURVEY || !document.head) return;',
+     '    if(!document.head) return;', CD),
+    ('a name that is no field name put in the style rule', ENGINE,
+     '    var rows = fields.filter(function(f){ return /^[a-z][a-z0-9_]*$/.test(String(f)); })',
+     '    var rows = fields.filter(function(f){ return true; })', CD),
+]
+
+
+def run(suite, cwd):
+    """The suite's result, or None for the database suite when no server is named."""
+    env = None
+    if suite == MYSQL:
+        if not os.environ.get('UV_DB_HOST'):
+            return None
+        cmd = [PHP, '-d', 'extension=mysqli', suite]
+        env = dict(os.environ, UV_CASES='counter')
+    else:
+        cmd = [NODE, suite] if suite.endswith('.cjs') else [PHP, suite]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
+
+
+def check_anchors(base):
+    bad = []
+    for name, filename, original, replacement, suite in MUTATIONS:
+        count = (base / filename).read_text(encoding='utf-8').count(original)
+        if count != 1:
+            bad.append(f'{name}: the anchor must occur once in {filename}, found {count}')
+    return bad
+
+
+def main():
+    bad = check_anchors(ROOT)
+    if bad:
+        sys.exit('\n'.join(bad))
+    if '--check' in sys.argv:
+        print(f'counter_mutations: {len(MUTATIONS)} anchors, each found once')
+        return
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    chosen = [m for m in MUTATIONS if not only or any(o in m[0] for o in only)]
+    survived = []
+    skipped = []
+    with tempfile.TemporaryDirectory(prefix='uv-counter-mutations-') as directory:
+        copy = Path(directory)
+        for folder in ['php', 'js', 'tests', 'data', 'docs', 'site', 'pages']:
+            shutil.copytree(ROOT / folder, copy / folder)
+        for filename in [UV, 'config.json']:
+            shutil.copy2(ROOT / filename, copy / filename)
+        # in the copy, so a suite the copy alone breaks stops the run
+        for suite in sorted({m[-1] for m in chosen}):
+            res = run(suite, copy)
+            if res is not None and res.returncode != 0:
+                sys.exit(f'{suite} fails in the copy before any mutation:\n{res.stdout[-2000:]}{res.stderr[-2000:]}')
+        for name, filename, original, replacement, suite in chosen:
+            path = copy / filename
+            source = path.read_text(encoding='utf-8')
+            path.write_text(source.replace(original, replacement), encoding='utf-8', newline='')
+            if filename.endswith('.php'):
+                subprocess.run([PHP, '-l', str(path)], check=True, stdout=subprocess.DEVNULL)
+            result = run(suite, copy)
+            path.write_text(source, encoding='utf-8', newline='')
+            if result is None:
+                skipped.append(name)
+                print(f'skipped (no UV_DB_HOST): {name}')
+            elif result.returncode == 0:
+                survived.append(name)
+                print(f'SURVIVED: {name} ({suite})')
+            else:
+                print(f'killed: {name}')
+    if survived:
+        sys.exit(f'counter_mutations: {len(survived)} of {len(chosen)} mutations survived')
+    ran = len(chosen) - len(skipped)
+    print(f'counter_mutations: {ran} mutations, every one killed' + (f'; {len(skipped)} skipped (no database)' if skipped else ''))
+
+
+if __name__ == '__main__':
+    main()
