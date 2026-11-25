@@ -8279,7 +8279,8 @@ class UniversalValidator extends AbstractExternalModule
         // and assertion in the report attached to the wrong rule with nothing to
         // detect it. Stable rule identity is Tasks 5-6; this closes the window
         // in the meantime.
-        $key = (string) ($pid === null ? '' : $pid) . '|qualified=' . ($this->temporalOptions($pid, true)['qualified'] ? '1' : '0');
+        $topts = $this->temporalOptions($pid, true);
+        $key = (string) ($pid === null ? '' : $pid) . '|qualified=' . ($topts['qualified'] ? '1' : '0') . '|arith=' . (empty($topts['arith']) ? '0' : '1');
         if ($fields !== null) {
             $fields = array_values(array_unique(array_map('strval', $fields)));
             sort($fields);
@@ -9317,6 +9318,10 @@ class UniversalValidator extends AbstractExternalModule
             $enabled = in_array($settings['enable-event-instance-refs'] ?? $wasEnabled, [true,1,'1','true'],true);
             // Turning the dialect off preserves its authored rules for reactivation.
             $parseExtended = $enabled || $wasEnabled;
+            // Arithmetic in conditions the same way: a rule that uses it is refused
+            // while the setting is off, and turning it off keeps such rules.
+            $arithWas = !empty($this->temporalOptions($pid)['arith']);
+            $parseArith = $arithWas || in_array($settings['enable-condition-arithmetic'] ?? $arithWas, [true,1,'1','true'], true);
             $errors = ($enabled && !$wasEnabled) ? $this->temporalActivationProblems($pid) : [];
             $errors = array_merge($errors, self::crossSettingsProblems($settings, $pid, $known, $identifiers));
             $zone = (isset($settings['window-timezone']) && is_string($settings['window-timezone']))
@@ -9328,7 +9333,7 @@ class UniversalValidator extends AbstractExternalModule
             $clean = [];    // assembled live rules, for the cross-rule check below
             $rowNums = [];  // their 1-based dialog row numbers, for messages
             foreach (self::rowsFromFlatSettings($settings) as $i => $row) {
-                $rule = $this->settingRowToRule($row, $known, $types, $choices, $identifiers, ['qualified' => $parseExtended], $dd, $layout,
+                $rule = $this->settingRowToRule($row, $known, $types, $choices, $identifiers, ['qualified' => $parseExtended, 'arith' => $parseArith], $dd, $layout,
                     $pid ? $this->missingDataCodes($pid) : []);
                 if ($rule === null) continue;
                 if (!empty($rule['configError'])) {

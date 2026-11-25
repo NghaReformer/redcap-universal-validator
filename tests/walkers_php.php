@@ -177,6 +177,7 @@ namespace {
         'AnnotationRules::existsWhereFieldsOf' => 'where',
         'AnnotationRules::existsWhereErrors' => 'where',
         'AnnotationRules::checkCounter' => 'cond',
+        'AnnotationRules::condError' => 'cond',
         'Branching::whenExclusive' => 'cond',
         'LiveLookups::activeRuleFor' => 'cond',
         'Logic::canonicalKey' => 'key',

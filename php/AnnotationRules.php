@@ -275,7 +275,7 @@ class AnnotationRules
      * names @UVREQUIRED, or @DEFAULT='see @UVALIDATE rules', makes no rule
      * (VAL-7, AST-9, REQ-11).
      */
-    public static function extractTagsDetailed($annotation, $tag, $bare = 'token')
+    public static function extractTagsDetailed($annotation, $tag, $bare = 'token', array $opts = [])
     {
         $ann = (string) $annotation;
         $len = strlen($ann);
@@ -331,7 +331,7 @@ class AnnotationRules
                 continue;
             }
             $after = $start - 1;
-            $read = self::readValue(substr($ann, $start), $bare);
+            $read = self::readValue(substr($ann, $start), $bare, $opts);
             $eg = $tag . '="[a]=\'1\' and [b]=\'2\'".';
             $out[] = ['value' => $read['value'], 'error' => $inIf !== null ? $inIf : (isset($read['quoteCut'])
                 ? 'has a quoted value that ends at its second ' . $read['quoteCut'][0] . ', and "' . $read['quoteCut'][1]
@@ -340,8 +340,9 @@ class AnnotationRules
                 : (isset($read['extra'])
                     ? 'reads as the condition "' . $read['value'] . '" followed by "' . $read['extra'] . '", which is neither part of '
                         . 'a condition the module reads nor a note in plain words, so the rule is not cut short there. Put the whole '
-                        . 'condition in quotes, e.g. ' . $eg . ' Arithmetic and functions are not read; a note is words only, with '
-                        . 'no [field], =, < or >.'
+                        . 'condition in quotes, e.g. ' . $eg . (isset($read['arithOff']) ? ' Arithmetic is off for this project. '
+                        . self::ARITH_OFF . ' Functions are not read;' : (empty($opts['arith']) ? ' Arithmetic and functions are not read;'
+                        : ' Functions other than abs() are not read;')) . ' a note is words only, with no [field], =, < or >.'
                 : (!$read['continues'] ? null
                 : (isset($read['hint'])
                     ? 'reads as the condition "' . $read['value'] . '" followed by more of a condition, which ' . $read['hint']
@@ -482,6 +483,24 @@ class AnnotationRules
         return null;
     }
 
+    /** What a project that has not turned arithmetic in conditions on is told to do. */
+    const ARITH_OFF = 'Enable arithmetic in conditions in project settings first.';
+
+    /**
+     * The parse error $error of condition key $key, whose $text did not parse
+     * with $opts. A text that parses with arithmetic, in a project that has not
+     * turned it on, says so and how to turn it on, as an event or instance
+     * reference does. A key that never takes arithmetic keeps its error.
+     */
+    private static function condError($key, $text, array $opts, $error)
+    {
+        if (empty($opts['arith']) && is_string($text) && ModeRegistry::condOptions($key, ['arith' => true])
+            && !empty(Logic::parse($text, ModeRegistry::condOptions($key, ['arith' => true] + $opts))['ok'])) {
+            return 'uses arithmetic (+ - * / or abs), which is off for this project. ' . self::ARITH_OFF;
+        }
+        return $error;
+    }
+
     /**
      * Read one tag value: {json} (brace-balanced), quoted text, or a bare
 
@@ -491,7 +510,7 @@ class AnnotationRules
      * and 'extra' when text follows it that is neither more of a condition nor
      * a note in plain words (AST-1).
      */
-    private static function readValue($rest, $bare = 'token')
+    private static function readValue($rest, $bare = 'token', array $opts = [])
     {
         $plain = function ($v, $length = null) {
             return ['value' => $v, 'length' => $length === null ? strlen($v) : $length, 'continues' => false];
@@ -533,10 +552,18 @@ class AnnotationRules
             return $out;
         }
         if ($bare === 'condition') {
-            $p = Logic::parsePrefix($rest);
+            $p = Logic::parsePrefix($rest, ['arith' => !empty($opts['arith'])]);
             if ($p['length'] > 0) {
-                return ['value' => substr($rest, 0, $p['length']), 'length' => $p['length'], 'continues' => $p['continues'],
+                $out = ['value' => substr($rest, 0, $p['length']), 'length' => $p['length'], 'continues' => $p['continues'],
                         'hint' => $p['hint'], 'extra' => $p['extra']];
+                // Refused as before ("[a] <= [b]" and then "* 2"), and when the
+                // line reads whole with arithmetic, in a project that has not
+                // turned it on, the refusal says how to turn it on.
+                if (empty($opts['arith']) && $p['extra'] !== null) {
+                    $pa = Logic::parsePrefix($rest, ['arith' => true]);
+                    if ($pa['length'] > $p['length'] && !$pa['continues'] && $pa['extra'] === null) $out['arithOff'] = true;
+                }
+                return $out;
             }
             // nothing parses: keep the first token, so the parser reports the
             // condition's own error, as before
@@ -563,7 +590,7 @@ class AnnotationRules
      */
     public static function parseFieldAll($annotation, array $opts = [])
     {
-        $tags = self::extractTagsDetailed($annotation, self::TAG);
+        $tags = self::extractTagsDetailed($annotation, self::TAG, 'token', $opts);
         if (!$tags) return null;
         $out = [];
         foreach ($tags as $read) {
@@ -591,7 +618,7 @@ class AnnotationRules
             // Most fields hold one tag: the others need no scan (PRF-3).
             if (stripos($annotation, $tag) === false) continue;
             $parser = ModeRegistry::mode($mode)['parser'];
-            foreach (self::extractTagsDetailed($annotation, $tag, ModeRegistry::bareValue($mode)) as $read) {
+            foreach (self::extractTagsDetailed($annotation, $tag, ModeRegistry::bareValue($mode), $opts) as $read) {
                 $any = true;
                 $frag = $read['error'] !== null ? ['error' => $tag . ' ' . $read['error']] : self::$parser($read['value'], $opts);
                 if (isset($frag['error'])) $frag['_tag'] = $tag; // so groupMulti names the right tag
@@ -2574,7 +2601,7 @@ class AnnotationRules
             } else {
                 $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
                 if (empty($w['ok'])) {
-                    $errors[] = 'the "when" condition ' . $w['error'];
+                    $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
                 }
             }
         }
@@ -3120,7 +3147,7 @@ class AnnotationRules
         } else {
             $a = Logic::parse($assert, ModeRegistry::condOptions('assert', $opts));
             if (empty($a['ok'])) {
-                $errors[] = 'the "assert" condition ' . $a['error'];
+                $errors[] = 'the "assert" condition ' . self::condError('assert', $assert, $opts, $a['error']);
             } else {
                 // A test that names no field gives every value one answer: 1=0
                 // with "blockSave":"hard" held every save of the form (AST-8).
@@ -3142,7 +3169,7 @@ class AnnotationRules
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
                 $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
-                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
             }
         }
         if (isset($frag['blockSave'])
@@ -3376,7 +3403,7 @@ class AnnotationRules
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
                 $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
-                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
             }
         }
         if (isset($frag['blockSave'])
@@ -3648,7 +3675,7 @@ class AnnotationRules
         if (!is_string($w) || trim($w) === '') return array_merge($errors, ['"where" must be a condition on fields of the entry found' . $eg]);
         $p = Logic::parse($w);
         if (empty($p['ok'])) {
-            if (!empty(Logic::parse($w, ['qualified' => true] + $opts)['ok'])) {
+            if (!empty(Logic::parse($w, ['qualified' => true])['ok'])) {
                 $errors[] = '"where" tests fields of the entry the lookup finds, so it takes no event or instance '
                     . 'references — write [field]. Use "event" to choose the event searched.';
             } else {
@@ -3977,7 +4004,7 @@ class AnnotationRules
                 // entry being saved, as a plain "when" is. Arithmetic where the
                 // project allows it, as every condition key takes it.
                 $w = Logic::parse($frag['counterWhen'], ModeRegistry::condOptions('counterWhen', ['arith' => !empty($opts['arith'])]));
-                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('counterWhen', $frag['counterWhen'], ['arith' => !empty($opts['arith'])], $w['error']);
             }
         }
         $keyOk = isset($frag['counterKey']) ? self::checkFieldNameList($frag['counterKey'], 'key', self::MAX_COUNTER_FIELDS, $errors) : true;

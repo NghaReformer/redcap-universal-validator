@@ -1030,6 +1030,8 @@ final class ModeRegistry
     public static function operandRef($text, array $opts = [])
     {
         if (!is_string($text) || trim($text) === '') return null;
+        // an operand is one field: never arithmetic
+        unset($opts['arith']);
         $p = Logic::parse($text . "=''", $opts);
         if (empty($p['ok'])) return null;
         $ast = $p['ast'];

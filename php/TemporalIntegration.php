@@ -16,7 +16,9 @@ trait TemporalIntegration
     {
         $key=(string)($pid===null?'':$pid);
         if(!$fresh && isset($this->temporalOptionsMemo[$key])) return $this->temporalOptionsMemo[$key];
-        return $this->temporalOptionsMemo[$key]=['qualified'=>in_array($this->getProjectSetting('enable-event-instance-refs',$pid),[true,1,'1','true'],true)];
+        return $this->temporalOptionsMemo[$key]=['qualified'=>in_array($this->getProjectSetting('enable-event-instance-refs',$pid),[true,1,'1','true'],true),
+            // arithmetic in the condition keys that take it (ModeRegistry::condOptions)
+            'arith'=>in_array($this->getProjectSetting('enable-condition-arithmetic',$pid),[true,1,'1','true'],true)];
     }
     private function temporalActivationProblems($pid)
     {
@@ -27,7 +29,8 @@ trait TemporalIntegration
         $errors=[];$rules=[];
         foreach ($dd as $field=>$meta) {
             // null for a field with no module tag, which is most fields: PHP 8 warned on each.
-            foreach (AnnotationRules::parseAllTags($meta['field_annotation'] ?? '', ['qualified'=>true]) ?: [] as $rule) {
+            // with arithmetic: whether the project allows it is the rule build's check
+            foreach (AnnotationRules::parseAllTags($meta['field_annotation'] ?? '', ['qualified'=>true,'arith'=>true]) ?: [] as $rule) {
                 if (isset($rule['type'])) {$rule['fields']=[$field];$rules[]=$rule;}
                 if (!TemporalRules::extended($rule)) continue;
                 foreach (array_merge(TemporalRules::validate($rule),TemporalRules::validateProject($rule,$shape)) as $error) $errors[]=$field.': '.$error;

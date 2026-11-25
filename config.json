@@ -197,6 +197,11 @@
       "type": "checkbox"
     },
     {
+      "key": "enable-condition-arithmetic",
+      "name": "Enable arithmetic in conditions (opt-in): + - * / and abs() in a \"when\", an @UVASSERT test and a @UVCOUNTER \"when\", e.g. [total] = [part_a] + [part_b]. Worked out exactly, with no rounding. A blank item, a Missing Data Code or a division by zero gives no answer, so a test passes until every item is entered: mark each item @UVREQUIRED. Disable to leave stored rules that use arithmetic inactive with configuration notices.",
+      "type": "checkbox"
+    },
+    {
       "key": "window-timezone",
       "name": "Time zone for @UVWINDOW \"notFuture\" (today and now, also for \"notPast\" and a \"from\" of \"today\" or \"now\"), as a name such as Africa/Douala. Blank uses the server's time zone. Set it when the sites entering data are in another time zone than the server: otherwise a date or time entered there as today or now can count as in the future or the past.",
       "type": "text"

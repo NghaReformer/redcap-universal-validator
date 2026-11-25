@@ -248,14 +248,14 @@ namespace {
     $m = mod($big);
     ob_start(); $m->redcap_data_entry_form_top(PID, '1', 'form_01', 1, null, 1); ob_get_clean();
     $memo = \Closure::bind(function () { return array_keys($this->rulesMemo); }, $m, get_class($m));
-    check('page: the rule list is the full one', $memo() === [PID . '|qualified=0']);
+    check('page: the rule list is the full one', $memo() === [PID . '|qualified=0|arith=0']);
     foreach (['unique-check' => 'f01_x03', 'exists-check' => 'f01_x06'] as $action => $field) {
         $mm = mod($big);
         $mm->redcap_module_ajax($action, ['field' => $field, 'values' => [$field => 'A-1']],
             PID, '1', 'form_01', 1, 1, null, null, null, '', '', 'nurse', null);
         $keys = \Closure::bind(function () { return array_keys($this->rulesMemo); }, $mm, get_class($mm))();
         check($action . ': builds the rules of "' . $field . '" only (memo ' . json_encode($keys) . ')',
-            $keys === [PID . '|qualified=0|fields=' . $field]);
+            $keys === [PID . '|qualified=0|arith=0|fields=' . $field]);
     }
 
     // ---- 4) the event/instance setting is read once per rule build ----------
@@ -269,7 +269,7 @@ namespace {
     $m2->projectSettings['enable-event-instance-refs'] = true;
     $key2 = \Closure::bind(function () { return array_keys($this->rulesMemo); }, $m2, get_class($m2));
     rules($m2);
-    check('setting: a build after the setting changed reads the new value', in_array(PID . '|qualified=1', $key2(), true));
+    check('setting: a build after the setting changed reads the new value', in_array(PID . '|qualified=1|arith=0', $key2(), true));
 
     echo "rule_scope_php: $n checks, $fail failure(s)\n";
     exit($fail === 0 ? 0 : 1);
