@@ -668,10 +668,11 @@ check('an unknown mode name throws', $threw);
 check('surveySave: @UVREQUIRED waits for a complete survey response', ModeRegistry::waitsForCompleteSurvey('required') === true);
 $allTypes = []; foreach (ModeRegistry::all() as $m) foreach ($m['types'] as $t) $allTypes[] = $t;
 $waiting = array_values(array_filter($allTypes, function ($t) { return ModeRegistry::waitsForCompleteSurvey($t); }));
-check('surveySave: no other mode waits (got ' . json_encode($waiting) . ')', $waiting === ['required']);
+check('surveySave: @UVCOUNTER numbers a survey response only once it is complete', ModeRegistry::waitsForCompleteSurvey('counter') === true);
+check('surveySave: no other mode waits (got ' . json_encode($waiting) . ')', $waiting === ['required', 'counter']);
 check('surveySave: an unknown type does not wait', ModeRegistry::waitsForCompleteSurvey('nope') === false);
 check('partialSave: the two survey buttons and the waiting types',
-    ModeRegistry::partialSave() === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required']]);
+    ModeRegistry::partialSave() === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter']]);
 
 echo "registry_php: $n checks, $fails failure(s)\n";
 exit($fails ? 1 : 0);

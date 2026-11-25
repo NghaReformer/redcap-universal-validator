@@ -66,6 +66,11 @@ class AnnotationRules
     const MAX_COUNTER_PAD = 12;
     /** Largest @UVCOUNTER "from". Room is left above it for the count itself. */
     const MAX_COUNTER_FROM = 1000000000;
+    /** Bytes the text a counter writes may take (uv_counter_entry.label). */
+    const MAX_COUNTER_LABEL_BYTES = 400;
+    /** Bytes a number takes at most in that text, and a group's unique name (REDCap keeps it in 100 characters or fewer). */
+    const COUNTER_SEQ_BYTES = 20;
+    const COUNTER_DAG_BYTES = 100;
     /** The keys a @UVCOUNTER tag's JSON may name, in this letter case. */
     const COUNTER_KEYS = ['when', 'key', 'distinct', 'repeat', 'caseSensitive', 'scope', 'with', 'each', 'from', 'format'];
 
@@ -1717,6 +1722,11 @@ class AnnotationRules
             }
             if ($cfg && array_values($cfg) === $cfg) {
                 return ['error' => self::TAG_COUNTER . ' takes its settings as a JSON object { ... }, e.g. ' . $eg . '.'];
+            }
+            // json_decode keeps the last of two equal keys without a word (AST-8).
+            $twice = self::duplicateKey($val);
+            if ($twice !== null) {
+                return ['error' => self::TAG_COUNTER . ' names "' . $twice . '" twice — give each setting once.'];
             }
             $unknown = array_diff(array_keys($cfg), self::COUNTER_KEYS);
             if ($unknown) {
@@ -4023,8 +4033,22 @@ class AnnotationRules
                 }
             }
         }
-        if (array_key_exists('counterEach', $frag) && !in_array($frag['counterEach'], self::COUNTER_EACH, true)) {
+        $eachOk = !array_key_exists('counterEach', $frag) || in_array($frag['counterEach'], self::COUNTER_EACH, true);
+        if (!$eachOk) {
             $errors[] = '"each" must be ' . implode(', ', self::COUNTER_EACH) . '.';
+        }
+        $scope = (isset($frag['counterScope']) && is_array($frag['counterScope'])) ? $frag['counterScope'] : [];
+        if ($eachOk && in_array('event', $scope, true) && (!isset($frag['counterEach']) || $frag['counterEach'] === 'record')) {
+            $errors[] = '"scope" "event" keeps one count per event, so a record has a number in each event it is counted in — add "each":"event" (or "instance").';
+        }
+        // A person counted in another group has no number of this group: with
+        // "repeat":"same" the field would get another group's number, which a
+        // different person of this group may hold.
+        $strata = ($scope && $scope !== ['project']) || !empty($frag['counterWith']);
+        if ($hasKey && $strata && (!isset($frag['counterDistinct']) || $frag['counterDistinct'] === 'counter')
+                && (!isset($frag['counterRepeat']) || $frag['counterRepeat'] === 'same')) {
+            $errors[] = 'with "key" and a count kept per ' . ($scope && $scope !== ['project'] ? '"scope"' : '"with"')
+                . ' group, a person counted in another group has no number of this group to repeat — use "distinct":"stratum" to count them again in each group, or "repeat":"none" to leave the field blank.';
         }
         if (array_key_exists('counterFrom', $frag)) {
             $f = $frag['counterFrom'];
@@ -4049,7 +4073,9 @@ class AnnotationRules
         if (!is_string($t) || $t === '') return '"format" must be a non-empty template that holds {seq}, e.g. "S{seq:4}".';
         $len = function_exists('mb_strlen') ? mb_strlen($t, 'UTF-8') : strlen($t);
         if ($len > self::MAX_COUNTER_FORMAT) return '"format" is limited to ' . self::MAX_COUNTER_FORMAT . ' characters.';
-        if (preg_match('/[\x00-\x1F\x7F]/', $t)) return '"format" cannot hold control characters.';
+        if (!preg_match('//u', $t)) return '"format" must be UTF-8 text.';
+        // Control, format (right-to-left override, zero width) and line or paragraph separator characters.
+        if (preg_match('/[\x00-\x1F\x7F]|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $t)) return '"format" cannot hold control or invisible characters.';
         preg_match_all('/\{([^{}]*)\}/', $t, $m);
         $seq = 0;
         $dag = 0;
@@ -4067,7 +4093,45 @@ class AnnotationRules
         if (strpbrk($rest, '{}') !== false) return '"format" has a brace that opens or closes no {seq}, {seq:N} or {dag}.';
         if ($seq !== 1) return '"format" must hold the number exactly once, as {seq} or {seq:N}.';
         if ($dag > 1) return '"format" may hold {dag} once.';
+        // The text written must fit its column with the longest number and group name.
+        $bytes = strlen($rest) + self::COUNTER_SEQ_BYTES + ($dag ? self::COUNTER_DAG_BYTES : 0);
+        if ($bytes > self::MAX_COUNTER_LABEL_BYTES) {
+            return '"format" is too long: its text, with the longest number' . ($dag ? ' and group name' : '') . ', must fit in '
+                . self::MAX_COUNTER_LABEL_BYTES . ' bytes.';
+        }
         return null;
+    }
+
+    /**
+     * The number a field's text stands for under template $format (the
+     * inverse of counterText), or null: digits alone without a template;
+     * with one, the text the template's literal parts and {seq} or {seq:N}
+     * (at least N digits) and {dag} (any text) make. A number above
+     * MAX_COUNTER_FROM is none: no counter starts there.
+     */
+    public static function counterNumber($format, $text)
+    {
+        $text = (string) $text;
+        if (!is_string($format) || $format === '') {
+            $digits = preg_match('/^([0-9]{1,10})$/D', $text, $m) ? $m[1] : null;
+        } else {
+            $re = '';
+            foreach (preg_split('/(\{seq(?::[0-9]+)?\}|\{dag\})/', $format, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
+                if ($part === '{dag}') { $re .= '.*?'; continue; }
+                if (preg_match('/^\{seq(?::([0-9]+))?\}$/D', $part, $p)) {
+                    $re .= '([0-9]{' . (isset($p[1]) && $p[1] !== '' ? (int) $p[1] : 1) . ',})';
+                    continue;
+                }
+                $re .= preg_quote($part, '/');
+            }
+            $digits = preg_match('/^' . $re . '$/sD', $text, $m) ? $m[1] : null;
+        }
+        if ($digits === null) return null;
+        $digits = ltrim($digits, '0');
+        if ($digits === '') return 0;
+        if (strlen($digits) > 10) return null;
+        $n = (int) $digits;
+        return $n <= self::MAX_COUNTER_FROM ? $n : null;
     }
 
     /**

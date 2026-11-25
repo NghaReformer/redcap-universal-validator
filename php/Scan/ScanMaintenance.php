@@ -733,8 +733,9 @@ final class ScanMaintenance
      */
     public function dropTables()
     {
+        // The @UVCOUNTER ledger stays (Schema::KEPT_ON_DROP).
         $last = Schema::table('schema_version');
-        $names = array_values(array_diff(Schema::tables(), [$last]));
+        $names = array_values(array_diff(Schema::tables(), [$last], Schema::keptOnDrop()));
         $names[] = $last;
         $n = 0;
         foreach ($names as $t) {

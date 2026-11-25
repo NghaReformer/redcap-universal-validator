@@ -810,11 +810,13 @@ check('disable, database down: the log says why nothing was stopped',
 
 $m = $check9('disable, drop opted in', $on + [UniversalValidator::SCAN_DROP_ON_DISABLE => '1']);
 $drops = array_map(function ($b) { return trim(substr($b[0], strlen('DROP TABLE IF EXISTS '))); }, $m->sent(['DROP TABLE IF EXISTS']));
-$want = $tables;
+// the @UVCOUNTER ledger is kept: made again empty, a counter would give its numbers again
+$want = array_values(array_diff($tables, Schema::keptOnDrop()));
 sort($want);
 $got = $drops;
 sort($got);
-check('disable, drop opted in: every table the module created is dropped', $got === $want);
+check('disable, drop opted in: every table the module created is dropped, but the counter ledger', $got === $want
+    && count($want) === count($tables) - 4 && !array_intersect($drops, Schema::keptOnDrop()));
 check('disable, drop opted in: the version table last', end($drops) === Schema::table('schema_version'));
 check('disable, drop opted in: after the runs were stopped, not instead',
     count($m->sent(['UPDATE ' . $RUN, 'cancel_requested_at'])) === 1);

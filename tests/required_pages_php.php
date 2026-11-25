@@ -357,9 +357,9 @@ namespace {
 
     // ---- 5) REQ-7: a survey page names the saves that do not finish the response ---
     $cfg = pageCfg(mod($resp('1')), '5', '1');
-    check('survey page: partialSave names Previous Page and Save & Return Later, and the required type (got '
+    check('survey page: partialSave names Previous Page and Save & Return Later, and the types that wait (got '
         . json_encode($cfg['partialSave'] ?? null) . ')',
-        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required']]);
+        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter']]);
 
     // ---- 6) REQ-5: a survey response still open is not judged for @UVREQUIRED ------
     // REDCap saves each page a respondent leaves; phone (page 2) is blank while

@@ -291,7 +291,7 @@ MUTATIONS = [
     ('every mode read as a lock', MODEREG,
      "        return isset($m['lock']);", '        return true;', MODULE),
     ('a tag with no condition given twice not refused', BRANCHING,
-     "        if (!ModeRegistry::takesWhen($mode)) return ['kind' => 'twice', 'rules' => $idxs, 'detail' => ModeRegistry::tag($mode), 'type' => $t];\n",
+     "            return ['kind' => 'twice', 'rules' => $idxs, 'detail' => ModeRegistry::tag($mode), 'type' => $t, 'ownWhen' => $ownWhen];\n",
      '', MODULE),
     ('a mode with no condition read as taking one', MODEREG,
      "return !(is_array($m) && array_key_exists('when', $m) && $m['when'] === false);", 'return true;', ANNOTATION),

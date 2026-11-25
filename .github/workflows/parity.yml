@@ -329,6 +329,8 @@ jobs:
         run: |
           php tests/counter_php.php
           php tests/counter_module_php.php
+          php tests/counter_history_php.php
+          python3 tests/counter_mutations.py
       - name: PHP growth references (z-scores vs fixture, WHO golden, R pnorm/qnorm, parity hashes, output catalog, extra folder, grammar, hooks, page, audit, scan, returned values, chart curves and their error bound, "show" grammar, payload and cap, converter)
         run: |
           php tests/growth_php.php

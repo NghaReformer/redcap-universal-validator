@@ -3401,7 +3401,8 @@
                 "submit-btn-savereturnlater"
             ],
             "types": [
-                "required"
+                "required",
+                "counter"
             ]
         },
         "missingCodes": [

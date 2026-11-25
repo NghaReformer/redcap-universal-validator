@@ -8,7 +8,7 @@
  * another through CounterAssigner, as a save does. It prints one line,
  * RESULT {json}, with what each call answered; every other line is ignored.
  *
- * Arguments: schema, worker number, records, mode (plain | key | strata),
+ * Arguments: schema, worker number, records, mode (plain | key | strata | adopt | retire),
  *            start-line file, ready file.
  * Connection: the UV_DB_* variables run.php reads.
  */
@@ -49,10 +49,22 @@ for ($i = 1; $i <= $count; $i++) {
            'stratum' => [], 'key' => null, 'marks' => [], 'username' => 'u' . $worker, 'source' => CounterStore::SOURCE_SAVE];
     if ($mode === 'key') $at['key'] = ['P-' . $i];                       // every worker screens the same people
     if ($mode === 'strata') $at['stratum'] = ['dag' => ($i % 2) ? 'site_a' : 'site_b'];
+    $spec = ['counter' => 'screen_seq', 'from' => 1, 'distinct' => null, 'caseSensitive' => false];
+    if ($mode === 'adopt') {
+        // Every worker's record i shows the number i the field held before the counter.
+        $spec = ['counter' => 'adopt_seq', 'adoptBelow' => function () { return 100; },
+            'parse' => function ($t) { return ctype_digit($t) ? (int) $t : null; }] + $spec;
+        $at['value'] = (string) $i;
+    }
+    if ($mode === 'retire') {
+        // Every worker saves the same records, whose first numbers (1 to 20) were given before they were deleted.
+        $at['record'] = 'shared-' . $i;
+        $at['ended'] = function (array $entry) { return $entry['seq'] !== null && $entry['seq'] <= 20 ? 'yes' : 'no'; };
+    }
     // A save that finds the entry busy is saved again, as a person would.
     for ($try = 0; $try < 50; $try++) {
         try {
-            $r = $assigner->number(['counter' => 'screen_seq', 'from' => 1, 'distinct' => null, 'caseSensitive' => false], $at);
+            $r = $assigner->settle($spec, $at + ['counted' => true, 'value' => '']);
         } catch (\Throwable $e) {
             $r = ['outcome' => 'error', 'seq' => null, 'repeatOf' => null, 'label' => null, 'why' => get_class($e) . ': ' . $e->getMessage()];
         }

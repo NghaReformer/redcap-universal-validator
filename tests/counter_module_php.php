@@ -12,11 +12,19 @@
  *     keys;
  *   - the save: the number is written as the module, only into a blank
  *     field, after "when" holds; a second save keeps it; a page that saved
- *     the field blank gets it back; a hand-typed value is reported, not
- *     replaced; scope dag and user, "format", "key" repeats; a survey has no
- *     user; no hashing key gives no number and says so;
- *   - the audit: uvalidate-counter with no key or with value, and the
- *     findings differs / unwritten / not-numbered.
+ *     the field blank gets it back (and a record deleted since gets a new
+ *     one); a hand-typed value is reported, not replaced; scope dag and
+ *     user, "format", "key" repeats; a survey response waits for Complete
+ *     and has no user; a transaction, a Missing Data Code key and changed
+ *     settings give no number and say why; no hashing key gives no number
+ *     and says so; the module's own write is not audited again;
+ *   - the audit: uvalidate-counter with no key or with value, under each
+ *     log mode, the note on the next page, and the findings differs and
+ *     no-longer-counted; a fresh claim and a paused counter are no finding;
+ *     the scan's read ahead.
+ *
+ * The project log (ValueHistory::endedSince) is a stub here; its own
+ * answers are pinned by tests/counter_history_php.php.
  *
  * Run:  php tests/counter_module_php.php
  */
@@ -83,6 +91,8 @@ namespace {
         public static $rights = [];
         public static $saves = [];
         public static $refuseSave = null;
+        /** Runs after a saveData is applied, as REDCap runs the save hook again for a module's own write. */
+        public static $onSave = null;
         public static function getInstrumentEventMappings($pid = null) { return null; }
         public static function getData($p) {
             $data = self::$data;
@@ -101,6 +111,7 @@ namespace {
                 }
                 foreach ($row as $f => $v) self::$data[$rec][$evt][$f] = $v;
             }
+            if (self::$onSave !== null) call_user_func(self::$onSave, $data);
             return ['errors' => [], 'warnings' => [], 'ids' => array_keys($data), 'item_count' => 1];
         }
         public static function getDataDictionary($pid, $f = 'array') {
@@ -118,8 +129,11 @@ namespace {
         public $eventsForms = [351 => ['screen_form', 'visit_form']];
         public $forms = [];
         public $surveys = [];
-        public function __construct($pid) { $this->project = ['missing_data_codes' => "UNK, Unknown"]; }
-        public function getRepeatingFormsEvents() { return []; }
+        public function __construct($pid) {
+            $this->project = ['missing_data_codes' => "UNK, Unknown"];
+            $this->forms = isset($GLOBALS['__FORMS']) ? $GLOBALS['__FORMS'] : [];
+        }
+        public function getRepeatingFormsEvents() { return isset($GLOBALS['__REPEATING']) ? $GLOBALS['__REPEATING'] : []; }
         public function getUniqueEventNames() { return [351 => 'event_1_arm_1']; }
     }
 
@@ -140,6 +154,26 @@ namespace {
     $RIGHTS = ['nurse' => ['forms' => ['screen_form' => '1', 'visit_form' => '1']], 'bob' => ['forms' => ['screen_form' => '1', 'visit_form' => '1']]];
     $KEY = str_repeat('ab', 32);
 
+    /** The project log as the counters read it (ValueHistory::endedSince): tests set the answer. */
+    class CounterLogStub {
+        public $answer = 'no';
+        public $calls = [];
+        public function endedSince($record, $since, $eventId = null, $instance = null, $formFields = null) {
+            $this->calls[] = [(string) $record, (int) $since, $eventId, $instance];
+            return is_callable($this->answer) ? call_user_func($this->answer, (string) $record, $eventId, $instance) : $this->answer;
+        }
+    }
+    function setPrivate($m, $prop, $value) {
+        $p = new \ReflectionProperty(\INSPIRE\UniversalValidator\UniversalValidator::class, $prop);
+        $p->setAccessible(true);
+        $p->setValue($m, $value);
+    }
+    function callPrivate($m, $method, array $args) {
+        $r = new \ReflectionMethod(\INSPIRE\UniversalValidator\UniversalValidator::class, $method);
+        $r->setAccessible(true);
+        return $r->invokeArgs($m, $args);
+    }
+
     function mod($dict, $data, $user = 'nurse', $ledger = null, $logMode = 'raw') {
         global $RIGHTS, $KEY;
         $GLOBALS['__TEST_USER'] = $user;
@@ -148,6 +182,8 @@ namespace {
         $m->systemSettings = ['log-hmac-key' => $KEY];
         $m->projectIdReturn = PID;
         $m->ledger = $ledger ?: new \CounterTest\CounterFakeDb();
+        $GLOBALS['__LOG'] = new CounterLogStub();
+        setPrivate($m, 'counterLogOverride', $GLOBALS['__LOG']);
         \REDCap::$dictionary = $dict;
         \REDCap::$data = $data;
         \REDCap::$rights = $RIGHTS;
@@ -276,19 +312,23 @@ namespace {
     // A hand-typed value is never replaced, and it is reported.
     \REDCap::$data['4'] = $r2(4, ['eligible' => '1', 'screen_seq' => '99']);
     save($m, '4');
-    $fs = counterFindings($m);
+    $all = counterFindings($m);
+    $fs = array_values(array_filter($all, function ($e) { return $e['record'] === '4'; }));
     check('a hand-typed value is not overwritten', val('4', 'screen_seq') === '99');
     check('and the audit reports it as differs', count($fs) === 1 && $fs[0]['field'] === 'screen_seq' && ($fs[0]['reason'] ?? '') === 'differs');
-    check('the ledger still gave record 4 its number (3)', isset($ledger->entry['149|screen_seq|4|0|0'])
-        && (string) $ledger->entry['149|screen_seq|4|0|0']['seq'] === '3');
+    check('a numbered record that "when" no longer holds is reported as no-longer-counted',
+        (bool) array_filter($all, function ($e) { return $e['record'] === '1' && $e['reason'] === 'no-longer-counted'; }));
+    check('the ledger gives a field that holds text no number', !isset($ledger->entry['149|screen_seq|4|0|0'])
+        || $ledger->entry['149|screen_seq|4|0|0']['seq'] === null);
+    check('and logs no number for it', !array_filter(logged($m, 'uvalidate-counter'), function ($e) { return $e['record'] === '4'; }));
     // Saving another form that holds none of the counter's fields counts nothing.
     \REDCap::$data['5'] = $r2(5, ['eligible' => '1']);
     \REDCap::$saves = [];
     save($m, '5', 'visit_form');
     check('a save of a form the counter does not read counts nothing', val('5', 'screen_seq') === '' && \REDCap::$saves === []);
-    // An import (no form) counts.
+    // A save with no form names no form: every counter of the event runs.
     $m->redcap_save_record(PID, '5', null, 351, null, null, null, 1);
-    check('a save with no form (an import) counts', val('5', 'screen_seq') === '4');
+    check('a save with no form runs every counter of the event (got ' . val('5', 'screen_seq') . ')', val('5', 'screen_seq') === '3');
 
     // The write is refused by REDCap: logged, the ledger keeps the number, the next save writes it.
     $ledger = new \CounterTest\CounterFakeDb();
@@ -297,6 +337,7 @@ namespace {
     save($m, '1');
     $err = logged($m, 'uvalidate-audit-error');
     check('a refused write is logged as an audit error', val('1', 'screen_seq') === '' && count($err) >= 1);
+    check('and the audit reports the number the field lacks as unwritten', (bool) array_filter(counterFindings($m), function ($e) { return $e['record'] === '1' && $e['reason'] === 'unwritten'; }));
     \REDCap::$refuseSave = null;
     save($m, '1');
     check('and the next save writes the number the ledger kept', val('1', 'screen_seq') === '1');
@@ -371,7 +412,215 @@ namespace {
     save($m, '5', 'screen_form', 'hashA');
     $GLOBALS['__TEST_USER'] = 'bob';
     save($m, '6', 'screen_form', 'hashB');
-    check('a survey save counts under no user, whoever is signed in', val('5', 'user_seq') === '1' && val('6', 'user_seq') === '2');
+    check('scope user: a survey save has no user, so it gives no number', val('5', 'user_seq') === '' && val('6', 'user_seq') === '');
+    $u = logged($m, 'uvalidate-counter');
+    check('and the other counters number a complete survey response', val('5', 'person_seq') === '3' && val('6', 'person_seq') === '4');
+    // An open survey response (status not Complete) is not numbered yet.
+    \REDCap::$data['7'] = $r3(7, ['eligible' => '1', 'nid' => 'E-5', 'screen_form_complete' => '0'], 'north');
+    save($m, '7', 'screen_form', 'hashC');
+    check('an open survey response waits for Complete', val('7', 'person_seq') === '');
+    \REDCap::$data['7'][351]['screen_form_complete'] = '2';
+    save($m, '7', 'screen_form', 'hashC');
+    check('and is numbered once complete', val('7', 'person_seq') === '5');
+
+    // ============================================================================
+    // Red-team regressions (2026-11-25)
+    // ============================================================================
+    // The field hook and the dictionary hook.
+    $D4 = [
+        'record_id'  => f('screen_form', '@UVCOUNTER'),
+        'eligible'   => f('screen_form', '', '', 'yesno'),
+        'nid'        => f('screen_form'),
+        'rich_seq'   => f('screen_form', '@RICHTEXT @UVCOUNTER'),
+        'inside_seq' => f('screen_form', '@UVREQUIRED={"when":"@UVCOUNTER"}'),
+        'a_seq'      => f('screen_form', '@UVCOUNTER={"when":"[b_seq]<>\'\'"}'),
+        'b_seq'      => f('screen_form', '@UVCOUNTER={"when":"[a_seq]<>\'\'"}'),
+        'c_seq'      => f('screen_form', '@UVCOUNTER'),
+        'd_seq'      => f('screen_form', '@UVCOUNTER={"when":"[c_seq]<>\'\'"}'),
+        'r_seq'      => f('visit_form', '@UVCOUNTER'),
+        'ri_seq'     => f('visit_form', '@UVCOUNTER={"each":"instance"}'),
+        'why'        => f('screen_form', '@UVCOUNTER'),
+        'j_field'    => f('screen_form', '@UVJUSTIFY={"reason":"[why]"}'),
+        'twice_seq'  => f('screen_form', '@UVCOUNTER @UVCOUNTER={"from":5}'),
+    ];
+    $GLOBALS['__REPEATING'] = [351 => ['visit_form' => '']];
+    $p = page(mod($D4, ['1' => [351 => ['record_id' => '1']]]), '1', 'screen_form');
+    check('the record ID field is refused (got ' . errOf($p, 'record_id') . ')', strpos(errOf($p, 'record_id'), 'record ID') !== false
+        || strpos(errOf($p, 'record_id'), 'record id') !== false);
+    check('a field that @RICHTEXT fills is refused', errOf($p, 'rich_seq') !== '');
+    check('a cycle of counters is refused on both (got ' . errOf($p, 'a_seq') . ')', strpos(errOf($p, 'a_seq'), 'reads "[b_seq]"') !== false
+        && strpos(errOf($p, 'b_seq'), 'reads "[a_seq]"') !== false);
+    check('a counter that reads another counter, with no cycle, is kept', errOf($p, 'c_seq') === '' && errOf($p, 'd_seq') === '');
+    $pv = page(mod($D4, ['1' => [351 => ['record_id' => '1']]]), '1', 'visit_form');
+    check('a counter of each record on a repeating form is refused (got ' . errOf($pv, 'r_seq') . ')', errOf($pv, 'r_seq') !== '');
+    check('and kept with "each":"instance"', errOf($pv, 'ri_seq') === '');
+    check('a @UVJUSTIFY reason field that a counter numbers is refused (got ' . errOf($p, 'j_field') . ')', strpos(errOf($p, 'j_field'), 'why') !== false);
+    check('a field with @UVCOUNTER twice is refused, naming "when" (got ' . errOf($p, 'twice_seq') . ')', strpos(errOf($p, 'twice_seq'), 'once') !== false);
+    $GLOBALS['__REPEATING'] = [];
+
+    // An Identifier key on a survey form.
+    $D5 = [
+        'record_id' => f('screen_form'),
+        'nid'       => f('screen_form') + ['identifier' => 'y'],
+        'site'      => f('screen_form'),
+        'id_seq'    => f('screen_form', '@UVCOUNTER={"key":["nid"]}'),
+        'ok_seq'    => f('screen_form', '@UVCOUNTER={"key":["site"]}'),
+    ];
+    $GLOBALS['__FORMS'] = ['screen_form' => ['survey_id' => 9], 'visit_form' => []];
+    $p = page(mod($D5, ['1' => [351 => ['record_id' => '1']]]), '1', 'screen_form');
+    check('an Identifier "key" on a survey form is refused (got ' . errOf($p, 'id_seq') . ')', strpos(errOf($p, 'id_seq'), 'Identifier') !== false);
+    check('a key that is no Identifier is kept on a survey form', errOf($p, 'ok_seq') === '');
+    $GLOBALS['__FORMS'] = [];
+    $p = page(mod($D5, ['1' => [351 => ['record_id' => '1']]]), '1', 'screen_form');
+    check('an Identifier "key" on a data entry form is kept', errOf($p, 'id_seq') === '');
+
+    // A counter that reads another counter's number numbers after it, in one save.
+    $D6 = [
+        'record_id' => f('screen_form'),
+        'c_seq'     => f('screen_form', '@UVCOUNTER={"when":"[d_seq]<>\'\'"}'),
+        'd_seq'     => f('screen_form', '@UVCOUNTER'),
+    ];
+    $m = mod($D6, ['1' => [351 => ['record_id' => '1', 'c_seq' => '', 'd_seq' => '']]]);
+    save($m, '1');
+    check('a counter whose "when" reads another counter\'s number is numbered in the same save', val('1', 'd_seq') === '1' && val('1', 'c_seq') === '1');
+
+    // A record deleted since it was numbered: the number stays given, the id is new.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1']), '2' => $r2(2, ['eligible' => '1'])], 'nurse', $ledger);
+    save($m, '1');
+    \REDCap::$data['1'][351]['screen_seq'] = '';
+    $GLOBALS['__LOG']->answer = 'yes';
+    save($m, '1');
+    check('a record made again under a deleted record\'s id gets a new number', val('1', 'screen_seq') === '2');
+    check('and the retire is logged', (bool) array_filter(logged($m, 'uvalidate-counter'), function ($e) { return $e['outcome'] === 'retired' && $e['record'] === '1'; }));
+    $GLOBALS['__LOG']->answer = 'no';
+    save($m, '2');
+    check('no later record gets the retired number', val('2', 'screen_seq') === '3');
+    \REDCap::$data['2'][351]['screen_seq'] = '';
+    $GLOBALS['__LOG']->answer = 'unknown';
+    save($m, '2');
+    $u = logged($m, 'uvalidate-unconfigurable');
+    check('a log that cannot say whether the record was deleted: nothing written, and it says why', val('2', 'screen_seq') === ''
+        && (bool) array_filter($u, function ($e) { return strpos((string) $e['why'], 'could not say whether this record was deleted') !== false; }));
+    $GLOBALS['__LOG']->answer = 'no';
+    $n0 = count($GLOBALS['__LOG']->calls);
+    save($m, '2');
+    save($m, '2');
+    check('the log is read only while the field is blank', val('2', 'screen_seq') === '3' && count($GLOBALS['__LOG']->calls) === $n0 + 1);
+
+    // A save inside a transaction its caller opened numbers nothing.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $ledger->autocommit = '0';
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1']), '2' => $r2(2, ['eligible' => '1'])], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '2');
+    $u = array_filter(logged($m, 'uvalidate-unconfigurable'), function ($e) { return strpos((string) $e['why'], 'transaction') !== false; });
+    check('a save inside a transaction gives no number, and says so once', val('1', 'screen_seq') === '' && val('2', 'screen_seq') === '' && count($u) === 1
+        && !$ledger->entry);
+    check('and the audit reports each as not-numbered', count(array_filter(counterFindings($m), function ($e) { return $e['reason'] === 'not-numbered'; })) === 2);
+    $ledger->autocommit = '1';
+    save($m, '1');
+    check('and the next save outside one numbers it', val('1', 'screen_seq') === '1');
+
+    // A Missing Data Code in "key" is no value.
+    $D7 = [
+        'record_id' => f('screen_form'),
+        'nid'       => f('screen_form'),
+        'k_seq'     => f('screen_form', '@UVCOUNTER={"key":["nid"]}'),
+    ];
+    $m = mod($D7, ['1' => [351 => ['record_id' => '1', 'nid' => 'UNK', 'k_seq' => '']], '2' => [351 => ['record_id' => '2', 'nid' => 'UNK', 'k_seq' => '']]]);
+    save($m, '1');
+    save($m, '2');
+    $u = logged($m, 'uvalidate-unconfigurable');
+    check('a Missing Data Code in "key" counts nobody', val('1', 'k_seq') === '' && val('2', 'k_seq') === '');
+    check('and the audit says why', (bool) array_filter($u, function ($e) { return strpos((string) $e['why'], 'Missing Data Code') !== false; }));
+
+    // A counter whose settings changed after it gave numbers is paused, in the save and the audit.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D7, ['1' => [351 => ['record_id' => '1', 'nid' => 'A', 'k_seq' => '']], '2' => [351 => ['record_id' => '2', 'nid' => 'B', 'k_seq' => '']]], 'nurse', $ledger);
+    save($m, '1');
+    $D7b = $D7;
+    $D7b['k_seq'] = f('screen_form', '@UVCOUNTER={"key":["nid"],"caseSensitive":true}');
+    $m = mod($D7b, \REDCap::$data, 'nurse', $ledger);
+    save($m, '2');
+    $u = logged($m, 'uvalidate-unconfigurable');
+    check('settings changed after numbers were given: no number, and it says why', val('2', 'k_seq') === ''
+        && (bool) array_filter($u, function ($e) { return strpos((string) $e['why'], 'changed after it gave numbers') !== false; }));
+    check('and the audit reports a rule problem, not a missing number', !array_filter(counterFindings($m), function ($e) { return $e['record'] === '2'; })
+        && (bool) array_filter($u, function ($e) { return strpos((string) $e['why'], 'settings changed after it gave numbers') !== false
+            && strpos((string) $e['why'], 'field not checked') !== false; }));
+    $m = mod($D7, \REDCap::$data, 'nurse', $ledger);
+    save($m, '2');
+    check('and numbers again once they are put back', val('2', 'k_seq') === '2');
+
+    // What the log keeps under each mode.
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1'])], 'nurse', null, 'hashed');
+    save($m, '1');
+    $c = logged($m, 'uvalidate-counter');
+    check('log mode hashed: the number is a keyed hash, the record is named', count($c) === 1 && isset($c[0]['value_hmac'])
+        && !isset($c[0]['value']) && !isset($c[0]['number']) && $c[0]['record'] === '1');
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1'])], 'nurse', null, 'none');
+    save($m, '1');
+    $c = logged($m, 'uvalidate-counter');
+    check('log mode none: neither number nor value', count($c) === 1 && !isset($c[0]['value']) && !isset($c[0]['number']) && !isset($c[0]['value_hmac']));
+
+    // The page after the save says which number the module wrote.
+    @session_start();
+    $_SESSION = [];
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1'])]);
+    save($m, '1');
+    ob_start(); $m->redcap_every_page_top(PID); $top = (string) ob_get_clean();
+    check('the next page says the record was given its number', session_status() !== PHP_SESSION_ACTIVE
+        || (strpos($top, 'The module wrote:') !== false && strpos($top, 'was given the number 1.') !== false && strpos($top, 'to look at again') === false));
+    $_SESSION = [];
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1'])]);
+    save($m, '1', 'screen_form', 'hashS');
+    check('a survey save keeps no note', !isset($_SESSION) || $_SESSION === []);
+    $_SESSION = [];
+
+    // The scan reads a batch of entries in one statement, and the audit takes them from it.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1']), '2' => $r2(2, ['eligible' => '1']), '3' => $r2(3, ['eligible' => '0'])], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '2');
+    $rules = callPrivate($m, 'getRules', [PID]);
+    $m->queryLog = [];
+    callPrivate($m, 'expectCounterEntries', [PID, $rules, ['1', '2', '3']]);
+    $batch = array_filter($m->queryLog, function ($q) { return stripos($q, 'FROM uv_counter_entry') !== false; });
+    check('the read ahead is one statement for the batch', count($batch) === 1);
+    $m->queryLog = [];
+    $e1 = callPrivate($m, 'counterEntryOf', [PID, 'screen_seq', '1', ['event' => 0, 'instance' => 0]]);
+    $e3 = callPrivate($m, 'counterEntryOf', [PID, 'screen_seq', '3', ['event' => 0, 'instance' => 0]]);
+    check('and each entry comes from it, a missing one too', $e1 !== null && (int) $e1['seq'] === 1 && $e3 === null && $m->queryLog === []);
+
+    // The module's own write runs the save hook again: it numbers nothing twice and checks nothing as a person's save.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $D2r = $D2;
+    $D2r['nid'] = f('screen_form', '@UVREQUIRED');
+    $m = mod($D2r, ['1' => $r2(1, ['eligible' => '1'])], 'nurse', $ledger);
+    $depth = 0;
+    \REDCap::$onSave = function ($data) use ($m, &$depth) {
+        if (++$depth > 3) return;
+        $m->redcap_save_record(PID, '1', 'screen_form', 351, null, null, null, 1);
+    };
+    save($m, '1');
+    \REDCap::$onSave = null;
+    check('a save hook run again by the module\'s own write gives no second number', val('1', 'screen_seq') === '1' && count(\REDCap::$saves) === 1
+        && count(logged($m, 'uvalidate-counter')) === 1 && $depth === 1);
+    $req = array_filter(logged($m, 'invalid-id-saved'), function ($e) { return ($e['field'] ?? '') === 'nid'; });
+    check('and the person\'s save is audited once, not again for the module\'s write (got ' . count($req) . ')', count($req) === 1);
+
+    // A claim being numbered right now is no finding.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D2, ['1' => $r2(1, ['eligible' => '1']), '9' => $r2(9, ['eligible' => '1'])], 'nurse', $ledger);
+    save($m, '1');
+    $ledger->entry['149|screen_seq|9|0|0'] = ['seq' => null, 'repeat_of' => null, 'status' => \INSPIRE\UniversalValidator\Scan\CounterStore::STATUS_CLAIMING,
+        'stratum_key' => '', 'source' => 'save', 'username' => 'bob', 'claim_token' => 'deadbeef', 'claimed_at' => $ledger->now,
+        'assigned_at' => 0, 'unit_key' => null, 'label' => null];
+    $m->logCalls = [];
+    save($m, '9');
+    check('a save that finds another request numbering the record reports nothing', val('9', 'screen_seq') === ''
+        && !array_filter(counterFindings($m), function ($e) { return $e['record'] === '9'; }));
 
     echo "counter_module_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);

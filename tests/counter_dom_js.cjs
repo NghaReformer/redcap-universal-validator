@@ -10,6 +10,7 @@
  *   - a field held by the counter reads to another mode as a field this
  *     person cannot change (QRID_cannotEdit), as @READONLY does;
  *   - a configuration error is shown under the field;
+ *   - on a survey page the counter's row is hidden by a style rule;
  *   - the factory is published as counterInit.
  *
  * Run:  node tests/counter_dom_js.cjs
@@ -108,7 +109,7 @@ function boot(els, config, opts) {
     if (el.name && !holders[el.name]) holders[el.name] = holder;
   }
   const doc = {
-    body, readyState: opts.late ? 'loading' : 'complete', _handlers: {}, activeElement: null,
+    body, head: makeEl('head'), readyState: opts.late ? 'loading' : 'complete', _handlers: {}, activeElement: null,
     createElement(t) { const e = makeEl(t); allEls.push(e); return e; },
     getElementById(id) { return allEls.find((e) => e.id === id) || null; },
     getElementsByName(name) { return allEls.filter((e) => e.name === name); },
@@ -234,6 +235,25 @@ const CT = (fields, extra) => Object.assign({ type: 'counter', fields }, extra |
   const regionText = env.allEls.map((e) => e.innerHTML || '').join(' ');
   check('a configuration error is shown on the page', regionText.indexOf('@UVCOUNTER on') >= 0, regionText.slice(0, 200));
   check('... and the box is left as it is', f.readOnly !== true);
+}
+
+// ---- 5) a survey page hides the counter's row -------------------------------------------
+{
+  const styles = (env) => env.doc.head.children.filter((c) => c.tagName === 'STYLE' && c.getAttribute('data-qrid-counter-hide') === '1');
+  const f = text('screen_seq', '');
+  const env = boot([f], { context: 'survey', rules: [CT(['screen_seq', 'site_seq'])] });
+  const st = styles(env);
+  check('a survey page hides each counter row with one style rule', st.length === 1
+    && st[0].textContent === '#screen_seq-tr,#site_seq-tr{display:none !important}', st.map((s) => s.textContent));
+  const g = text('screen_seq', '');
+  const env2 = boot([g], { rules: [CT(['screen_seq'])] });
+  check('a data entry page hides nothing', styles(env2).length === 0);
+  const h = text('screen_seq', '');
+  const env3 = boot([h], { context: 'survey', rules: [CT(['x"}body{display:none'])] });
+  check('a name that is no REDCap field name never reaches the style rule', styles(env3).length === 0);
+  const k = text('screen_seq', '');
+  const env4 = boot([k], { context: 'survey', rules: [CT(['screen_seq'], { configError: 'bad' })] });
+  check('a counter with a configuration error is hidden on a survey too', styles(env4).length === 1);
 }
 
 console.log('counter_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');

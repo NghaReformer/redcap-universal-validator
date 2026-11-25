@@ -1708,8 +1708,9 @@ saved.
   It may not read the counter's own field.
 - **`scope`**: a separate count for each `dag`, `event`, `arm` or `user` (the
   REDCap username of the person who saved), one value or a list. A survey
-  respondent has no username, so with `user` every survey save shares one
-  count.
+  respondent has no username, so a counter with `user` gives a survey save no
+  number. `event` needs `each` `event` or `instance`, since a record has a
+  number in each event it is counted in.
 - **`with`**: up to 5 fields whose values split the count further, as a list
   of field names (`["clinic","sex"]`).
 - **`each`**: what one number stands for: `record` (default), `event` or
@@ -1718,11 +1719,17 @@ saved.
   person counted before is not counted again: with `repeat` `same` (default)
   the second entry gets the first number, with `none` it stays blank.
   `distinct` `counter` (default) counts a person once in the whole counter,
-  `stratum` once in each count that `scope` and `with` make. Values compare
-  trimmed and without case unless `caseSensitive` is `true`.
+  `stratum` once in each count that `scope` and `with` make. With `key`, a
+  count per group and `distinct` `counter`, set `distinct` `stratum` or
+  `repeat` `none`: a person counted in another group has no number of this
+  group to repeat. Values compare trimmed and without case unless
+  `caseSensitive` is `true`. A Missing Data Code in a `key` or `with` field
+  counts nobody, and the audit says why.
 - **`from`**: the first number of each count, 0 to 1,000,000,000 (default 1).
 - **`format`**: the text written, with `{seq}`, `{seq:N}` (padded to N
-  digits, at most 12) and `{dag}`, at most 100 characters.
+  digits, at most 12) and `{dag}`, at most 100 characters. Its text, with the
+  longest number and group name, must fit in 400 bytes, and it may hold no
+  control or invisible characters (right-to-left override, zero-width space).
 
 The number is given on the server after the save, from a ledger in the
 module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
@@ -1730,29 +1737,65 @@ module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
 atomic `INSERT ... ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(next_seq) + 1`,
 and a unique key on (counter, stratum, number) refuses a second holder, so
 parallel saves never share a number. A number once given is never given
-again, also after its record is deleted: numbers can have gaps, never
-repeats. The `scope`, `with` and `key` values are kept only as 16-byte keyed
-hashes made with the module's hashing key (system setting `log-hmac-key`); a
-counter started under one key gives no number under another and logs why.
+again: numbers can have gaps, never repeats. When REDCap's log shows that a
+record was deleted, or its id made again for another record, since it was
+numbered, the number stays with the deleted record and the record that has
+the id now is counted as new (with `key`, a person keeps their number). The
+log is read only when the field is found blank; when it cannot say, the
+number is not written back and the audit says why. A renamed record keeps its
+number.
+
+The `scope`, `with` and `key` values are kept only as 16-byte keyed hashes
+made with the module's hashing key (system setting `log-hmac-key`, which the
+module makes on first use). The ledger keeps in clear the record id, the
+username of the person who saved, and the text written into the field, which
+names the group with `{dag}`. A counter started under one key gives no number
+under another and logs why, so back up `log-hmac-key` with the database.
+Changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` after
+a counter gave numbers pauses it until they are put back; to count another
+way, number a new field. Disabling the module keeps the ledger, also with
+`scan-system-drop-tables-on-disable` on.
 
 The counter runs when the saved form holds its field or a field its `when`,
-`key` or `with` reads, in an event that holds its form; a save with no form
-(an import, the API) counts too. The field is read-only on the form and the
-survey page, with "Assigned when the record is saved" in a blank box. A
-number given stays with its entry when `when` stops holding, and is written
-back when the field is found blank (a page opened before the number was
-written saves it blank). A hand-typed value is never overwritten. The field
-must be a Text field with no validation or integer validation (none with
-`format`), with no action tag that writes it (`@DEFAULT`, `@CALCTEXT`,
-`@SETVALUE`, `@NOW`, `@TODAY` and others). The tag takes no `blockSave`,
-`message` or event references and never holds a save.
+`key` or `with` reads, in an event that holds its form. A Data Import Tool
+import runs no save hook on REDCap 17.0.6, and an API write may not, so an
+imported record is numbered on its next save of a form; until then the scan
+reports it as `not-numbered`. A survey response is numbered once it is
+complete, and the field is hidden on the survey page, since whether a number
+is new or repeated would tell a respondent whether a person was counted
+before; piping the field into survey text shows the number, so leave it out
+of survey text. A save that runs inside a database transaction its caller opened
+gives no number, and says so. A counter whose `when`, `key` or `with` reads
+another counter's field numbers after it in the same save; counters that
+read each other are refused.
 
-Each number is logged as `uvalidate-counter` (field, number, `numbered` or
-`repeat`), with the record named as the project's log mode says and no `key`
-or `with` value. The audit and the Validation scan report a field that does
-not hold the ledger's number (`differs`, or `unwritten` when blank) and an
-entry that counts but has no number (`not-numbered`). Every 5th eligible
-person of each site:
+The field is read-only on the form, with "Assigned when the record is saved"
+in a blank box; after a form save the next page says which number the module
+wrote. A number given stays with its entry when `when` stops holding (the
+audit reports `no-longer-counted`), and is written back when the field is
+found blank (a page opened before the number was written saves it blank). A
+field that already holds text is never written over: a number it held before
+the counter was made is adopted, and the counter starts past the largest of
+them; any other text is reported as `differs`.
+
+The field must be a Text field with no validation, `integer` or `number`
+(none with `format`), with no action tag that writes it (`@DEFAULT`,
+`@CALCTEXT`, `@SETVALUE`, `@NOW`, `@TODAY`, `@RICHTEXT` and others). It may
+not be the record ID field, the reason field of a `@UVJUSTIFY`, or a field
+that a rule returning values (`@UVRANGE`, `@UVEXISTS` `return`) reads. On a
+repeating form or event it needs `each` `instance`. A `key` field that is an
+Identifier is refused when the counter's form is a survey. The tag takes no
+`blockSave`, `message` or event references and never holds a save.
+
+Each number is logged as `uvalidate-counter` (field, outcome `numbered`,
+`repeat`, `moved`, `adopted` or `retired`), with no `key` or `with` value:
+the number and text in clear under log mode `raw`, as a keyed hash under
+`hashed`, and neither under `none`, where the record is a keyed hash too. The
+audit and the Validation scan report a field that does not hold the ledger's
+number (`differs`, or `unwritten` when blank), an entry that counts but has no
+number (`not-numbered`), and a numbered entry that `when` no longer holds for
+(`no-longer-counted`). A paused counter, or a ledger that cannot be read, is
+a rule problem, not a finding. Every 5th eligible person of each site:
 
 ```text
 screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}

@@ -85,6 +85,11 @@ namespace {
         // allow-list that outlives its subject is how a list of known-inert
         // code turns back into a list nobody reads.
 
+        // -- @UVCOUNTER phase 3: the catch-up job numbers an imported record
+        //    whose field is blank, which is what number() does; the save hook
+        //    calls settle() with the field's text.
+        'CounterAssigner::number' => 'counter plan phase 3 (catch-up job); the suites call it today',
+
         // -- wave 7, the honest outcome.
 
         // -- wave 10, the safeguards. Each is dangerous before its dependency
