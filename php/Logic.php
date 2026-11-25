@@ -260,7 +260,8 @@ class Logic
         // and over: a scan parsed every condition several times per host context
         // per record. Bounded, and never keyed on oversized garbage.
         if (strlen($expr) > 2 * self::MAX_EXPR_LEN) return self::parseText($expr, $opts);
-        $key = (empty($opts['qualified']) ? 'p' : 'q') . $expr;
+        // every option that changes the grammar is part of the key
+        $key = (empty($opts['qualified']) ? 'p' : 'q') . (empty($opts['arith']) ? 'n' : 'a') . $expr;
         if (!isset(self::$parsed[$key])) {
             if (count(self::$parsed) >= self::PARSE_MEMO) self::$parsed = [];
             self::$parsed[$key] = self::parseText($expr, $opts);
@@ -395,9 +396,10 @@ class Logic
      * longer. Annotations are parsed on the server only, so this has no
      * JavaScript twin.
      */
-    public static function parsePrefix($text)
+    public static function parsePrefix($text, array $opts = [])
     {
         $text = (string) $text;
+        $arith = !empty($opts['arith']);
         $n = strlen($text);
         $lead = strspn($text, " \t");
         $limit = min($n, $lead + self::MAX_EXPR_LEN);
@@ -423,26 +425,19 @@ class Logic
         // spaces, and a character outside printable ASCII ends what can parse.
         $s = strtr(substr($text, 0, $i), "\t\r\n", '   ');
         if (preg_match('/[^\x20-\x7E]/', $s, $m, PREG_OFFSET_CAPTURE)) $s = substr($s, 0, $m[0][1]);
-        $tokens = [];
-        $ends = [];
-        self::lex($s, ['qualified' => true], $tokens, $ends);
-        // a token the lexer refused after reading it has no end
-        $st = ['t' => array_slice($tokens, 0, count($ends)), 'p' => 0];
-        $best = 0;
-        while (true) {
-            $r = self::parseNot($st, 0);
-            if (isset($r['error'])) break;
-            $e = $ends[$st['p'] - 1];
-            if ($e >= $n || strpos(" \t\r\n", $text[$e]) !== false) $best = $e;
-            if (!self::peekKw($st, 'and') && !self::peekKw($st, 'or')) break;
-            $st['p']++;
-        }
+        // With arithmetic (the project allows it), "[a] <= [b] * 2" reads whole.
+        // The line is read without it too, and the longer reading wins: a
+        // condition followed by "- see the SOP" is "[a]='1'" and then text,
+        // which is refused below, not a subtraction that fails to parse.
+        $best = self::prefixEnd($s, $text, ['qualified' => true]);
+        if ($arith) $best = max($best, self::prefixEnd($s, $text, ['qualified' => true, 'arith' => true]));
         $after = $best > 0 ? ltrim(substr($text, $best), " \t") : '';
         // A condition that ends its line may go on at the start of the next
         // one ("[a]='1'" then "and [b]='2'"): that is read as going on too.
         $sameLine = $after !== '' && $after[0] !== "\n" && $after[0] !== "\r";
         if (!$sameLine) $after = ltrim($after, " \t\r\n");
-        $continues = $best > 0 && preg_match('/^(?:(?:and|or)\b|not\s*[\[(]|[=<>!&|])/i', $after) === 1;
+        $continues = $best > 0 && preg_match($arith ? '/^(?:(?:and|or)\b|not\s*[\[(]|[=<>!&|+*\/]|-\s*[\[(0-9])/i'
+            : '/^(?:(?:and|or)\b|not\s*[\[(]|[=<>!&|])/i', $after) === 1;
         $hint = null;
         if ($continues && preg_match('/^(?:&&?|\|\|?|!(?!=))/', $after, $m)) {
             $lex = self::lex($m[0]);
@@ -459,6 +454,31 @@ class Logic
             }
         }
         return ['length' => $best, 'continues' => $continues, 'hint' => $hint, 'extra' => $extra];
+    }
+
+    /**
+     * parsePrefix's boundary: the end in $text of the longest leading run of
+     * and/or terms of $s that parses with $opts and ends at a word boundary,
+     * 0 when none does. $s is lexed once and its tokens parsed once.
+     */
+    private static function prefixEnd($s, $text, array $opts)
+    {
+        $n = strlen($text);
+        $tokens = [];
+        $ends = [];
+        self::lex($s, $opts, $tokens, $ends);
+        // a token the lexer refused after reading it has no end
+        $st = self::parserState(array_slice($tokens, 0, count($ends)), !empty($opts['arith']));
+        $best = 0;
+        while (true) {
+            $r = self::parseNot($st, 0);
+            if (isset($r['error'])) break;
+            $e = $ends[$st['p'] - 1];
+            if ($e >= $n || strpos(" \t\r\n", $text[$e]) !== false) $best = $e;
+            if (!self::peekKw($st, 'and') && !self::peekKw($st, 'or')) break;
+            $st['p']++;
+        }
+        return $best;
     }
 
     /**
@@ -487,7 +507,7 @@ class Logic
         }
         $lex = self::lex($s, $opts);
         if (isset($lex['error'])) return self::err($lex['error']);
-        $st = ['t' => $lex['tokens'], 'p' => 0];
+        $st = self::parserState($lex['tokens'], !empty($opts['arith']));
         $r = self::parseOr($st, 0);
         if (isset($r['error'])) return self::err($r['error']);
         if ($st['p'] < count($st['t'])) {
@@ -914,6 +934,7 @@ class Logic
         $n = strlen($s);
         $refs = 0;
         $i = 0;
+        $arith = !empty($opts['arith']);
         while ($i < $n) {
             // every branch below moves $i past the token it pushes before it loops
             if (count($ends) < count($tokens)) $ends[] = $i;
@@ -947,18 +968,25 @@ class Logic
             if ($ch === "'" || $ch === '"') {
                 $end = strpos($s, $ch, $i + 1);
                 if ($end === false) return ['error' => 'has an unterminated quoted string.'];
-                $tokens[] = ['lit', substr($s, $i + 1, $end - $i - 1)];
+                // with arithmetic, a quoted literal is marked: it is text, which arithmetic refuses
+                $tokens[] = $arith ? ['lit', substr($s, $i + 1, $end - $i - 1), 'quoted'] : ['lit', substr($s, $i + 1, $end - $i - 1)];
                 $i = $end + 1;
                 continue;
             }
             if ($ch === '-' || ctype_digit($ch)) {
+                // A "-" right after an operand subtracts. Every new token was a
+                // parse error before, so no condition that parsed changes meaning:
+                // [a]=-5 still reads -5.
+                if ($arith && $ch === '-' && self::endsOperand($tokens)) { $tokens[] = ['ar', '-']; $i++; continue; }
                 if (preg_match('/^-?[0-9]+(\.[0-9]+)?/', substr($s, $i), $m)) {
                     $tokens[] = ['lit', $m[0]]; // numbers are literals; numeric-ness is decided at compare time
                     $i += strlen($m[0]);
                     continue;
                 }
+                if ($arith && $ch === '-') { $tokens[] = ['neg']; $i++; continue; }
                 return ['error' => 'contains an unexpected character "' . $ch . '".'];
             }
+            if ($arith && ($ch === '+' || $ch === '*' || $ch === '/')) { $tokens[] = ['ar', $ch]; $i++; continue; }
             $two = substr($s, $i, 2);
             if ($two === '<>' || $two === '<=' || $two === '>=') { $tokens[] = ['op', $two]; $i += 2; continue; }
             if ($two === '!=') { $tokens[] = ['op', '<>']; $i += 2; continue; } // canonicalized
@@ -973,6 +1001,15 @@ class Logic
                 $j = $i;
                 while ($j < $n && $s[$j] === ' ') $j++;
                 if ($j < $n && $s[$j] === '(') {
+                    if ($arith && $w === 'abs') { $tokens[] = ['fn', 'abs']; continue; }
+                    if ($arith && in_array($w, self::DATE_FUNCTIONS, true)) {
+                        return ['error' => 'uses the function "' . $m[0] . '(...)": arithmetic in a condition does not work with dates. '
+                            . 'Check a date against another date with @UVWINDOW.'];
+                    }
+                    if ($arith) {
+                        return ['error' => 'uses the function "' . $m[0] . '(...)", which is not supported — arithmetic in a condition '
+                            . 'takes + - * /, parentheses and abs() only.'];
+                    }
                     return ['error' => 'uses the function "' . $m[0] . '(...)", which is not supported — only '
                         . '[field] or [field(code)] comparisons combined with and/or/not and parentheses.'];
                 }
@@ -989,6 +1026,45 @@ class Logic
         }
         if (count($ends) < count($tokens)) $ends[] = $i;
         return ['tokens' => $tokens];
+    }
+
+    /** REDCap's date functions: with arithmetic on, their refusal points to @UVWINDOW. */
+    const DATE_FUNCTIONS = ['datediff', 'year', 'month', 'day', 'today', 'now', 'adddays', 'addhours', 'addminutes'];
+
+    /** The most arithmetic operations (+ - * /, a unary minus, abs) one condition may hold. Twin: QRID_WHEN_MAX_ARITH_OPS. */
+    const MAX_ARITH_OPS = 32;
+
+    /** Whether the last token ends an operand, so a "-" after it subtracts. Twin: QRID_whenEndsOperand. */
+    private static function endsOperand(array $tokens)
+    {
+        if (!$tokens) return false;
+        $k = $tokens[count($tokens) - 1][0];
+        return $k === 'ref' || $k === 'qref' || $k === 'binding' || $k === 'lit' || $k === ')';
+    }
+
+    /**
+     * Where each "(" of $tokens closes: [index of "(" => index of its ")"],
+     * one stack pass. A "(" that is not closed has no entry. The parser asks it
+     * whether a bracket holds an operand ("([a]+[b])*2") or a condition
+     * ("([a]=1 or [b]=1)"): the token after its ")" says, so each bracket is
+     * read once. Twin: QRID_whenBrackets.
+     */
+    private static function bracketMatches(array $tokens)
+    {
+        $open = [];
+        $out = [];
+        foreach ($tokens as $i => $t) {
+            if ($t[0] === '(') $open[] = $i;
+            elseif ($t[0] === ')' && $open) $out[array_pop($open)] = $i;
+        }
+        return $out;
+    }
+
+    /** The state the parser walks: the tokens, where it is, and with arithmetic the bracket matches and the operations counted. */
+    private static function parserState(array $tokens, $arith)
+    {
+        return $arith ? ['t' => $tokens, 'p' => 0, 'arith' => true, 'm' => self::bracketMatches($tokens), 'ops' => 0]
+                      : ['t' => $tokens, 'p' => 0];
     }
 
     /** or := and ( OR and )*  — returns ['node'=>...] or ['error'=>...]. */
@@ -1041,6 +1117,12 @@ class Logic
     {
         $t = self::peek($st);
         if ($t !== null && $t[0] === '(') {
+            // With arithmetic, a bracket followed by an arithmetic or a comparison
+            // operator holds an operand: ([a]+[b])*2>[c].
+            if (!empty($st['arith']) && isset($st['m'][$st['p']])) {
+                $after = isset($st['t'][$st['m'][$st['p']] + 1]) ? $st['t'][$st['m'][$st['p']] + 1] : null;
+                if ($after !== null && ($after[0] === 'op' || $after[0] === 'ar')) return self::parseCmp($st, $depth);
+            }
             if ($depth + 1 > self::MAX_DEPTH) {
                 return ['error' => 'is nested more than ' . self::MAX_DEPTH . ' levels deep.'];
             }
@@ -1052,13 +1134,14 @@ class Logic
             $st['p']++;
             return $r;
         }
-        return self::parseCmp($st);
+        return self::parseCmp($st, $depth);
     }
 
-    /** comparison := operand op operand */
-    private static function parseCmp(array &$st)
+    /** comparison := operand op operand; with arithmetic each operand is a sum (parseSum). */
+    private static function parseCmp(array &$st, $depth = 0)
     {
-        $lhs = self::parseOperand($st);
+        $arith = !empty($st['arith']);
+        $lhs = $arith ? self::parseSum($st, $depth) : self::parseOperand($st);
         if (isset($lhs['error'])) return $lhs;
         $t = self::peek($st);
         if ($t === null || $t[0] !== 'op') {
@@ -1066,8 +1149,12 @@ class Logic
         }
         $op = $t[1];
         $st['p']++;
-        $rhs = self::parseOperand($st);
+        $rhs = $arith ? self::parseSum($st, $depth) : self::parseOperand($st);
         if (isset($rhs['error'])) return $rhs;
+        if ($arith) {
+            $why = self::arithComparisonProblem($lhs['node'], $rhs['node']);
+            if ($why !== null) return ['error' => $why];
+        }
         $sets = 0;
         foreach ([$lhs['node'], $rhs['node']] as $operand) {
             if ($operand[0] === 'qref' && in_array($operand[4], ['any-instance','all-instances'], true)) $sets++;
@@ -1094,8 +1181,142 @@ class Logic
         if ($t[0] === 'qref' || $t[0] === 'binding') { $st['p']++; return ['node' => $t]; }
         if ($t[0] === 'ref') { $st['p']++; return ['node' => ['ref', $t[1], $t[2]]]; }
         if ($t[0] === 'lit') { $st['p']++; return ['node' => ['lit', $t[1]]]; }
-        $label = ($t[0] === 'op' || $t[0] === 'kw') ? $t[1] : $t[0];
+        $label = ($t[0] === 'op' || $t[0] === 'kw' || $t[0] === 'ar' || $t[0] === 'fn') ? $t[1] : ($t[0] === 'neg' ? '-' : $t[0]);
         return ['error' => 'has "' . $label . '" where a [field] or quoted value was expected.'];
+    }
+
+    // -- arithmetic (the parse option 'arith'): + - * / with the usual
+    // precedence, left to right; a unary minus; brackets inside an operand;
+    // abs(). Each returns ['node' => ..., 'quoted' => bool], quoted for a
+    // literal written in quotes, which is text, or ['error' => ...]. An
+    // operation is ['arith', op, [operands]], op one of + - * / neg abs.
+
+    /** sum := term ( (+|-) term )* */
+    private static function parseSum(array &$st, $depth)
+    {
+        $l = self::parseTerm($st, $depth);
+        if (isset($l['error'])) return $l;
+        while (($t = self::peek($st)) !== null && $t[0] === 'ar' && ($t[1] === '+' || $t[1] === '-')) {
+            $st['p']++;
+            $r = self::parseTerm($st, $depth);
+            if (isset($r['error'])) return $r;
+            $l = self::arithNode($st, $t[1], [$l, $r]);
+            if (isset($l['error'])) return $l;
+        }
+        return $l;
+    }
+
+    /** term := unary ( (*|/) unary )* */
+    private static function parseTerm(array &$st, $depth)
+    {
+        $l = self::parseUnary($st, $depth);
+        if (isset($l['error'])) return $l;
+        while (($t = self::peek($st)) !== null && $t[0] === 'ar' && ($t[1] === '*' || $t[1] === '/')) {
+            $st['p']++;
+            $r = self::parseUnary($st, $depth);
+            if (isset($r['error'])) return $r;
+            if ($t[1] === '/' && self::literalZero($r['node'])) {
+                return ['error' => 'divides by zero: no value can be worked out from "/ 0".'];
+            }
+            $l = self::arithNode($st, $t[1], [$l, $r]);
+            if (isset($l['error'])) return $l;
+        }
+        return $l;
+    }
+
+    /** unary := - unary | primary — a unary minus adds a nesting level. */
+    private static function parseUnary(array &$st, $depth)
+    {
+        $t = self::peek($st);
+        if ($t !== null && $t[0] === 'neg') {
+            if ($depth + 1 > self::MAX_DEPTH) return ['error' => 'is nested more than ' . self::MAX_DEPTH . ' levels deep.'];
+            $st['p']++;
+            $x = self::parseUnary($st, $depth + 1);
+            if (isset($x['error'])) return $x;
+            return self::arithNode($st, 'neg', [$x]);
+        }
+        return self::parseArithPrimary($st, $depth);
+    }
+
+    /** primary := ( sum ) | abs( sum ) | operand — a bracket and abs add a nesting level. */
+    private static function parseArithPrimary(array &$st, $depth)
+    {
+        $t = self::peek($st);
+        $fn = $t !== null && $t[0] === 'fn';
+        if ($fn || ($t !== null && $t[0] === '(')) {
+            if ($depth + 1 > self::MAX_DEPTH) return ['error' => 'is nested more than ' . self::MAX_DEPTH . ' levels deep.'];
+            $st['p']++;
+            if ($fn) {
+                $o = self::peek($st);
+                if ($o === null || $o[0] !== '(') return ['error' => 'has "' . $t[1] . '" without its "(".'];
+                $st['p']++;
+            }
+            $x = self::parseSum($st, $depth + 1);
+            if (isset($x['error'])) return $x;
+            $c = self::peek($st);
+            if ($c === null || $c[0] !== ')') return ['error' => 'has an unbalanced parenthesis.'];
+            $st['p']++;
+            return $fn ? self::arithNode($st, 'abs', [$x]) : ['node' => $x['node'], 'quoted' => $x['quoted']];
+        }
+        $o = self::parseOperand($st);
+        if (isset($o['error'])) return $o;
+        return ['node' => $o['node'], 'quoted' => $t[0] === 'lit' && isset($t[2])];
+    }
+
+    /** One operation over the parsed operands $kids, each checked (arithOperandProblem) and counted against MAX_ARITH_OPS. */
+    private static function arithNode(array &$st, $op, array $kids)
+    {
+        $nodes = [];
+        foreach ($kids as $k) {
+            $why = self::arithOperandProblem($k['node'], $k['quoted']);
+            if ($why !== null) return ['error' => $why];
+            $nodes[] = $k['node'];
+        }
+        if (++$st['ops'] > self::MAX_ARITH_OPS) return ['error' => 'uses more than ' . self::MAX_ARITH_OPS . ' arithmetic operations.'];
+        return ['node' => ['arith', $op, $nodes], 'quoted' => false];
+    }
+
+    /** Whether $n is a literal zero, or minus one: what "/" may never divide by. */
+    private static function literalZero(array $n)
+    {
+        while ($n[0] === 'arith' && $n[1] === 'neg') $n = $n[2][0];
+        return $n[0] === 'lit' && preg_match(self::NUM_RE, $n[1]) && self::decCmp($n[1], '0') === 0;
+    }
+
+    /** Why $n cannot be an operand of arithmetic: text in quotes, or a set of entries. Null when it can. */
+    private static function arithOperandProblem(array $n, $quoted)
+    {
+        if ($n[0] === 'lit' && $quoted) {
+            $v = trim($n[1], " \t\r\n");
+            return 'puts the text \'' . $n[1] . '\' in arithmetic — arithmetic takes numbers and fields, so write '
+                . (preg_match(self::NUM_RE, $v) ? 'the number without quotes: ' . $v . '.' : 'a number or a [field].');
+        }
+        if ($n[0] === 'qref' && in_array($n[4], ['any-instance', 'all-instances'], true)) {
+            return 'puts the set of entries ' . self::refKey($n) . ' in arithmetic, which needs one value. '
+                . 'Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
+        }
+        return null;
+    }
+
+    /**
+     * Why a comparison with arithmetic on one side cannot answer: the other
+     * side is text, or a set of entries. Null when it can, or when neither
+     * side is arithmetic.
+     */
+    private static function arithComparisonProblem(array $a, array $b)
+    {
+        if ($a[0] !== 'arith' && $b[0] !== 'arith') return null;
+        foreach ([$a, $b] as $side) {
+            if ($side[0] === 'lit' && !preg_match(self::NUM_RE, trim($side[1], " \t\r\n"))) {
+                return 'compares arithmetic with the text \'' . $side[1] . '\' — arithmetic gives a number, so compare it with '
+                    . 'a number or a [field].';
+            }
+            if ($side[0] !== 'arith') {
+                $why = self::arithOperandProblem($side, false);
+                if ($why !== null) return $why;
+            }
+        }
+        return null;
     }
 
     private static function peek(array $st)

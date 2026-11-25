@@ -2080,6 +2080,11 @@ function QRID_onBranching(fn, probe){
    comparisons it will not send values for (Logic::fold in php/Logic.php) and
    ships the result as a prebuilt AST, so no record value reaches the page. */
 var QRID_WHEN_MAX_LEN = 500, QRID_WHEN_MAX_REFS = 20, QRID_WHEN_MAX_DEPTH = 10;
+/* Arithmetic (the parse option arith): at most this many + - * /, unary
+   minus and abs() in one condition, and the date functions whose refusal
+   points to @UVWINDOW. Twins of Logic::MAX_ARITH_OPS and Logic::DATE_FUNCTIONS. */
+var QRID_WHEN_MAX_ARITH_OPS = 32;
+var QRID_WHEN_DATE_FUNCTIONS = ["datediff", "year", "month", "day", "today", "now", "adddays", "addhours", "addminutes"];
 var QRID_WHEN_NUM_RE = /^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$/;
 /* s without its trailing zeros. An index scan: /0+$/ is retried from every
    zero of a long run inside a typed number, which is quadratic. */
@@ -2757,7 +2762,7 @@ function QRID_whenParse(expr, opts){
   if(s.length > QRID_WHEN_MAX_LEN) return QRID_whenErr("is limited to " + QRID_WHEN_MAX_LEN + " characters.");
   var lex = QRID_whenLex(s, opts || {});
   if(lex.error) return QRID_whenErr(lex.error);
-  var st = { t: lex.tokens, p: 0 };
+  var st = (opts && opts.arith) ? { t: lex.tokens, p: 0, arith: true, m: QRID_whenBrackets(lex.tokens), ops: 0 } : { t: lex.tokens, p: 0 };
   var r = QRID_whenOr(st, 0);
   if(r.error) return QRID_whenErr(r.error);
   if(st.p < st.t.length){
@@ -2770,6 +2775,7 @@ function QRID_whenLex(s, opts){
   var n = s.length;
   var refs = 0;
   var i = 0;
+  var arith = !!(opts && opts.arith);
   while(i < n){
     var ch = s.charAt(i);
     if(ch === " "){ i++; continue; }
@@ -2799,19 +2805,24 @@ function QRID_whenLex(s, opts){
     if(ch === "'" || ch === '"'){
       var end = s.indexOf(ch, i + 1);
       if(end === -1) return { error: "has an unterminated quoted string." };
-      tokens.push(["lit", s.slice(i + 1, end)]);
+      /* with arithmetic, a quoted literal is marked: it is text, which arithmetic refuses */
+      tokens.push(arith ? ["lit", s.slice(i + 1, end), "quoted"] : ["lit", s.slice(i + 1, end)]);
       i = end + 1;
       continue;
     }
     if(ch === "-" || (ch >= "0" && ch <= "9")){
+      /* a "-" right after an operand subtracts; [a]=-5 still reads -5 (twin of Logic::lex) */
+      if(arith && ch === "-" && QRID_whenEndsOperand(tokens)){ tokens.push(["ar", "-"]); i++; continue; }
       var nm = /^-?[0-9]+(\.[0-9]+)?/.exec(s.slice(i));
       if(nm){
         tokens.push(["lit", nm[0]]); /* numbers are literals; numeric-ness is decided at compare time */
         i += nm[0].length;
         continue;
       }
+      if(arith && ch === "-"){ tokens.push(["neg"]); i++; continue; }
       return { error: 'contains an unexpected character "' + ch + '".' };
     }
+    if(arith && (ch === "+" || ch === "*" || ch === "/")){ tokens.push(["ar", ch]); i++; continue; }
     var two = s.slice(i, i + 2);
     if(two === "<>" || two === "<=" || two === ">="){ tokens.push(["op", two]); i += 2; continue; }
     if(two === "!="){ tokens.push(["op", "<>"]); i += 2; continue; } /* canonicalized */
@@ -2827,6 +2838,11 @@ function QRID_whenLex(s, opts){
       var j = i;
       while(j < n && s.charAt(j) === " ") j++;
       if(j < n && s.charAt(j) === "("){
+        if(arith && w === "abs"){ tokens.push(["fn", "abs"]); continue; }
+        if(arith && QRID_WHEN_DATE_FUNCTIONS.indexOf(w) >= 0){
+          return { error: 'uses the function "' + wm[0] + '(...)": arithmetic in a condition does not work with dates. Check a date against another date with @UVWINDOW.' };
+        }
+        if(arith) return { error: 'uses the function "' + wm[0] + '(...)", which is not supported — arithmetic in a condition takes + - * /, parentheses and abs() only.' };
         return { error: 'uses the function "' + wm[0] + '(...)", which is not supported — only [field] or [field(code)] comparisons combined with and/or/not and parentheses.' };
       }
       return { error: 'contains the bare word "' + wm[0] + '" — field references are written in [brackets], text values in quotes.' };
@@ -2880,10 +2896,32 @@ function QRID_whenNot(st, depth){
   }
   return QRID_whenPrimary(st, depth);
 }
+/* Whether the last token ends an operand, so a "-" after it subtracts. Twin of Logic::endsOperand. */
+function QRID_whenEndsOperand(tokens){
+  if(!tokens.length) return false;
+  var k = tokens[tokens.length - 1][0];
+  return k === "ref" || k === "qref" || k === "binding" || k === "lit" || k === ")";
+}
+/* Where each "(" closes: {index of "(": index of its ")"}, one stack pass; an
+   unclosed "(" has no entry. Twin of Logic::bracketMatches. */
+function QRID_whenBrackets(tokens){
+  var open = [], out = Object.create(null);
+  for(var i = 0; i < tokens.length; i++){
+    if(tokens[i][0] === "(") open.push(i);
+    else if(tokens[i][0] === ")" && open.length) out[open.pop()] = i;
+  }
+  return out;
+}
 /* primary := '(' or ')' | comparison — parentheses add a nesting level. */
 function QRID_whenPrimary(st, depth){
   var t = QRID_whenPeek(st);
   if(t !== null && t[0] === "("){
+    /* with arithmetic, a bracket followed by an arithmetic or a comparison
+       operator holds an operand: ([a]+[b])*2>[c] (twin of Logic::parsePrimary) */
+    if(st.arith && st.m[st.p] !== undefined){
+      var after = st.m[st.p] + 1 < st.t.length ? st.t[st.m[st.p] + 1] : null;
+      if(after !== null && (after[0] === "op" || after[0] === "ar")) return QRID_whenCmp(st, depth);
+    }
     if(depth + 1 > QRID_WHEN_MAX_DEPTH){
       return { error: "is nested more than " + QRID_WHEN_MAX_DEPTH + " levels deep." };
     }
@@ -2895,11 +2933,13 @@ function QRID_whenPrimary(st, depth){
     st.p++;
     return r;
   }
-  return QRID_whenCmp(st);
+  return QRID_whenCmp(st, depth);
 }
-/* comparison := operand op operand */
-function QRID_whenCmp(st){
-  var lhs = QRID_whenOperandTok(st);
+/* comparison := operand op operand; with arithmetic each operand is a sum (QRID_whenSum). */
+function QRID_whenCmp(st, depth){
+  depth = depth || 0;
+  var arith = !!st.arith;
+  var lhs = arith ? QRID_whenSum(st, depth) : QRID_whenOperandTok(st);
   if(lhs.error) return lhs;
   var t = QRID_whenPeek(st);
   if(t === null || t[0] !== "op"){
@@ -2907,8 +2947,12 @@ function QRID_whenCmp(st){
   }
   var op = t[1];
   st.p++;
-  var rhs = QRID_whenOperandTok(st);
+  var rhs = arith ? QRID_whenSum(st, depth) : QRID_whenOperandTok(st);
   if(rhs.error) return rhs;
+  if(arith){
+    var why = QRID_whenArithComparisonProblem(lhs.node, rhs.node);
+    if(why !== null) return { error: why };
+  }
   var sets = [lhs.node, rhs.node].filter(function(n){
     return n[0] === "qref" && (n[4] === "any-instance" || n[4] === "all-instances");
   }).length;
@@ -2932,8 +2976,127 @@ function QRID_whenOperandTok(st){
   if(t[0] === "qref" || t[0] === "binding"){ st.p++; return {node: t}; }
   if(t[0] === "ref"){ st.p++; return { node: ["ref", t[1], t[2]] }; }
   if(t[0] === "lit"){ st.p++; return { node: ["lit", t[1]] }; }
-  var label = (t[0] === "op" || t[0] === "kw") ? t[1] : t[0];
+  var label = (t[0] === "op" || t[0] === "kw" || t[0] === "ar" || t[0] === "fn") ? t[1] : (t[0] === "neg" ? "-" : t[0]);
   return { error: 'has "' + label + '" where a [field] or quoted value was expected.' };
+}
+/* Arithmetic (the parse option arith), twin of Logic::parseSum and the rest:
+   + - * / with the usual precedence, left to right; a unary minus; brackets
+   inside an operand; abs(). Each returns {node, quoted} (quoted for a literal
+   written in quotes, which is text) or {error}. An operation is
+   ["arith", op, [operands]], op one of + - * / neg abs. */
+/* sum := term ( (+|-) term )* */
+function QRID_whenSum(st, depth){
+  var l = QRID_whenTerm(st, depth), t;
+  if(l.error) return l;
+  while((t = QRID_whenPeek(st)) !== null && t[0] === "ar" && (t[1] === "+" || t[1] === "-")){
+    st.p++;
+    var r = QRID_whenTerm(st, depth);
+    if(r.error) return r;
+    l = QRID_whenArithNode(st, t[1], [l, r]);
+    if(l.error) return l;
+  }
+  return l;
+}
+/* term := unary ( (*|/) unary )* */
+function QRID_whenTerm(st, depth){
+  var l = QRID_whenUnary(st, depth), t;
+  if(l.error) return l;
+  while((t = QRID_whenPeek(st)) !== null && t[0] === "ar" && (t[1] === "*" || t[1] === "/")){
+    st.p++;
+    var r = QRID_whenUnary(st, depth);
+    if(r.error) return r;
+    if(t[1] === "/" && QRID_whenLiteralZero(r.node)){
+      return { error: 'divides by zero: no value can be worked out from "/ 0".' };
+    }
+    l = QRID_whenArithNode(st, t[1], [l, r]);
+    if(l.error) return l;
+  }
+  return l;
+}
+/* unary := - unary | primary — a unary minus adds a nesting level. */
+function QRID_whenUnary(st, depth){
+  var t = QRID_whenPeek(st);
+  if(t !== null && t[0] === "neg"){
+    if(depth + 1 > QRID_WHEN_MAX_DEPTH) return { error: "is nested more than " + QRID_WHEN_MAX_DEPTH + " levels deep." };
+    st.p++;
+    var x = QRID_whenUnary(st, depth + 1);
+    if(x.error) return x;
+    return QRID_whenArithNode(st, "neg", [x]);
+  }
+  return QRID_whenArithPrimary(st, depth);
+}
+/* primary := ( sum ) | abs( sum ) | operand — a bracket and abs add a nesting level. */
+function QRID_whenArithPrimary(st, depth){
+  var t = QRID_whenPeek(st);
+  var fn = t !== null && t[0] === "fn";
+  if(fn || (t !== null && t[0] === "(")){
+    if(depth + 1 > QRID_WHEN_MAX_DEPTH) return { error: "is nested more than " + QRID_WHEN_MAX_DEPTH + " levels deep." };
+    st.p++;
+    if(fn){
+      var o = QRID_whenPeek(st);
+      if(o === null || o[0] !== "(") return { error: 'has "' + t[1] + '" without its "(".' };
+      st.p++;
+    }
+    var x = QRID_whenSum(st, depth + 1);
+    if(x.error) return x;
+    var c = QRID_whenPeek(st);
+    if(c === null || c[0] !== ")") return { error: "has an unbalanced parenthesis." };
+    st.p++;
+    return fn ? QRID_whenArithNode(st, "abs", [x]) : { node: x.node, quoted: x.quoted };
+  }
+  var op = QRID_whenOperandTok(st);
+  if(op.error) return op;
+  return { node: op.node, quoted: t[0] === "lit" && t.length > 2 };
+}
+/* One operation over the parsed operands kids, each checked
+   (QRID_whenArithOperandProblem) and counted against QRID_WHEN_MAX_ARITH_OPS. */
+function QRID_whenArithNode(st, op, kids){
+  var nodes = [];
+  for(var i = 0; i < kids.length; i++){
+    var why = QRID_whenArithOperandProblem(kids[i].node, kids[i].quoted);
+    if(why !== null) return { error: why };
+    nodes.push(kids[i].node);
+  }
+  if(++st.ops > QRID_WHEN_MAX_ARITH_OPS) return { error: "uses more than " + QRID_WHEN_MAX_ARITH_OPS + " arithmetic operations." };
+  return { node: ["arith", op, nodes], quoted: false };
+}
+/* Whether n is a literal zero, or minus one: what "/" may never divide by. */
+function QRID_whenLiteralZero(n){
+  while(n[0] === "arith" && n[1] === "neg") n = n[2][0];
+  return n[0] === "lit" && QRID_WHEN_NUM_RE.test(n[1]) && QRID_whenDecCmp(n[1], "0") === 0;
+}
+function QRID_whenTrimWs(v){ return v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, ""); }
+/* Why n cannot be an operand of arithmetic: text in quotes, or a set of entries. Null when it can. */
+function QRID_whenArithOperandProblem(n, quoted){
+  if(n[0] === "lit" && quoted){
+    var v = QRID_whenTrimWs(n[1]);
+    return "puts the text '" + n[1] + "' in arithmetic — arithmetic takes numbers and fields, so write " +
+      (QRID_WHEN_NUM_RE.test(v) ? "the number without quotes: " + v + "." : "a number or a [field].");
+  }
+  if(n[0] === "qref" && (n[4] === "any-instance" || n[4] === "all-instances")){
+    return "puts the set of entries " + QRID_whenRefKey(n) + " in arithmetic, which needs one value. " +
+      'Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
+  }
+  return null;
+}
+/* Why a comparison with arithmetic on one side cannot answer: the other side
+   is text, or a set of entries. Null when it can, or when neither side is
+   arithmetic. Twin of Logic::arithComparisonProblem. */
+function QRID_whenArithComparisonProblem(a, b){
+  if(a[0] !== "arith" && b[0] !== "arith") return null;
+  var sides = [a, b];
+  for(var i = 0; i < 2; i++){
+    var side = sides[i];
+    if(side[0] === "lit" && !QRID_WHEN_NUM_RE.test(QRID_whenTrimWs(side[1]))){
+      return "compares arithmetic with the text '" + side[1] + "' — arithmetic gives a number, so compare it with " +
+        "a number or a [field].";
+    }
+    if(side[0] !== "arith"){
+      var why = QRID_whenArithOperandProblem(side, false);
+      if(why !== null) return why;
+    }
+  }
+  return null;
 }
 function QRID_whenPeek(st){
   return st.p < st.t.length ? st.t[st.p] : null;
@@ -11168,7 +11331,7 @@ window.INSPIREUniversalValidator = {
     BLANK_PASSES: QRID_BLANK_PASSES,
     BLANK_INERT: QRID_BLANK_INERT,
     EXACT: QRID_WHEN_EXACT,                  /* the "exact" text mode (AST-2), twin of Logic::EXACT */
-    caps: { maxLen: QRID_WHEN_MAX_LEN, maxRefs: QRID_WHEN_MAX_REFS, maxDepth: QRID_WHEN_MAX_DEPTH },
+    caps: { maxLen: QRID_WHEN_MAX_LEN, maxRefs: QRID_WHEN_MAX_REFS, maxDepth: QRID_WHEN_MAX_DEPTH, maxArithOps: QRID_WHEN_MAX_ARITH_OPS },
     /* the node kinds and the walks over them, probed by tests/walkers_js.cjs (review A1) */
     nodes: QRID_WHEN_NODES, children: QRID_whenChildren, leaves: QRID_whenLeaves,
     evaluateWith: QRID_whenEvaluateWith, codeCompared: QRID_whenCodeCompared, operandValue: QRID_whenOperandVal,

@@ -47,6 +47,8 @@ jobs:
         run: node tests/when_js.cjs
       - name: Every function of js/engine.js that tests a condition node's kind is listed, reaches every kind, and refuses one it does not know
         run: node tests/walkers_js.cjs
+      - name: JS condition arithmetic is a superset (when_fixture and when_fuzz parse and answer the same with it on)
+        run: node tests/arith_superset_js.cjs
       - name: JS exact-decimal comparator vs fixture (2^53, 400-digit, long fractions)
         run: node tests/numeric_js.cjs
       - name: JS "when" fuzz fixture is up to date
@@ -272,6 +274,8 @@ jobs:
         run: php tests/when_php.php
       - name: Every PHP function that tests a condition node's kind or parses a condition is listed, reaches every kind, and refuses one it does not know
         run: php tests/walkers_php.php
+      - name: PHP condition arithmetic is a superset (when_fixture and when_fuzz parse and answer the same with it on)
+        run: php tests/arith_superset_php.php
       - name: PHP exact-decimal comparator vs fixture (2^53, 400-digit, long fractions)
         run: php tests/numeric_php.php
       - name: PHP branch resolver (shared-field rules)
