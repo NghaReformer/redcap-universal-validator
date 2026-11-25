@@ -73,8 +73,16 @@ final class ExactDecimal
      */
     public static function multiplyCost($a,$b)
     {
+        // multiply() refuses a product past MAX_DIGITS before forming it: nothing to pay for (RT-S3)
+        if(self::significantDigits($a)+self::significantDigits($b)>self::MAX_DIGITS)return 0;
         $long=max(strlen((string)$a),strlen((string)$b));$short=min(strlen((string)$a),strlen((string)$b));
         return intdiv($long*max(1,intdiv($short+6,7)),64);
+    }
+
+    /** The digits of decimal $v that multiply() counts: no sign, no point, no leading zero. */
+    private static function significantDigits($v)
+    {
+        return strlen(ltrim(str_replace('.','',ltrim((string)$v,'+-')),'0'));
     }
 
     public static function multiply($a,$b)

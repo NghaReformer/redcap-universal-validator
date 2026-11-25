@@ -404,6 +404,7 @@ class UniversalValidator extends AbstractExternalModule
         // event/instance audit did not, and the next record of an import must
         // not inherit what this one spent.
         $this->temporalBudget = null;
+        $this->arithBudget = null;
         try {
             // $project_id comes straight from the hook and is reliable in every
             // save context (form, survey, API, import, cron); $this->getProjectId()
@@ -13939,7 +13940,7 @@ class UniversalValidator extends AbstractExternalModule
         'crossReadFailed', 'configUnread', 'missingCodesMemo', 'crossIds', 'crossBudgetFailSaid',
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
-        'temporalPid', 'temporalBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
+        'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
         'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',

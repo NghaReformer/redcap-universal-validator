@@ -72,7 +72,11 @@ WHEN_LIMIT = ("            if ($limited) {\n"
               "                // never a silent pass: the rule could not be checked\n"
               "                $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::arithLimitWhy('when')")
 CANON = ("            foreach ($n[2] as $c) $kids[] = self::canonicalNode($c, $fold);\n"
+         "            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];\n"
          "            return ['arith', $n[1], $kids];")
+REDTEAM = 'tests/arith_redteam_php.php'
+AGG = 'tests/arith_aggregate_php.php'
+RESOLVER = 'php/AddressResolver.php'
 
 # (name, file, original, replacement, suite)
 MUTATIONS = [
@@ -229,7 +233,7 @@ MUTATIONS = [
      "                return ['const', $v];", ARITH),
     # ---- the kinds of field (conditionKindProblem) ----
     ('arithmetic not checked for the kind of its fields', UV,
-     "        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label);", '', MODULE),
+     "        if ($n[2][0] === 'arith' || $n[3][0] === 'arith') return self::arithKindProblem($n, $dd, $label, $references);", '', MODULE),
     ('arithmetic reads a field of any kind', UV,
      "            if (self::numberMarkOf($meta) !== null || $type === 'yesno' || $type === 'truefalse') continue;",
      '            continue;', MODULE),
@@ -258,6 +262,74 @@ MUTATIONS = [
     ('a bare condition read without arithmetic where the project allows it', RULES,
      "            $p = Logic::parsePrefix($rest, ['arith' => !empty($opts['arith'])]);",
      '            $p = Logic::parsePrefix($rest);', ARITH),
+
+    # ---- the red teams of 2026-11-25 (reports/arith-redteam-2026-11-25/) ----
+    ('a note on the next line that reads no further still refuses the condition (RT-P1)', LOGIC,
+     "            $continues = self::prefixEnd($joined, $joined, ['qualified' => true, 'arith' => true]) > $best;",
+     "            $continues = true;", REDTEAM),
+    ('bare arithmetic with the setting off does not name the setting (RT-P2)', RULES,
+     "                if ($pa['length'] > 0 && !$pa['continues'] && $pa['extra'] === null) return $plain(substr($rest, 0, $pa['length']));",
+     "                if (false) return $plain(substr($rest, 0, $pa['length']));", REDTEAM),
+    ('arithmetic in words dropped as a note (RT-P3)', LOGIC,
+     "/i', $line) !== 1;\n    }",
+     "/i', $line) !== 2;\n    }", REDTEAM),
+    ('a quoted zero divisor refused as a zero (RT-P4)', LOGIC,
+     "            if ($t[1] === '/' && !$r['quoted'] && self::literalZero($r['node'])) {",
+     "            if ($t[1] === '/' && self::literalZero($r['node'])) {", REDTEAM),
+    ('a divisor zero by its literals accepted (RT-P5)', LOGIC,
+     "        return $v['state'] === 'ok' && self::decCmp($v['numerator'], '0') === 0;",
+     "        return $v['state'] === 'ok' && $n[0] === 'lit' && self::decCmp($v['numerator'], '0') === 0;", REDTEAM),
+    ('the page accepts a divisor zero by its literals (RT-P5)', ENGINE,
+     '  return v.state === "ok" && QRID_whenDecCmp(v.numerator, "0") === 0;',
+     '  return v.state === "ok" && n[0] === "lit" && QRID_whenDecCmp(v.numerator, "0") === 0;', TWIN),
+    ('a live field saved as a code freezes the fold (RT-P6)', LOGIC,
+     "                        $offSet = array_fill_keys($offFields, true);",
+     "                        $offSet = $values;", REDTEAM),
+    ('"- 5" kept as arithmetic (RT-P7)', LOGIC,
+     "                return ['node' => ['lit', $v[0] === '-' ? substr($v, 1) : '-' . $v], 'quoted' => false];",
+     "                return self::arithNode($st, 'neg', [$x]);", REDTEAM),
+    ('the page keeps "- 5" as arithmetic (RT-P7)', ENGINE,
+     '      return { node: ["lit", v.charAt(0) === "-" ? v.slice(1) : "-" + v], quoted: false };',
+     '      return QRID_whenArithNode(st, "neg", [x]);', TWIN),
+    ('canonicalKey keeps the operands of + in order (RT-P10)', LOGIC,
+     "            if (($n[1] === '+' || $n[1] === '*') && strcmp(json_encode($kids[0]), json_encode($kids[1])) > 0) $kids = [$kids[1], $kids[0]];\n",
+     "", REDTEAM),
+    ('a frozen comparison worked out from the saved live value (RT-S1)', LOGIC,
+     "                    return ['const', $blank];   // no saved value chooses it (RT-S1)\n",
+     "", REDTEAM),
+    ('a frozen selector leaves the fallback branch enforced (RT-S2)', UV,
+     "                    if (isset($selectorFrozen[$g])) $rules[$i]['branches'][$bi]['deferred'] = true;",
+     "", MODULE),
+    ('a product that cannot fit is paid for (RT-S3)', DECIMAL,
+     "        if(self::significantDigits($a)+self::significantDigits($b)>self::MAX_DIGITS)return 0;\n",
+     "", REDTEAM),
+    ('a blank item found after the products beside it are paid for (RT-S3)', LOGIC,
+     "            if ($op[0] !== 'arith' && self::arithLeaf($op, $values, $numbers, $codes)['state'] === 'none') return null;",
+     "            if (false) return null;", REDTEAM),
+    ('an operation works out every operand after one with no answer (RT-S3)', LOGIC,
+     "            if ($k['state'] === 'none') return $k;   // settles the operation (ratJoin): the rest is not paid for\n",
+     "", REDTEAM),
+    ('arithmetic pays from the event and instance budget (RT-S3)', TINTEG,
+     "        $budget=$this->arithBudget;",
+     "        $budget=$this->temporalBudget;", MODULE),
+    ('an aggregated Missing Data Code summed (RT-E1)', RESOLVER,
+     "        foreach ($members as $member) if ($this->holdsValue($member)) $values[]=$this->memberNumber($member);",
+     "        foreach ($members as $member) if (trim($member['value'], ' ') !== '') $values[]=$this->memberNumber($member);", AGG),
+    ('a pooled Missing Data Code summed (RT-E1)', RESOLVER,
+     "            if (!$this->holdsValue($member)) continue;   // blank, or a Missing Data Code (RT-E1)",
+     "            if (trim($member['value'], ' ') === '') continue;", AGG),
+    ('the page bakes an aggregated code as its value (RT-E1)', TRULES,
+     "if($mn[0]==='lit'&&$resolver->isMissingCode($m['value']??null))$mn=['lit',''];",
+     "", AGG),
+    ('the page sums a live member saved as a code (RT-E1)', ENGINE,
+     "        if(typeof read.isMissing==='function'&&read.isMissing(v))return '';\n",
+     "", DOM),
+    ('a binding in arithmetic not held to the field kinds (RT-E2)', UV,
+     "            if ($op[0] === 'binding') {",
+     "            if ($op[0] === 'binding' && false) {", AGG),
+    ('a decimal comma in an aggregated entry not read (RT-E7)', RESOLVER,
+     "            $n = Logic::deltaNumber($v, true);\n            if (is_string($n) && $n !== '') return $n;",
+     "            $n = null;", AGG),
 ]
 
 

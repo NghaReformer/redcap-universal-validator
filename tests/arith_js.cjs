@@ -98,5 +98,21 @@ const bakedBlank = ['cmp', '=', ['ref', 't', null], ['arith', '+', [['lit', '3']
 check('folded: a baked blank gives no answer', W.evaluate(bakedBlank, { t: '3' }, W.BLANK_PASSES) === true
   && W.evaluate(bakedBlank, { t: '3' }, W.BLANK_INERT) === false);
 
+/* red team 2026-11-25, the twins of tests/arith_redteam_php.php */
+const lit = W.parse('[a] = -5', ARITH), spaced = W.parse('[a] = - 5', ARITH);
+check('RT-P7: "- 5" is the number -5', JSON.stringify(spaced.ast) === JSON.stringify(lit.ast));
+check('RT-P7: ... and gives its verdict on a blank', W.evaluate(spaced.ast, { a: '' }, W.BLANK_PASSES) === W.evaluate(lit.ast, { a: '' }, W.BLANK_PASSES));
+['abs(0)', '(1-1)', '(0*5)', '(0+0)', '-abs(-0)'].forEach(function (d) {
+  const p = W.parse('[a] / ' + d + ' > 1', ARITH);
+  check('RT-P5: "[a] / ' + d + '" is refused as a division by zero', !p.ok && /divides by zero/.test(p.error));
+});
+check('RT-P5: a divisor with a field in it is not worked out at parse', W.parse('[a] / ([b] - 1) > 1', ARITH).ok);
+const same = W.parse('1+1=1+1', ARITH);
+check('RT-P4: a value compared with itself is not called a reference (' + same.error + ')', !same.ok && /a value with itself/.test(same.error));
+const quoted = W.parse("[a] / '0' > 1", ARITH);
+check('RT-P4: a quoted zero divisor is refused as text (' + quoted.error + ')', !quoted.ok && /text/.test(quoted.error));
+const set = W.parse('[b][any-instance] > [a] + 1', { arith: true, qualified: true });
+check('RT-P4: a set compared with arithmetic says so (' + set.error + ')', !set.ok && /compares arithmetic with the set/.test(set.error));
+
 console.log('arith_js: ' + n + ' checks, ' + fail + ' failure(s)');
 process.exit(fail ? 1 : 0);

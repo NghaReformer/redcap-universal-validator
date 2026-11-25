@@ -111,8 +111,8 @@ MUTATIONS = [
      "if ($line !== '' && !self::plainNote($line)) {",
      'if (false) {', 'tests/annotation_php.php'),
     ('a note may hold a [field] or a comparison', 'php/Logic.php',
-     "&& strpbrk($line, '[]{}=<>') === false;",
-     ';', 'tests/annotation_php.php'),
+     "&& strpbrk($line, '[]{}=<>') === false\n",
+     '\n', 'tests/annotation_php.php'),
     ('the page trims a condition with a regex', 'js/engine.js',
      '  while(a < b && s.charCodeAt(a) === 32) a++;\n'
      '  while(b > a && s.charCodeAt(b - 1) === 32) b--;\n'

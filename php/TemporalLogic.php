@@ -42,7 +42,7 @@ final class TemporalLogic
      */
     private static function arithCompare(array $cmp,callable $read,$blank,?callable $charge)
     {
-        $x=self::number($cmp[2],$read,$charge);$y=self::number($cmp[3],$read,$charge);
+        $x=self::rationalOf($cmp[2],$read,$charge);$y=$x!==null&&$x['state']==='none'?$x:self::rationalOf($cmp[3],$read,$charge);
         $bad=Logic::ratJoin([$x,$y]);
         if($bad!==null)return $bad['state']==='none'?$blank:null;
         $r=Logic::ratVerdict($cmp[1],$x,$y,$charge);
@@ -57,10 +57,11 @@ final class TemporalLogic
      * comma and its Missing Data Code already read. Only the page meets a
      * live [field], and QRID_temporalNumber reads it as QRID_whenArithLeaf does (RT-P8).
      */
-    private static function number(array $op,callable $read,?callable $charge)
+    private static function rationalOf(array $op,callable $read,?callable $charge)
     {
         if($op[0]==='arith'){
-            $kids=[];foreach($op[2] as $c)$kids[]=self::number($c,$read,$charge);
+            // an operand with no answer settles the operation: the rest are not worked out or paid for (RT-S3)
+            $kids=[];foreach($op[2] as $c){$k=self::rationalOf($c,$read,$charge);if($k!==null&&$k['state']==='none')return $k;$kids[]=$k;}
             $bad=Logic::ratJoin($kids);
             if($bad!==null)return $bad['state']==='unknown'?null:$bad;
             return Logic::ratStep($op[1],$kids,$charge);

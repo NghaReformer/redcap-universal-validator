@@ -2370,7 +2370,7 @@ function QRID_temporalArithCompare(ast,read,blank,mixed){
 /* An operand of an arithmetic comparison as a rational, {state:"none"|"limit"},
    or null when it is unknown. A live [field] is read as QRID_whenArithLeaf reads
    it; a saved value as QRID_arithNumber; an average its fraction; a set or a
-   date is unknown. Twin of TemporalLogic::number. */
+   date is unknown. Twin of TemporalLogic::rationalOf. */
 function QRID_temporalNumber(op,read){
   if(op[0]==='arith'){
     var kids=[];for(var i=0;i<op[2].length;i++)kids.push(QRID_temporalNumber(op[2][i],read));

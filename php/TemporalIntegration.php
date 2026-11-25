@@ -243,6 +243,7 @@ trait TemporalIntegration
     }
     private $temporalPid=null;
     private $temporalBudget=null;
+    private $arithBudget=null;
     private $temporalResolver=null;
     private $temporalUniqueIndex=[];
     private $temporalShapes=[];
@@ -250,7 +251,7 @@ trait TemporalIntegration
     /** One record (or page) evaluation: a fresh budget, and nothing remembered from the last record. */
     private function temporalBegin($pid)
     {
-        $this->temporalPid=$pid;$this->temporalBudget=new ReferenceBudget();
+        $this->temporalPid=$pid;$this->temporalBudget=new ReferenceBudget();$this->arithBudget=new ReferenceBudget();
         $this->temporalResolver=null;$this->temporalUniqueIndex=[];
     }
 
@@ -259,11 +260,13 @@ trait TemporalIntegration
      * on long numbers pays before it is worked out, as @UVDELTA does. The extended
      * audit and the scan start the budget per record; a save with no event or
      * instance rule has not, and starts it here (findingsDelta does the same).
+     * Arithmetic has a budget of its own, so long products spend nothing of the
+     * record's event and instance reads (RT-S3).
      */
     private function evaluationCharge($pid)
     {
-        if($this->temporalBudget===null)$this->temporalBegin($pid);
-        $budget=$this->temporalBudget;
+        if($this->arithBudget===null)$this->temporalBegin($pid);
+        $budget=$this->arithBudget;
         return function($units)use($budget){return $budget->take($units);};
     }
 

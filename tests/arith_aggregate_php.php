@@ -246,6 +246,10 @@ namespace {
         // both leaving the rule unchecked (the page deferred, the audit a rule problem) is agreement
         $agree=($pv===true&&$sv==='pass')||($pv===false&&$sv==='violation logged')||((is_string($pv)&&strpos($pv,'"deferred":true')!==false)&&strpos($sv,'unconfigurable')===0);
         check($label.': page and save audit agree (page '.var_export($pv,true).', audit '.$sv.')',$agree);
+        // the scan reads the saved entries from one pool per record (AddressResolver::summary)
+        $saved=count(array_filter($res['violations'],function($v){return (string)$v['record']==='1'&&(int)$v['instance']===1&&$v['field']==='a_val';}));
+        check($label.': the scan agrees with the save audit on the saved entry ('.$saved.' violation(s), audit '.$sv.')',
+            ($sv==='violation logged')===($saved===1)&&$saved<=1&&(strpos($sv,'unconfigurable')===0)===(count($res['unconfigurable'])>0));
     }
     // A field that can hold text is refused inside arithmetic (conditionKindProblem). key_b is a
     // Text field with no validation: as a qref it is refused; as a binding it should be too.

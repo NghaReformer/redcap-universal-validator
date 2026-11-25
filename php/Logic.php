@@ -2134,8 +2134,13 @@ class Logic
      */
     private static function arithCompare(array $cmp, array $values, array $numbers, array $codes, ?callable $charge)
     {
+        // A blank item settles the comparison: found first, it spares the
+        // products beside it, which were paid for and then thrown away (RT-S3).
+        foreach (self::leaves($cmp) as $op) {
+            if ($op[0] !== 'arith' && self::arithLeaf($op, $values, $numbers, $codes)['state'] === 'none') return null;
+        }
         $x = self::arithValue($cmp[2], $values, $numbers, $codes, $charge);
-        $y = self::arithValue($cmp[3], $values, $numbers, $codes, $charge);
+        $y = $x['state'] === 'none' ? $x : self::arithValue($cmp[3], $values, $numbers, $codes, $charge);
         $bad = self::ratJoin([$x, $y]);
         if ($bad !== null) return $bad['state'] === 'limit' ? 'limit' : null;
         return self::ratVerdict($cmp[1], $x, $y, $charge);
@@ -2190,7 +2195,11 @@ class Logic
     {
         if ($op[0] !== 'arith') return self::arithLeaf($op, $values, $numbers, $codes);
         $kids = [];
-        foreach ($op[2] as $c) $kids[] = self::arithValue($c, $values, $numbers, $codes, $charge);
+        foreach ($op[2] as $c) {
+            $k = self::arithValue($c, $values, $numbers, $codes, $charge);
+            if ($k['state'] === 'none') return $k;   // settles the operation (ratJoin): the rest is not paid for
+            $kids[] = $k;
+        }
         $bad = self::ratJoin($kids);
         return $bad !== null ? $bad : self::ratStep($op[1], $kids, $charge);
     }

@@ -150,5 +150,25 @@ foreach (['[u] >= [x] + [y]', '[u] >= [x]'] as $t) {
     }
 }
 
+// ---- RT-S3: a product past the digit limit is refused before it is formed, so it costs nothing; a blank item
+// settles a comparison before any product beside it is paid for.
+$big = '1' . str_repeat('0', 4095);
+check('RT-S3 a product that cannot fit costs nothing', \INSPIRE\UniversalValidator\ExactDecimal::multiplyCost($big, $big) === 0);
+check('RT-S3 ... and one that fits still pays', \INSPIRE\UniversalValidator\ExactDecimal::multiplyCost(str_repeat('9', 2000), str_repeat('9', 2000)) > 0);
+$paid = function ($t, array $values) {
+    $units = 0; $limited = false;
+    $charge = function ($u) use (&$units) { $units += $u; return true; };
+    $v = Logic::evaluate(Logic::parse($t, ['arith' => true])['ast'], $values, Logic::BLANK_PASSES, false, [], [], false, $charge, $limited);
+    return [$v, $limited, $units];
+};
+list($v, $lim, $units) = $paid('[p] < [q]*[q] + [q]*[q] + [q]*[q]', ['p' => '1', 'q' => $big]);
+check('RT-S3 three products past the limit: a limit, and nothing paid (' . $units . ' units)', $lim === true && $units === 0);
+list($v, $lim, $units) = $paid('[p] < [z] + [q]*[q] + [q]*[q]', ['p' => '1', 'q' => str_repeat('7', 2000), 'z' => '']);
+check('RT-S3 a blank item beside long products: no answer, nothing paid (' . $units . ' units)', $v === true && $lim === false && $units === 0);
+list($v, $lim, $units) = $paid('[p] < [q]*[q] + [z]', ['p' => '1', 'q' => str_repeat('7', 2000), 'z' => '']);
+check('RT-S3 ... written after them too (' . $units . ' units)', $v === true && $lim === false && $units === 0);
+list($v, $lim, $units) = $paid('[p] < [a] / [z] + [q]*[q]', ['p' => '1', 'q' => str_repeat('7', 2000), 'a' => '1', 'z' => '0']);
+check('RT-S3 a division by zero beside a long product: no answer, the product not paid for (' . $units . ' units)', $v === true && $lim === false && $units === 0);
+
 echo sprintf("arith_redteam_php: %d checks, %d failure(s)\n", $n, $fails);
 exit($fails === 0 ? 0 : 1);

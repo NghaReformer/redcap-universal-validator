@@ -399,6 +399,15 @@ namespace {
     $m = save(mod($DB, ['2' => [351 => ['record_id' => '2', 'x' => '5', 'a' => '20', 'v' => '500']]], $VISIT, ON), 'visit_form');
     check('RT-S2: ... and the audit takes the lenient branch for a=20, v=500', !invalidOn($m, 'v'));
 
+    // RT-S3: arithmetic pays from a budget of its own, so long products cannot spend the record's
+    // budget for event and instance reads.
+    $m = mod($DS, ['2' => [351 => ['record_id' => '2']]], $FULL, ON);
+    $rm = new \ReflectionMethod($m, 'evaluationCharge'); $rm->setAccessible(true);
+    $charge = $rm->invoke($m, PID);
+    $spent = $charge(1000000);
+    $tb = new \ReflectionProperty($m, 'temporalBudget'); $tb->setAccessible(true);
+    check('RT-S3: arithmetic that spends its budget leaves the event and instance budget whole', $spent === false && !$tb->getValue($m)->exhausted());
+
     fwrite(STDOUT, "arith_module_php: $n checks, $fail failure(s)\n");
     exit($fail ? 1 : 0);
 }
