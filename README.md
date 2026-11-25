@@ -227,14 +227,15 @@ logic**:
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` prefixes, unless extended references are on |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`) |
 | dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), and two compared fields of different kinds (a date and a datetime) |
-| | arithmetic and piping |
+| `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off, and piping |
 | | a module tag inside REDCap's `@IF(...)`: the module does not read `@IF`, so put the condition in `when` |
 
 One condition may mix `and`, `or` and `not`. `not` binds tightest, then `and`,
 then `or`, as in REDCap; parentheses change the grouping. An unquoted
 `@UVASSERT` or `@UVREQUIRED` condition is read whole, up to the end of the line or the next action tag.
 Text after it on that line is a note only when it is plain words; anything else (`* 2`, `, [a] >= 0`,
-`if [c] = 1`) is a configuration error, not a rule cut short.
+`if [c] = 1`) is a configuration error, not a rule cut short. In a project with arithmetic on,
+`@UVASSERT=[a] <= [b] * 2` is read whole.
 
 Semantics worth knowing before relying on it:
 
@@ -336,6 +337,59 @@ Semantics worth knowing before relying on it:
 The dialect is specified normatively in [`php/Logic.php`](php/Logic.php); the
 browser twin lives in `js/engine.js`, and `tests/when_fixture.json` locks the
 two together (see Verification below).
+
+### Arithmetic in conditions — opt-in
+
+Turn on "Enable arithmetic in conditions" in the module's project settings
+(`enable-condition-arithmetic`) and a `when`, an `@UVASSERT` test and a
+`@UVCOUNTER` `when` may work a value out:
+
+```text
+@UVASSERT={"assert":"[total] = [part_a] + [part_b] + [part_c]","message":"The total is not the sum of the parts"}
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","blockSave":"hard"}
+@UVASSERT="abs([sbp_1] - [sbp_2]) <= 10"
+@UVREQUIRED={"when":"[systolic] - [diastolic] < 20"}
+```
+
+- `+` `-` `*` `/` with the usual precedence, left to right; a minus before a
+  value or a bracket; brackets inside a side (`([a] + [b]) * 2 > [c]`); and
+  `abs()`. No other function: `mod()`, `round()`, `sum()` and exponents are
+  refused, and a date function (`datediff(...)`) is refused with a pointer to
+  `@UVWINDOW`, which checks one date against another.
+- The fields must hold numbers: a Text field validated as a number or an
+  integer (a `*_comma_decimal` field reads `12,5` as 12.5), a calc, a slider, a
+  yes/no or true/false field, a checkbox option (`[cb(2)]`, 1 when ticked and
+  0 when not), or a radio or dropdown field whose codes are all numbers.
+  Anything else, a date field included, is a configuration error when the
+  rule is saved.
+- The arithmetic is exact, with no rounding, so `[a] + 0.2 = 0.3` holds for
+  `0.1`, and `[a] / 3 * 3 = [a]` for any `[a]`. Numbers keep every digit up to
+  4,096; a value or a result longer than that is not worked out (see below).
+- A blank item, a Missing Data Code, a value that is not a number, or a
+  division by zero gives no answer, for every operator. An `@UVASSERT` test
+  with no answer passes, so a sum check passes while an item is blank:
+  `[total] = [a] + [b]` holds while `[b]` is empty, whatever `[total]` says.
+  Mark each item `@UVREQUIRED` when the check must wait for every item. A
+  `when` with no answer keeps its rule off.
+- A comparison that cannot be worked out (a number past 4,096 digits, or the
+  record's evaluation budget spent) is never a silent pass. On the page it
+  fails the test, and a rule with `"blockSave":"hard"` holds the save; the
+  audit and the scan report it as a rule problem (`uvalidate-unconfigurable`)
+  instead of judging the field.
+- A field on another instrument is read on the server, as any condition reads
+  it, and sent to the page one field at a time, never as a result worked out
+  from several fields, and only to a viewer with rights to that instrument. A
+  survey respondent, or a user without those rights, gets no value, and the
+  rule is deferred. A finding logs the rule's text, never a computed value.
+- Arithmetic counts toward the caps: 20 field references, 10 nesting levels (a
+  bracket, a minus and `abs()` each add one), and at most 32 operations in one
+  condition.
+- An `@UVEXISTS` `where`, the operand keys (`from` of `@UVWINDOW`, `vs` of
+  `@UVDELTA`), `elapsedFrom` and REDCap's own branching logic take no
+  arithmetic.
+- With the setting off, a rule that uses arithmetic is a configuration error
+  that says how to turn it on. Turning the setting off keeps stored rules,
+  which then show that error until it is turned on again.
 
 ### Branched validation — several conditional rules on ONE field
 

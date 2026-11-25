@@ -5,6 +5,34 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 
 ## Unreleased
 
+**Arithmetic in conditions, opt-in (brief `reports/arith-build-brief-2026-11-25.md`).** New project setting `enable-condition-arithmetic`, off by default. Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
+
+### Added
+
+- With the setting on, a `when`, an `@UVASSERT` test and a `@UVCOUNTER` `when` take `+` `-` `*` `/` with the usual precedence, left to right, a unary minus, brackets inside a side, and `abs()`: `@UVASSERT="[total] = [a] + [b]"`, `"[dose_mg] <= [weight_kg] * 15"`, `"abs([sbp_1] - [sbp_2]) <= 10"`. The condition keys that take it say so in `php/modes.json` (`"arith": true`), read through `ModeRegistry::condOptions`; an `@UVEXISTS` `where`, the operand keys, `elapsedFrom` and REDCap branching logic do not.
+- Exact rationals (`ExactDecimal::rational`, `arith`, `ratCompare` and their twins in `js/engine.js`): a comparison cross-multiplies, so `[a] / 3 * 3 = [a]` holds. Operands are read as `@UVDELTA` reads them (`Logic::deltaNumber`), with every digit and the comma of a `*_comma_decimal` field; a checkbox option reads as 1 or 0.
+- A blank item, a Missing Data Code, a value that is not a number and a division by zero give no answer for all six operators, under `not` too: a test passes and a gate stays off. A sum check therefore passes while an item is blank; the docs say to mark each item `@UVREQUIRED`.
+- On the server the work is charged to the record's evaluation budget before it is done. A number past 4,096 digits or a refused charge gives no answer and is reported as a rule problem (`uvalidate-unconfigurable`, a scan rule problem, a counter that gives no number), never a silent pass. On the page it fails the test, so a hard rule holds the save (as DLT-4), and keeps a gate off.
+- The page fold counts every field inside arithmetic, bakes an off-page field one at a time for a viewer entitled to it (never a sum), and gives a survey or a viewer without rights no value. Findings carry the rule's text, never a computed value.
+- The fields arithmetic reads must hold numbers (number and integer Text fields, calc, slider, yes/no, true/false, checkbox options, radio and dropdown fields whose codes are all numbers); anything else is a configuration error, and a date field points to `@UVWINDOW`. In an extended rule a set of entries is refused (an aggregate is a number) and so is a date or elapsed binding.
+- Caps: 20 field references and 10 nesting levels as before (a bracket, a minus and `abs()` each add a level), and at most 32 operations (`Logic::MAX_ARITH_OPS`, `QRID_WHEN_MAX_ARITH_OPS`).
+- With the setting off, a rule that uses arithmetic is refused on its form and in the Configure dialog, and the refusal says how to turn it on. Turning the setting on in the same save accepts the rule; turning it off keeps stored rules. The option is part of the parse memo, the rule list memo and the parse cache key. A bare `@UVASSERT=[a] <= [b] * 2` is read whole where the project allows it.
+
+### Changed
+
+- Every function that looks at a condition node's kind goes through one map of kinds (`Logic::NODE_KINDS`, `QRID_WHEN_NODES`) and refuses a kind it was not taught (review A1).
+- `findingsConstraint` works an `@UVASSERT` test out once per rule instead of once per field.
+
+### Tests
+
+- New `tests/walkers_php.php` (300 checks) and `tests/walkers_js.cjs` (98): each function that tests a node's kind or parses a condition is listed, reaches every kind and refuses an unknown one.
+- New `tests/arith_superset_php.php` (27,728 checks) and `tests/arith_superset_js.cjs` (29,897): every condition of `when_fixture.json` and `when_fuzz.json` parses and answers the same with arithmetic on.
+- New `tests/exact_rational_php.php` (34 checks) against a digit-at-a-time reference; `tests/exact_decimal_js.cjs` (56) covers the twins.
+- New `tests/arith_fixture.json` with `tests/arith_php.php` (772 checks) and `tests/arith_js.cjs` (400): both roles, under not, compiled trees, the limit and the budget, the parse option, the walks, fold and the annotation grammar.
+- New `tests/arith_module_php.php` (53 checks): the setting, the kinds of field, the page fold and its privacy, the audit, the budget per save, and the scan. New `tests/arith_dom_js.cjs` (18 checks) drives the page, and `tests/temporal_integration_php.php` covers extended rules with arithmetic.
+- New `tests/arith_mutations.py`: 66 mutations, every one killed. `tests/delta_mutations.py` and `tests/writeonce_mutations.py` anchors updated (the latter had two anchors that occurred twice since `@UVCOUNTER`).
+- `tests/docs_examples_php.php` parses a fenced block marked `arith` (` ```text arith `) with arithmetic on and every other block with it off, so the example docs can show the opt-in tags and their refusal while the setting is off.
+
 **`@UVCOUNTER`: number the records that meet a condition, for consecutive enrolment and systematic sampling (plan `reports/counter-tag-plan-2026-11-24.md`, phase 1).** Schema version 10 adds four tables, made with the module's other tables whether or not the scan is on. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
 
 ### Added

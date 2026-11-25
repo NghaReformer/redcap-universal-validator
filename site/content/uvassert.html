@@ -25,6 +25,39 @@ validated as a number, a calc and a slider are read as the number they hold (a s
 <code>12,5</code> is 12.5), and two numbers compare by value, so <code>02</code>
 equals <code>2</code>.</p>
 
+<h2>Arithmetic (opt-in)</h2>
+
+<p>Turn on "Enable arithmetic in conditions" in the module's project settings, and the
+test, a <code>when</code> and a <code>@UVCOUNTER</code> <code>when</code> may add,
+subtract, multiply and divide, and take <code>abs()</code>:</p>
+
+<pre><code>@UVASSERT={"assert":"[q_total] = [q1] + [q2] + [q3] + [q4]",
+           "message":"The total is not the sum of items 1 to 4"}
+
+@UVASSERT={"assert":"[dose_mg] &lt;= [weight_kg] * 15"}
+
+@UVASSERT="abs([sbp_1] - [sbp_2]) &lt;= 10"</code></pre>
+
+<ul>
+<li><code>*</code> and <code>/</code> come before <code>+</code> and <code>-</code>, left
+to right; brackets inside a side change the order. There is no other function, and no
+date arithmetic: <code>datediff()</code> is refused with a pointer to
+<a href="../uvwindow/"><code>@UVWINDOW</code></a>.</li>
+<li>Each field must hold numbers: a Text field validated as a number or an integer, a
+calc, a slider, yes/no, true/false, a checkbox option (1 or 0), or a radio or dropdown
+field whose codes are all numbers.</li>
+<li>The result is exact, with no rounding: <code>[a] / 3 * 3 = [a]</code> holds.</li>
+<li>A blank item, a Missing Data Code, a value that is not a number or a division by
+zero gives no answer, so the test passes: a sum check passes while an item is blank.
+Mark each item <a href="../uvrequired/"><code>@UVREQUIRED</code></a> when the check
+must wait for every item.</li>
+<li>A number or result longer than 4,096 digits is not worked out. The page fails the
+test, and the audit and the scan report the rule as one they could not check, never
+as a pass.</li>
+<li>A field on another instrument is sent to the page one field at a time, never as a
+sum, and only to a person with rights to it.</li>
+</ul>
+
 <h2>Confirm-a-value pairs</h2>
 
 <p>"Type it twice" is an assertion with <code>exact</code> set, so the two entries
