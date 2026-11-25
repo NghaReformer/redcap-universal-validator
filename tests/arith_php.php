@@ -296,5 +296,16 @@ check('grammar: and is read when the project allows it (' . json_encode($e) . ')
 $e = $tag('@UVCOUNTER={"when":"[e1][a] + [b] > 2"}', ['qualified' => true, 'arith' => true]);
 check('grammar: a @UVCOUNTER "when" still takes no event reference', isset($e['error']));
 
+// The digits read a [field] the same way the machine-integer walk does. A long item first
+// leaves that walk, so the items after it are read by the digits.
+$big = '12345678901234567890';
+$p = Logic::parse('[big] + [a] > 0', ['arith' => true]);
+check('digits: a Missing Data Code after a long item has no number (a gate stays off)',
+    Logic::evaluate($p['ast'], ['big' => $big, 'a' => '-99'], Logic::BLANK_INERT, false, [], ['-99' => true]) === false
+    && Logic::evaluate($p['ast'], ['big' => $big, 'a' => '-99'], Logic::BLANK_INERT) === true);
+$p = Logic::parse('[big] + [a] = 12345678901234567902.5', ['arith' => true]);
+check('digits: a comma field after a long item reads 12,5 as 12.5',
+    Logic::evaluate($p['ast'], ['big' => $big, 'a' => '12,5'], Logic::BLANK_INERT, false, ['a' => 'comma']) === true);
+
 echo "arith_php: $n checks, $fails failure(s)\n";
 exit($fails ? 1 : 0);
