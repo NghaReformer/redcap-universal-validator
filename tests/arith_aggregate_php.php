@@ -292,5 +292,36 @@ namespace {
         if(getenv('VERBOSE'))echo "digit limit $label: ".json_encode($whys)."\n";
         check('digit limit '.$label.': the save audit names it ('.json_encode($whys).')',count(invalid($m))===0&&saying($whys,null,'longer than '.\INSPIRE\UniversalValidator\ExactDecimal::MAX_DIGITS.' digits')===1);
     }
+    // An elapsed time is a number of units, so it is an operand of arithmetic; a date is not
+    // (integration 10). d2 on fb is 70 days after d1 on fa: 70 / 7 = 10 weeks.
+    $elapsed=function($expr,$aVal,$refs){
+        $m=temporal($expr,$refs);
+        $m->projectSettings['enable-condition-arithmetic']=true;
+        REDCap::$dictionary['a_val']['text_validation_type_or_show_slider_number']='integer';
+        REDCap::$dictionary['d1']=['field_type'=>'text','form_name'=>'fa','field_annotation'=>'','text_validation_type_or_show_slider_number'=>'date_ymd'];
+        REDCap::$dictionary['d2']=['field_type'=>'text','form_name'=>'fb','field_annotation'=>'','text_validation_type_or_show_slider_number'=>'date_ymd'];
+        REDCap::$data[1]['repeat_instances'][1]['fa'][1]['d1']='2026-01-01';
+        REDCap::$data[1]['repeat_instances'][1]['fa'][1]['a_val']=$aVal;
+        REDCap::$data[1]['repeat_instances'][1]['fb'][2]['d2']='2026-03-12';
+        return $m;
+    };
+    $ga=['ga'=>['field'=>'d2','event'=>'baseline_arm_1','instance'=>2,'type'=>'date','elapsedFrom'=>'[d1]','unit'=>'days']];
+    foreach([['10','pass'],['12','violation logged']] as list($aVal,$want)){
+        $m=$elapsed('abs({ga} / 7 - [a_val]) <= 1',$aVal,$ga);
+        $p=render($m,'fa');
+        $r=ruleOf($p,'a_val');
+        check('elapsed: an elapsed time in arithmetic is accepted ('.json_encode($r['configError']??null).')',$r&&empty($r['configError']));
+        $m->redcap_save_record(PID,'1','fa',1,null,null,null,1);
+        $sv=count(invalid($m))?'violation logged':(count(unconf($m))?'unconfigurable: '.json_encode(array_map(function($c){return $c[1]['why']??$c[1];},unconf($m))):'pass');
+        check('elapsed: 70 days is 10 weeks, against a_val = '.$aVal.': '.$want.' (got '.$sv.')',$sv===$want);
+        // the page reads d1 and a_val live, on the form being entered
+        $pv=isset($r['assertAst'])?\INSPIRE\UniversalValidator\TemporalLogic::evaluate($r['assertAst'],function($f,$c)use($aVal){return $f==='a_val'?$aVal:($f==='d1'?'2026-01-01':'');},true,false):'no tree';
+        if(getenv('VERBOSE'))echo 'elapsed tree: '.json_encode($r['assertAst']??null)."\n";
+        check('elapsed: and the page agrees on a_val = '.$aVal.' (got '.var_export($pv,true).', tree '.json_encode($r['assertAst']??null).')',$pv===($want==='pass'));
+    }
+    $m=$elapsed('{dd} + 1 > 0','10',['dd'=>['field'=>'d2','event'=>'baseline_arm_1','instance'=>2,'type'=>'date']]);
+    $r=ruleOf(render($m,'fa'),'a_val');
+    check('elapsed: a date binding with no "elapsedFrom" is still refused in arithmetic ('.json_encode($r['configError']??null).')',
+        $r&&strpos((string)($r['configError']??''),'is a date')!==false);
     echo "arith_aggregate_php: $n checks, $fail failures\n";exit($fail?1:0);
 }

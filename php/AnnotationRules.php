@@ -3634,12 +3634,14 @@ class AnnotationRules
     /**
      * The fields an exists "where" condition tests, in the order it names
      * them, each once; [] when the text does not parse (existsWhereErrors
-     * says why). Parsed without options: "where" reads one entry of the place
-     * searched, so it takes no event or instance references.
+     * says why). "where" reads one entry of the place searched, so it takes
+     * no event or instance references. It is parsed with arithmetic, which
+     * reads every text without it the same way; whether the project allows
+     * arithmetic is existsWhereErrors' question.
      */
     public static function existsWhereFieldsOf($where)
     {
-        $p = is_string($where) ? Logic::parse($where) : ['ok' => false];
+        $p = is_string($where) ? Logic::parse($where, self::whereOptions(['arith' => true])) : ['ok' => false];
         if (empty($p['ok'])) return [];
         $out = [];
         foreach (Logic::referencedFields($p['ast']) as $ref) $out[$ref[0]] = true;
@@ -3654,17 +3656,33 @@ class AnnotationRules
      * numbers with a decimal comma and is read by value ("3,5" is 3.5).
      * $codes are the project's Missing Data Codes, which give no answer to
      * < > <= >= (Logic::evaluate, AST-10).
+     * Arithmetic pays out of $charge (Logic::evaluate), and $limited is set
+     * when a comparison of it was not worked out: the entry then neither
+     * meets nor fails the condition, and the caller must not say it fails.
      * UniversalValidator::existsWherePasses gives it an entry of a lookup's
      * read; tests/docs_examples_php.php the entries the docs describe.
      */
-    public static function existsWhereHolds(array $ast, array $values, $caseSensitive, array $commaFields = [], array $codes = [])
+    public static function existsWhereHolds(array $ast, array $values, $caseSensitive, array $commaFields = [], array $codes = [],
+                                            ?callable $charge = null, &$limited = false)
     {
         foreach ($commaFields as $f) {
             if (!isset($values[$f]) || is_array($values[$f])) continue;
             $n = Logic::normalizeNumber($values[$f], true);
             if ($n !== null && $n !== '') $values[$f] = $n;
         }
-        return Logic::evaluate($ast, $values, Logic::BLANK_INERT, (bool) $caseSensitive, [], $codes);
+        $limited = false;
+        return Logic::evaluate($ast, $values, Logic::BLANK_INERT, (bool) $caseSensitive, [], $codes, false, $charge, $limited);
+    }
+
+    /**
+     * The parse options of an exists "where" under the project's $opts: no
+     * event or instance references, since it reads one entry of the place
+     * searched, and arithmetic where the project allows it, as in "when" and
+     * "assert" ([ga_weeks] * 7 + [ga_days] >= 259).
+     */
+    public static function whereOptions(array $opts)
+    {
+        return !empty($opts['arith']) ? ['arith' => true] : [];
     }
 
     /**
@@ -3690,11 +3708,13 @@ class AnnotationRules
         $w = $frag['existsWhere'];
         $eg = ' — e.g. "where":"[consent]=\'1\' and [status]<>\'3\'".';
         if (!is_string($w) || trim($w) === '') return array_merge($errors, ['"where" must be a condition on fields of the entry found' . $eg]);
-        $p = Logic::parse($w);
+        $p = Logic::parse($w, self::whereOptions($opts));
         if (empty($p['ok'])) {
-            if (!empty(Logic::parse($w, ['qualified' => true])['ok'])) {
+            if (!empty(Logic::parse($w, ['qualified' => true] + self::whereOptions($opts))['ok'])) {
                 $errors[] = '"where" tests fields of the entry the lookup finds, so it takes no event or instance '
                     . 'references — write [field]. Use "event" to choose the event searched.';
+            } elseif (empty($opts['arith']) && !empty(Logic::parse($w, self::whereOptions(['arith' => true]))['ok'])) {
+                $errors[] = 'the "where" condition uses arithmetic (+ - * / or abs), which is off for this project. ' . self::ARITH_OFF;
             } else {
                 $errors[] = 'the "where" condition ' . $p['error'];
             }

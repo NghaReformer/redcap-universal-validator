@@ -272,8 +272,13 @@ check('grammar: a "when" with arithmetic says how to allow it', isset($e['error'
 check('grammar: and is read when the project allows it', $tag('@UVREQUIRED={"when":"[a] + [b] > 2"}', ARITH) === ['type' => 'required', 'when' => '[a] + [b] > 2']);
 $e = $tag('@UVREQUIRED={"when":"[a] + > 2"}');
 check('grammar: a condition that would not parse with arithmetic keeps its own error', isset($e['error']) && strpos($e['error'], AnnotationRules::ARITH_OFF) === false);
+// "where" takes arithmetic where the project allows it (red team 2026-11-25, integration 9)
 $e = $tag('@UVEXISTS={"in":"record","where":"[a] + 1 > 2"}', ARITH);
-check('grammar: "where" takes no arithmetic, and is not told to allow it', isset($e['error']) && strpos($e['error'], AnnotationRules::ARITH_OFF) === false
+check('grammar: "where" takes arithmetic when the project allows it', !isset($e['error']) && isset($e['existsWhere'])
+    && $e['existsWhere'] === '[a] + 1 > 2');
+$e = $tag('@UVEXISTS={"in":"record","where":"[a] + 1 > 2"}');
+check('grammar: and is refused when it does not, saying how to allow it', isset($e['error'])
+    && strpos($e['error'], 'the "where" condition uses arithmetic') !== false && strpos($e['error'], AnnotationRules::ARITH_OFF) !== false
     && strpos($e['error'], 'event or instance') === false);
 $e = $tag('@UVASSERT=[a] <= [b] - see the SOP', ARITH);
 check('grammar: a note after a minus is still refused with arithmetic on', isset($e['error']) && strpos($e['error'], 'followed by "- see the SOP"') !== false);

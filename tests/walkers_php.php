@@ -162,7 +162,8 @@ namespace {
     // good as the tree it is given: ModeRegistry::refFields parsed with no options, so a condition
     // the rule build accepted with an option would give the scan's read set nothing (review A1).
     //  cond     a rule's condition key (when, assert, counterWhen, ModeRegistry::condKeys)
-    //  where    @UVEXISTS "where", which takes no options
+    //  where    @UVEXISTS "where": no event or instance references, arithmetic through
+    //           AnnotationRules::whereOptions (red team 2026-11-25, integration 9)
     //  operand  one reference of an operand key, or a binding's elapsedFrom
     //  branch   REDCap's own branching logic
     //  key      the text of a condition as a key (Logic::canonicalKey)
@@ -227,15 +228,18 @@ namespace {
     // Arithmetic is a parse option of the condition keys (modes.json "arith",
     // ModeRegistry::condOptions). A condition parse that does not ask for it
     // drops a rule with arithmetic, and its fields, without a word: the A1
-    // shape. Every 'cond' parse goes through condOptions; "where", REDCap
-    // branching logic and operands never take arithmetic. A binding's
-    // elapsedFrom, read as "<ref>=''" inside a 'cond' function, is an operand.
+    // shape. Every 'cond' parse goes through condOptions and every "where"
+    // parse through AnnotationRules::whereOptions; REDCap branching logic and
+    // operands never take arithmetic. A binding's elapsedFrom, read as
+    // "<ref>=''" inside a 'cond' function, is an operand.
     foreach ($siteText as $name => $lines) {
         foreach ($lines as $ln => $text) {
             $what = PARSE_SITES[$name] ?? null;
             if ($what === 'cond' && strpos($text, '."=\'\'"') !== false) $what = 'operand';
             if ($what === 'cond') {
                 check('parse sites: ' . $name . ' line ' . $ln . ' parses a condition key without ModeRegistry::condOptions', strpos($text, 'condOptions(') !== false);
+            } elseif ($what === 'where') {
+                check('parse sites: ' . $name . ' line ' . $ln . ' parses a "where" without AnnotationRules::whereOptions', strpos($text, 'whereOptions(') !== false);
             } elseif ($what === 'key') {
                 check('parse sites: ' . $name . ' line ' . $ln . ' keys a condition without arithmetic, a superset of the dialect', strpos($text, "'arith' => true") !== false);
             } elseif ($what !== null) {

@@ -222,6 +222,25 @@ function shownText(env, field) {
   check('aggregate: ... and a number is summed (5 + 11 - 2 < 15)', run('-2') === 'held');
 }
 
+// ---- an elapsed time inside arithmetic, as the server compiles it: 70 days is 10 weeks (integration 10)
+{
+  const TREE = ['temporal', ['cmp', '<=', ['arith', 'abs', [['arith', '-', [['arith', '/', [['elapsed', 'days',
+    ['date', 'date', 'ymd', ['ref', 'd1', null]], ['date', 'date', 'ymd', ['lit', '2026-03-12']]], ['lit', '7']]], ['ref', 'a_val', null]]]]], ['lit', '1']]];
+  const run = (d1Value, aValue) => {
+    const d1 = makeEl('input'); d1.name = 'd1'; d1.value = d1Value;
+    const a = makeEl('input'); a.name = 'a_val'; a.value = aValue;
+    const env = boot([d1, a], {
+      singleFields: [], pooledFields: [],
+      rules: [{ type: 'constraint', fields: ['a_val'], assert: 'abs({ga} / 7 - [a_val]) <= 1', assertAst: TREE, message: 'Weeks differ', blockSave: 'hard' }],
+    });
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return ev._prevented ? 'held' : 'saved';
+  };
+  check('elapsed: 10 weeks against 10 holds', run('2026-01-01', '10') === 'saved');
+  check('elapsed: 10 weeks against 12 fails', run('2026-01-01', '12') === 'held');
+  check('elapsed: a date not entered yet gives no answer', run('', '12') === 'saved');
+}
+
 // ---- a field marked for a decimal comma is read with it inside arithmetic (integration 4)
 {
   const run = (aValue, marks) => {

@@ -592,6 +592,87 @@ namespace {
     check('AST-10 where: "=" reads the code as itself',
         \INSPIRE\UniversalValidator\AnnotationRules::existsWhereHolds($eq, ['visit' => 'NA'], false, [], $NA) === true);
 
+    // ---- 9) arithmetic in "where" (red team 2026-11-25, integration 9) ---------------------------
+    // A term birth: [ga_wk] * 7 + [ga_d] >= 259 days. Where the project turns arithmetic on, "where"
+    // takes it as "when" and "assert" do; a comparison that cannot be worked out leaves the lookup
+    // unknown, never "not found".
+    $big = '1' . str_repeat('0', 2100);
+    $DICT['ga_wk'] = f('lab_reg', '', 'integer');
+    $DICT['ga_d'] = f('lab_reg', '', 'integer');
+    $DICT['big'] = f('lab_reg', '', 'number');
+    $DICT['w_ar'] = f('result', w('{"in":"[specimen_id]","where":"[ga_wk] * 7 + [ga_d] >= 259","blockSave":"hard"}'));
+    $DICT['w_arbig'] = f('result', w('{"in":"[specimen_id]","where":"[big] * [big] > 0","blockSave":"hard"}'));
+    $DICT['w_artext'] = f('result', w('{"in":"[specimen_id]","where":"[lab_status] * 2 > 1"}'));
+    foreach (['ga_wk', 'ga_d', 'big', 'w_ar', 'w_arbig', 'w_artext'] as $k) $DICT[$k]['field_name'] = $k;
+    $DATA['20'] = [351 => ['record_id' => '20', 'specimen_id' => 'SP-TERM', 'ga_wk' => '37', 'ga_d' => '0']];
+    $DATA['21'] = [351 => ['record_id' => '21', 'specimen_id' => 'SP-PRE', 'ga_wk' => '36', 'ga_d' => '6']];
+    $DATA['22'] = [351 => ['record_id' => '22', 'specimen_id' => 'SP-BIG', 'big' => $big]];
+    // one value in two records: the one past the limit, then one that passes
+    $DATA['23'] = [351 => ['record_id' => '23', 'specimen_id' => 'SP-BIG2', 'big' => $big]];
+    $DATA['24'] = [351 => ['record_id' => '24', 'specimen_id' => 'SP-BIG2', 'big' => '3']];
+    // the one past the limit, then one that fails: still unknown, never "filtered"
+    $DATA['25'] = [351 => ['record_id' => '25', 'specimen_id' => 'SP-BIG3', 'big' => $big]];
+    $DATA['26'] = [351 => ['record_id' => '26', 'specimen_id' => 'SP-BIG3', 'big' => '0']];
+    // a long value that costs budget to multiply
+    $DATA['27'] = [351 => ['record_id' => '27', 'specimen_id' => 'SP-COST', 'big' => str_repeat('9', 200)]];
+    // record IDs that differ in letter case: the exact one past the limit, the other failing
+    $DATA['BG-1'] = [351 => ['record_id' => 'BG-1', 'big' => $big]];
+    $DATA['bg-1'] = [351 => ['record_id' => 'bg-1', 'big' => '0']];
+    $DICT['w_arrec'] = f('result', w('{"in":"record","event":"enrolment_arm_1","where":"[big] * [big] > 0"}'));
+    $DICT['w_arrec']['field_name'] = 'w_arrec';
+    $arith = function ($on) {
+        $m = mod();
+        if ($on) $m->settingsBy[149]['enable-condition-arithmetic'] = true;
+        return $m;
+    };
+    $cfg = page($arith(false));
+    check('where arithmetic: refused while the project has it off (' . errOf($cfg, 'w_ar') . ')',
+        strpos(errOf($cfg, 'w_ar'), \INSPIRE\UniversalValidator\AnnotationRules::ARITH_OFF) !== false);
+    $cfg = page($arith(true));
+    check('where arithmetic: accepted once it is on (' . errOf($cfg, 'w_ar') . ')', ruleFor($cfg, 'w_ar') !== null && errOf($cfg, 'w_ar') === '');
+    check('where arithmetic: a Text field inside it is refused (' . errOf($cfg, 'w_artext') . ')', errOf($cfg, 'w_artext') !== '');
+    foreach ([['w_ar', 'SP-TERM', 'found'], ['w_ar', 'SP-PRE', 'filtered'], ['w_ar', 'SP-404', 'not-found'],
+              ['w_arbig', 'SP-BIG', 'unknown'], ['w_arbig', 'SP-BIG2', 'found'], ['w_arbig', 'SP-BIG3', 'unknown'],
+              ['w_arbig', 'SP-COST', 'found'], ['w_arrec', '22', 'unknown'], ['w_arrec', '24', 'found'], ['w_arrec', '26', 'filtered'],
+              ['w_arrec', 'BG-1', 'unknown']] as list($fld, $v, $want)) {
+        $got = outcome(ask($arith(true), $fld, $v));
+        check("where arithmetic: $fld $v is $want (got $got)", $got === $want);
+    }
+    // arithmetic in "where" pays out of the record's evaluation budget
+    $m = $arith(true);
+    $ab = new \ReflectionProperty($m, 'arithBudget'); $ab->setAccessible(true);
+    $ab->setValue($m, new \INSPIRE\UniversalValidator\ReferenceBudget(1));
+    $tp = new \ReflectionProperty($m, 'temporalPid'); $tp->setAccessible(true);
+    $tp->setValue($m, 149);
+    $got = outcome(ask($m, 'w_arbig', 'SP-COST'));
+    check("where arithmetic: with the budget spent a long product is not worked out (got $got)", $got === 'unknown');
+    $AR = $DATA;
+    $AR['9'][351] += ['w_ar' => 'SP-PRE', 'w_arbig' => 'SP-BIG', 'w_arrec' => '22'];
+    $m = $arith(true);
+    \REDCap::$data = [149 => $AR];
+    $m->redcap_save_record(149, '9', 'result', 351, null, null, null, 1);
+    $by = [];
+    foreach (findings($m) as $e) $by[$e['field']] = $e;
+    check('where arithmetic, audit: a term that fails is filtered', ($by['w_ar']['reason'] ?? null) === 'filtered');
+    $un = array_values(array_filter(findings($m, 'uvalidate-unconfigurable'), function ($e) { return strpos($e['fields'], 'w_arbig') !== false; }));
+    check('where arithmetic, audit: one not worked out is a rule problem, never a finding (got ' . json_encode($un) . ')',
+        !isset($by['w_arbig']) && count($un) === 1 && strpos($un[0]['why'], 'was not worked out') !== false);
+    $m = $arith(true);
+    \REDCap::$data = [149 => $AR];
+    $res = $m->scanProject(149, null, 200, null, ['valueCeiling' => 'raw']);
+    $hits = [];
+    foreach ($res['violations'] as $v) if ($v['type'] === 'exists') $hits[$v['field']] = $v['reason'] ?? null;
+    check('where arithmetic, scan: the same verdicts (got ' . json_encode(array_intersect_key($hits, ['w_ar' => 1, 'w_arbig' => 1])) . ')',
+        ($hits['w_ar'] ?? null) === 'filtered' && !isset($hits['w_arbig']));
+    check('where arithmetic, scan: the one not worked out is a rule problem',
+        strpos(json_encode($res['unconfigurable']), 'w_arbig') !== false);
+    check('where arithmetic, scan: so is a record-ID lookup whose "where" is not worked out (got ' . json_encode($hits['w_arrec'] ?? null) . ')',
+        !isset($hits['w_arrec']) && strpos(json_encode($res['unconfigurable']), 'w_arrec') !== false);
+    $j = \INSPIRE\UniversalValidator\Logic::parse('[a] * [a] > 0', ['arith' => true]);
+    $lim = null;
+    $held = \INSPIRE\UniversalValidator\AnnotationRules::existsWhereHolds($j['ast'], ['a' => $big], false, [], [], null, $lim);
+    check('where arithmetic: existsWhereHolds says it was not worked out', $lim === true && $held === false);
+
     fwrite(STDOUT, "exists_where_php: $n checks, $fail failure(s)\n");
     exit($fail ? 1 : 0);
 }

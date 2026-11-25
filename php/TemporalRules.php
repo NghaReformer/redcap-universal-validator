@@ -127,7 +127,8 @@ final class TemporalRules
                     if($tree[2][0]==='arith'||$tree[3][0]==='arith')foreach(Logic::leaves($tree) as $leaf){
                         if($leaf[0]!=='qref'&&$leaf[0]!=='binding')continue;
                         if($collection($leaf))$errors[]='The set of entries '.Logic::refKey($leaf).' cannot be used in arithmetic, which needs one value. Use a binding with an "aggregate" (sum, average, count) for a value worked out from them.';
-                        elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type']))$errors[]='Arithmetic in a condition does not work with dates: {'.$leaf[1].'} is a date or an elapsed time. Check a date against another date with @UVWINDOW.';
+                        // an elapsed time ("elapsedFrom") is a number of units, so it is an operand like any number (integration 10)
+                        elseif($leaf[0]==='binding'&&isset($refs[$leaf[1]]['type'])&&!isset($refs[$leaf[1]]['elapsedFrom']))$errors[]='Arithmetic in a condition does not work with dates: {'.$leaf[1].'} is a date. Check a date against another date with @UVWINDOW, or give the binding "elapsedFrom" and "unit" to use the time between two dates as a number.';
                     }
                     return;
                 }

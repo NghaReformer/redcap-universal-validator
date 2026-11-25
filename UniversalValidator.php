@@ -2099,6 +2099,9 @@ class UniversalValidator extends AbstractExternalModule
 
     /** What a person in a Data Access Group is told when the value is saved in another group and the rule tests more than the value. */
     const EXISTS_BEYOND_GROUP_WHY = 'a value saved in another Data Access Group may not be visible from yours';
+    /** Why a lookup is unknown when "where" could not be worked out for an entry that holds the value (existsFilteredMiss). */
+    const EXISTS_WHERE_LIMIT_WHY = 'the "where" condition was not worked out for an entry that holds the value: a number in its '
+        . 'arithmetic is too long, or the evaluation budget is spent';
     /** The different sets of values a live answer lists when the entries found disagree on what to copy (existsCheck). */
     const EXISTS_RETURN_OPTIONS_MAX = 10;
 
@@ -2112,6 +2115,11 @@ class UniversalValidator extends AbstractExternalModule
      */
     private static function existsFilteredMiss(array $miss, $filtered)
     {
+        // An entry holds the value and "where" was not worked out for it: neither
+        // found nor not found, on every channel, so no save is held on it.
+        if ($filtered === 'limit' && $miss['state'] === 'not-found') {
+            return ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => self::EXISTS_WHERE_LIMIT_WHY];
+        }
         if ($filtered && $miss['state'] === 'not-found') $miss['filtered'] = true;
         return $miss;
     }
@@ -2138,12 +2146,14 @@ class UniversalValidator extends AbstractExternalModule
                 $beyond = true;
                 continue;
             }
-            $filtered = true;
+            if ($filtered !== 'limit') $filtered = true;
             $node = (isset($d[$rec]) && is_array($d[$rec])) ? $d[$rec] : [];
             foreach (self::recordContexts($node) as $ctx) {
                 if ($ctx['repeatKey'] !== null) continue;
                 if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
-                if (self::existsWherePasses($ctx, $spec)) return ['record' => $rec, 'dag' => $rdag];
+                $w = self::existsWherePasses($ctx, $spec);
+                if ($w === true) return ['record' => $rec, 'dag' => $rdag];
+                if ($w === null) $filtered = 'limit';
             }
         }
         return null;
@@ -2397,12 +2407,16 @@ class UniversalValidator extends AbstractExternalModule
         }
         $where = null;
         if (isset($rule['existsWhere'])) {
-            // Checked when the rule was saved; a stored rule that no longer
-            // parses answers unknown, never "found".
-            $p = Logic::parse((string) $rule['existsWhere']);
+            // Checked when the rule was saved, arithmetic against the project's
+            // setting (existsWhereErrors); a stored rule that no longer parses
+            // answers unknown, never "found".
+            $p = Logic::parse((string) $rule['existsWhere'], AnnotationRules::whereOptions(['arith' => true]));
             if (empty($p['ok'])) return null;
             $wf = AnnotationRules::existsWhereFieldsOf((string) $rule['existsWhere']);
-            $where = ['ast' => $p['ast'], 'fields' => $wf, 'marks' => $this->lookupMarks($pid, $wf)];
+            // Arithmetic in it pays out of the record's evaluation budget, the one
+            // current when it is paid (a scan begins one per record).
+            $where = ['ast' => $p['ast'], 'fields' => $wf, 'marks' => $this->lookupMarks($pid, $wf),
+                      'charge' => function ($units) use ($pid) { return call_user_func($this->evaluationCharge($pid), $units); }];
         }
         // A saved Missing Data Code is no value: "NA" saved there is not found
         // by "na" typed here, letter case ignored or not.
@@ -2431,8 +2445,10 @@ class UniversalValidator extends AbstractExternalModule
             $exact = false;
             if (Logic::lookupKey($rv, $spec['fold'], $spec['marks'][$f]) !== $spec['keys'][$f]) return null;
         }
-        if (!self::existsWherePasses($ctx, $spec)) {
-            $filtered = true;
+        $w = self::existsWherePasses($ctx, $spec);
+        if ($w !== true) {
+            // 'limit' outlasts any later entry that fails: no answer may say "not found"
+            $filtered = $w === null || $filtered === 'limit' ? 'limit' : true;
             return null;
         }
         return $exact;
@@ -2467,6 +2483,9 @@ class UniversalValidator extends AbstractExternalModule
      * export the checkbox's codes, all "0" where the form is not that row's,
      * which would hide the event row's ticks. A checkbox with no box ticked
      * in the instance therefore reads the event row's boxes.
+     * Null when arithmetic in the condition was not worked out (a number past
+     * the digit limit, or the evaluation budget spent): the entry neither
+     * meets the condition nor fails it.
      */
     private static function existsWherePasses(array $ctx, array $spec)
     {
@@ -2485,8 +2504,11 @@ class UniversalValidator extends AbstractExternalModule
                 $vals[$f] = $base[$f];
             }
         }
-        return AnnotationRules::existsWhereHolds($spec['where']['ast'], $vals, !$spec['fold'], $comma,
-            isset($spec['codes']) && is_array($spec['codes']) ? $spec['codes'] : []);
+        $limited = false;
+        $holds = AnnotationRules::existsWhereHolds($spec['where']['ast'], $vals, !$spec['fold'], $comma,
+            isset($spec['codes']) && is_array($spec['codes']) ? $spec['codes'] : [],
+            isset($spec['where']['charge']) ? $spec['where']['charge'] : null, $limited);
+        return $limited ? null : $holds;
     }
 
     /**
@@ -2795,7 +2817,10 @@ class UniversalValidator extends AbstractExternalModule
                         foreach (self::recordContexts($node) as $ctx) {
                             if ($ctx['repeatKey'] !== null) continue;
                             if ($event !== null && (string) $ctx['event_id'] !== (string) $event) continue;
-                            if (self::existsWherePasses($ctx, $judge)) { $pass = true; break; }
+                            $w = self::existsWherePasses($ctx, $judge);
+                            // not worked out: no index says it passes or fails (the lookups answer unknown)
+                            if ($w === null) return false;
+                            if ($w) { $pass = true; break; }
                         }
                         $idx[Logic::lookupKey($rec, $fold, $recordMark)][] = [$rec, $ids[$rec], null, $pass];
                     }
@@ -2816,6 +2841,7 @@ class UniversalValidator extends AbstractExternalModule
                             $slot = ($rdag === null ? '' : 'g' . $rdag) . "\x1e" . (string) $ctx['event_id'];
                             if (isset($idx[$k][$slot]) && $idx[$k][$slot][3]) continue;
                             $pass = self::existsWherePasses($ctx, $judge);
+                            if ($pass === null) return false;
                             if (!isset($idx[$k][$slot]) || $pass) $idx[$k][$slot] = [(string) $rec, $rdag, (string) $ctx['event_id'], $pass];
                         }
                     }
@@ -10742,7 +10768,8 @@ class UniversalValidator extends AbstractExternalModule
         $hide = function ($why) use ($there, $pidThere) {
             return $there === '' ? $why : sprintf(self::CROSS_FILTER_UNAVAILABLE, (int) $pidThere);
         };
-        $p = Logic::parse((string) $frag['existsWhere']);
+        // arithmetic was held to the project's setting by existsWhereErrors
+        $p = Logic::parse((string) $frag['existsWhere'], AnnotationRules::whereOptions(['arith' => true]));
         if (empty($p['ok'])) return 'the "where" condition ' . $p['error'];
         $types = [];
         $choices = [];
