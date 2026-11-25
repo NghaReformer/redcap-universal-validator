@@ -256,5 +256,19 @@ const CT = (fields, extra) => Object.assign({ type: 'counter', fields }, extra |
   check('a counter with a configuration error is hidden on a survey too', styles(env4).length === 1);
 }
 
+// ---- 6) a counter box drawn after the engine started ------------------------------------
+/* A slow form, or a row REDCap draws late, puts the box on the page after
+   boot. The tag waits for it through the page's one late-render timer and
+   observer (QRID_lateAttach) and locks it once it is there. */
+{
+  const other = text('age', '40');
+  const env = boot([other], { rules: [CT(['screen_seq'])] });
+  const f = text('screen_seq', ''); const holder = makeEl('div');
+  holder.appendChild(f); env.doc.body.appendChild(holder); env.allEls.push(holder, f);
+  env.poll();
+  check('a counter box drawn late is made read-only', f.readOnly === true);
+  check('... and gets the placeholder', f.getAttribute('placeholder') === 'Assigned when the record is saved', f.getAttribute('placeholder'));
+}
+
 console.log('counter_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');
 process.exit(fail ? 1 : 0);

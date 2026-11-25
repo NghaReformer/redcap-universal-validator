@@ -229,6 +229,9 @@ MUTATIONS = [
     ('a name that is no field name put in the style rule', ENGINE,
      '    var rows = fields.filter(function(f){ return /^[a-z][a-z0-9_]*$/.test(String(f)); })',
      '    var rows = fields.filter(function(f){ return true; })', CD),
+    ('a counter box drawn late left as it is', ENGINE,
+     '    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- required validator (@UVREQUIRED)',
+     '    pending.filter(function(f){ return !attach(f); });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- required validator (@UVREQUIRED)', CD),
 ]
 
 
