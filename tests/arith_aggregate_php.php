@@ -233,6 +233,11 @@ namespace {
         ['MDC 999 in a maximum', '[a_val]+{s}<=30', ['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'maximum']], "999, Not asked", '999', 'integer'],
         ['MDC -99 in a populated-count', '[a_val]+{s}*0+{s}<=11', ['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'populated-count']], "-99, Not done", '-99', 'integer'],
         ['direct reference to the same entry: MDC is no answer on both', '[a_val]+[baseline_arm_1][b_open][4]>=15', null, "-99, Not done", '-99', 'integer'],
+        // excludeCurrent reads the entries from one pool per record (AddressResolver::pooled, summary)
+        ['MDC -99 in a summed entry, read from the pool', '[a_val]+{s}>=15', ['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'sum','excludeCurrent'=>true]], "-99, Not done", '-99', 'integer'],
+        ['comma decimal in a summed entry, read from the pool', '[a_val]+{s}>=15', ['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'sum','excludeCurrent'=>true]], '', '9,5', 'number_comma_decimal'],
+        // with no arithmetic, the page's aggregate is built from the entries baked into its tree
+        ['MDC -99 in a sum compared with no arithmetic', '[a_val]<={s}', $sum, "-99, Not done", '-99', 'integer'],
     ] as list($label,$expr,$refs,$codes,$b4,$val)){
         $m=$arith($expr,$refs,$codes,$b4,$val);
         $p=render($m,'fa');
@@ -246,6 +251,8 @@ namespace {
         // both leaving the rule unchecked (the page deferred, the audit a rule problem) is agreement
         $agree=($pv===true&&$sv==='pass')||($pv===false&&$sv==='violation logged')||((is_string($pv)&&strpos($pv,'"deferred":true')!==false)&&strpos($sv,'unconfigurable')===0);
         check($label.': page and save audit agree (page '.var_export($pv,true).', audit '.$sv.')',$agree);
+        // a_val is 10 and the other entry 11: every row holds once a code is skipped and a comma read
+        check($label.': the save audit finds the rule holds ('.$sv.')',$sv==='pass');
         // the scan reads the saved entries from one pool per record (AddressResolver::summary)
         $saved=count(array_filter($res['violations'],function($v){return (string)$v['record']==='1'&&(int)$v['instance']===1&&$v['field']==='a_val';}));
         check($label.': the scan agrees with the save audit on the saved entry ('.$saved.' violation(s), audit '.$sv.')',
