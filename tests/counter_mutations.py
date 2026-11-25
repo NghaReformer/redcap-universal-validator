@@ -202,7 +202,7 @@ MUTATIONS = [
      "                    && false) continue;", CM),
     ('a number "when" no longer holds for not reported', UV,
      "                    if ($in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];",
-     "", CM),
+     "                    if (false) $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];", CM),
     ('a paused counter reported as not-numbered', UV,
      "                if ($state === 'paused-key' || $state === 'paused-config') {",
      "                if (false) {", CM),
