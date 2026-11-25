@@ -279,5 +279,18 @@ namespace {
         $r=ruleOf(render($m,'fa'),'a_val');
         check('a '.$agg.' binding over a text field is a number in arithmetic ('.json_encode($r['configError']??null).')',$r&&empty($r['configError']));
     }
+    // A number past the digit limit in a comparison with an event reference: the save audit names
+    // the limit, and does so beside an entry not saved yet, where an unresolved reference is skipped (RT-S8).
+    $big='1'.str_repeat('0',2100);
+    foreach([
+        ['alone', '[a_val]*[baseline_arm_1][b_open][4]*[baseline_arm_1][b_open][4]>1'],
+        ['beside an entry not saved yet', '[a_val]*[baseline_arm_1][b_open][4]*[baseline_arm_1][b_open][4]>1 or [baseline_arm_1][b_open][9]>1'],
+    ] as list($label,$expr)){
+        $m=$arith($expr,null,'',$big,'number');
+        $m->redcap_save_record(PID,'1','fa',1,null,null,null,1);
+        $whys=array_map(function($c){return (string)($c[1]['why']??json_encode($c[1]));},unconf($m));
+        if(getenv('VERBOSE'))echo "digit limit $label: ".json_encode($whys)."\n";
+        check('digit limit '.$label.': the save audit names it ('.json_encode($whys).')',count(invalid($m))===0&&saying($whys,null,'longer than '.\INSPIRE\UniversalValidator\ExactDecimal::MAX_DIGITS.' digits')===1);
+    }
     echo "arith_aggregate_php: $n checks, $fail failures\n";exit($fail?1:0);
 }

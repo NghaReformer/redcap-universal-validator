@@ -345,6 +345,12 @@ MUTATIONS = [
     ('a test that does not parse reads as a failure (RT-S5)', ENGINE,
      "        return { active: function(){ return false; }, unresolved: function(){ return true; }, onChange: function(){} };",
      "        return { active: function(){ return false; }, onChange: function(){} };", DOM),
+    ('the temporal digit limit named as an unresolved reference (RT-S8)', TRULES,
+     "        return $limited?'a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS.' digits':'unresolved';",
+     "        return 'unresolved';", AGG),
+    ('an operand past the digit limit not marked as the limit (RT-S8)', TLOGIC,
+     "        if($bad!==null){if($bad['state']==='limit')$limited=true;return $bad['state']==='none'?$blank:null;}",
+     "        if($bad!==null){return $bad['state']==='none'?$blank:null;}", AGG),
 ]
 
 

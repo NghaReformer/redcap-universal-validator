@@ -329,6 +329,18 @@ final class TemporalRules
         return false;
     }
 
+    /**
+     * The problem to name for a condition left unknown: 'limit' when the record's
+     * evaluation budget is spent, the digit limit when its arithmetic went past
+     * it, else 'unresolved'. The digit limit is a configuration problem the audit
+     * always names, never the skipped notice of an entry not saved yet (RT-S8).
+     */
+    private static function unknownProblem(AddressResolver $resolver,$limited)
+    {
+        if($resolver->exhausted())return 'limit';
+        return $limited?'a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS.' digits':'unresolved';
+    }
+
     /** Compile operands to plain live refs or permitted snapshots. $browser=false emits literals only. */
     /** The text mode of $rule's condition $key: Logic::EXACT for a test of an "exact" rule, else caseSensitive. */
     private static function textMode(array $rule,$key)
@@ -438,8 +450,9 @@ final class TemporalRules
             $cond=true;$pending=[];$tree=$walk($p['ast']);$cond=false;
             $test=in_array($key,ModeRegistry::condKeys('test'),true);
             // The browser evaluates its own tree; only saved-data callers need the verdict here.
-            $value=$browser?null:TemporalLogic::evaluate($tree,function($f,$c)use($context){$v=$context['values'][$f]??'';return $c===null?$v:(is_array($v)&&($v[$c]??'0')==='1'?'1':'0');},$test,self::textMode($rule,$key),$charge);
-            if(!$browser){if($key==='assert')$compiled['_temporalAssertLabel']=$rule[$key];if($value===null){$problems=array_merge($problems,$pending);$problems[]=$resolver->exhausted()?'limit':'unresolved';}$compiled[$key]=$value?'1=1':'1=0';unset($compiled[$key.'Ast']);}
+            $limited=false;
+            $value=$browser?null:TemporalLogic::evaluate($tree,function($f,$c)use($context){$v=$context['values'][$f]??'';return $c===null?$v:(is_array($v)&&($v[$c]??'0')==='1'?'1':'0');},$test,self::textMode($rule,$key),$charge,false,$limited);
+            if(!$browser){if($key==='assert')$compiled['_temporalAssertLabel']=$rule[$key];if($value===null){$problems=array_merge($problems,$pending);$problems[]=self::unknownProblem($resolver,$limited);}$compiled[$key]=$value?'1=1':'1=0';unset($compiled[$key.'Ast']);}
             elseif($pending){
                 // The page decides around the unknown with its live values. A tree with none
                 // to read stays undecided there too, so it is deferred here with its reasons;
@@ -501,7 +514,7 @@ final class TemporalRules
             // It read saved entries, even where a match found only the one being typed.
             $snapshot=true;
             if($live)$problems=['unauthorized'];
-            else foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast'])){$v=TemporalLogic::evaluate($compiled[$key.'Ast'],function(){return '';},in_array($key,ModeRegistry::condKeys('test'),true),self::textMode($rule,$key),$charge);$compiled[$key.'Ast']=$v===null?['unknown']:['const',$v];if($v===null)$problems[]=$resolver->exhausted()?'limit':'unresolved';}
+            else foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast'])){$limited=false;$v=TemporalLogic::evaluate($compiled[$key.'Ast'],function(){return '';},in_array($key,ModeRegistry::condKeys('test'),true),self::textMode($rule,$key),$charge,false,$limited);$compiled[$key.'Ast']=$v===null?['unknown']:['const',$v];if($v===null)$problems[]=self::unknownProblem($resolver,$limited);}
         }
         // Withheld from this viewer alone: the audit, which reads every form, does check it.
         if($browser&&$problems&&array_values(array_unique($problems))===['unauthorized'])$compiled['deferredChecked']=true;

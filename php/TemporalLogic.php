@@ -14,20 +14,23 @@ final class TemporalLogic
      * Saved-data callers pass AddressResolver::charge(); without it nothing is charged.
      * $mixed is what an ordered comparison of a number with a text yields: false at
      * the top, flipped at each "not" as $blank is (Logic::evaluate, AST-7).
+     * $limited is set when a comparison with arithmetic left unknown went past the
+     * digit limit or the budget, so the caller can name that rather than an
+     * unresolved reference (RT-S8); it does not say which terms decided the answer.
      */
-    public static function evaluate(array $ast, callable $read, $blank=true, $case=false, ?callable $charge=null, $mixed=false)
+    public static function evaluate(array $ast, callable $read, $blank=true, $case=false, ?callable $charge=null, $mixed=false, &$limited=false)
     {
         switch($ast[0]) {
-            case 'temporal': return self::evaluate($ast[1],$read,$blank,$case,$charge,$mixed);
+            case 'temporal': return self::evaluate($ast[1],$read,$blank,$case,$charge,$mixed,$limited);
             case 'const': return (bool)$ast[1];
             case 'unknown': return null;
-            case 'not': $r=self::evaluate($ast[1],$read,!$blank,$case,$charge,!$mixed); return $r===null?null:!$r;
+            case 'not': $r=self::evaluate($ast[1],$read,!$blank,$case,$charge,!$mixed,$limited); return $r===null?null:!$r;
             case 'and': case 'or':
                 $unknown=false;$and=$ast[0]==='and';
-                foreach($ast[1] as $child){$r=self::evaluate($child,$read,$blank,$case,$charge,$mixed);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
+                foreach($ast[1] as $child){$r=self::evaluate($child,$read,$blank,$case,$charge,$mixed,$limited);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
                 return $unknown?null:$and;
             case 'cmp':
-                if($ast[2][0]==='arith'||$ast[3][0]==='arith')return self::arithCompare($ast,$read,$blank,$charge);
+                if($ast[2][0]==='arith'||$ast[3][0]==='arith')return self::arithCompare($ast,$read,$blank,$charge,$limited);
                 return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
         }
         return null;
@@ -37,15 +40,16 @@ final class TemporalLogic
      * Logic::arithCompare works one out: $blank when an operand has no answer
      * (blank, not a number, a division by zero; TemporalRules::compile bakes a
      * Missing Data Code in as a blank), null when one is unknown, or passed the
-     * digit limit or the budget, which the caller reports as a rule problem.
-     * Twin: QRID_temporalArithCompare.
+     * digit limit or the budget, which sets $limited for the caller to report as
+     * a rule problem. Twin: QRID_temporalArithCompare.
      */
-    private static function arithCompare(array $cmp,callable $read,$blank,?callable $charge)
+    private static function arithCompare(array $cmp,callable $read,$blank,?callable $charge,&$limited)
     {
         $x=self::rationalOf($cmp[2],$read,$charge);$y=$x!==null&&$x['state']==='none'?$x:self::rationalOf($cmp[3],$read,$charge);
         $bad=Logic::ratJoin([$x,$y]);
-        if($bad!==null)return $bad['state']==='none'?$blank:null;
+        if($bad!==null){if($bad['state']==='limit')$limited=true;return $bad['state']==='none'?$blank:null;}
         $r=Logic::ratVerdict($cmp[1],$x,$y,$charge);
+        if($r==='limit')$limited=true;
         return is_bool($r)?$r:null;
     }
     /**
