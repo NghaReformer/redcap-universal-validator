@@ -2359,12 +2359,15 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
 }
 /* A comparison with arithmetic on a side over a compiled tree: blank when an
    operand has no answer, null when one is unknown, mixed past the digit limit
-   (the page reads it as QRID_whenArithCompare does). Twin of
+   for a test and null for a gate (the page reads it as QRID_whenArithCompare
+   does). Twin of
    TemporalLogic::arithCompare, which reports the limit as a rule problem. */
 function QRID_temporalArithCompare(ast,read,blank,mixed){
   var x=QRID_temporalNumber(ast[2],read),y=QRID_temporalNumber(ast[3],read),bad=QRID_ratJoin([x,y]);
-  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?mixed:null);
-  var c=QRID_ratCompare(x,y);if(c===null)return mixed;
+  /* past the digit limit: a test fails it (mixed), a gate does not know (RT-S4) */
+  var limit=read.limitUnknown===true?null:mixed;
+  if(bad!==null)return bad.state==='none'?blank:(bad.state==='limit'?limit:null);
+  var c=QRID_ratCompare(x,y);if(c===null)return limit;
   return QRID_ratOrder(ast[1],c);
 }
 /* An operand of an arithmetic comparison as a rational, {state:"none"|"limit"},
@@ -3241,11 +3244,18 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
     case "const":
       return !!ast[1];
     case "or":
-      for(var i = 0; i < ast[1].length; i++){ if(QRID_whenEvaluateWith(ast[1][i], resolve, blank, caseSensitive, mixed)) return true; }
-      return false;
     case "and":
-      for(var j = 0; j < ast[1].length; j++){ if(!QRID_whenEvaluateWith(ast[1][j], resolve, blank, caseSensitive, mixed)) return false; }
-      return true;
+      /* A term with no verdict (null: a gate's comparison past the digit limit)
+         leaves the whole undecided unless another term decides it, whichever
+         comes first: true an "or", false an "and" (RT-E6, the twin of
+         Logic::evaluate). */
+      var decides = ast[0] === "or", undecided = false;
+      for(var i = 0; i < ast[1].length; i++){
+        var tv = QRID_whenEvaluateWith(ast[1][i], resolve, blank, caseSensitive, mixed);
+        if(tv === null){ undecided = true; continue; }
+        if(!!tv === decides) return decides;
+      }
+      return undecided ? null : !decides;
     case "not":
       /* THE FLIP — twin of Logic::evaluate. "No answer" must mean the same
          thing about the WHOLE condition however deeply it is negated, so
@@ -3254,7 +3264,8 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
          [max], which is the original defect in a different spelling. Case
          sensitivity does not flip: it is how strings match, not what "no
          answer" means. mixed flips for the same reason blank does (AST-7). */
-      return !QRID_whenEvaluateWith(ast[1], resolve, !blank, caseSensitive, !mixed);
+      var nv = QRID_whenEvaluateWith(ast[1], resolve, !blank, caseSensitive, !mixed);
+      return nv === null ? null : !nv;
     case "cmp":
       if(ast[2][0] === "arith" || ast[3][0] === "arith") return QRID_whenArithCompare(ast, resolve, blank, mixed);
       if(typeof resolve.isMissing === "function" && QRID_whenCodeCompared(ast, resolve)) return blank;
@@ -3280,9 +3291,11 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
 function QRID_whenArithCompare(ast, resolve, blank, mixed){
   var x = QRID_whenArithValue(ast[2], resolve), y = QRID_whenArithValue(ast[3], resolve);
   var bad = QRID_ratJoin([x, y]);
-  if(bad !== null) return bad.state === "limit" ? mixed : blank;
+  /* past the digit limit: a test fails it (mixed, DLT-4), a gate does not know (RT-S4) */
+  var limit = resolve.limitUnknown === true ? null : mixed;
+  if(bad !== null) return bad.state === "limit" ? limit : blank;
   var c = QRID_ratCompare(x, y);
-  if(c === null) return mixed;
+  if(c === null) return limit;
   return QRID_ratOrder(ast[1], c);
 }
 /* Of operands worked out for one operation or comparison, the one that settles
@@ -4465,6 +4478,14 @@ var QRID_WHEN = (function(){
   readLogic.exactValue = QRID_exactValue;
   readLogic.isMissing = QRID_isMissingCode;
   readLogic.arithComma = function(f){ return QRID_NUMBER_MARKS[f] === "comma"; };
+  /* readLogic for a gate. A comparison past the digit limit has no verdict, so
+     a gate it decides is unknown (unresolved): the page then defers, as the
+     server refuses to choose a branch, where reading it as false chose the
+     fallback branch and enforced it (RT-S4). A test keeps readLogic, and fails
+     what it cannot work out (DLT-4). */
+  var readGate = function(f, code){ return readLogic(f, code); };
+  for(var rk in readLogic) if(Object.prototype.hasOwnProperty.call(readLogic, rk)) readGate[rk] = readLogic[rk];
+  readGate.limitUnknown = true;
   /* Whether the page carries (field, codeOrNull) at all - a live lookup sends
      only values the page really has (QRID_condValues). */
   function has(f, code){
@@ -4700,7 +4721,9 @@ var QRID_WHEN = (function(){
             console.error('Universal Field Validator: the "when" condition ' + r.error + ' — rule disabled: ' + exprRaw);
           }
         } catch(e){}
-        return { active: function(){ return false; }, onChange: function(){} };
+        /* unresolved: a test that cannot be read holds no save, and a gate
+           shows its deferral, never a verdict (RT-S5) */
+        return { active: function(){ return false; }, unresolved: function(){ return true; }, onChange: function(){} };
       }
       ast = r.ast;
     }
@@ -4710,7 +4733,7 @@ var QRID_WHEN = (function(){
       refs: function(){ return refs; },
       unresolved: function(){ return unknown; },
       active: function(){
-        try { var verdict = QRID_whenEvaluateWith(ast, readLogic, blank, caseSensitive); unknown = verdict === null; return verdict === true; }
+        try { var verdict = QRID_whenEvaluateWith(ast, blank === QRID_BLANK_INERT ? readGate : readLogic, blank, caseSensitive); unknown = verdict === null; return verdict === true; }
         catch(e){ unknown = true; return false; } /* fail open: never trap a save on a gate bug */
       },
       onChange: function(cb){

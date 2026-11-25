@@ -330,6 +330,21 @@ MUTATIONS = [
     ('a decimal comma in an aggregated entry not read (RT-E7)', RESOLVER,
      "            $n = Logic::deltaNumber($v, true);\n            if (is_string($n) && $n !== '') return $n;",
      "            $n = null;", AGG),
+    ('a gate past the digit limit read as false (RT-S4)', ENGINE,
+     "  readGate.limitUnknown = true;",
+     "", DOM),
+    ('a gate reads with the test reader (RT-S4)', ENGINE,
+     "blank === QRID_BLANK_INERT ? readGate : readLogic, blank, caseSensitive)",
+     "readLogic, blank, caseSensitive)", DOM),
+    ('an undecided term of "and" read as false (RT-S4)', ENGINE,
+     "        if(tv === null){ undecided = true; continue; }",
+     "        if(tv === null){ tv = false; }", DOM),
+    ('"not" of an unknown read as true (RT-S4)', ENGINE,
+     "      return nv === null ? null : !nv;",
+     "      return !nv;", DOM),
+    ('a test that does not parse reads as a failure (RT-S5)', ENGINE,
+     "        return { active: function(){ return false; }, unresolved: function(){ return true; }, onChange: function(){} };",
+     "        return { active: function(){ return false; }, onChange: function(){} };", DOM),
 ]
 
 

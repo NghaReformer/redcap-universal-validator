@@ -222,5 +222,75 @@ function shownText(env, field) {
   check('aggregate: ... and a number is summed (5 + 11 - 2 < 15)', run('-2') === 'held');
 }
 
+// ---- a gate past the digit limit does not know: the page defers, never enforces the fallback (RT-S4)
+/* The server refuses to choose a branch whose selector it cannot work out.
+   Reading the selector as false chose the else branch here and enforced it,
+   so a value the server never judged held the save. */
+{
+  const big = '1' + '0'.repeat(2100);
+  const LIMIT_GATE = ['cmp', '>', ['arith', '*', [['ref', 'a', null], ['ref', 'a', null]]], ['lit', '100']];
+  const v = makeEl('input'); v.name = 'v'; v.value = '500';
+  const a = makeEl('input'); a.name = 'a'; a.value = big;
+  const env = boot([v, a], {
+    singleFields: [], pooledFields: [],
+    rules: [{ type: 'constraint', fields: ['v'], blockSave: 'hard', branches: [
+      { blockSave: 'hard', assert: '[v] <= 1000', assertAst: ['cmp', '<=', ['ref', 'v', null], ['lit', '1000']],
+        when: '[a] * [a] > 100', whenAst: LIMIT_GATE, message: 'At most 1000' },
+      { blockSave: 'hard', assert: '[v] <= 10', assertAst: ['cmp', '<=', ['ref', 'v', null], ['lit', '10']], when: null, message: 'At most 10' },
+    ] }],
+  });
+  const text = shownText(env, 'v');
+  check('limit gate: the else branch is not enforced (' + text + ')', !/At most 10/.test(text) && v.getAttribute('aria-invalid') !== 'true');
+  let ev = submitEv(); env.doc.fire('submit', ev);
+  check('limit gate: and the save goes on', ev._prevented === false);
+  a.value = '5'; a.fire('change');
+  check('limit gate: a short number chooses the else branch', /At most 10/.test(shownText(env, 'v')));
+  ev = submitEv(); env.doc.fire('submit', ev);
+  check('limit gate: which then holds the save', ev._prevented === true);
+  a.value = '50'; a.fire('change');
+  check('limit gate: and the first branch when it holds', !/At most 10/.test(shownText(env, 'v')));
+}
+{
+  const big = '1' + '0'.repeat(2100);
+  const LIMIT_GATE = ['cmp', '>', ['arith', '*', [['ref', 'a', null], ['ref', 'a', null]]], ['lit', '100']];
+  const run = (ast) => {
+    const v = makeEl('input'); v.name = 'v'; v.value = 'x';
+    const a = makeEl('input'); a.name = 'a'; a.value = big;
+    const b = makeEl('input'); b.name = 'b'; b.value = '1';
+    const env = boot([v, a, b], {
+      singleFields: [], pooledFields: [],
+      rules: [{ type: 'constraint', fields: ['v'], assert: "[v] = 'y'", assertAst: ['cmp', '=', ['ref', 'v', null], ['lit', 'y']],
+                when: 'gate', whenAst: ast, message: 'Must be y', blockSave: 'hard' }],
+    });
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return { held: ev._prevented, text: shownText(env, 'v') };
+  };
+  const B1 = ['cmp', '=', ['ref', 'b', null], ['lit', '1']], B2 = ['cmp', '=', ['ref', 'b', null], ['lit', '2']];
+  let r = run(LIMIT_GATE);
+  check('limit gate: a "when" past the limit holds no save', r.held === false);
+  check('limit gate: and the page says it cannot work it out (' + r.text + ')', /not being checked/.test(r.text) && !/Must be y/.test(r.text));
+  r = run(['or', [LIMIT_GATE, B1]]);
+  check('limit gate: "or" with a true term is decided: the rule applies', r.held === true && /Must be y/.test(r.text));
+  r = run(['and', [LIMIT_GATE, B2]]);
+  check('limit gate: "and" with a false term is decided: the rule is off', r.held === false && !/Must be y/.test(r.text));
+  r = run(['and', [LIMIT_GATE, B1]]);
+  check('limit gate: "and" with only true terms stays unknown', r.held === false && !/Must be y/.test(r.text) && /not being checked/.test(r.text));
+  r = run(['not', LIMIT_GATE]);
+  check('limit gate: "not" of an unknown is unknown, not true', r.held === false && !/Must be y/.test(r.text) && /not being checked/.test(r.text));
+}
+
+// ---- a test that cannot be read holds no save (RT-S5) --------------------------------------
+{
+  const t = makeEl('input'); t.name = 't'; t.value = '8';
+  const a = makeEl('input'); a.name = 'a'; a.value = '3';
+  const env = boot([t, a], {
+    singleFields: [], pooledFields: [],
+    rules: [{ type: 'constraint', fields: ['t'], assert: '[t] = [a] +', message: 'Broken', blockSave: 'hard' }],
+  });
+  const ev = submitEv(); env.doc.fire('submit', ev);
+  check('broken test: the save goes on', ev._prevented === false);
+  check('broken test: and nothing reads as a failure', t.getAttribute('aria-invalid') !== 'true' && !/Broken/.test(shownText(env, 't')));
+}
+
 console.log(`arith_dom_js: ${n} checks, ${fail} failure(s)`);
 process.exit(fail === 0 ? 0 : 1);
