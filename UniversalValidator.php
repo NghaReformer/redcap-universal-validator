@@ -10120,7 +10120,10 @@ class UniversalValidator extends AbstractExternalModule
             return null;
         }
         if ($n[0] === 'not') return self::conditionKindProblem($n[1], $dd, $key, $sameMark, $codes);
-        if ($n[0] !== 'cmp') return null;
+        // A node of a kind this check was not taught throws (Logic::children)
+        // rather than passing as "nothing to check" (review A1).
+        if ($n[0] !== 'cmp') { Logic::children($n); return null; }
+        foreach ([$n[2], $n[3]] as $op) if (!Logic::isLeafOperand($op)) Logic::children($op);
         $label = '"' . $key . '"';
         // A checkbox box ([cb(code)]) reads "1" or "0": no kind to compare.
         $field = function ($op) {

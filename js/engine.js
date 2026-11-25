@@ -2665,6 +2665,38 @@ function QRID_keywordAnchorType(anchor){
   return QRID_anchorType(anchor);
 }
 
+/* Every kind of node a parsed condition holds, and where its children are:
+   "list" (and, or: conditions at [1]), "one" (not: a condition at [1]), "pair"
+   (cmp: operands at [2] and [3]), "const" and "operand" (ref, lit, qref,
+   binding: no child). QRID_whenChildren refuses any other kind, so a walk
+   through it fails on a node it was not taught instead of skipping it (review
+   A1). tests/walkers_js.cjs lists every function that looks at node kinds.
+   Twin of Logic::NODE_KINDS. */
+var QRID_WHEN_NODES = Object.create(null);
+QRID_WHEN_NODES.or = "list"; QRID_WHEN_NODES.and = "list"; QRID_WHEN_NODES.not = "one"; QRID_WHEN_NODES.cmp = "pair";
+QRID_WHEN_NODES["const"] = "const";
+QRID_WHEN_NODES.ref = "operand"; QRID_WHEN_NODES.lit = "operand"; QRID_WHEN_NODES.qref = "operand"; QRID_WHEN_NODES.binding = "operand";
+/* The children of one condition node. Twin of Logic::children. */
+function QRID_whenChildren(n){
+  var kind = (Array.isArray(n) && typeof n[0] === "string" && QRID_WHEN_NODES[n[0]] !== undefined) ? QRID_WHEN_NODES[n[0]] : null;
+  if(kind === "list") return n[1];
+  if(kind === "one") return [n[1]];
+  if(kind === "pair") return [n[2], n[3]];
+  if(kind === "const" || kind === "operand") return [];
+  throw new Error("A condition holds a node of a kind this page does not know: " + (Array.isArray(n) ? String(n[0]).slice(0, 20) : "none") + ".");
+}
+function QRID_whenIsLeaf(n){ return Array.isArray(n) && typeof n[0] === "string" && QRID_WHEN_NODES[n[0]] === "operand"; }
+/* Every operand with no child (ref, lit, qref, binding), in the order written. Twin of Logic::leaves. */
+function QRID_whenLeaves(ast){
+  var out = [], stack = [ast];
+  while(stack.length){
+    var n = stack.pop();
+    if(QRID_whenIsLeaf(n)){ out.push(n); continue; }
+    var kids = QRID_whenChildren(n);
+    for(var i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+  }
+  return out;
+}
 /* Opt-in qualified grammar. The legacy lexer and AST remain unchanged. */
 function QRID_whenRefKey(ref){
   if(ref[0] === "binding") return "{" + ref[1] + "}";
@@ -2703,16 +2735,13 @@ function QRID_whenQualifiedToken(text){
   return {node: node, length: m[0].length};
 }
 function QRID_whenQualifiedRefs(ast){
-  var out = [], seen = Object.create(null);
-  function walk(n){
-    if(n[0] === "qref" || n[0] === "binding"){
-      var key = QRID_whenRefKey(n); if(!seen[key]){ seen[key] = true; out.push(n); } return;
-    }
-    if(n[0] === "cmp"){walk(n[2]); walk(n[3]);}
-    else if(n[0] === "not") walk(n[1]);
-    else if(n[0] === "and" || n[0] === "or") n[1].forEach(walk);
+  var out = [], seen = Object.create(null), leaves = QRID_whenLeaves(ast);
+  for(var i = 0; i < leaves.length; i++){
+    var n = leaves[i];
+    if(n[0] !== "qref" && n[0] !== "binding") continue;
+    var key = QRID_whenRefKey(n); if(!seen[key]){ seen[key] = true; out.push(n); }
   }
-  walk(ast); return out;
+  return out;
 }
 
 function QRID_whenParse(expr, opts){
@@ -2949,7 +2978,10 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
         QRID_whenOperandVal(ast[3], resolve, exact),
         blank, caseSensitive, mixed);
   }
-  return false; /* unreachable for QRID_whenParse-produced ASTs */
+  /* A node of a kind this evaluator was not taught: false would switch a
+     "when" gate's rule off, so it throws (QRID_whenChildren). */
+  QRID_whenChildren(ast);
+  throw new Error('A condition node of kind "' + ast[0] + '" cannot be evaluated here.');
 }
 /* Whether op under the text mode compares two values character for character:
    = or <> of a rule with "exact": true. The two values are then read as typed,
@@ -2980,6 +3012,8 @@ function QRID_numberValue(f, v, marks){
   return (n === null || n === "") ? v : n;
 }
 function QRID_whenOperandVal(op, resolve, exact){
+  /* read as a [field] below, any other kind would be a field named after op[1] */
+  if(!QRID_whenIsLeaf(op)){ QRID_whenChildren(op); throw new Error('An operand of kind "' + op[0] + '" has no single value.'); }
   if(op[0] === "qref" || op[0] === "binding"){
     if(!resolve.extendedValues) throw new Error("Resolve extended references before browser evaluation.");
     var xv = resolve(QRID_whenRefKey(op), null, true);
@@ -3947,25 +3981,15 @@ function QRID_whenCollectRefs(ast, out, seen){
     }
     walk(ast[1]); return;
   }
-  switch(ast[0]){
-    case "const":
-      return;                    /* folded server-side: no field to watch */
-    case "or":
-    case "and":
-      for(var i = 0; i < ast[1].length; i++) QRID_whenCollectRefs(ast[1][i], out, seen);
-      return;
-    case "not":
-      QRID_whenCollectRefs(ast[1], out, seen);
-      return;
-    case "cmp":
-      var ops = [ast[2], ast[3]];
-      for(var j = 0; j < ops.length; j++){
-        if(ops[j][0] === "ref"){
-          var key = ops[j][1] + "|" + (ops[j][2] === null ? "" : "(" + ops[j][2] + ")");
-          if(!seen[key]){ seen[key] = true; out.push([ops[j][1], ops[j][2]]); }
-        }
-      }
-      return;
+  /* a compiled condition the server could not settle reads no field here */
+  if(ast[0] === "unknown") return;
+  /* every node kind through QRID_whenLeaves; a folded const has no field to watch */
+  var ops = QRID_whenLeaves(ast);
+  for(var j = 0; j < ops.length; j++){
+    if(ops[j][0] === "ref"){
+      var key = ops[j][1] + "|" + (ops[j][2] === null ? "" : "(" + ops[j][2] + ")");
+      if(!seen[key]){ seen[key] = true; out.push([ops[j][1], ops[j][2]]); }
+    }
   }
 }
 /* Robust read of ONE checkbox option's checked state as "1"/"0", across REDCap
@@ -11144,7 +11168,11 @@ window.INSPIREUniversalValidator = {
     BLANK_PASSES: QRID_BLANK_PASSES,
     BLANK_INERT: QRID_BLANK_INERT,
     EXACT: QRID_WHEN_EXACT,                  /* the "exact" text mode (AST-2), twin of Logic::EXACT */
-    caps: { maxLen: QRID_WHEN_MAX_LEN, maxRefs: QRID_WHEN_MAX_REFS, maxDepth: QRID_WHEN_MAX_DEPTH }
+    caps: { maxLen: QRID_WHEN_MAX_LEN, maxRefs: QRID_WHEN_MAX_REFS, maxDepth: QRID_WHEN_MAX_DEPTH },
+    /* the node kinds and the walks over them, probed by tests/walkers_js.cjs (review A1) */
+    nodes: QRID_WHEN_NODES, children: QRID_whenChildren, leaves: QRID_whenLeaves,
+    evaluateWith: QRID_whenEvaluateWith, codeCompared: QRID_whenCodeCompared, operandValue: QRID_whenOperandVal,
+    temporalEvaluate: QRID_temporalEvaluate
   },
   windowLogic: {                             /* @UVWINDOW twins, locked by tests/window_js.cjs */
     verdict: QRID_windowVerdict, verdictSpread: QRID_windowVerdictSpread, anchorType: QRID_anchorType,

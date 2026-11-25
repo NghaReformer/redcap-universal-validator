@@ -119,10 +119,10 @@ final class TemporalRules
                 return ($operand[0]==='qref'&&in_array($operand[4],['any-instance','all-instances'],true))
                     ||($operand[0]==='binding'&&(in_array($refs[$operand[1]]['aggregate']??null,['any','all'],true)||in_array($refs[$operand[1]]['instance']??null,['any-instance','all-instances'],true)));
             };
+            // Every node kind through Logic::children(), so a kind this walk was not taught throws.
             $check=function($tree)use(&$check,$collection,&$errors){
-                if($tree[0]==='cmp'&&$collection($tree[2])&&$collection($tree[3]))$errors[]='A comparison accepts only one collection operand.';
-                elseif($tree[0]==='not')$check($tree[1]);
-                elseif(in_array($tree[0],['and','or'],true))foreach($tree[1] as $child)$check($child);
+                if($tree[0]==='cmp'){if($collection($tree[2])&&$collection($tree[3]))$errors[]='A comparison accepts only one collection operand.';return;}
+                foreach(Logic::children($tree) as $child)$check($child);
             };$check($p['ast']);
 
         }
@@ -402,11 +402,9 @@ final class TemporalRules
             if(isset($r['members'])){if($browser)$snapshot=true;return $collection($r,$r['quantifier']);}
             return $member($r);
         };
-        $walk=function(array $ast)use(&$walk,$operand){
-            if($ast[0]==='cmp')return ['cmp',$ast[1],$operand($ast[2]),$operand($ast[3])];
-            if($ast[0]==='not')return ['not',$walk($ast[1])];
-            if($ast[0]==='and'||$ast[0]==='or')return [$ast[0],array_map($walk,$ast[1])];return $ast;
-        };
+        // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
+        // where the walk used to hand it on uncompiled.
+        $walk=function(array $ast)use($operand){return Logic::mapOperands($ast,$operand);};
         // Long exact arithmetic spends the same budget as the reads that fed it.
         $charge=function($units)use($resolver){return $resolver->charge($units);};
         $compiled=$rule;

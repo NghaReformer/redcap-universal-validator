@@ -161,6 +161,87 @@ class Logic
     const EXACT = 'exact';
 
     /**
+     * Every kind of node a parsed condition holds, and where its children are:
+     * 'list' a list of conditions at [1] (and, or), 'one' one condition at
+     * [1] (not), 'pair' two operands at [2] and [3] (cmp), 'const' no child
+     * (what fold() settles a comparison to), 'operand' an operand with no
+     * child (ref, lit, qref, binding).
+     *
+     * children() reads this map and refuses any other kind, so a function
+     * that walks a condition through it fails on a node it was not taught
+     * instead of skipping it: a skipped node dropped fields from a scan's
+     * read set and kept off-page values out of fold() (review A1).
+     * tests/walkers_php.php lists every function that looks at node kinds
+     * and probes each one with every kind here and with one that is not.
+     * Twin: QRID_WHEN_NODES.
+     */
+    const NODE_KINDS = [
+        'or' => 'list', 'and' => 'list', 'not' => 'one', 'cmp' => 'pair', 'const' => 'const',
+        'ref' => 'operand', 'lit' => 'operand', 'qref' => 'operand', 'binding' => 'operand',
+    ];
+
+    /**
+     * The children of one condition node, by NODE_KINDS: the conditions of an
+     * and/or, the condition of a not, the two operands of a comparison, none
+     * for a const or an operand. A node of a kind NODE_KINDS does not name
+     * throws a DomainException. Twin: QRID_whenChildren.
+     */
+    public static function children(array $n)
+    {
+        $kind = (isset($n[0]) && is_string($n[0]) && isset(self::NODE_KINDS[$n[0]])) ? self::NODE_KINDS[$n[0]] : null;
+        if ($kind === 'list') return $n[1];
+        if ($kind === 'one') return [$n[1]];
+        if ($kind === 'pair') return [$n[2], $n[3]];
+        if ($kind === 'const' || $kind === 'operand') return [];
+        throw new \DomainException('A condition holds a node of a kind this module does not know: '
+            . (isset($n[0]) && is_scalar($n[0]) ? '"' . substr((string) $n[0], 0, 20) . '"' : 'none') . '.');
+    }
+
+    /** Whether $n is an operand with no child: ref, lit, qref or binding. */
+    public static function isLeafOperand(array $n)
+    {
+        return isset($n[0]) && is_string($n[0]) && (self::NODE_KINDS[$n[0]] ?? null) === 'operand';
+    }
+
+    /**
+     * Every operand with no child (ref, lit, qref, binding) of a condition or
+     * of one operand, in the order they are written, through children(). Twin:
+     * QRID_whenLeaves.
+     */
+    public static function leaves(array $ast)
+    {
+        $out = [];
+        $stack = [$ast];
+        while ($stack) {
+            $n = array_pop($stack);
+            if (self::isLeafOperand($n)) { $out[] = $n; continue; }
+            $kids = self::children($n);
+            for ($i = count($kids) - 1; $i >= 0; $i--) $stack[] = $kids[$i];
+        }
+        return $out;
+    }
+
+    /**
+     * $ast rebuilt with $fn applied to every operand with no child (ref, lit,
+     * qref, binding); every other node keeps its kind and its place. A node of
+     * a kind NODE_KINDS does not name throws, as children() does.
+     */
+    public static function mapOperands(array $ast, callable $fn)
+    {
+        if (self::isLeafOperand($ast)) return $fn($ast);
+        $kind = self::NODE_KINDS[$ast[0]] ?? null;
+        if ($kind === 'list') {
+            $out = [];
+            foreach ($ast[1] as $c) $out[] = self::mapOperands($c, $fn);
+            return [$ast[0], $out];
+        }
+        if ($kind === 'one') return [$ast[0], self::mapOperands($ast[1], $fn)];
+        if ($kind === 'pair') return [$ast[0], $ast[1], self::mapOperands($ast[2], $fn), self::mapOperands($ast[3], $fn)];
+        self::children($ast);   // a const has no operand; any other kind throws
+        return $ast;
+    }
+
+    /**
      * Parse one condition. Returns ['ok'=>true, 'ast'=>array] or
      * ['ok'=>false, 'error'=>string]. Error strings are subject-less predicates
      * ("is limited to...", "uses the function...") so callers can prefix
@@ -209,6 +290,7 @@ class Logic
 
     private static function canonicalNode(array $n, $fold)
     {
+        self::children($n);   // a kind this function was not taught throws
         if ($n[0] === 'lit') return $fold ? ['lit', self::lower($n[1])] : $n;
         if ($n[0] === 'and' || $n[0] === 'or') {
             $kids = [];
@@ -468,7 +550,10 @@ class Logic
                     $mixed
                 );
         }
-        return false; // unreachable for parse()-produced ASTs
+        // A node of a kind this evaluator was not taught: false would pass a
+        // "when" gate's rule by switching it off, so it throws (children()).
+        self::children($ast);
+        throw new \DomainException('A condition node of kind "' . $ast[0] . '" cannot be evaluated here.');
     }
 
     /**
@@ -631,8 +716,13 @@ class Logic
                     }
                 }
                 return ['const', self::evaluate($ast, $values, $blank, $caseSensitive, $numbers, $codes, $mixed)];
+            case 'const':
+                return $ast;   // already folded
         }
-        return $ast;   // 'const' (already folded) and anything unknown
+        // A node of a kind fold() was not taught could carry an off-page
+        // field to the browser unfolded: it throws instead (children()).
+        self::children($ast);
+        throw new \DomainException('A condition node of kind "' . $ast[0] . '" cannot be folded.');
     }
 
     /**
@@ -643,11 +733,8 @@ class Logic
     public static function comparisonOps(array $ast)
     {
         if ($ast[0] === 'cmp') return [$ast[1] => true];
-        if ($ast[0] === 'not') return self::comparisonOps($ast[1]);
         $out = [];
-        if ($ast[0] === 'and' || $ast[0] === 'or') {
-            foreach ($ast[1] as $c) $out += self::comparisonOps($c);
-        }
+        foreach (self::children($ast) as $c) $out += self::comparisonOps($c);
         return $out;
     }
 
@@ -755,12 +842,9 @@ class Logic
     public static function qualifiedRefs(array $ast)
     {
         $out = [];
-        if ($ast[0] === 'qref' || $ast[0] === 'binding') return [$ast];
-        if ($ast[0] === 'cmp') $children = [$ast[2], $ast[3]];
-        elseif ($ast[0] === 'not') $children = [$ast[1]];
-        elseif ($ast[0] === 'and' || $ast[0] === 'or') $children = $ast[1];
-        else return [];
-        foreach ($children as $child) foreach (self::qualifiedRefs($child) as $ref) $out[self::refKey($ref)] = $ref;
+        foreach (self::leaves($ast) as $ref) {
+            if ($ref[0] === 'qref' || $ref[0] === 'binding') $out[self::refKey($ref)] = $ref;
+        }
         return array_values($out);
     }
 
@@ -1028,6 +1112,12 @@ class Logic
     /** Resolve one operand against the value map (see evaluate()). */
     private static function operandValue(array $op, array $values, array $numbers = [])
     {
+        // Read as a [field] below, any other kind would be the value of a
+        // field named after its second element.
+        if (!self::isLeafOperand($op)) {
+            self::children($op);
+            throw new \DomainException('An operand of kind "' . $op[0] . '" has no single value.');
+        }
         if ($op[0] === 'lit') return $op[1];
         if ($op[0] === 'qref' || $op[0] === 'binding') {
             $key = self::refKey($op);
@@ -1698,27 +1788,16 @@ class Logic
         return false;
     }
 
+    /** The plain [field] operands of $ast, every node kind walked through leaves(). */
     private static function collectRefs(array $ast, array &$out, array &$seen)
     {
-        switch ($ast[0]) {
-            case 'or':
-            case 'and':
-                foreach ($ast[1] as $c) self::collectRefs($c, $out, $seen);
-                return;
-            case 'not':
-                self::collectRefs($ast[1], $out, $seen);
-                return;
-            case 'cmp':
-                foreach ([$ast[2], $ast[3]] as $opnd) {
-                    if ($opnd[0] === 'ref') {
-                        $key = $opnd[1] . '|' . ($opnd[2] === null ? '' : '(' . $opnd[2] . ')');
-                        if (!isset($seen[$key])) {
-                            $seen[$key] = true;
-                            $out[] = [$opnd[1], $opnd[2]];
-                        }
-                    }
-                }
-                return;
+        foreach (self::leaves($ast) as $opnd) {
+            if ($opnd[0] !== 'ref') continue;
+            $key = $opnd[1] . '|' . ($opnd[2] === null ? '' : '(' . $opnd[2] . ')');
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $out[] = [$opnd[1], $opnd[2]];
+            }
         }
     }
 }
