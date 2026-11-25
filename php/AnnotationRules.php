@@ -49,6 +49,25 @@ class AnnotationRules
     const TAG_DELTA = '@UVDELTA';
     const TAG_WRITEONCE = '@UVWRITEONCE';
     const TAG_JUSTIFY = '@UVJUSTIFY';
+    const TAG_COUNTER = '@UVCOUNTER';
+
+    /** What a @UVCOUNTER may keep one counter per: any of these, or "project" alone (one counter). */
+    const COUNTER_SCOPES = ['project', 'dag', 'event', 'arm', 'user'];
+    /** What one @UVCOUNTER number goes to: each record, each event of a record, or each repeat instance. */
+    const COUNTER_EACH = ['record', 'event', 'instance'];
+    /** Where a "key" value must be new: once in the whole counter, or once in each stratum. */
+    const COUNTER_DISTINCT = ['counter', 'stratum'];
+    /** What a repeat of a counted "key" value gets: the number given before, or nothing. */
+    const COUNTER_REPEAT = ['same', 'none'];
+    /** Most fields one @UVCOUNTER "key" or "with" may list. */
+    const MAX_COUNTER_FIELDS = 5;
+    /** Longest @UVCOUNTER "format" template, and the widest {seq:N}. */
+    const MAX_COUNTER_FORMAT = 100;
+    const MAX_COUNTER_PAD = 12;
+    /** Largest @UVCOUNTER "from". Room is left above it for the count itself. */
+    const MAX_COUNTER_FROM = 1000000000;
+    /** The keys a @UVCOUNTER tag's JSON may name, in this letter case. */
+    const COUNTER_KEYS = ['when', 'key', 'distinct', 'repeat', 'caseSensitive', 'scope', 'with', 'each', 'from', 'format'];
 
     /**
      * @UVDELTA "vs" shorthands: this same field in another entry of the
@@ -1665,6 +1684,79 @@ class AnnotationRules
     }
 
     const JUSTIFY_REASON_SHAPE = '"reason" must be one field reference, e.g. "[weight_reason]".';
+
+    /**
+     * Parse one @UVCOUNTER value into a counter fragment:
+     *   @UVCOUNTER
+     *   @UVCOUNTER={"when":"[eligible]='1'","key":["study_id"],"scope":["dag","user"],
+     *               "with":["sex"],"each":"record","from":1,"format":"{dag}-S{seq:4}"}
+     * The field gets the next number of its counter at the first save, on the
+     * server, where "when" holds (UniversalValidator::assignCounters). The
+     * condition is kept under counterWhen, not "when": it says who is counted,
+     * it is no gate on a verdict, and two counters on one field would be two
+     * sequences, so the mode takes no "when" of its own and never branches
+     * (php/modes.json "when": false). "key" counts distinct values of those
+     * fields instead of records; "distinct" and "repeat" apply to it alone.
+     * "scope" and "with" keep one counter per group, event, arm, user and
+     * value. Whether the fields exist, and of which kind, is checked with the
+     * dictionary in hand (UniversalValidator::annotateCounterDictionary).
+     */
+    private static function parseCounterValue($val, array $opts = [])
+    {
+        $val = trim($val);
+        $out = ['type' => 'counter'];
+        if ($val !== '') {
+            $eg = self::TAG_COUNTER . '={"when":"[eligible]=\'1\'","scope":"dag"}';
+            if ($val[0] !== '{') {
+                return ['error' => self::TAG_COUNTER . ' takes no value, or its settings as JSON, e.g. ' . $eg . '.'];
+            }
+            $cfg = json_decode($val, true);
+            if (!is_array($cfg)) {
+                return ['error' => self::TAG_COUNTER . ' JSON does not parse ('
+                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+            }
+            if ($cfg && array_values($cfg) === $cfg) {
+                return ['error' => self::TAG_COUNTER . ' takes its settings as a JSON object { ... }, e.g. ' . $eg . '.'];
+            }
+            $unknown = array_diff(array_keys($cfg), self::COUNTER_KEYS);
+            if ($unknown) {
+                return ['error' => 'unknown ' . self::TAG_COUNTER . ' option(s): ' . implode(', ', $unknown)
+                    . ' — valid: ' . implode(', ', self::COUNTER_KEYS) . '.'];
+            }
+            if (array_key_exists('when', $cfg)) {
+                if (!is_string($cfg['when'])) return ['error' => 'the "when" condition must be a non-empty condition string.'];
+                $out['counterWhen'] = $cfg['when'];
+            }
+            foreach (['key' => 'counterKey', 'with' => 'counterWith'] as $k => $ruleKey) {
+                if (!array_key_exists($k, $cfg)) continue;
+                if (!is_array($cfg[$k]) || array_values($cfg[$k]) !== $cfg[$k]) {
+                    return ['error' => '"' . $k . '" must be a list of field names, e.g. ["study_id"].'];
+                }
+                $out[$ruleKey] = array_map(function ($f) {
+                    return is_string($f) ? strtolower(trim($f)) : $f;
+                }, $cfg[$k]);
+            }
+            if (array_key_exists('scope', $cfg)) {
+                $s = $cfg['scope'];
+                if (is_string($s)) $s = [$s];
+                if (!is_array($s) || array_values($s) !== $s) {
+                    return ['error' => '"scope" must be one of ' . implode(', ', self::COUNTER_SCOPES) . ', or a list of them, e.g. ["dag","user"].'];
+                }
+                $out['counterScope'] = array_map(function ($x) {
+                    return is_string($x) ? strtolower(trim($x)) : $x;
+                }, $s);
+            }
+            foreach (['distinct' => 'counterDistinct', 'repeat' => 'counterRepeat', 'each' => 'counterEach', 'format' => 'counterFormat'] as $k => $ruleKey) {
+                if (!array_key_exists($k, $cfg)) continue;
+                if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+                $out[$ruleKey] = $k === 'format' ? $cfg[$k] : strtolower(trim($cfg[$k]));
+            }
+            if (array_key_exists('from', $cfg)) $out['counterFrom'] = $cfg['from'];
+            if (array_key_exists('caseSensitive', $cfg)) $out['counterCase'] = $cfg['caseSensitive'];
+        }
+        $errs = self::checkFragment($out, $opts);
+        return $errs ? ['error' => implode(' ', $errs)] : $out;
+    }
 
     /** The refusal of a key @UVJUSTIFY does not take. */
     private static function justifyTakesNo($label)
@@ -3860,6 +3952,136 @@ class AnnotationRules
             if (array_key_exists($k, $frag)) $errors[] = self::justifyTakesNo($label);
         }
         return array_merge($errors, self::checkCommon($frag, $opts));
+    }
+
+    /**
+     * Semantic validation for a counter (@UVCOUNTER) fragment. Every key is
+     * optional. Whether the fields it names exist, which kind they are and
+     * whether one of them is the counter's own field is checked with the
+     * dictionary in hand (UniversalValidator::annotateCounterDictionary).
+     */
+    public static function checkCounter(array $frag, array $opts = [])
+    {
+        $errors = [];
+        foreach (['when' => '"when"', 'caseSensitive' => '"caseSensitive"', 'blockSave' => '"blockSave"', 'message' => '"message"', 'references' => '"references"'] as $k => $label) {
+            // the parser keeps these under counter* keys; a rule written by
+            // other means with the generic key would read as active configuration
+            if (array_key_exists($k, $frag)) $errors[] = self::TAG_COUNTER . ' takes no ' . $label . ' here.';
+        }
+        if (array_key_exists('counterWhen', $frag)) {
+            if (!is_string($frag['counterWhen']) || trim($frag['counterWhen']) === '') {
+                $errors[] = 'the "when" condition must be a non-empty condition string.';
+            } else {
+                // No event or instance references: the condition is read in the
+                // entry being saved, as a plain "when" is.
+                $w = Logic::parse($frag['counterWhen']);
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+            }
+        }
+        $keyOk = isset($frag['counterKey']) ? self::checkFieldNameList($frag['counterKey'], 'key', self::MAX_COUNTER_FIELDS, $errors) : true;
+        $withOk = isset($frag['counterWith']) ? self::checkFieldNameList($frag['counterWith'], 'with', self::MAX_COUNTER_FIELDS, $errors) : true;
+        if ($keyOk && $withOk && isset($frag['counterKey'], $frag['counterWith'])) {
+            $both = array_intersect($frag['counterKey'], $frag['counterWith']);
+            if ($both) {
+                $errors[] = '"' . reset($both) . '" is in both "key" and "with" — a field either says who a person is, or which counter they fall into.';
+            }
+        }
+        $hasKey = isset($frag['counterKey']);
+        if (array_key_exists('counterDistinct', $frag)) {
+            if (!in_array($frag['counterDistinct'], self::COUNTER_DISTINCT, true)) {
+                $errors[] = '"distinct" must be ' . implode(' or ', self::COUNTER_DISTINCT) . '.';
+            } elseif (!$hasKey) {
+                $errors[] = '"distinct" needs "key", the fields that say who a person is.';
+            }
+        }
+        if (array_key_exists('counterRepeat', $frag)) {
+            if (!in_array($frag['counterRepeat'], self::COUNTER_REPEAT, true)) {
+                $errors[] = '"repeat" must be ' . implode(' or ', self::COUNTER_REPEAT) . '.';
+            } elseif (!$hasKey) {
+                $errors[] = '"repeat" needs "key": without it every record is counted, and none is a repeat.';
+            }
+        }
+        if (array_key_exists('counterCase', $frag) && !is_bool($frag['counterCase'])) {
+            $errors[] = '"caseSensitive" must be true or false (unquoted).';
+        }
+        if (array_key_exists('counterScope', $frag)) {
+            $s = $frag['counterScope'];
+            if (!is_array($s) || !$s) {
+                $errors[] = '"scope" must name at least one of ' . implode(', ', self::COUNTER_SCOPES) . '.';
+            } else {
+                $seen = [];
+                foreach ($s as $x) {
+                    if (!is_string($x) || !in_array($x, self::COUNTER_SCOPES, true)) {
+                        $errors[] = '"scope" ' . json_encode($x) . ' is not one of ' . implode(', ', self::COUNTER_SCOPES) . '.';
+                        break;
+                    }
+                    if (isset($seen[$x])) { $errors[] = '"scope" lists "' . $x . '" twice.'; break; }
+                    $seen[$x] = true;
+                }
+                if (isset($seen['project']) && count($s) > 1) {
+                    $errors[] = '"scope" "project" is one counter for the whole project, so it cannot be combined with others.';
+                }
+            }
+        }
+        if (array_key_exists('counterEach', $frag) && !in_array($frag['counterEach'], self::COUNTER_EACH, true)) {
+            $errors[] = '"each" must be ' . implode(', ', self::COUNTER_EACH) . '.';
+        }
+        if (array_key_exists('counterFrom', $frag)) {
+            $f = $frag['counterFrom'];
+            if (!is_int($f) || $f < 0 || $f > self::MAX_COUNTER_FROM) {
+                $errors[] = '"from" must be a whole number from 0 to ' . self::MAX_COUNTER_FROM . ' (unquoted).';
+            }
+        }
+        if (array_key_exists('counterFormat', $frag)) {
+            $why = self::counterFormatProblem($frag['counterFormat']);
+            if ($why !== null) $errors[] = $why;
+        }
+        return $errors;
+    }
+
+    /**
+     * Why a @UVCOUNTER "format" template cannot be used, or null. It holds
+     * {seq} or {seq:N} (the number, zero-padded to N digits) exactly once,
+     * {dag} at most once, and printable text; no other braces.
+     */
+    public static function counterFormatProblem($t)
+    {
+        if (!is_string($t) || $t === '') return '"format" must be a non-empty template that holds {seq}, e.g. "S{seq:4}".';
+        $len = function_exists('mb_strlen') ? mb_strlen($t, 'UTF-8') : strlen($t);
+        if ($len > self::MAX_COUNTER_FORMAT) return '"format" is limited to ' . self::MAX_COUNTER_FORMAT . ' characters.';
+        if (preg_match('/[\x00-\x1F\x7F]/', $t)) return '"format" cannot hold control characters.';
+        preg_match_all('/\{([^{}]*)\}/', $t, $m);
+        $seq = 0;
+        $dag = 0;
+        foreach ($m[1] as $tok) {
+            if ($tok === 'seq') { $seq++; continue; }
+            if (preg_match('/^seq:([1-9][0-9]?)$/D', $tok, $p)) {
+                if ((int) $p[1] > self::MAX_COUNTER_PAD) return '"format" {seq:N} pads to at most ' . self::MAX_COUNTER_PAD . ' digits.';
+                $seq++;
+                continue;
+            }
+            if ($tok === 'dag') { $dag++; continue; }
+            return '"format" has an unknown part {' . $tok . '} — use {seq}, {seq:N} or {dag}.';
+        }
+        $rest = preg_replace('/\{[^{}]*\}/', '', $t);
+        if (strpbrk($rest, '{}') !== false) return '"format" has a brace that opens or closes no {seq}, {seq:N} or {dag}.';
+        if ($seq !== 1) return '"format" must hold the number exactly once, as {seq} or {seq:N}.';
+        if ($dag > 1) return '"format" may hold {dag} once.';
+        return null;
+    }
+
+    /**
+     * The text a @UVCOUNTER writes for number $seq under template $format
+     * (counterFormatProblem has accepted it), with $dag the record's unique
+     * group name ('' for a record in no group). No template: the number.
+     */
+    public static function counterText($format, $seq, $dag = '')
+    {
+        if (!is_string($format) || $format === '') return (string) (int) $seq;
+        return preg_replace_callback('/\{(seq(?::([0-9]+))?|dag)\}/', function ($m) use ($seq, $dag) {
+            if ($m[1] === 'dag') return (string) $dag;
+            return isset($m[2]) && $m[2] !== '' ? str_pad((string) (int) $seq, (int) $m[2], '0', STR_PAD_LEFT) : (string) (int) $seq;
+        }, $format);
     }
 
     /**

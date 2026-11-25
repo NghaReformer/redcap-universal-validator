@@ -5,6 +5,23 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 
 ## Unreleased
 
+**`@UVCOUNTER`: number the records that meet a condition, for consecutive enrolment and systematic sampling (plan `reports/counter-tag-plan-2026-11-24.md`, phase 1).** Schema version 10 adds four tables, made with the module's other tables whether or not the scan is on. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
+
+### Added
+
+- **`@UVCOUNTER`** on a Text field writes a number after the save: `when` (who is counted), `scope` (`dag`, `event`, `arm`, `user`, alone or as a list), `with` (up to 5 fields that split the count), `each` (`record`, `event`, `instance`), `key` (up to 5 fields that say who a person is, so a person screened twice is counted once; `repeat` `same` or `none`, `distinct` `counter` or `stratum`), `caseSensitive`, `from` and `format` (`{seq}`, `{seq:N}`, `{dag}`). The field is read-only on the page (`QRIDCounterInit`).
+- The ledger (`Scan\CounterStore`, `Scan\CounterAssigner`): `uv_counter_def` (which hashing key a counter was made with; another key pauses it), `uv_counter` (the next number of each stratum, taken with `LAST_INSERT_ID(expr)` in one statement), `uv_counter_entry` (one row per numbered entry, unique number per stratum), `uv_counter_unit` (one row per distinct person). A claim older than 300 seconds belongs to a request that died and is taken over. Stratum, person and part values are 16-byte keyed hashes; no study value is stored in clear.
+- The save hook (`assignCounters`) runs before every rule is judged, so a rule that reads a counter's field reads this save's number. The number is written as the module with `REDCap::saveData`, only into a blank field; a number already given is written back into a blank field; a hand-typed value is kept and reported.
+- Log entry `uvalidate-counter` (field, number, `numbered` or `repeat`; record per the log mode; nothing under `off`). Audit and scan findings of type `counter`: `differs`, `unwritten`, `not-numbered`.
+- `ModeRegistry::condLabel`: a condition key kept under another name (`counterWhen`) is named as the designer wrote it (`when`) in messages.
+
+### Tests
+
+- New `tests/counter_php.php` (92 checks): the grammar, keys, and `CounterAssigner` against an in-memory ledger (`tests/support/counter_fake_ledger.php`): order, held numbers, strata, events and instances, key repeats, `distinct`, `caseSensitive`, a blank key, a paused counter, stale and fresh claims, a failed allocation, a missing `LAST_INSERT_ID`, a person whose first entry died, values too long for their column, nothing in clear.
+- New `tests/counter_module_php.php` (44 checks): the field and dictionary hooks, the page, the save (write, keep, restore, hand-typed value, another form, an import, a refused write, no hashing key, log modes), scope `dag` with `format`, scope `user`, `key` repeats and a survey save.
+- New `tests/counter_dom_js.cjs` (11 checks) and `tests/mysql/cases/counter.php`: the statements on a real server, then 250 saves from 10 processes at once numbered 1 to 250 with no repeat or gap, 10 processes screening the same 20 people (each numbered once, every other screening a repeat of that number), and two strata at once.
+- `tests/registry_php.php`, `tests/annotation_php.php` (a mode that reads `when` as its own key, `mode_samples.json` `ownWhen`), `tests/scan_schema_php.php` (version 10), `tests/messages_fixture.json`.
+
 **The module no longer slows data entry (reported from data entry, 2026-11-11; measured on a live server running 2.4.0, 2026-11-12).** Nothing in the database changes from 2.4.0. New system settings `lookup-save-hold-ms` and `lookup-new-values-per-minute`; new project settings `quiet-ok`, `shared-reference-fields` and `after-save-notice-off`; one new request action, `lookup-batch`. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
 
 ### Fixed

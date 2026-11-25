@@ -458,6 +458,40 @@
       "dialog": false,
       "js": {"factories": {"justify": "QRIDJustifyInit"}},
       "scan": {"issueLabels": {"*": "Saved with a reason"}}
+    },
+    {
+      "mode": "counter",
+      "tag": "@UVCOUNTER",
+      "types": ["counter"],
+      "defaultType": "counter",
+      "parser": "parseCounterValue",
+      "checker": "checkCounter",
+      "when": false,
+      "hasAlgorithm": false,
+      "eligibility": {
+        "fieldTypes": ["text"],
+        "annotationWhy": "@UVCOUNTER does not support \"{type}\" fields — it writes a number into a Text field.",
+        "dialogWhy": "a Counter rule supports Text fields"
+      },
+      "hooks": {"field": "annotateCounterField", "dictionary": "annotateCounterDictionary"},
+      "evaluator": "findingsCounter",
+      "missingCodes": "skip",
+      "justify": false,
+      "refKeys": [
+        {"key": "counterWhen", "kind": "cond", "role": "count", "label": "when"},
+        {"key": "counterKey", "kind": "fieldList", "role": "count"},
+        {"key": "counterWith", "kind": "fieldList", "role": "count"}
+      ],
+      "branchKeys": ["counterWhen", "counterKey", "counterDistinct", "counterRepeat", "counterCase", "counterScope",
+                     "counterWith", "counterEach", "counterFrom", "counterFormat"],
+      "clientKeys": [],
+      "serverKeys": ["counterWhen", "counterKey", "counterDistinct", "counterRepeat", "counterCase", "counterScope",
+                     "counterWith", "counterEach", "counterFrom", "counterFormat"],
+      "needs": [],
+      "dialog": false,
+      "js": {"factories": {"counter": "QRIDCounterInit"}},
+      "lock": {"returnWhy": "@UVCOUNTER cannot number \"[{field}]\": the rule on \"{by}\" returns a value to it, which is written again on every save."},
+      "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "*": "Not the number the counter gave"}}
     }
   ]
 }

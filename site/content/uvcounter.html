@@ -1,0 +1,124 @@
+<p>Some protocols enrol people in a fixed pattern: every person who meets the criteria
+(consecutive enrolment), or every 5th or 10th eligible person screened (systematic
+sampling). The site needs a number that goes up by one for each eligible person, in the
+order they were screened, and that two staff members saving at the same moment can never
+both get. <code>@UVCOUNTER</code> gives a field that number when the record is saved. A
+REDCap calculation can then pick every 5th number, and <code>@UVASSERT</code> or
+branching logic can act on it.</p>
+
+<h2>Syntax</h2>
+
+<pre><code>@UVCOUNTER
+
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"format":"S{seq:4}"}
+
+@UVCOUNTER={"when":"[eligible]='1'","scope":["dag","user"],"from":1}</code></pre>
+
+<p>The bare tag numbers every record of the project, starting at 1.</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>when</code></td><td>Who is counted, written in REDCap's logic, such as
+    <code>"[eligible]='1' and [age] &gt;= 18"</code>. Without it every entry is counted.
+    It cannot read the counter's own field</td></tr>
+<tr><td><code>scope</code></td><td>Keeps a separate count, each starting at
+    <code>from</code>, for each <code>dag</code> (data access group), <code>event</code>,
+    <code>arm</code> or <code>user</code> (the REDCap username of the person who saved).
+    One value or a list, such as <code>["dag","user"]</code>. Default: one count for the
+    project. A survey respondent has no username, so with <code>user</code> all survey
+    saves share one count</td></tr>
+<tr><td><code>with</code></td><td>Up to 5 fields whose values split the count further, such
+    as <code>["clinic"]</code> or <code>["clinic","sex"]</code>. An entry with one of
+    these fields blank is not counted yet</td></tr>
+<tr><td><code>each</code></td><td>What one number stands for: <code>record</code> (default),
+    <code>event</code> (each event of a record gets its own number) or
+    <code>instance</code> (each instance of a repeating form or event)</td></tr>
+<tr><td><code>key</code></td><td>Up to 5 fields that say who a person is, such as
+    <code>["national_id"]</code> or <code>["last_name","dob"]</code>. A person counted
+    before is not counted again when they are screened a second time. Values are
+    compared without spaces at the ends and, unless <code>caseSensitive</code> is true,
+    without case. An entry with a blank key field is not counted yet</td></tr>
+<tr><td><code>repeat</code></td><td>With <code>key</code>: what the second entry of a person
+    gets. <code>same</code> (default) writes the person's first number again;
+    <code>none</code> leaves the field blank</td></tr>
+<tr><td><code>distinct</code></td><td>With <code>key</code>: <code>counter</code> (default)
+    counts a person once across the whole counter; <code>stratum</code> counts them once
+    in each count that <code>scope</code> and <code>with</code> make</td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>true</code> compares <code>key</code> and
+    <code>with</code> values with case, and the <code>when</code> condition as the other
+    tags do</td></tr>
+<tr><td><code>from</code></td><td>The first number of each count, 0 to 1,000,000,000.
+    Default 1</td></tr>
+<tr><td><code>format</code></td><td>The text written into the field instead of the bare
+    number. <code>{seq}</code> is the number, <code>{seq:4}</code> the number padded with
+    zeros to 4 digits, and <code>{dag}</code> the data access group's unique name. Example:
+    <code>"{dag}-{seq:4}"</code> writes <code>site_a-0007</code>. At most 100 characters,
+    <code>{seq}</code> exactly once</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The tag takes no <code>blockSave</code>, no <code>message</code> and no event or
+instance references: it never holds a save.</p>
+
+<h2>Which fields</h2>
+
+<ul>
+<li>A Text field with no validation or with integer validation. With <code>format</code>
+    the field takes no validation, because the text is not a number.</li>
+<li>No action tag that writes the field: <code>@DEFAULT</code>, <code>@CALCTEXT</code>,
+    <code>@CALCDATE</code>, <code>@SETVALUE</code>, <code>@PREFILL</code>,
+    <code>@NOW</code>, <code>@TODAY</code> and their <code>-SERVER</code> and
+    <code>-UTC</code> forms, <code>@RICHTEXT</code>, <code>@DOWNLOAD-COUNT</code>,
+    <code>@LANGUAGE-CURRENT-FORM</code> and <code>@LANGUAGE-CURRENT-SURVEY</code>. A field
+    that searches an ontology is refused too.</li>
+<li><code>key</code> and <code>with</code> fields hold one value each: no checkbox, file
+    or descriptive field, and not the counter's own field.</li>
+</ul>
+
+<h2>When the number is given</h2>
+
+<ul>
+<li>After the save, on the server. The field is read-only on the form and the survey page
+    and shows "Assigned when the record is saved" until then.</li>
+<li>When the saved form holds the counter's field or a field its <code>when</code>,
+    <code>key</code> or <code>with</code> reads, in an event that holds the counter's form.
+    A data import or an API save counts too.</li>
+<li>Once. A number given stays with its entry when <code>when</code> later stops holding
+    or a key is cleared, and it is written back if the field is found blank. A number is
+    never given twice, also after its record is deleted, so numbers can have gaps but
+    never repeats.</li>
+<li>A hand-typed value in the field is never overwritten. The scan reports it.</li>
+</ul>
+
+<h2>How the count is kept</h2>
+
+<p>The module keeps each count in its own database tables, and takes the next number with
+one atomic step of the database, so two saves at the same moment get two numbers. The
+values of <code>with</code>, <code>scope</code> and <code>key</code> are kept only as
+keyed hashes, made with the module's hashing key: an administrator must have that key
+set. A counter started under one hashing key gives no new numbers under another, and says
+so in the log, until the first key is put back.</p>
+
+<h2>Audit and scan</h2>
+
+<p>Each number given is logged as <code>uvalidate-counter</code> with the field, the
+number and whether it was new or a repeat of a person counted before. No
+<code>key</code> or <code>with</code> value is logged. The Validation scan reports a
+field that does not hold the number the counter gave (reason <code>differs</code>, or
+<code>unwritten</code> when the field is blank) and an entry that meets
+<code>when</code> but has no number yet (<code>not-numbered</code>). Saving such an
+entry again gives it its number.</p>
+
+<h2>Every 5th eligible person</h2>
+
+<pre><code>screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+enrol_pick    calc: if(mod([screen_seq], 5) = 0, 1, 0)
+consent_date  @UVREQUIRED={"when":"[enrol_pick]='1'"}</code></pre>
+
+<p>Each site counts its own eligible people, and the 5th, 10th, 15th person of each site
+must be consented.</p>

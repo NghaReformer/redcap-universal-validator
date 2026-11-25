@@ -366,11 +366,20 @@ check('checkFragment: exact on a constraint is fine',
 $modeSamples = json_decode(file_get_contents(__DIR__ . '/mode_samples.json'), true)['modes'];
 $tagForms = [];
 $noWhen = [];   // modes that take no condition (php/modes.json "when": false)
+$ownWhen = [];  // of those, modes that read "when" and "caseSensitive" as keys of their own (mode_samples "ownWhen")
 foreach (ModeRegistry::all() as $m) {
     if (ModeRegistry::takesWhen($m['mode'])) $tagForms[$m['tag']] = $modeSamples[$m['mode']]['tagForm'];
+    elseif (isset($modeSamples[$m['mode']]['ownWhen'])) $ownWhen[$m['tag']] = $modeSamples[$m['mode']];
     else $noWhen[$m['tag']] = $modeSamples[$m['mode']]['tagForm'];
 }
-check('every mode has a tagForm sample', count($tagForms) + count($noWhen) === count(ModeRegistry::all()));
+check('every mode has a tagForm sample', count($tagForms) + count($noWhen) + count($ownWhen) === count(ModeRegistry::all()));
+// A tag whose "when" is its own (@UVCOUNTER: who is counted) keeps it under
+// its own key, never as the rule's gate, which would branch and fold it.
+foreach ($ownWhen as $tag => $sample) {
+    $f = AnnotationRules::parseAllTags(sprintf($sample['tagForm'], "\"when\":\"[a]='x'\",\"caseSensitive\":true"));
+    check($tag . ' keeps its own when', !isset($f[0]['error']) && !isset($f[0]['when']) && !isset($f[0]['caseSensitive'])
+        && $f[0][$sample['ownWhen']['when']] === "[a]='x'" && $f[0][$sample['ownWhen']['caseSensitive']] === true);
+}
 // A tag that takes no condition refuses "when" and "caseSensitive" by name.
 foreach ($noWhen as $tag => $form) {
     $f = AnnotationRules::parseAllTags(sprintf($form, '"caseSensitive":true'));

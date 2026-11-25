@@ -60,6 +60,7 @@ check('tag map equals the old AnnotationRules::TAGS, in order, then the new tags
     '@UVDELTA'    => 'delta',
     '@UVWRITEONCE' => 'writeonce',
     '@UVJUSTIFY'  => 'justify',
+    '@UVCOUNTER'  => 'counter',
 ]);
 foreach (['TAG' => 'check', 'TAG_ASSERT' => 'constraint', 'TAG_REQUIRED' => 'required',
           'TAG_UNIQUE' => 'unique', 'TAG_CHOICES' => 'choices', 'TAG_WINDOW' => 'window',
@@ -126,6 +127,10 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     // @UVJUSTIFY: the field that holds the reason; what the page hook adds: the
     // fields whose saved reason is older than their saved value (JUS-1)
     'justifyReason', 'justifyStale',
+    // @UVCOUNTER: who is counted, the person key, the ledger's split and
+    // context, the first number and the text written (never on the page)
+    'counterWhen', 'counterKey', 'counterDistinct', 'counterRepeat', 'counterCase', 'counterScope',
+    'counterWith', 'counterEach', 'counterFrom', 'counterFormat',
 ]);
 
 // The engine's DEFAULT_KEYS, in order.
@@ -195,9 +200,9 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
 // does not stand for itself.
 $covers = [];
 foreach (ModeRegistry::all() as $m) $covers[$m['mode']] = ModeRegistry::justifies($m['mode']);
-check('a reason stands for the ID checks, assert, required, choices, window, exists, range and delta, not for unique, writeonce or justify (got ' . json_encode($covers) . ')',
+check('a reason stands for the ID checks, assert, required, choices, window, exists, range and delta, not for unique, writeonce, justify or counter (got ' . json_encode($covers) . ')',
     $covers === ['check' => true, 'constraint' => true, 'required' => true, 'unique' => false, 'choices' => true, 'window' => true,
-        'exists' => true, 'range' => true, 'delta' => true, 'writeonce' => false, 'justify' => false]);
+        'exists' => true, 'range' => true, 'delta' => true, 'writeonce' => false, 'justify' => false, 'counter' => false]);
 // justifyBy, the server's map of field => reason field, never reaches the page.
 check('justifyBy is a server key', in_array('justifyBy', ModeRegistry::serverKeys(), true)
     && !in_array('justifyBy', ModeRegistry::clientKeys(), true));
@@ -274,8 +279,10 @@ foreach (['required' => 'Missing value', 'unique' => 'Duplicate value', 'choices
 }
 
 // Condition keys: the six ['when','assert'] lists of TemporalRules, and
-// ruleWhens()/ruleAsserts()/ruleUniqueWith() of the module.
-check('condition keys, gate first', ModeRegistry::condKeys() === ['when', 'assert']);
+// ruleWhens()/ruleAsserts()/ruleUniqueWith() of the module, then who a
+// counter counts (@UVCOUNTER "when", checked against the dictionary too).
+check('condition keys, gate first', ModeRegistry::condKeys() === ['when', 'assert', 'counterWhen']);
+check('the counter condition is neither gate nor test', ModeRegistry::condKeys('gate') === ['when'] && ModeRegistry::condKeys('test') === ['assert']);
 check('test condition keys', ModeRegistry::condKeys('test') === ['assert']);
 check('gate condition keys', ModeRegistry::condKeys('gate') === ['when']);
 $r = ['type' => 'constraint', 'fields' => ['f'], 'when' => "[g]='1'", 'assert' => '[f]>[h]',

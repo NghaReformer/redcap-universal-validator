@@ -388,6 +388,14 @@ class UniversalValidator extends AbstractExternalModule
                 $this->logMissingExtensions($missing, 'save');
                 return;
             }
+            // @UVCOUNTER numbers come first, so every rule below reads the
+            // number this save gave. A failure here is logged and the audit
+            // goes on.
+            try {
+                $this->assignCounters($rules, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance);
+            } catch (\Throwable $e) {
+                $this->logAuditError($logMode, $project_id, $record, $instrument, $e, 'counter');
+            }
             // Two phases when a rule returns values to fields (@UVRANGE
             // "return"): those rules are judged first, on both paths (the
             // event/instance audit too), and what they return is written before
@@ -5016,6 +5024,434 @@ class UniversalValidator extends AbstractExternalModule
             . ' — use the role name the User Rights page shows, or its unique role name.', '_tag' => AnnotationRules::TAG_WRITEONCE];
     }
 
+    // ---- @UVCOUNTER ----------------------------------------------------------
+
+    /**
+     * @UVCOUNTER "field" hook: the field holds what the counter writes and
+     * nothing else writes it. An action tag that sets the value (@DEFAULT
+     * included: a value there before the first save means the number is
+     * never written) is refused, and so is validation the number, or its
+     * "format" text, would not pass.
+     */
+    private function annotateCounterField(array $frag, $name, array $meta, $pid)
+    {
+        $T = AnnotationRules::TAG_COUNTER;
+        $ann = AnnotationRules::maskValues(isset($meta['field_annotation']) ? (string) $meta['field_annotation'] : '');
+        if (preg_match('/@(CALCTEXT|CALCDATE|SETVALUE|PREFILL|DEFAULT|RICHTEXT|DOWNLOAD-COUNT|NOW-SERVER|NOW-UTC|NOW|TODAY-SERVER|TODAY-UTC|TODAY|LANGUAGE-CURRENT-FORM|LANGUAGE-CURRENT-SURVEY)(?![\w-])/i', $ann, $m)) {
+            return ['error' => $T . ' cannot number a field with @' . strtoupper($m[1])
+                . ' — REDCap writes a value into that field itself, so the number would be overwritten or never written.', '_tag' => $T];
+        }
+        $enum = isset($meta['select_choices_or_calculations']) ? ltrim((string) $meta['select_choices_or_calculations']) : '';
+        if (preg_match('/^[A-Za-z][A-Za-z0-9_-]*:/', $enum)) {
+            return ['error' => $T . ' cannot number a field that searches an ontology — its search box keeps its own text and saves it over the field.', '_tag' => $T];
+        }
+        $v = strtolower(self::validationOf($meta));
+        if (isset($frag['counterFormat']) && is_string($frag['counterFormat']) && $frag['counterFormat'] !== '') {
+            if ($v !== '') {
+                return ['error' => $T . ' with "format" writes text such as "S0007", so the field takes no validation — remove "' . $v . '".', '_tag' => $T];
+            }
+        } elseif (!in_array($v, ['', 'integer', 'int', 'number'], true)) {
+            return ['error' => $T . ' writes a whole number, so the field takes no validation or "integer" — not "' . $v . '".', '_tag' => $T];
+        }
+        return $frag;
+    }
+
+    /**
+     * @UVCOUNTER "dictionary" hook: each "key" and "with" field is a field of
+     * this project that holds one value, and none of them, nor the "when"
+     * condition, reads the counter's own field.
+     */
+    private function annotateCounterDictionary(array $frag, $name, $types, $choices, $pid = null)
+    {
+        $T = AnnotationRules::TAG_COUNTER;
+        if (!is_array($types)) return $frag;
+        foreach (['counterKey' => 'key', 'counterWith' => 'with'] as $k => $label) {
+            foreach ((isset($frag[$k]) && is_array($frag[$k])) ? $frag[$k] : [] as $f) {
+                $f = (string) $f;
+                if ($f === $name) {
+                    return ['error' => '"' . $label . '" names "' . $f . '", the field this counter numbers — '
+                        . ($label === 'key' ? 'who a person is cannot come from the number they get.' : 'a counter cannot be split by its own number.'), '_tag' => $T];
+                }
+                if (!isset($types[$f])) {
+                    return ['error' => '"' . $label . '" names "' . $f . '", which is not a field in this project — check the spelling.', '_tag' => $T];
+                }
+                if (in_array($types[$f], ['file', 'descriptive', 'checkbox'], true)) {
+                    return ['error' => '"' . $label . '" field "' . $f . '" is a ' . $types[$f] . ' field, which holds no one value to count by.', '_tag' => $T];
+                }
+            }
+        }
+        if (isset($frag['counterWhen']) && is_string($frag['counterWhen'])) {
+            $p = Logic::parse($frag['counterWhen']);
+            if (!empty($p['ok'])) {
+                foreach (Logic::referencedFields($p['ast']) as $ref) {
+                    if ((string) $ref[0] === $name) {
+                        return ['error' => 'the "when" condition reads "' . $name . '", the field this counter numbers — who is counted cannot depend on the number they get.', '_tag' => $T];
+                    }
+                }
+            }
+        }
+        return $frag;
+    }
+
+    /**
+     * @UVCOUNTER: give each counter of this save its number (CounterAssigner),
+     * before any rule is judged, so a rule that reads a counter's field reads
+     * the number this save gave. A counter runs when the saved event holds its
+     * field, and the saved form holds the field or one its "when", "key" or
+     * "with" reads (every counter of the event when the form is not known: an
+     * import, the API). Each counter is caught on its own; nothing here can
+     * stop the save, which REDCap has already written.
+     */
+    private function assignCounters(array $rules, $logMode, $pid, $record, $instrument, $event_id, $repeat_instance)
+    {
+        $counters = [];
+        foreach ($rules as $i => $r) {
+            if (is_array($r) && empty($r['configError']) && ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '') === 'counter') $counters[$i] = $r;
+        }
+        if (!$counters) return;
+        $dd = $this->dataDictionary($pid);
+        if (!$dd) return;
+        $onForm = $this->fieldsOnInstrument($pid, $instrument);
+        $instance = max(1, (int) $repeat_instance);
+        $assigner = null;
+        $store = null;
+        foreach ($counters as $i => $r) {
+            foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $field) {
+                $field = (string) $field;
+                if (!isset($dd[$field]['form_name'])) continue;
+                $form = (string) $dd[$field]['form_name'];
+                try {
+                    $place = $this->counterPlace($r, $field, $form, $pid, $instrument, $event_id, $instance, $onForm);
+                    if ($place === null) continue;
+                    if ($assigner === null) {
+                        $secret = $this->hmacKey();
+                        if (!is_string($secret) || strlen($secret) < Scan\CounterStore::SECRET_MIN) {
+                            $this->logUnconfigurable($i, [$field], 'the module has no hashing key, so the counter gave no number', $instrument, $event_id, $instance);
+                            continue;
+                        }
+                        $store = new Scan\CounterStore(new Scan\ModuleDb($this));
+                        $assigner = new Scan\CounterAssigner($store, $secret);
+                    }
+                    $in = $this->counterInputs($r, $field, $form, $pid, $record, $event_id, $instance, null, true);
+                    if ($in['state'] !== 'counted') {
+                        // A number given before stays given when "when" no longer
+                        // holds or a "key" was cleared; a page opened before it
+                        // was written saves the field blank, so it is put back.
+                        $this->counterRestore($logMode, $store, $field, $form, $in, $pid, $record, $instrument, $event_id, $instance, $place);
+                        if ($in['state'] === 'unresolved') $this->logUnconfigurable($i, [$field], $in['why'], $instrument, $event_id, $instance);
+                        continue;
+                    }
+                    $format = isset($r['counterFormat']) && is_string($r['counterFormat']) ? $r['counterFormat'] : null;
+                    $dag = isset($in['dag']) ? (string) $in['dag'] : '';
+                    $sameOnRepeat = !isset($r['counterRepeat']) || $r['counterRepeat'] === 'same';
+                    $res = $assigner->number([
+                        'counter' => $field,
+                        'from' => isset($r['counterFrom']) ? (int) $r['counterFrom'] : 1,
+                        'distinct' => isset($r['counterDistinct']) ? $r['counterDistinct'] : null,
+                        'caseSensitive' => !empty($r['counterCase']),
+                    ], [
+                        'pid' => (int) $pid, 'record' => (string) $record,
+                        'event' => $place['event'], 'instance' => $place['instance'],
+                        'stratum' => $in['stratum'], 'key' => $in['key'], 'marks' => $in['marks'],
+                        'username' => $this->surveySave ? '' : (string) $this->currentUsername(),
+                        'source' => Scan\CounterStore::SOURCE_SAVE,
+                        'label' => function ($seq, $repeat) use ($format, $dag, $sameOnRepeat) {
+                            if ($repeat && !$sameOnRepeat) return null;
+                            return AnnotationRules::counterText($format, $seq, $dag);
+                        },
+                    ]);
+                    $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance);
+                } catch (\Throwable $e) {
+                    $this->logAuditError($logMode, $pid, $record, $instrument, $e, 'counter');
+                }
+            }
+        }
+    }
+
+    /**
+     * Where counter $field keeps this save's entry: ['event' => int,
+     * 'instance' => int], the ledger's context of the number ("each": a
+     * record is event 0 instance 0, an event its id and instance 0, an
+     * instance its event and instance). Null when this save does not count:
+     * the saved event does not hold the field's form, the saved form neither
+     * holds the field nor one the counter reads ($onForm, null when the form
+     * is not known), or the field's form repeats on its own and another form
+     * was saved, so the instance number is not the field's.
+     */
+    private function counterPlace(array $r, $field, $form, $pid, $instrument, $event_id, $instance, $onForm)
+    {
+        $eventForms = $this->formsForEvent($pid, $event_id);
+        if (is_array($eventForms) && !isset($eventForms[$form])) return null;
+        if ($onForm !== null) {
+            $touches = isset($onForm[$field]);
+            if (!$touches) {
+                foreach (ModeRegistry::refFields($r) as $f) if (isset($onForm[(string) $f])) { $touches = true; break; }
+            }
+            if (!$touches) return null;
+        }
+        $bucket = null;
+        try {
+            $b = $this->temporalShape($pid)->bucket($event_id, $form);
+            if (isset($b['state']) && $b['state'] === 'ok') $bucket = $b['bucket'];
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::counterPlace');
+        }
+        if ($bucket === $form && is_string($instrument) && $instrument !== '' && $instrument !== $form) return null;
+        $each = isset($r['counterEach']) ? (string) $r['counterEach'] : 'record';
+        if ($each === 'instance') return ['event' => (int) $event_id, 'instance' => (int) $instance];
+        if ($each === 'event') return ['event' => (int) $event_id, 'instance' => 0];
+        return ['event' => 0, 'instance' => 0];
+    }
+
+    /**
+     * What counter $field reads in one entry of the record: ['state' =>
+     * 'counted' | 'not-counted' | 'blank' | 'unresolved', 'why' => ?string,
+     * 'stratum' => parts, 'key' => ?values, 'marks' => list, 'dag' => ?string,
+     * 'value' => the field's saved text]. 'blank': a "key" or "with" value
+     * is blank (a Missing Data Code counts as blank), so the person is not
+     * counted yet. $values, when given, are the entry's values already read
+     * (the audit, the scan); else they are read here. $stratum false skips
+     * the stratum: the scan asks only whether the entry counts.
+     */
+    private function counterInputs(array $r, $field, $form, $pid, $record, $event_id, $instance, $values = null, $stratum = true)
+    {
+        $need = [$field => true];
+        foreach (ModeRegistry::refFields($r) as $f) $need[(string) $f] = true;
+        if (!is_array($values)) {
+            $res = [];
+            $values = $this->readValues($pid, $record, array_keys($need), $event_id, $form, $instance, true, $res);
+            foreach ($res as $f => $s) {
+                if ($s !== 'ok') return ['state' => 'unresolved', 'why' => 'the counter could not read ' . self::resolutionProblem($s, $f) . ' — no number given'];
+            }
+        }
+        $codes = $this->missingDataCodes($pid);
+        $case = !empty($r['counterCase']);
+        if (isset($r['counterWhen']) && is_string($r['counterWhen']) && $r['counterWhen'] !== '') {
+            $p = Logic::parse($r['counterWhen']);
+            if (empty($p['ok'])) return ['state' => 'unresolved', 'why' => 'the "when" condition cannot be evaluated — no number given'];
+            if (!Logic::evaluate($p['ast'], $values, Logic::BLANK_INERT, $case, $this->conditionNumbers($pid), $codes)) {
+                return ['state' => 'not-counted'];
+            }
+        }
+        $dd = $this->dataDictionary($pid) ?: [];
+        $plain = function ($f) use ($values, $codes) {
+            $v = isset($values[$f]) && is_scalar($values[$f]) ? (string) $values[$f] : '';
+            return self::isMissingCode($v, $codes) ? '' : $v;
+        };
+        $key = null;
+        $marks = [];
+        if (isset($r['counterKey']) && is_array($r['counterKey'])) {
+            $key = [];
+            foreach ($r['counterKey'] as $f) {
+                $v = $plain((string) $f);
+                if (Logic::lookupTrim($v) === '') return ['state' => 'blank'];
+                $key[] = $v;
+                $marks[] = self::numberMarkOf(isset($dd[$f]) ? $dd[$f] : []);
+            }
+        }
+        $with = [];
+        foreach ((isset($r['counterWith']) && is_array($r['counterWith'])) ? $r['counterWith'] : [] as $f) {
+            $u = Scan\CounterStore::unitValue($plain((string) $f), $case, self::numberMarkOf(isset($dd[$f]) ? $dd[$f] : []));
+            if ($u === null) return ['state' => 'blank'];
+            $with[] = $u;
+        }
+        $out = ['state' => 'counted', 'why' => null, 'stratum' => [], 'key' => $key, 'marks' => $marks, 'dag' => null,
+                'value' => isset($values[$field]) && is_scalar($values[$field]) ? trim((string) $values[$field]) : ''];
+        if (!$stratum) return $out;
+        $scope = (isset($r['counterScope']) && is_array($r['counterScope'])) ? $r['counterScope'] : [];
+        $needDag = in_array('dag', $scope, true)
+            || (isset($r['counterFormat']) && is_string($r['counterFormat']) && strpos($r['counterFormat'], '{dag}') !== false);
+        if ($needDag) {
+            $d = $this->recordDagOf($pid, $record);
+            if ($d === false) return ['state' => 'unresolved', 'why' => 'the counter could not read the record\'s data access group — no number given'];
+            $out['dag'] = isset($d['dag']) && is_string($d['dag']) ? $d['dag'] : '';
+        }
+        foreach ($scope as $s) {
+            if ($s === 'dag') $out['stratum']['dag'] = (string) $out['dag'];
+            elseif ($s === 'event') $out['stratum']['event'] = (string) (int) $event_id;
+            elseif ($s === 'user') $out['stratum']['user'] = $this->surveySave ? '' : (string) $this->currentUsername();
+            elseif ($s === 'arm') {
+                $e = $this->temporalShape($pid)->event($event_id);
+                $out['stratum']['arm'] = is_array($e) && isset($e['arm']) ? (string) $e['arm'] : '';
+            }
+        }
+        if ($with) $out['stratum']['with'] = $with;
+        return $out;
+    }
+
+    /**
+     * What one counter's answer means for this save: the number written into
+     * the field where it is blank (never over a value: a hand-typed number is
+     * reported, not replaced), the module log told, a paused counter said.
+     */
+    private function counterOutcome($logMode, $ruleIndex, $field, $form, array $res, array $in, $pid, $record, $instrument, $event_id, $instance)
+    {
+        $o = $res['outcome'];
+        if ($o === 'paused') {
+            $this->logUnconfigurable($ruleIndex, [$field], 'the counter was started under another hashing key of the module, so it gives no number until an administrator puts that key back', $instrument, $event_id, $instance);
+            return;
+        }
+        if (!in_array($o, ['numbered', 'held', 'repeat'], true)) return;
+        $text = isset($res['label']) && is_string($res['label']) ? $res['label'] : null;
+        if ($text !== null && $text !== '' && (string) $in['value'] === '') {
+            $this->counterWrite($logMode, $pid, $record, $field, $form, $text, $instrument, $event_id, $instance);
+        }
+        if ($o === 'held') return;
+        $this->logCounter($logMode, $pid, $record, $field, $o, $o === 'numbered' ? $res['seq'] : $res['repeatOf'], $instrument, $event_id, $instance);
+    }
+
+    /**
+     * Put back the number the ledger holds for this entry when the field is
+     * blank: the save of a page opened before the number was written, or of
+     * an entry that no longer counts. counterWrite reads the field again and
+     * writes only into a blank.
+     */
+    private function counterRestore($logMode, Scan\CounterStore $store, $field, $form, array $in, $pid, $record, $instrument, $event_id, $instance, array $place)
+    {
+        if (isset($in['value']) && (string) $in['value'] !== '') return;
+        $entry = $store->entry((int) $pid, (string) $field, (string) $record, $place['event'], $place['instance']);
+        if ($entry === null || !in_array($entry['status'], [Scan\CounterStore::STATUS_ASSIGNED, Scan\CounterStore::STATUS_REPEAT], true)) return;
+        $text = $entry['label'];
+        if ($text === null && $entry['status'] === Scan\CounterStore::STATUS_ASSIGNED) $text = (string) (int) $entry['seq'];
+        if ($text === null || $text === '') return;
+        $this->counterWrite($logMode, $pid, $record, $field, $form, $text, $instrument, $event_id, $instance);
+    }
+
+    /**
+     * Write counter text $text into $field of the saved entry, as the module
+     * (decision 6 of the counter plan: also where the saver may not edit that
+     * form), with the save audit kept off for the module's own write
+     * ($returnWriting). Only into a context where the field's form already
+     * has a row and the field is blank; the field's own form being saved
+     * makes that row. Returns whether it wrote.
+     */
+    private function counterWrite($logMode, $pid, $record, $field, $form, $text, $instrument, $event_id, $instance)
+    {
+        try {
+            $read = [$field => true, $form . '_complete' => true];
+            $pk = $this->recordIdFieldOf($pid);
+            if ($pk !== '') $read[$pk] = true;
+            $whole = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => [$record], 'fields' => array_keys($read)]);
+            if (!is_array($whole) || !isset($whole[$record]) || !is_array($whole[$record])) return false;
+            $ctx = $this->returnContext(self::recordContexts($whole[$record]), $form, $event_id, $instance, $pid);
+            if ($ctx === null) return false;
+            $cur = (isset($ctx['values'][$field]) && !is_array($ctx['values'][$field])) ? trim((string) $ctx['values'][$field]) : '';
+            if ($cur !== '') return false;
+            $data = [];
+            if ($ctx['repeatKey'] === null) $data[$record][$ctx['event_id']][$field] = $text;
+            else $data[$record]['repeat_instances'][$ctx['event_id']][$ctx['repeatKey']][$ctx['instance']][$field] = $text;
+            $why = null;
+            self::$returnWriting = true;
+            try {
+                $res = \REDCap::saveData($pid, 'array', $data, 'normal');
+                if (is_array($res) && !empty($res['errors'])) {
+                    $flat = [];
+                    array_walk_recursive($res['errors'], function ($v) use (&$flat) { $flat[] = (string) $v; });
+                    $why = implode('; ', $flat) ?: 'REDCap refused the save';
+                }
+            } catch (\Throwable $e) {
+                $why = $e->getMessage();
+            } finally {
+                self::$returnWriting = false;
+            }
+            if ($why !== null) {
+                $this->logAuditError($logMode, $pid, $record, $instrument,
+                    new \RuntimeException('the counter number could not be written into "' . $field . '": ' . $why), 'counter');
+                return false;
+            }
+            $this->refreshExistsReads($pid, $record);
+            return true;
+        } catch (\Throwable $e) {
+            self::$returnWriting = false;
+            $this->logAuditError($logMode, $pid, $record, $instrument, $e, 'counter');
+            return false;
+        }
+    }
+
+    /**
+     * One module log entry for a number given or a repeat found:
+     * uvalidate-counter, with the field, the number and what happened. The
+     * record is named as the project's log mode says (a keyed hash under
+     * "none"); no "key" or "with" value is written.
+     */
+    private function logCounter($mode, $pid, $record, $field, $outcome, $seq, $instrument, $event_id, $instance)
+    {
+        if ($mode === 'off') return; // the project keeps the module log empty
+        try {
+            $entry = [
+                'field' => (string) $field,
+                'outcome' => (string) $outcome,
+                'number' => (string) (int) $seq,
+                'instrument' => (string) $instrument,
+                'event_id' => (string) $event_id,
+                'instance' => (string) ($instance ?: 1),
+            ];
+            if ($mode === 'none') {
+                $h = $this->hashedIdentifier($pid, (string) $record);
+                if ($h !== null) $entry['record_hmac'] = $h;
+                else $entry['hmac_unavailable'] = '1';
+            } else {
+                $entry['record'] = (string) $record;
+            }
+            $this->log('uvalidate-counter', $entry);
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::logCounter');
+        }
+    }
+
+    /**
+     * Counter mode (@UVCOUNTER), for the save audit and the scan: the field
+     * must hold what the ledger gave this entry. Three findings:
+     *   unwritten     the ledger holds a number and the field is blank
+     *   differs       the field holds something else (a hand-typed number)
+     *   not-numbered  the entry counts ("when" holds, "key" and "with" are
+     *                 filled in) and the ledger holds no number for it
+     * The ledger is read once per field and entry. A voided or deleted entry
+     * is not counted again, so it has no finding.
+     */
+    private function findingsCounter(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
+    {
+        $out = ['invalid' => [], 'unconfigurable' => []];
+        $instance = isset($meta['instance']) ? max(1, (int) $meta['instance']) : 1;
+        $dd = $this->dataDictionary($project_id) ?: [];
+        $secret = $this->hmacKey();
+        if (!is_string($secret) || strlen($secret) < Scan\CounterStore::SECRET_MIN) {
+            $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => 'the module has no hashing key, so the counter ledger cannot be read — field not checked'];
+            return $out;
+        }
+        $store = new Scan\CounterStore(new Scan\ModuleDb($this));
+        foreach ($rule['fields'] as $field) {
+            $field = (string) $field;
+            if (isset($dupes[$field])) continue;
+            if ($onForm !== null && !isset($onForm[$field])) continue;
+            if (!isset($dd[$field]['form_name'])) continue;
+            $form = (string) $dd[$field]['form_name'];
+            foreach (ModeRegistry::refFields($rule) as $f) {
+                $state = isset($resolution[$f]) ? $resolution[$f] : 'ok';
+                if ($state !== 'ok') {
+                    $out['unconfigurable'][] = ['fields' => [$field], 'why' => 'the counter ' . self::resolutionProblem($state, $f) . ' — field not checked'];
+                    continue 2;
+                }
+            }
+            $place = $this->counterPlace($rule, $field, $form, $project_id, $form, $event_id, $instance, null);
+            if ($place === null) continue;
+            $cur = isset($values[$field]) && is_scalar($values[$field]) ? trim((string) $values[$field]) : '';
+            $entry = $store->entry($project_id, $field, $record, $place['event'], $place['instance']);
+            $finding = ['field' => $field, 'value' => $cur, 'algo' => 'counter', 'type' => 'counter'];
+            if ($entry !== null && in_array($entry['status'], [Scan\CounterStore::STATUS_ASSIGNED, Scan\CounterStore::STATUS_REPEAT], true)) {
+                $want = $entry['label'] !== null ? (string) $entry['label']
+                    : ($entry['status'] === Scan\CounterStore::STATUS_ASSIGNED ? (string) (int) $entry['seq'] : '');
+                if ($cur === $want) continue;
+                $out['invalid'][] = $finding + ['reason' => $cur === '' ? 'unwritten' : 'differs'];
+                continue;
+            }
+            if ($entry !== null && $entry['status'] !== Scan\CounterStore::STATUS_CLAIMING) continue;
+            $in = $this->counterInputs($rule, $field, $form, $project_id, $record, $event_id, $instance, $values, false);
+            if ($in['state'] === 'counted') $out['invalid'][] = $finding + ['reason' => 'not-numbered'];
+        }
+        return $out;
+    }
+
     /**
      * @UVJUSTIFY "field" hook: the reason cannot be the field itself.
      */
@@ -8222,7 +8658,10 @@ class UniversalValidator extends AbstractExternalModule
         $not = [];
         foreach (ModeRegistry::all() as $m) {
             if ($m['mode'] === 'justify') continue;
-            if ($m['justify'] === true) $tags[] = $m['tag']; else $not[] = $m['tag'];
+            if ($m['justify'] === true) $tags[] = $m['tag'];
+            // A mode that gives the page no verdict (@UVCOUNTER) holds no
+            // save, so nobody would look for a reason to stand for it.
+            elseif ($m['clientKeys']) $not[] = $m['tag'];
         }
         $words = function (array $list) {
             $last = array_pop($list);
@@ -8655,9 +9094,9 @@ class UniversalValidator extends AbstractExternalModule
                 if (isset($rule[$condKey]) && $types !== null) {
                     $w = Logic::parse($rule[$condKey], $opts);
                     if (!empty($w['ok'])) {
-                        $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : [], $condKey);
+                        $refErrs = Logic::checkRefs($w['ast'], $types, is_array($choices) ? $choices : [], ModeRegistry::condLabel($condKey));
                         foreach ($refErrs as $e) $errors[] = $e;
-                        $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, $condKey, false, $codes) : null;
+                        $why = (!$refErrs && is_array($dd) && $dd) ? self::conditionKindProblem($w['ast'], $dd, ModeRegistry::condLabel($condKey), false, $codes) : null;
                         if ($why !== null) $errors[] = $why;
                     }
                 }
@@ -9193,10 +9632,10 @@ class UniversalValidator extends AbstractExternalModule
                         $types = $this->projectFieldTypes($pid);
                         $choices = $this->projectFieldChoices($pid);
                     }
-                    $errs = Logic::checkRefs($w['ast'], $types === null ? [] : $types, $choices === null ? [] : $choices, $condKey);
+                    $errs = Logic::checkRefs($w['ast'], $types === null ? [] : $types, $choices === null ? [] : $choices, ModeRegistry::condLabel($condKey));
                     if (!$errs && $types !== null) {
                         $ddNow = $this->dataDictionary($pid);
-                        $why = (is_array($ddNow) && $ddNow) ? self::conditionKindProblem($w['ast'], $ddNow, $condKey, false,
+                        $why = (is_array($ddNow) && $ddNow) ? self::conditionKindProblem($w['ast'], $ddNow, ModeRegistry::condLabel($condKey), false,
                             $pid ? $this->missingDataCodes($pid) : []) : null;
                         if ($why !== null) $errs = [$why];
                     }
@@ -11814,6 +12253,10 @@ class UniversalValidator extends AbstractExternalModule
         if (!$pageOf) return $out;
         foreach ($rules as $i => $r) {
             if (!empty($r['configError']) || !isset($r['fields']) || !is_array($r['fields'])) continue;
+            // A mode that sends the page none of its keys (@UVCOUNTER) gives
+            // the page no verdict, so a page split changes nothing for it.
+            $mode = ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '');
+            if ($mode !== null && !ModeRegistry::mode($mode)['clientKeys']) continue;
             $own = [];
             foreach ($r['fields'] as $f) if (is_string($f) && isset($pageOf[$f])) $own[$f] = $pageOf[$f];
             if (!$own) continue;
@@ -12391,6 +12834,9 @@ class UniversalValidator extends AbstractExternalModule
      *     uv_lookup_sync, uv_lookup_record), unless an administrator turned
      *     the index off (lookup-index-system-off). They hold nothing until a
      *     project uses @UVUNIQUE or @UVEXISTS.
+     *   - the four tables of the @UVCOUNTER ledger (uv_counter_def,
+     *     uv_counter, uv_counter_entry, uv_counter_unit), always. They hold
+     *     nothing until a project uses @UVCOUNTER.
      *
      * The scan's twelve other tables are made by installScanSchema() and only
      * with its switch on. Each statement is CREATE TABLE IF NOT EXISTS.
@@ -12406,6 +12852,7 @@ class UniversalValidator extends AbstractExternalModule
             Faults::swallow($e, 'UniversalValidator::ensureModuleTables');
         }
         if (!$off) Scan\Schema::ensureLookupIndex($this);
+        Scan\Schema::ensureCounterTables($this);
     }
 
     /**

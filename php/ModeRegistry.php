@@ -912,6 +912,19 @@ final class ModeRegistry
         return $res;
     }
 
+    /**
+     * The name a designer wrote for condition key $key, for messages: the
+     * refKey's "label" when the rule keeps it under another name
+     * (@UVCOUNTER "when" is counterWhen), else the key itself.
+     */
+    public static function condLabel($key)
+    {
+        foreach (self::refKeys('cond') as $rk) {
+            if ($rk['key'] === $key) return isset($rk['label']) && is_string($rk['label']) ? $rk['label'] : (string) $key;
+        }
+        return (string) $key;
+    }
+
     /** Condition key names ('when', 'assert', ...), gate first. */
     public static function condKeys($role = null)
     {

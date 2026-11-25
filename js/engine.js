@@ -8542,6 +8542,41 @@ function QRIDJustifyInit(QRID_CONFIG){
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 }
+/* ---- counter (@UVCOUNTER) -------------------------------------------------
+   The number is given on the server, after the save (UniversalValidator::
+   assignCounters), so the page only keeps the field from being typed in.
+   The box is made read-only with no lock marker: to every other mode on the
+   field it reads as a field this person cannot change (QRID_cannotEdit), as
+   @READONLY does. A blank box says when the number comes. */
+function QRIDCounterInit(QRID_CONFIG){
+  var configError = QRID_CONFIG.configErrorOverride || "";
+  var PENDING = "Assigned when the record is saved";
+  function attach(fieldName){
+    var found = QRID_fieldAnchor(fieldName);
+    if(!found || found.checkbox) return false;
+    var el = found.el;
+    if(el.getAttribute && el.getAttribute("data-qrid-bound-k")) return true;   /* per-mode bind marker */
+    if(el.setAttribute) el.setAttribute("data-qrid-bound-k", "1");
+    if((el.tagName || "").toLowerCase() !== "input") return true;
+    el.readOnly = true;
+    if(el.setAttribute) el.setAttribute("aria-readonly", "true");
+    if(String(el.value == null ? "" : el.value) === "" && el.getAttribute && !el.getAttribute("placeholder")){
+      el.setAttribute("placeholder", PENDING);
+    }
+    return true;
+  }
+  function boot(){
+    if(configError){
+      var missing = (QRID_CONFIG.fields || []).filter(function(f){ return !QRID_attachErrorRegion(f, configError); });
+      if(missing.length) QRID_configErrorNotice(configError);
+      return;
+    }
+    var pending = (QRID_CONFIG.fields || []).slice();
+    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+}
 /* ---- required validator (@UVREQUIRED) -------------------------------------
    The INVERSE emptiness rule: a BLANK field is the violation (every other mode
    is inert on blank). Optional "when" makes the requirement conditional —
@@ -10879,7 +10914,8 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
     "range": "range",
     "delta": "delta",
     "writeonce": "writeonce",
-    "justify": "justify"
+    "justify": "justify",
+    "counter": "counter"
   };
   var FACTORY_OF_TYPE = {
     "single": "QRIDSingleInit",
@@ -10893,7 +10929,8 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
     "range": "QRIDRangeInit",
     "delta": "QRIDDeltaInit",
     "writeonce": "QRIDWriteOnceInit",
-    "justify": "QRIDJustifyInit"
+    "justify": "QRIDJustifyInit",
+    "counter": "QRIDCounterInit"
   };
   var BRANCH_GROUP_OF_TYPE = {
     "range": "rangeReference",
@@ -10910,9 +10947,10 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
     "range": true,
     "delta": true,
     "writeonce": false,
-    "justify": false
+    "justify": false,
+    "counter": false
   };
-  var KNOWN_TYPES_TEXT = "\"single\", \"pooled\", \"constraint\", \"required\", \"unique\", \"choices\", \"window\", \"exists\", \"range\", \"delta\", \"writeonce\" or \"justify\"";
+  var KNOWN_TYPES_TEXT = "\"single\", \"pooled\", \"constraint\", \"required\", \"unique\", \"choices\", \"window\", \"exists\", \"range\", \"delta\", \"writeonce\", \"justify\" or \"counter\"";
   /* @generated mode-registry END */
   /* The factories the registry may name. Hand-written, because a name in a
      data file must never reach an arbitrary function; tests/gen_mode_registry.cjs
@@ -10929,6 +10967,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
     QRIDRangeInit: QRIDRangeInit,
     QRIDDeltaInit: QRIDDeltaInit,
     QRIDWriteOnceInit: QRIDWriteOnceInit,
+    QRIDCounterInit: QRIDCounterInit,
     QRIDJustifyInit: QRIDJustifyInit
   };
   function own(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
@@ -11162,6 +11201,7 @@ window.INSPIREUniversalValidator = {
   deltaInit: QRIDDeltaInit,             /* @UVDELTA — locked by tests/delta_dom_js.cjs */
   writeOnceInit: QRIDWriteOnceInit,     /* @UVWRITEONCE — locked by tests/writeonce_dom_js.cjs */
   justifyInit: QRIDJustifyInit,         /* @UVJUSTIFY — locked by tests/justify_dom_js.cjs */
+  counterInit: QRIDCounterInit,         /* @UVCOUNTER — locked by tests/counter_dom_js.cjs */
   get validators(){ return UV_validators; },
   /* The save guard's state is not published on a page: a script there could
      set its pass flags or empty its items (FRM-12). The Node test suites

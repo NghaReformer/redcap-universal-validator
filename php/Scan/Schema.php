@@ -39,7 +39,7 @@ final class Schema
      * case untouched. An installation reports the version it is AT; migrate()
      * applies each missing version in order.
      */
-    const VERSION = 9;
+    const VERSION = 10;
 
     // VERSION 1 IS FROZEN, BYTE FOR BYTE, FOREVER.
     //
@@ -104,6 +104,11 @@ final class Schema
         'lookup_record',
         // Version 9: the definitions of the value index's composite entries.
         'lookup_def',
+        // Version 10: the @UVCOUNTER ledger (CounterStore).
+        'counter_def',
+        'counter',
+        'counter_entry',
+        'counter_unit',
     ];
 
     /**
@@ -150,6 +155,7 @@ final class Schema
      */
     public static function statements($version)
     {
+        if ((int) $version === 10) return self::statementsV10();
         if ((int) $version === 9) return self::statementsV9();
         if ((int) $version === 8) return self::statementsV8();
         if ((int) $version === 7) return self::statementsV7();
@@ -952,6 +958,98 @@ final class Schema
             ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4'];
     }
 
+    /**
+     * Version 10: the @UVCOUNTER ledger (CounterStore). Four CREATE TABLE IF
+     * NOT EXISTS, which ensureCounterTables() runs too, on an installation
+     * that never turns the scan on.
+     *
+     * VERSION 10 STAYS OPEN until the release that ships it. Branch
+     * feat/unique-max also wrote a version 10 (uv_unique_candidate.cap); the
+     * branch that merges second renumbers its version to the next free one.
+     *
+     * @return array[] each ['sql' => string, 'skipIf' => ?array]
+     */
+    private static function statementsV10()
+    {
+        $out = [];
+        foreach (self::counterDdl() as $sql) $out[] = ['sql' => $sql, 'skipIf' => null];
+        return $out;
+    }
+
+    /**
+     * The @UVCOUNTER ledger. Record ids and field names are VARBINARY, as in
+     * the lookup index. Stratum, part and unit keys are 16 bytes of a keyed
+     * hash (CounterStore::stratumKey, unitKey), so no study value is kept in
+     * clear.
+     *
+     * uv_counter_def: one row per counter (project, field). key_print says
+     * which secret its keys were made with; a counter whose secret changed is
+     * paused, never restarted (CounterStore::defOf).
+     * uv_counter: one row per counter and stratum, holding the next number.
+     * uv_counter_entry: one row per counted record, event or instance. A
+     * number is unique within its counter and stratum (uq_counter_seq); a
+     * claim and a repeat hold no number of their own, and NULLs do not clash
+     * in a UNIQUE key. claim_token fences the request that claimed the row.
+     * label is the text written into the field (the number, or its "format").
+     * uv_counter_unit: one row per distinct "key" value of a counter, so two
+     * saves of one person cannot both get a number.
+     *
+     * @return string[]
+     */
+    private static function counterDdl()
+    {
+        $opts = ' ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4';
+        return [
+            'CREATE TABLE IF NOT EXISTS ' . self::table('counter_def') . ' (
+                project_id INT UNSIGNED NOT NULL,
+                counter_id VARBINARY(100) NOT NULL,
+                key_print CHAR(8) NOT NULL,
+                created_at INT UNSIGNED NOT NULL,
+                PRIMARY KEY (project_id, counter_id)
+            )' . $opts,
+            'CREATE TABLE IF NOT EXISTS ' . self::table('counter') . ' (
+                project_id INT UNSIGNED NOT NULL,
+                counter_id VARBINARY(100) NOT NULL,
+                stratum_key BINARY(16) NOT NULL,
+                next_seq BIGINT UNSIGNED NOT NULL,
+                created_at INT UNSIGNED NOT NULL,
+                PRIMARY KEY (project_id, counter_id, stratum_key)
+            )' . $opts,
+            'CREATE TABLE IF NOT EXISTS ' . self::table('counter_entry') . ' (
+                project_id INT UNSIGNED NOT NULL,
+                counter_id VARBINARY(100) NOT NULL,
+                record VARBINARY(400) NOT NULL,
+                event_id INT UNSIGNED NOT NULL,
+                instance INT UNSIGNED NOT NULL,
+                stratum_key BINARY(16) NOT NULL,
+                seq BIGINT UNSIGNED NULL,
+                repeat_of BIGINT UNSIGNED NULL,
+                status VARCHAR(10) NOT NULL,
+                source VARCHAR(10) NOT NULL,
+                username VARBINARY(255) NOT NULL,
+                claim_token BINARY(8) NOT NULL,
+                claimed_at INT UNSIGNED NOT NULL,
+                assigned_at INT UNSIGNED NOT NULL DEFAULT 0,
+                unit_key BINARY(16) NULL,
+                label VARBINARY(400) NULL,
+                PRIMARY KEY (project_id, counter_id, record, event_id, instance),
+                UNIQUE KEY uq_counter_seq (project_id, counter_id, stratum_key, seq),
+                KEY ix_status (project_id, status, claimed_at)
+            )' . $opts,
+            'CREATE TABLE IF NOT EXISTS ' . self::table('counter_unit') . ' (
+                project_id INT UNSIGNED NOT NULL,
+                counter_id VARBINARY(100) NOT NULL,
+                part BINARY(16) NOT NULL,
+                unit_key BINARY(16) NOT NULL,
+                record VARBINARY(400) NOT NULL,
+                event_id INT UNSIGNED NOT NULL,
+                instance INT UNSIGNED NOT NULL,
+                seq BIGINT UNSIGNED NULL,
+                PRIMARY KEY (project_id, counter_id, part, unit_key)
+            )' . $opts,
+        ];
+    }
+
     /** The scan_run rows one page of upgradeDataV8() covers, by run_id. */
     const DATA_V8_PAGE = 5000;
 
@@ -1172,6 +1270,26 @@ final class Schema
         if (!is_callable([$module, 'query'])) return false;
         try {
             foreach (array_merge(self::lookupIndexDdl(), self::lookupDefDdl()) as $sql) $module->query($sql, []);
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * The @UVCOUNTER ledger's tables, installed whether or not the scan was
+     * asked for: a counter numbers records on every installation. No version
+     * row; one no-op statement per table once they exist. False when a
+     * statement failed (a database user without CREATE): counters then
+     * number nothing and say so (UniversalValidator::assignCounters).
+     *
+     * @return bool
+     */
+    public static function ensureCounterTables($module)
+    {
+        if (!is_callable([$module, 'query'])) return false;
+        try {
+            foreach (self::counterDdl() as $sql) $module->query($sql, []);
             return true;
         } catch (\Throwable $e) {
             return false;

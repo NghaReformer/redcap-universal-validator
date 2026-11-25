@@ -408,6 +408,33 @@
       "survey": {"catalogue": "A reason was given for this answer.", "engine": null}
     },
     {
+      "key": "counter/not-numbered",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "not-numbered", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "This entry meets the counter's condition, but the counter has given it no number yet. Saving the form again gives it one.", "engine": null},
+      "survey": {"catalogue": "This answer has not been given its number yet.", "engine": null}
+    },
+    {
+      "key": "counter/unwritten",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "unwritten", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "The counter gave this entry a number, but the field is blank. Saving the form again writes it back.", "engine": null},
+      "survey": {"catalogue": "This answer has not been given its number yet.", "engine": null}
+    },
+    {
+      "key": "counter/differs",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "differs", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "The field does not hold the number the counter gave this entry.", "engine": null},
+      "survey": {"catalogue": "This number is not the one this answer was given.", "engine": null}
+    },
+    {
       "key": "single/too-long",
       "rule": {"type": "single", "fields": ["sid"], "algorithm": "iso7064_mod37_36", "idPattern": "[0-9A-Z]{9}", "idLengths": [9]},
       "finding": {"type": "single", "reason": "too-long", "field": "sid"},

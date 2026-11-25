@@ -581,25 +581,27 @@ $made = function ($m) {
     ksort($t);
     return array_keys($t);
 };
-$SIX = ['uv_lookup_def', 'uv_lookup_field', 'uv_lookup_key', 'uv_lookup_record', 'uv_lookup_sync', 'uv_rate_bucket'];
+// The @UVCOUNTER ledger is made in every case too (Schema::ensureCounterTables).
+$COUNTER = ['uv_counter', 'uv_counter_def', 'uv_counter_entry', 'uv_counter_unit'];
+$SIX = array_merge($COUNTER, ['uv_lookup_def', 'uv_lookup_field', 'uv_lookup_key', 'uv_lookup_record', 'uv_lookup_sync', 'uv_rate_bucket']);
 foreach (['redcap_module_system_enable' => ['v1'], 'redcap_module_system_change_version' => ['v2', 'v1'],
           'redcap_module_save_configuration' => [null]] as $hook => $args) {
     $m = new UniversalValidator();
     $m->systemSettings = [];
     $m->$hook(...$args);
-    check("FRM-6: $hook with the scan off makes the counter table and the five index tables, and no other (got " . json_encode($made($m)) . ')',
+    check("FRM-6: $hook with the scan off makes the throttle counter, the counter ledger and the five index tables, and no other (got " . json_encode($made($m)) . ')',
         $made($m) === $SIX);
     $m = new UniversalValidator();
     $m->systemSettings = ['lookup-index-system-off' => '1'];
     $m->$hook(...$args);
-    check("FRM-6: $hook with the value index turned off makes the counter table alone (got " . json_encode($made($m)) . ')',
-        $made($m) === ['uv_rate_bucket']);
+    check("FRM-6: $hook with the value index turned off makes the throttle counter and the counter ledger alone (got " . json_encode($made($m)) . ')',
+        $made($m) === array_merge($COUNTER, ['uv_rate_bucket']));
 }
 $m = new UniversalValidator();
 $m->redcap_module_save_configuration(149);
 check('FRM-6: saving a project\'s settings makes no table', $made($m) === []);
-check('FRM-6: the module owns ' . count(Schema::tables()) . ' tables: these six and the scan\'s twelve',
-    count(Schema::tables()) === 18 && array_diff(array_map(function ($t) { return Schema::table($t); }, ['rate_bucket', 'lookup_key', 'lookup_field', 'lookup_sync', 'lookup_record', 'lookup_def']), Schema::tables()) === []);
+check('FRM-6: the module owns ' . count(Schema::tables()) . ' tables: these ten and the scan\'s twelve',
+    count(Schema::tables()) === 22 && array_diff(array_map(function ($t) { return Schema::table($t); }, ['rate_bucket', 'lookup_key', 'lookup_field', 'lookup_sync', 'lookup_record', 'lookup_def', 'counter_def', 'counter', 'counter_entry', 'counter_unit']), Schema::tables()) === []);
 
 // A composite build lists a field's records with recordsAfter(): the server
 // compares and sorts the binary form and cuts the list, so PHP gets at most

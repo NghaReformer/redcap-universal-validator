@@ -1687,6 +1687,79 @@ reason text to any log. A project may use both:
   all have a reason counts no open violations. Configure via field annotation
   only.
 
+## Numbering the people who qualify — the `@UVCOUNTER` tag
+
+Consecutive enrolment takes every person who meets the criteria, and
+systematic sampling takes every 5th or 10th of them. Both need a number that
+goes up by one for each eligible person, in the order they were screened,
+that two staff members saving at the same moment never both get. REDCap's
+calculations cannot give it: a calculation sees one record, not how many came
+before. `@UVCOUNTER` writes that number into a Text field when the record is
+saved.
+
+```text
+@UVCOUNTER
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"format":"S{seq:4}"}
+@UVCOUNTER={"when":"[eligible]='1'","scope":["dag","user"],"with":["clinic"],"from":1}
+```
+
+- **`when`**: who is counted, in REDCap logic. Without it every entry counts.
+  It may not read the counter's own field.
+- **`scope`**: a separate count for each `dag`, `event`, `arm` or `user` (the
+  REDCap username of the person who saved), one value or a list. A survey
+  respondent has no username, so with `user` every survey save shares one
+  count.
+- **`with`**: up to 5 fields whose values split the count further, as a list
+  of field names (`["clinic","sex"]`).
+- **`each`**: what one number stands for: `record` (default), `event` or
+  `instance`.
+- **`key`**: up to 5 fields that say who a person is (`["national_id"]`). A
+  person counted before is not counted again: with `repeat` `same` (default)
+  the second entry gets the first number, with `none` it stays blank.
+  `distinct` `counter` (default) counts a person once in the whole counter,
+  `stratum` once in each count that `scope` and `with` make. Values compare
+  trimmed and without case unless `caseSensitive` is `true`.
+- **`from`**: the first number of each count, 0 to 1,000,000,000 (default 1).
+- **`format`**: the text written, with `{seq}`, `{seq:N}` (padded to N
+  digits, at most 12) and `{dag}`, at most 100 characters.
+
+The number is given on the server after the save, from a ledger in the
+module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
+`uv_counter_unit`, schema version 10). The next number is taken with one
+atomic `INSERT ... ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(next_seq) + 1`,
+and a unique key on (counter, stratum, number) refuses a second holder, so
+parallel saves never share a number. A number once given is never given
+again, also after its record is deleted: numbers can have gaps, never
+repeats. The `scope`, `with` and `key` values are kept only as 16-byte keyed
+hashes made with the module's hashing key (system setting `log-hmac-key`); a
+counter started under one key gives no number under another and logs why.
+
+The counter runs when the saved form holds its field or a field its `when`,
+`key` or `with` reads, in an event that holds its form; a save with no form
+(an import, the API) counts too. The field is read-only on the form and the
+survey page, with "Assigned when the record is saved" in a blank box. A
+number given stays with its entry when `when` stops holding, and is written
+back when the field is found blank (a page opened before the number was
+written saves it blank). A hand-typed value is never overwritten. The field
+must be a Text field with no validation or integer validation (none with
+`format`), with no action tag that writes it (`@DEFAULT`, `@CALCTEXT`,
+`@SETVALUE`, `@NOW`, `@TODAY` and others). The tag takes no `blockSave`,
+`message` or event references and never holds a save.
+
+Each number is logged as `uvalidate-counter` (field, number, `numbered` or
+`repeat`), with the record named as the project's log mode says and no `key`
+or `with` value. The audit and the Validation scan report a field that does
+not hold the ledger's number (`differs`, or `unwritten` when blank) and an
+entry that counts but has no number (`not-numbered`). Every 5th eligible
+person of each site:
+
+```text
+screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+enrol_pick    calc: if(mod([screen_seq], 5) = 0, 1, 0)
+consent_date  @UVREQUIRED={"when":"[enrol_pick]='1'"}
+```
+
 ## The Validation scan — checking data that is already saved
 
 > **Off until an administrator and the project both turn it on.** The scan

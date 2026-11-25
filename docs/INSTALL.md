@@ -175,11 +175,13 @@ and when the module is enabled or a new version installed while it is on.
 survey uniqueness throttle uses it. So are the five tables of the value index
 of the live lookups (`uv_lookup_key`, `uv_lookup_field`, `uv_lookup_sync`,
 `uv_lookup_record`, `uv_lookup_def`), which the README's "Lookups on large
-projects: the value index" describes, unless that index is turned off.
+projects: the value index" describes, unless that index is turned off. The
+`@UVCOUNTER` ledger (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
+`uv_counter_unit`) is created in every case too.
 
 ### Every table the module creates, and when
 
-The module's own tables number 18 at most, all prefixed `uv_`. It writes to no table of
+The module's own tables number 22 at most, all prefixed `uv_`. It writes to no table of
 REDCap's, and creates none during data entry: a table is created only when an
 administrator enables the module, installs a new version or saves the module's
 system settings. Every statement is `CREATE TABLE IF NOT EXISTS`.
@@ -188,11 +190,12 @@ system settings. Every statement is `CREATE TABLE IF NOT EXISTS`.
 |---|---|---|
 | `uv_rate_bucket` | Always | A counter per project and minute that limits `@UVUNIQUE` and `@UVEXISTS` lookups from surveys and into other projects. No value, no record. While it cannot be created or written, lookups from a survey are refused (the page shows nothing and the save goes through). |
 | `uv_lookup_key`, `uv_lookup_field`, `uv_lookup_sync`, `uv_lookup_record`, `uv_lookup_def` | Unless *Live lookups: turn OFF the value index* is checked | The value index. Empty until a project uses `@UVUNIQUE` or `@UVEXISTS`. A key is a keyed hash of a saved value (HMAC-SHA-256 with the module's secret and the project id) beside the record that holds it. |
+| `uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit` | Always | The `@UVCOUNTER` ledger. Empty until a project uses `@UVCOUNTER`. The next number of each count, one row per numbered record, event or instance (the number, who saved it, the text written), and one row per distinct person of a `key`. The values of `scope`, `with` and `key` are kept only as 16-byte keyed hashes made with the module's secret. While they cannot be created or written, no number is given and the module log says why. |
 | The scan's other twelve | Only with `scan-system-enable-durable` on | Scan runs, findings and their audit rows. |
 
-To keep the module from creating anything but the counter table, check
-*Live lookups: turn OFF the value index* before or right after enabling it and
-leave `scan-system-enable-durable` off. A database user with no `CREATE` grant
+To keep the module from creating anything but the throttle counter and the
+`@UVCOUNTER` ledger, check *Live lookups: turn OFF the value index* before or
+right after enabling it and leave `scan-system-enable-durable` off. A database user with no `CREATE` grant
 gets no table: the module still validates in the browser and audits after each
 save, the lookups read the data table, and lookups from surveys are refused.
 
@@ -313,12 +316,17 @@ system configuration once. The module finds the changes already made, skips
 them, runs the steps that are not DDL (the version-2 and version-8 data
 steps below), verifies the result and records the version.
 
-### Upgrading from 2.4 (schema version 9)
+### Upgrading from 2.4 (schema versions 9 to 10)
 
 Version 9 creates `uv_lookup_def`, the definitions of the value index's
 entries that key a value with other fields. That is one statement, a
 `CREATE TABLE IF NOT EXISTS`, and the module runs it on an installation
 without the scan too.
+
+Version 10 creates the `@UVCOUNTER` ledger: `uv_counter_def`, `uv_counter`,
+`uv_counter_entry` and `uv_counter_unit`. That is four statements, each a
+`CREATE TABLE IF NOT EXISTS`, which the module also runs on an installation
+without the scan. Nothing is altered and no data step runs.
 
 The value index changes its keys from a plain MD5 to a keyed hash in the same
 release; "Upgrading to 2.5.0: the value index is rebuilt" above says what
@@ -328,7 +336,7 @@ The module now makes its secret, if it has none yet, when it is enabled or
 upgraded, rather than on the first save that needs it.
 
 The scan page's health check reports the scan off until the installation is at
-version 9 with `uv_lookup_def` in place.
+version 10 with `uv_lookup_def` and the counter ledger in place.
 
 ### Upgrading from 2.3 (schema versions 6 to 8)
 

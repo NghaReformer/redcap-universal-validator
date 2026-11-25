@@ -101,6 +101,8 @@ jobs:
           node tests/justify_js.cjs
           node tests/justify_dom_js.cjs
           node tests/justify_live_twin_js.cjs
+      - name: JS counter (@UVCOUNTER) page contract (read-only box, the placeholder, never holds the save, reads as a field the person cannot change)
+        run: node tests/counter_dom_js.cjs
       - name: JS silent value changes (calc, slider, Today button are judged) and the save dialog's field labels
         run: node tests/silent_change_dom_js.cjs
       - name: JS under Multi-Language Management (hidden choices translated, dialog labels read live, survey labels)
@@ -323,6 +325,10 @@ jobs:
           php tests/justify_module_php.php
           php tests/justify_live_twin_php.php
           python3 tests/justify_mutations.py
+      - name: PHP @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger, and the module's hooks, save, restore, scope, key repeats and audit
+        run: |
+          php tests/counter_php.php
+          php tests/counter_module_php.php
       - name: PHP growth references (z-scores vs fixture, WHO golden, R pnorm/qnorm, parity hashes, output catalog, extra folder, grammar, hooks, page, audit, scan, returned values, chart curves and their error bound, "show" grammar, payload and cap, converter)
         run: |
           php tests/growth_php.php
