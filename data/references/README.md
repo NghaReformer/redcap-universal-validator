@@ -147,8 +147,12 @@ tables one page may carry. A value outside that range is reported to staff as
 a problem of the folder, the default applies, and the folder's references stay
 in use; the same holds for `pageCharts`. A table sent whole counts 1. When the sex is a
 value saved on another form, only that sex's rows travel, and the table
-counts 0.5. When the age or length is a saved value, only the few rows
-around it travel, and the table counts nothing. A rule whose `when` saved
+counts 0.5. When the age or length is a saved value, only the rows around it
+travel, and the table counts the share of its rows that travel: next to
+nothing for one age, more for two ages far apart. A page also carries at most
+16,000 table rows inside its own data, both sexes counted (`pageRows` in the
+index.json changes it, up to 1,000,000); a bundled table that loads as its own
+file does not count toward that. A rule whose `when` saved
 values already make false carries nothing. A rule past the cap is checked
 after saving instead of on the page, and the page still checks that the
 measurement is a number above 0. To raise the cap, set `pageTables` in

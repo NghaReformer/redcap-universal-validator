@@ -2916,6 +2916,10 @@ function QRID_whenLex(s, opts){
     if(ch === "'" || ch === '"'){
       var end = s.indexOf(ch, i + 1);
       if(end === -1) return { error: "has an unterminated quoted string." };
+      /* REDCap piping ('[b]') is not supported: a quoted field reference would be
+         compared as the text "[b]", so it is refused (twin of Logic::lex) */
+      var piped = /\[[A-Za-z][A-Za-z0-9_]*(?:\([A-Za-z0-9._-]*\))?\]/.exec(s.slice(i + 1, end));
+      if(piped) return { error: "puts the field reference " + piped[0] + " inside quotes: piping is not supported, so write " + piped[0] + " without quotes to compare with that field." };
       /* with arithmetic, a quoted literal is marked: it is text, which arithmetic refuses */
       tokens.push(arith ? ["lit", s.slice(i + 1, end), "quoted"] : ["lit", s.slice(i + 1, end)]);
       i = end + 1;

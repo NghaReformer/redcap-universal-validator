@@ -31,7 +31,9 @@
 
 **Folder numbers already in use.** Before this rule, the 2.3.0 release
 candidates were installed on the CHPR test server (chpr-redcap.org) in folders
-renamed to plain numbers. No release takes these numbers, and CI refuses a tag
+renamed to plain numbers, and a build of commit 4b55ce4 (the live-lookup fixes
+made after 2.4.0, which 2.5.0 includes) was installed there as 2.4.1 with no
+tag. No release takes these numbers, and CI refuses a tag
 that does (`tools/release_reserved_versions.json`). On that server, a module log
 entry or a report that names one of these versions means the tag beside it:
 
@@ -40,6 +42,7 @@ entry or a report that names one of these versions means the tag beside it:
 | `universal_validator_v2.3.0` | v2.3.0 | `v2.3.0-rc.1` (78d1acd) |
 | `universal_validator_v2.3.1` | v2.3.1 | `v2.3.0-rc.2` (680b8fb) |
 | `universal_validator_v2.3.2` | v2.3.2 | `v2.3.0-rc.3` (ba09488) |
+| `universal_validator_v2.4.1` | v2.4.1 | an untagged build (4b55ce4) |
 
 **From the REDCap repository** (once published): Control Center → External
 Modules → **View modules available in the repository** → find *Universal Field
@@ -129,8 +132,9 @@ Invalid rules are rejected when you press Save in the Configure dialog, with a
 message naming the rule and the problem — a bad rule never reaches data-entry
 staff silently.
 
-There is also one project-level setting, **How to log invalid values caught by
-the post-save audit**. Every mode except *off* logs field, instrument, event,
+Among the project-level settings (the [examples guide](action_tag_validation_examples.md#the-configure-dialog-setting-by-setting)
+lists them all), **How to log invalid values caught by the post-save audit**
+decides what the audit stores. Every mode except *off* logs field, instrument, event,
 and instance; the modes differ in how the invalid value and the record ID are
 stored: *hashed* (default) stores a keyed hash of the value (HMAC-SHA-256 with
 a module-held secret, scoped to the project) with the raw record ID so staff

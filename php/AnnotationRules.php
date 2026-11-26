@@ -632,7 +632,14 @@ class AnnotationRules
             $parser = ModeRegistry::mode($mode)['parser'];
             foreach (self::extractTagsDetailed($annotation, $tag, ModeRegistry::bareValue($mode), $opts) as $read) {
                 $any = true;
-                $frag = $read['error'] !== null ? ['error' => $tag . ' ' . $read['error']] : self::$parser($read['value'], $opts);
+                // json_decode keeps the last of two equal keys without a word (AST-8),
+                // so a setting written twice is refused for every tag. @UVASSERT and
+                // @UVCOUNTER say so in their own parsers, in their own words.
+                $twice = ($read['error'] === null && $tag !== self::TAG_ASSERT && $tag !== self::TAG_COUNTER
+                    && strpos(ltrim((string) $read['value']), '{') === 0) ? self::duplicateKey(trim((string) $read['value'])) : null;
+                $frag = $read['error'] !== null ? ['error' => $tag . ' ' . $read['error']]
+                    : ($twice !== null ? ['error' => $tag . ' names "' . $twice . '" twice. Only the last one would be read, so keep one.']
+                    : self::$parser($read['value'], $opts));
                 if (isset($frag['error'])) $frag['_tag'] = $tag; // so groupMulti names the right tag
                 $out[] = $frag;
             }
@@ -665,9 +672,12 @@ class AnnotationRules
         }
         if ($val[0] !== '{') {
             $scope = strtolower($val);
-            if (!in_array($scope, !empty($opts['qualified']) ? array_merge(self::UNIQUE_SCOPES, ['record']) : self::UNIQUE_SCOPES, true)) {
+            // "record" is a scope only with event and instance references on; the
+            // refusal lists exactly the scopes this project accepts.
+            $scopes = !empty($opts['qualified']) ? array_merge(self::UNIQUE_SCOPES, ['record']) : self::UNIQUE_SCOPES;
+            if (!in_array($scope, $scopes, true)) {
                 return ['error' => self::TAG_UNIQUE . '=' . $val . ' is not a scope — use '
-                    . implode(', ', self::UNIQUE_SCOPES) . ', or the JSON form for other options.'];
+                    . implode(', ', $scopes) . ', or the JSON form for other options.'];
             }
             $out = ['type' => 'unique', 'uniqueScope' => $scope];
             $errs = self::checkFragment($out, $opts);

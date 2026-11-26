@@ -435,6 +435,15 @@
       "survey": {"catalogue": "This number is not the one this answer was given.", "engine": null}
     },
     {
+      "key": "counter/no-longer-counted",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "no-longer-counted", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "The counter gave this entry a number, but the entry no longer meets the counter's condition. The number stays with the entry and is not given again.", "engine": null},
+      "survey": {"catalogue": "This answer no longer meets the condition it was numbered under.", "engine": null}
+    },
+    {
       "key": "single/too-long",
       "rule": {"type": "single", "fields": ["sid"], "algorithm": "iso7064_mod37_36", "idPattern": "[0-9A-Z]{9}", "idLengths": [9]},
       "finding": {"type": "single", "reason": "too-long", "field": "sid"},

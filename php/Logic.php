@@ -26,8 +26,11 @@
  *               ASCII (0x20-0x7E) after that normalization
  *
  * NOT supported (each a parse error, so a rule saves with a clear message
- * instead of misbehaving): functions (datediff, ...), smart variables,
- * [event][field] prefixes, arithmetic, piping.
+ * instead of misbehaving): functions (datediff, ...), smart variables, and
+ * piping (a field reference inside quotes, '[b]'). [event][field] prefixes
+ * parse only with the "qualified" option (event and instance references),
+ * and + - * / and abs() only with the "arith" option (the project setting
+ * enable-condition-arithmetic).
  *
  * Evaluation semantics:
  * Where conditions are EVALUATED (privacy-relevant, see fold()): a condition
@@ -1097,6 +1100,12 @@ class Logic
             if ($ch === "'" || $ch === '"') {
                 $end = strpos($s, $ch, $i + 1);
                 if ($end === false) return ['error' => 'has an unterminated quoted string.'];
+                // REDCap piping ('[b]') is not supported: a quoted field reference
+                // would be compared as the text "[b]", so it is refused instead.
+                if (preg_match('/\[[A-Za-z][A-Za-z0-9_]*(?:\([A-Za-z0-9._-]*\))?\]/', substr($s, $i + 1, $end - $i - 1), $pm)) {
+                    return ['error' => 'puts the field reference ' . $pm[0] . ' inside quotes: piping is not supported, so write '
+                        . $pm[0] . ' without quotes to compare with that field.'];
+                }
                 // with arithmetic, a quoted literal is marked: it is text, which arithmetic refuses
                 $tokens[] = $arith ? ['lit', substr($s, $i + 1, $end - $i - 1), 'quoted'] : ['lit', substr($s, $i + 1, $end - $i - 1)];
                 $i = $end + 1;

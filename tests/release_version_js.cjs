@@ -103,16 +103,19 @@ check('tools/release_version.cjs reads this repository\'s CHANGELOG.md (got ' + 
   real.status === 0 && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(real.stdout.trim()));
 
 // docs/INSTALL.md lists the reserved folders for administrators, row for row.
+// A folder that holds a build with no tag says so in place of the tag.
+const UNTAGGED = 'an untagged build';
 const install = fs.readFileSync(path.join(root, 'docs', 'INSTALL.md'), 'utf8');
 const rows = install.split(/\r?\n/).filter((l) => l.startsWith('| `universal_validator_v'));
 check('docs/INSTALL.md has one folder row per reserved number (' + rows.length + ' rows, ' + reserved.length + ' numbers)', rows.length === reserved.length);
 for (const e of reserved) {
   const row = rows.find((l) => l.startsWith('| `universal_validator_v' + e.version + '`'));
   check('docs/INSTALL.md row for v' + e.version + ' names ' + e.holds + ' (' + e.commit + ')',
-    !!row && row.includes('| v' + e.version + ' |') && row.includes('`' + e.holds + '`') && row.includes(e.commit));
+    !!row && row.includes('| v' + e.version + ' |') && row.includes(UNTAGGED === e.holds ? e.holds : '`' + e.holds + '`') && row.includes(e.commit));
 }
 for (const e of reserved) {
-  check('reserved v' + e.version + ' names a tag, a commit and a server', /^v\d+\.\d+\.\d+-/.test(e.holds) && /^[0-9a-f]{7,40}$/.test(e.commit) && !!e.server);
+  check('reserved v' + e.version + ' names a tag (or says the build has none), a commit and a server',
+    (/^v\d+\.\d+\.\d+-/.test(e.holds) || e.holds === UNTAGGED) && /^[0-9a-f]{7,40}$/.test(e.commit) && !!e.server);
 }
 
 // The README does not name a "current" version that is not the changelog's.

@@ -3,7 +3,23 @@
 Release notes for Universal Field Validator, a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.5.0 — 2026-11-26
+
+**A new tag, and arithmetic in conditions.** `@UVCOUNTER` numbers the records that meet a condition, for consecutive enrolment and systematic sampling, and a condition may add, subtract, multiply and divide once a project turns on *Enable arithmetic in conditions*. The release also holds the live-lookup changes that keep data entry fast (Save never waits on a lookup, one request as a form opens, quiet mode, shared reference fields, the notice after a save), the fixes from the live acceptance of 2.4.0, and composite entries in the value index. Install it as the folder `universal_validator_v2.5.0`. Upgrading from 2.4.x applies schema versions 9 (`uv_lookup_def`) and 10 (the four `@UVCOUNTER` ledger tables). The scan engine revision stays `engine-9`. Deploy every file of the release together. On chpr-redcap.org the folder `universal_validator_v2.4.1` holds an untagged build of 4b55ce4, whose changes are in this release (see "Folder numbers already in use" in `docs/INSTALL.md`). Live acceptance of 2.5.0 is still to be done.
+
+**Documentation review against the code (2026-11-26).** Five reviewers read `README.md` and `docs/action_tag_validation_examples.md` against the code and found 249 statements that were wrong, missing or out of date (37 of them wrong). Both documents now cover all twelve tags and arithmetic, and the review's three code findings are fixed.
+
+### Fixed
+
+- **A condition that quoted a field reference was compared with the text (`[a]='[b]'` held only for a value written "[b]").** REDCap piping is not supported in a condition, and the parser now refuses a quoted literal that holds a field reference, on the server and on the page (`Logic::lex`, its twin in `js/engine.js`): "puts the field reference [b] inside quotes: piping is not supported, so write [b] without quotes to compare with that field." A rule written this way shows a configuration error after the upgrade; it never compared with the field.
+- **Ten tags kept the last of a setting written twice without a word** (`{"algorithm":"damm","algorithm":"luhn"}` checked Luhn). `@UVASSERT` and `@UVCOUNTER` refused it already (AST-8); every tag now does (`AnnotationRules::parseAllTags`). A tag that names a setting twice shows a configuration error after the upgrade; keep the one you meant.
+- **`@UVUNIQUE=<word>` with event and instance references on listed the scopes without `record`,** which that project accepts. The refusal lists the scopes the project takes.
+- **The Validation scan showed a generic sentence for a `@UVCOUNTER` entry that no longer meets its condition.** `counter/no-longer-counted` has its own staff and survey sentences in `php/messages/catalog.json`.
+- Configure dialog texts in `config.json`: the introduction names the five rule kinds and the eight tags that exist only as action tags, the Message box says where its text is shown, the finished-scan retention text says the hourly task removes old scans, and the value index setting names its five tables.
+
+### Tests
+
+- `tests/when_fixture.json`: three piping refusals; `tests/qualified_fixture.json`: `'[event][field]'='[event][field]'` moves from accepted to refused. `tests/growth_module_php.php` built one of its tags by adding a second `soft` to it, and now gives the limits once. `tests/annotation_php.php`: a setting written twice in six tags, two shapes that are not, and the `@UVUNIQUE` scope list with references on and off. `tests/messages_fixture.json`: the new counter sentence. `tests/release_version_js.cjs`: a reserved folder that holds a build with no tag (2.4.1).
 
 **Arithmetic in conditions, opt-in (brief `reports/arith-build-brief-2026-11-25.md`).** New project setting `enable-condition-arithmetic`, off by default. Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
 

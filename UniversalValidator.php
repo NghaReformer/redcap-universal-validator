@@ -13588,8 +13588,8 @@ class UniversalValidator extends AbstractExternalModule
      *   - uv_rate_bucket, always: one small counter table. The limit on
      *     unauthenticated survey lookups counts in it, and those lookups are
      *     refused while it is missing (LiveLookups::surveyRateLimited).
-     *   - the four tables of the value index (uv_lookup_key, uv_lookup_field,
-     *     uv_lookup_sync, uv_lookup_record), unless an administrator turned
+     *   - the five tables of the value index (uv_lookup_key, uv_lookup_field,
+     *     uv_lookup_sync, uv_lookup_record, uv_lookup_def), unless an administrator turned
      *     the index off (lookup-index-system-off). They hold nothing until a
      *     project uses @UVUNIQUE or @UVEXISTS.
      *   - the four tables of the @UVCOUNTER ledger (uv_counter_def,

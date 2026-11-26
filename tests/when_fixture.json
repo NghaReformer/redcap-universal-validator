@@ -765,6 +765,21 @@
       "errorContains": "unterminated"
     },
     {
+      "name": "piped_field_reference",
+      "expr": "[a]='[b]'",
+      "errorContains": "piping is not supported, so write [b] without quotes"
+    },
+    {
+      "name": "piped_checkbox_reference_inside_text",
+      "expr": "[a]=\"see [cb(2)] here\"",
+      "errorContains": "puts the field reference [cb(2)] inside quotes"
+    },
+    {
+      "name": "piped_reference_after_valid_term",
+      "expr": "[a]='1' and [c]<>'[a]'",
+      "errorContains": "piping is not supported"
+    },
+    {
       "name": "bare_word_value",
       "expr": "[a]=yes",
       "errorContains": "bare word"
