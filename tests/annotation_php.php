@@ -600,6 +600,24 @@ $f = AnnotationRules::parseAllTags('@UVASSERT="[a]>=1 or 1=0"');
 check('AST-8: a literal comparison beside a field is still accepted', !isset($f[0]['error']) && $f[0]['assert'] === '[a]>=1 or 1=0');
 $f = AnnotationRules::parseAllTags('@UVREQUIRED={"when":"1=1"}');
 check('AST-8: a "when" of literals is untouched', !isset($f[0]['error']));
+// A setting written twice: json_decode kept the last one without a word in every
+// tag but @UVASSERT and @UVCOUNTER (docs review 2026-11-26).
+foreach ([
+    '@UVALIDATE={"algorithm":"damm","algorithm":"luhn"}' => 'algorithm',
+    '@UVREQUIRED={"when":"[a]=\'1\'","when":"[a]=\'2\'"}' => 'when',
+    '@UVUNIQUE={"scope":"dag","scope":"event"}' => 'scope',
+    '@UVWRITEONCE={"roles":["pi"],"roles":["dm"]}' => 'roles',
+    '@UVJUSTIFY={"reason":"why","reason":"why2"}' => 'reason',
+    '@UVDELTA={"vs":"previous","max":5,"max":10}' => 'max',
+] as $tagText => $key) {
+    $f = AnnotationRules::parseAllTags($tagText);
+    check('a setting written twice is refused: ' . $tagText,
+        isset($f[0]['error']) && strpos($f[0]['error'], 'names "' . $key . '" twice') !== false);
+}
+$f = AnnotationRules::parseAllTags('@UVRANGE={"soft":[1,5],"hard":[0,9],"unit":"kg"}');
+check('a setting written once is not refused by the twice check', !isset($f[0]['error']) || strpos($f[0]['error'], 'twice') === false);
+$f = AnnotationRules::parseAllTags('@UVWRITEONCE={"roles":["pi"],"message":"Locked"}');
+check('nested lists do not count as a key written twice', !isset($f[0]['error']));
 $f = AnnotationRules::parseAllTags('@UVASSERT={"assert":"[a]>=[b]","exact":true}');
 check('AST-8: "exact" on a test with no = or <> is refused', isset($f[0]['error']) && strpos($f[0]['error'], '"exact" makes = and <>') !== false);
 foreach (['[a]=[b]', '[a]<>[b]', '[a]!=[b]', '[a]>=[b] and not([c]=[d])'] as $cond1) {

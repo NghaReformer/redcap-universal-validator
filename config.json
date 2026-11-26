@@ -110,7 +110,7 @@
   "system-settings": [
     {
       "key": "lookup-index-system-off",
-      "name": "<b>Live lookups</b> — turn OFF the value index of @UVUNIQUE and @UVEXISTS. Leave this unchecked. The index answers a lookup from a few rows instead of reading every saved value of the field, which is what keeps lookups fast on projects with hundreds of thousands of records. A lookup builds a small field's index itself; the module's cron (every 5 minutes) builds the larger ones; until then a lookup reads the data table, or answers \"could not check\" for a field of more than 50,000 saved values. The index is kept current from the project's log, and the lookups read the data table directly whenever it cannot be proved current. Check this only to rule the index out while you investigate a problem; the lookups then read the data table every time, and a field of more than 50,000 saved values is checked by the Validation scan only. The index is four tables (uv_lookup_key, uv_lookup_field, uv_lookup_sync, uv_lookup_record), created when the module is enabled, upgraded or these settings are saved; with this checked they are not created, and tables already there are left as they are. A stored key is a keyed hash of the value (HMAC-SHA-256 with a secret the module holds, and the project id), never the value. Disabling the module in a project deletes that project's rows.",
+      "name": "<b>Live lookups</b> — turn OFF the value index of @UVUNIQUE and @UVEXISTS. Leave this unchecked. The index answers a lookup from a few rows instead of reading every saved value of the field, which is what keeps lookups fast on projects with hundreds of thousands of records. A lookup builds a small field's index itself; the module's cron (every 5 minutes) builds the larger ones; until then a lookup reads the data table, or answers \"could not check\" for a field of more than 50,000 saved values. The index is kept current from the project's log, and the lookups read the data table directly whenever it cannot be proved current. Check this only to rule the index out while you investigate a problem; the lookups then read the data table every time, and a field of more than 50,000 saved values is checked by the Validation scan only. The index is five tables (uv_lookup_key, uv_lookup_field, uv_lookup_sync, uv_lookup_record, uv_lookup_def), created when the module is enabled, upgraded or these settings are saved; with this checked they are not created, and tables already there are left as they are. A stored key is a keyed hash of the value (HMAC-SHA-256 with a secret the module holds, and the project id), never the value. Disabling the module in a project deletes that project's rows.",
       "type": "checkbox"
     },
     {
@@ -287,7 +287,7 @@
     },
     {
       "key": "intro",
-      "name": "<b>Universal Field Validator</b><br>Add ONE rule per kind of validation — a rule can cover any number of fields. Four kinds of rule: <b>Single value</b> / <b>Pooled</b> (check-character or regex ID validation), <b>Constraint</b> (cross-field: invalid unless a condition is true) and <b>Required</b> (must not be blank, optionally only while a condition is true). Three ways to attach fields to a rule: the field picker (click its <b>+</b> to add more fields), the fast-entry box (type field names separated by commas), or skip this dialog entirely and tag fields with <b>@UVALIDATE</b>, <b>@UVASSERT</b>, <b>@UVREQUIRED</b>, <b>@UVUNIQUE</b>, <b>@UVCHOICES</b>, <b>@UVWINDOW</b> or <b>@UVEXISTS</b> in the Online Designer's Action Tags box / the data dictionary CSV (bulk setup — see the documentation). Dynamic choice filtering (<b>@UVCHOICES</b> — cascading radio/dropdown/checkbox options) date windows (<b>@UVWINDOW</b> — a date within a window around another date, or not after today) and lookups (<b>@UVEXISTS</b> — the value must already be saved elsewhere) are annotation-only in this version. Different rule kinds may cover the SAME field (they compose — all must pass). Leave a rule's advanced boxes blank to use the defaults.",
+      "name": "<b>Universal Field Validator</b><br>Add ONE rule per kind of validation — a rule can cover any number of fields. Five kinds of rule: <b>Single value</b> / <b>Pooled</b> (check-character or regex ID validation, as @UVALIDATE), <b>Constraint</b> (cross-field: invalid unless a condition is true, as @UVASSERT), <b>Required</b> (must not be blank, optionally only while a condition is true, as @UVREQUIRED) and <b>Unique</b> (no other record holds the value, as @UVUNIQUE). Three ways to attach fields to a rule: the field picker (click its <b>+</b> to add more fields), the fast-entry box (type field names separated by commas), or skip this dialog entirely and write the module's action tags in the Online Designer's Action Tags box / the data dictionary CSV (bulk setup — see the documentation). Eight tags exist only as action tags: <b>@UVCHOICES</b> (which options a radio, dropdown or checkbox offers), <b>@UVWINDOW</b> (a date within a window), <b>@UVEXISTS</b> (the value must already be saved), <b>@UVRANGE</b> (a number within plausible limits, or against a growth reference), <b>@UVDELTA</b> (how far a number may change), <b>@UVWRITEONCE</b> (a value entered once), <b>@UVJUSTIFY</b> (a value saved with a reason) and <b>@UVCOUNTER</b> (numbering the records that meet a condition). Different rule kinds may cover the SAME field (they compose — all must pass). Leave a rule's advanced boxes blank to use the defaults.",
       "type": "descriptive"
     },
     {
@@ -343,7 +343,7 @@
     },
     {
       "key": "scan-run-retention-days",
-      "name": "<b>Validation scan report</b> \u2014 days to keep a finished scan before it is purged. Blank uses the server default. Fewer than the server allows, never more. No scheduled task purges finished scans yet, so they stay until one does.",
+      "name": "<b>Validation scan report</b> \u2014 days to keep a finished scan before it is purged. Blank uses the server default. Fewer than the server allows, never more. The module's hourly task removes finished scans older than this.",
       "type": "text"
     },
     {
@@ -423,7 +423,7 @@
         },
         {
           "key": "message",
-          "name": "Constraint and Required rules only (optional): your wording shown when the rule fails, e.g. 'End date must be on or after the start date'. Strongly recommended for constraints — only you can word what the relationship means. Left blank, a generic message is shown.",
+          "name": "Optional: your wording shown when the rule fails, e.g. 'End date must be on or after the start date'. Constraint and Required rules show it on the form, and the Validation scan report uses it for every kind of rule. Strongly recommended for constraints — only you can word what the relationship means. Left blank, a generic message is shown.",
           "type": "text"
         },
         {

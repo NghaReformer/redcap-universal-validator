@@ -185,6 +185,10 @@
     "staff":  "The field does not hold the number the counter gave this entry.",
     "survey": "This number is not the one this answer was given."
   },
+  "counter/no-longer-counted": {
+    "staff":  "The counter gave this entry a number, but the entry no longer meets the counter's condition. The number stays with the entry and is not given again.",
+    "survey": "This answer no longer meets the condition it was numbered under."
+  },
   "constraint/assert": {
     "staff":  "The value does not satisfy this rule's condition.",
     "survey": "This entry is not valid together with the other answers."

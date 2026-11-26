@@ -46,11 +46,6 @@
       "expect": true
     },
     {
-      "expr": "'[event][field]'='[event][field]'",
-      "values": {},
-      "expect": true
-    },
-    {
       "expr": "[w][last-instance]<>[w][first-instance]",
       "values": {
         "[w][last-instance]": "9007199254740993",
@@ -69,6 +64,7 @@
     "{a-b}='x'",
     "[f] [2]='x'",
     "[][f]='x'",
-    "[a][any-instance]=[b][all-instances]"
+    "[a][any-instance]=[b][all-instances]",
+    "'[event][field]'='[event][field]'"
   ]
 }
