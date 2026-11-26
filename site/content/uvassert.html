@@ -1,8 +1,8 @@
 <p>Stock REDCap cannot <em>block</em> a bad relationship between fields at entry:
 branching only hides, a range check only warns, and Data Quality runs in batch.
-<code>@UVASSERT</code> closes that gap. The field is invalid unless a condition holds,
-checked live and enforced with the same message / confirm / block modes as every
-other rule.</p>
+<code>@UVASSERT</code> makes the field invalid unless a condition holds. The condition
+is checked live, and <code>blockSave</code> decides whether a broken one shows a
+message, asks before saving, or holds the save.</p>
 
 <h2>Syntax</h2>
 
@@ -16,6 +16,31 @@ other rule.</p>
            "when":"[pregnant]='1'",
            "message":"Pregnant participants must be recorded female"}</code></pre>
 
+<p>The short form is the condition itself. Its quotes are optional: an unquoted
+condition is read whole, up to the end of the line or the next action tag. A bare
+<code>@UVASSERT</code> with no condition is refused. The same rule can also be set up
+in the module's Configure dialog, as <em>Constraint</em>.</p>
+
+<h2>Settings</h2>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>assert</code></td><td>required</td><td>The condition that must hold</td></tr>
+<tr><td><code>message</code></td><td>a generic line</td><td>Your own wording, up to 2,000 characters; under Multi-Language Management, a map of language id to text</td></tr>
+<tr><td><code>blockSave</code></td><td><code>off</code></td><td><code>off</code>, <code>confirm</code> or <code>hard</code></td></tr>
+<tr><td><code>when</code></td><td>none</td><td>Enforce the constraint only while this condition is true</td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>false</code></td><td>Compare text in <code>assert</code> and <code>when</code> with its letter case</td></tr>
+<tr><td><code>exact</code></td><td><code>false</code></td><td><code>=</code> and <code>&lt;&gt;</code> compare character for character (<a href="#confirm">below</a>)</td></tr>
+<tr><td><code>references</code></td><td>none</td><td>Named bindings the conditions read as <code>{alias}</code>; needs event and instance references</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Any other key, or a key written twice, is a configuration error shown under the
+field.</p>
+
 <p>The condition uses the <strong>same dialect</strong> as the <code>when</code> key:
 <code>[field]</code> and <code>[checkbox(code)]</code> references, the operators
 <code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code>
@@ -23,14 +48,17 @@ other rule.</p>
 <code>not</code>, and parentheses. ISO dates and numbers compare correctly. A field
 validated as a number, a calc and a slider are read as the number they hold (a saved
 <code>12,5</code> is 12.5), and two numbers compare by value, so <code>02</code>
-equals <code>2</code>.</p>
+equals <code>2</code>. A condition that names no field, such as <code>1=0</code>, is
+refused, and so is a field reference inside quotes (<code>'[b]'</code>): piping is
+not supported.</p>
 
 <h2>Arithmetic (opt-in)</h2>
 
 <p>Turn on "Enable arithmetic in conditions" in the module's project settings, and the
 test, a <code>when</code>, a <code>@UVCOUNTER</code> <code>when</code> and an
 <a href="../uvexists/"><code>@UVEXISTS</code></a> <code>where</code> may add, subtract,
-multiply and divide, and take <code>abs()</code>:</p>
+multiply and divide, and take <code>abs()</code>. While the setting is off, these tags
+are refused with a message that says how to turn it on:</p>
 
 <pre><code>@UVASSERT={"assert":"[q_total] = [q1] + [q2] + [q3] + [q4]",
            "message":"The total is not the sum of items 1 to 4"}
@@ -44,14 +72,19 @@ multiply and divide, and take <code>abs()</code>:</p>
 to right; brackets inside a side change the order. There is no other function, and no
 date arithmetic: <code>datediff()</code> is refused with a pointer to
 <a href="../uvwindow/"><code>@UVWINDOW</code></a>.</li>
-<li>Each field must hold numbers: a Text field validated as a number or an integer, a
-calc, a slider, yes/no, true/false, a checkbox option (1 or 0), or a radio or dropdown
-field whose codes are all numbers. In an extended rule, a binding with
-<code>elapsedFrom</code> and <code>unit</code> is a number too.</li>
+<li>Write numbers inside arithmetic without quotes: <code>[a] + '5'</code> is refused.
+So is a comparison of arithmetic with text (<code>[a] + [b] &lt;&gt; ''</code>; ask
+<code>[a] &lt;&gt; ''</code> of each field instead) and a divisor written as zero.</li>
+<li>Each field must hold numbers. A Text field validated as a number or an integer, a
+calc, a slider, yes/no, true/false, a checkbox option (1 or 0), and a radio or dropdown
+field whose codes are all numbers qualify. In an extended rule, a binding with
+<code>elapsedFrom</code> and <code>unit</code>, or with an <code>aggregate</code> such as
+<code>sum</code>, <code>average</code> or <code>count</code>, is a number too.</li>
 <li>The result is exact, with no rounding: <code>[a] / 3 * 3 = [a]</code> holds within
-the digit limit. A REDCap calc is worked out in floating point, so compare a calc that
-does not round within a tolerance,
-<code>abs([calc_total] - ([a] + [b])) &lt; 0.000001</code>, or round it in the calc.</li>
+the digit limit. <code>exact</code> does not reach a comparison with arithmetic on a
+side. A REDCap calc is worked out in floating point, so compare a calc that does not
+round within a tolerance, <code>abs([calc_total] - ([a] + [b])) &lt; 0.000001</code>,
+or round it in the calc.</li>
 <li>A blank item, a Missing Data Code (on a checkbox too), a value that is not a number
 or a division by zero gives no answer, so the test passes: a sum check passes while an
 item is blank. Mark each item <a href="../uvrequired/"><code>@UVREQUIRED</code></a> when
@@ -59,7 +92,7 @@ the check must wait for every item. A <code>when</code> with no answer keeps its
 off.</li>
 <li>A number or result longer than 4,096 digits is not worked out. The page fails the
 test, a <code>when</code> leaves its rule unchecked and says so, and the audit and the
-scan report the rule as one they could not check, never as a pass.</li>
+scan report the rule as a problem, never as a pass.</li>
 <li>A sum check takes at most 19 items (20 references), fewer with long field names.
 For a longer scale, add the items up in a calc field and test
 <code>[total] = [items_sum]</code>.</li>
@@ -67,16 +100,17 @@ For a longer scale, add the items up in a calc field and test
 sum, and only to a person with rights to it.</li>
 </ul>
 
-<h2>Confirm-a-value pairs</h2>
+<h2 id="confirm">Confirm-a-value pairs</h2>
 
 <p>"Type it twice" is an assertion with <code>exact</code> set, so the two entries
-must match character for character:</p>
+must match character for character, letter case included:</p>
 
 <pre><code>@UVASSERT={"assert":"[participant_id]=[participant_id_confirm]","exact":true}</code></pre>
 
 <p>Without <code>exact</code>, <code>=</code> compares numbers by value:
 <code>00123</code> would confirm <code>123</code>, and <code>0677123456</code> would
-confirm <code>677123456</code>.</p>
+confirm <code>677123456</code>. <code>exact</code> needs an <code>=</code> or
+<code>&lt;&gt;</code> in the test; a test with neither is refused.</p>
 
 <h2>Letter case</h2>
 
@@ -95,7 +129,11 @@ When case is part of the value, set <code>caseSensitive</code>:</p>
 
 <ul>
 <li><strong>An empty field is inert.</strong> Requiring a value is
-<a href="../uvrequired/"><code>@UVREQUIRED</code></a>'s job, not a constraint's.</li>
+<a href="../uvrequired/"><code>@UVREQUIRED</code></a>'s job, not a constraint's. A
+comparison with <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> or
+<code>&gt;=</code> has no answer while one side is blank, so
+<code>[end_date]&gt;=[start_date]</code> passes while the start date is blank. A field marked with a Missing Data Code is not
+judged.</li>
 <li><strong>Set your own <code>message</code>.</strong> A generic line is used if you
 omit it, but only you can word an arbitrary relationship in terms the person
 entering data will understand.</li>
@@ -112,7 +150,10 @@ values, logged as <code>type: constraint</code>.</li>
 
 <h2>Field types</h2>
 
-<p>Text, Notes, dropdown, radio, yes/no, true/false, calc and slider.
+<p>Text, Notes, dropdown, radio, yes/no, true/false, calc, SQL and slider. On a calc
+the rule shows its message but never holds the save, since nobody can change a calc on
+the form. The condition may read most field types, checkboxes included as
+<code>[field(code)]</code>; a reference to a file or descriptive field is refused.
 (Check-character and regex validation stay on Text and Notes.)</p>
 
 <h2>Across instruments</h2>
@@ -121,10 +162,11 @@ values, logged as <code>type: constraint</code>.</li>
 the same event. What happens then depends on whether you are entitled to read that
 field.</p>
 
-<h3>Entitled — live, but advisory</h3>
+<h3>With rights to the field, live but advisory</h3>
 
-<p>For staff data entry with REDCap rights to the other instrument, the off-page value
-is resolved on the server and baked into the condition, so the check stays
+<p>For staff data entry with REDCap rights to the other instrument, or for a field
+listed in the project setting <strong>Shared reference fields</strong>, the off-page
+value is resolved on the server and baked into the condition, so the check stays
 <strong>live</strong> as you type.</p>
 
 <div class="note">
@@ -136,22 +178,26 @@ when it was read, so you know to reload; the post-save audit and the Validation 
 are the enforcement record.</p>
 </div>
 
-<h3>Not entitled — deferred, meaning detection rather than prevention</h3>
+<h3>Without rights, deferred (detected, not prevented)</h3>
 
 <p>On a <strong>survey</strong>, or for a user <strong>without rights</strong> to the
 referenced instrument, the value is never sent to the page and the rule is
 <strong>deferred</strong>: the browser shows no verdict, never blocks, and the save is
 accepted. <code>redcap_save_record</code> fires after the write, so the audit logs the
 violation once it has happened and the Validation scan can find it later. Deferring
-buys privacy at the cost of both live feedback and the block — someone has to read the
-log or run the scan.</p>
+buys privacy at the cost of both live feedback and the block, and someone has to read
+the log or run the scan.</p>
 
-<h3>Unresolvable — refused</h3>
+<h3>Unresolvable references are refused</h3>
 
 <p>A field on a different repeating instrument, a field not collected in this event, or
-a read that failed will stop the rule rather than compare against a blank that was
+a read that failed stops the rule instead of comparing against a blank that was
 never read. The reason names the field.</p>
 
 <p><strong>Rules whose fields are all on the current instrument are unaffected</strong>
-and still block exactly as before — both sides are live in the form, so nothing is a
-snapshot. Cross-<em>event</em> references are not supported.</p>
+and still block exactly as before: both sides are live in the form, so nothing is a
+snapshot. A field in another event, or a particular instance, needs event and instance
+references, an opt-in project setting. With it on, the condition may name
+<code>[event][field]</code> and instance selectors, and <code>references</code> may
+bind them; such a rule is advice on the page and never holds the save, and the audit
+and the scan check the saved values.</p>

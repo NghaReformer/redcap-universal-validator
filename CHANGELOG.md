@@ -1,6 +1,6 @@
 # Changelog
 
-Release notes for Universal Field Validator, a REDCap external module.
+Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
 ## 2.5.0 — 2026-11-26
@@ -8,6 +8,11 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 **A new tag, and arithmetic in conditions.** `@UVCOUNTER` numbers the records that meet a condition, for consecutive enrolment and systematic sampling, and a condition may add, subtract, multiply and divide once a project turns on *Enable arithmetic in conditions*. The release also holds the live-lookup changes that keep data entry fast (Save never waits on a lookup, one request as a form opens, quiet mode, shared reference fields, the notice after a save), the fixes from the live acceptance of 2.4.0, and composite entries in the value index. Install it as the folder `universal_validator_v2.5.0`. Upgrading from 2.4.x applies schema versions 9 (`uv_lookup_def`) and 10 (the four `@UVCOUNTER` ledger tables). The scan engine revision stays `engine-9`. Deploy every file of the release together. On chpr-redcap.org the folder `universal_validator_v2.4.1` holds an untagged build of 4b55ce4, whose changes are in this release (see "Folder numbers already in use" in `docs/INSTALL.md`). Live acceptance of 2.5.0 is still to be done.
 
 **Documentation review against the code (2026-11-26).** Five reviewers read `README.md` and `docs/action_tag_validation_examples.md` against the code and found 249 statements that were wrong, missing or out of date (37 of them wrong). Both documents now cover all twelve tags and arithmetic, and the review's three code findings are fixed.
+
+### Changed
+
+- **The module is now called Universal REDCap Validation Toolkit** (it was Universal Field Validator). The new name shows in the External Modules list, the Configure dialog, the Validation scan page, the notice a page shows when the checks cannot load, the browser console messages, the README, the examples guide and the documentation site. The install folder `universal_validator_vX.Y.Z`, the module namespace, the `@UV` tags and every setting keep their names, so an upgrade keeps each project's settings, rules and log.
+- The README opens with the examples guide as the place to start, and its tag table links each tag's guide section. On the documentation site the home page lists all twelve tags, each tag page links its section of the guide (the anchor is read from the guide's headings when the site is built), the footer names the guide first, and `site/verify.py` fails a page that drops either link. The Pages workflow also rebuilds the site when the guide changes.
 
 ### Fixed
 

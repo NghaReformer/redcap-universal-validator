@@ -1,31 +1,49 @@
-# Universal Field Validator — twelve action tags that check REDCap data as it is entered (REDCap external module)
+# Universal REDCap Validation Toolkit — twelve action tags that check data as it is entered (REDCap external module)
 
-**Version:** the first version heading of the [changelog](CHANGELOG.md), below any "Unreleased" section, is the current build, with its features, migration notes and verification limits. A release is tagged `vX.Y.Z` and installs as the folder `universal_validator_vX.Y.Z`; see "Version numbers" in [Install and configure](docs/INSTALL.md).
+The toolkit adds twelve action tags to REDCap forms and surveys. They check
+IDs and formats, conditions across fields, dates, numbers and growth
+references. They look a value up in other records or another project, lock a
+value after its first save, accept a value that breaks a rule once a reason is
+written, and number the records that meet a condition. Tags combine on one
+field, and a rule that finds a problem shows a message, asks before saving, or
+holds the save.
 
-**Opt-in event and repeat validation:** see [Event and instance references](docs/EVENT-INSTANCE-REFERENCES.md) for qualified references, matching, collections, dates, record-local uniqueness, activation and rollback.
+**Start here: the [action tag examples guide](docs/action_tag_validation_examples.md).**
+It is the main reference for how the module works. Each tag has its own
+section that goes from the simplest form to the most complete, with the
+meaning of every setting, the message the person entering data sees, the forms
+the module refuses and why, recipes, and the limits. Every example in the
+guide is parsed by the test suite, so an example that stops matching the
+module fails the build.
 
-A mistyped participant ID costs hours of reconciliation later; this module
-catches it while the person who typed it is still looking at the field. It
-adds twelve action tags to REDCap forms and surveys. Tags combine on one field,
-and a rule that finds a problem shows a message, asks before saving, or holds
-the save.
-
-Documentation: <https://nghareformer.github.io/redcap-universal-validator/> — one page per action tag.
-
-| Tag | What it does |
+| Document | What it holds |
 |---|---|
-| [`@UVALIDATE`](#three-ways-to-configure-pick-per-rule--they-mix-freely) | Checks an ID's check character (ISO 7064, Damm, Verhoeff, Luhn, GS1, ABA, MRZ, ISBN-10) and/or its format pattern, one ID per field or several |
-| [`@UVASSERT`](#cross-field-constraints--the-uvassert-tag) | Checks that a condition across fields holds (end date on or after start date, dose at most the maximum) |
-| [`@UVREQUIRED`](#conditional-required--the-uvrequired-tag) | Requires the field, optionally only while a condition holds |
-| [`@UVUNIQUE`](#no-duplicates-across-records--the-uvunique-tag) | Checks that no other record holds the value |
-| [`@UVCHOICES`](#dynamic-choice-filtering--the-uvchoices-tag) | Decides which options a radio, dropdown or checkbox field offers while a condition holds |
-| [`@UVWINDOW`](#dates-within-a-window--the-uvwindow-tag) | Checks that a date falls in a window counted from another date, today or a fixed date, or in a calendar period, or is not in the future or the past |
-| [`@UVEXISTS`](#values-that-must-already-exist--the-uvexists-tag) | Checks that the value is already saved: a record ID, a value of another field, or one in another project |
-| [`@UVRANGE`](#numbers-within-plausible-limits--the-uvrange-tag) | Checks that a number lies within usual and plausible limits, or that its z-score against a growth reference does |
-| [`@UVDELTA`](#how-far-a-number-may-change--the-uvdelta-tag) | Checks that a number has not moved more than a limit from an earlier value |
-| [`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag) | Locks a value after its first save; members of named user roles may still change it |
-| [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag) | Lets a value that breaks a rule be saved once a second field holds the reason; the audit and the scan report it apart |
-| [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag) | Numbers the records that meet a condition, for consecutive enrolment or systematic sampling |
+| [Action tag examples guide](docs/action_tag_validation_examples.md) | Every tag, setting and message, with worked examples (start here) |
+| [Documentation site](https://nghareformer.github.io/redcap-universal-validator/) | One short page per action tag |
+| [Install and configure](docs/INSTALL.md) | Installing the module, project and system settings, and "Version numbers" |
+| [Event and instance references](docs/EVENT-INSTANCE-REFERENCES.md) | Opt-in event and repeat validation: qualified references, matching, collections, dates, record-local uniqueness, activation and rollback |
+| [Changelog](CHANGELOG.md) | Features, migration notes and verification limits of each release |
+
+**Version:** the first version heading of the changelog, below any
+"Unreleased" section, is the current build. A release is tagged `vX.Y.Z` and
+installs as the folder `universal_validator_vX.Y.Z`. Up to 2.4.x the module was
+called Universal Field Validator; the folder name and the `@UV` tags did not
+change with the new name.
+
+| Tag | What it does | Examples |
+|---|---|---|
+| [`@UVALIDATE`](#three-ways-to-configure-pick-per-rule--they-mix-freely) | Checks an ID's check character (ISO 7064, Damm, Verhoeff, Luhn, GS1, ABA, MRZ, ISBN-10) and/or its format pattern, one ID per field or several | [guide](docs/action_tag_validation_examples.md#uvalidate--check-characters-and-format) |
+| [`@UVASSERT`](#cross-field-constraints--the-uvassert-tag) | Checks that a condition across fields holds (end date on or after start date, dose at most the maximum) | [guide](docs/action_tag_validation_examples.md#uvassert--cross-field-constraints) |
+| [`@UVREQUIRED`](#conditional-required--the-uvrequired-tag) | Requires the field, optionally only while a condition holds | [guide](docs/action_tag_validation_examples.md#uvrequired--conditional-required) |
+| [`@UVUNIQUE`](#no-duplicates-across-records--the-uvunique-tag) | Checks that no other record holds the value | [guide](docs/action_tag_validation_examples.md#uvunique--no-duplicates-across-records) |
+| [`@UVCHOICES`](#dynamic-choice-filtering--the-uvchoices-tag) | Decides which options a radio, dropdown or checkbox field offers while a condition holds | [guide](docs/action_tag_validation_examples.md#uvchoices--dynamic-choice-filtering) |
+| [`@UVWINDOW`](#dates-within-a-window--the-uvwindow-tag) | Checks that a date falls in a window counted from another date, today or a fixed date, or in a calendar period, or is not in the future or the past | [guide](docs/action_tag_validation_examples.md#uvwindow--dates-within-a-window) |
+| [`@UVEXISTS`](#values-that-must-already-exist--the-uvexists-tag) | Checks that the value is already saved: a record ID, a value of another field, or one in another project | [guide](docs/action_tag_validation_examples.md#uvexists--values-that-must-already-exist) |
+| [`@UVRANGE`](#numbers-within-plausible-limits--the-uvrange-tag) | Checks that a number lies within usual and plausible limits, or that its z-score against a growth reference does | [guide](docs/action_tag_validation_examples.md#uvrange--numbers-within-plausible-limits) |
+| [`@UVDELTA`](#how-far-a-number-may-change--the-uvdelta-tag) | Checks that a number has not moved more than a limit from an earlier value | [guide](docs/action_tag_validation_examples.md#uvdelta--how-far-a-number-may-change) |
+| [`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag) | Locks a value after its first save; members of named user roles may still change it | [guide](docs/action_tag_validation_examples.md#uvwriteonce--values-entered-once) |
+| [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag) | Lets a value that breaks a rule be saved once a second field holds the reason; the audit and the scan report it apart | [guide](docs/action_tag_validation_examples.md#uvjustify--values-saved-with-a-reason) |
+| [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag) | Numbers the records that meet a condition, for consecutive enrolment or systematic sampling | [guide](docs/action_tag_validation_examples.md#uvcounter--numbering-the-people-who-qualify) |
 
 Conditions (a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
 `@UVEXISTS` `where`) may add, subtract, multiply and divide, and use `abs()`,

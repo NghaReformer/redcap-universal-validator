@@ -12,36 +12,76 @@ a <strong>real block</strong>.</p>
              "message":"Phone needed for consented participants",
              "blockSave":"hard"}</code></pre>
 
+<p>The short form is the <code>when</code> condition. Its quotes are optional: an
+unquoted condition is read whole, up to the end of the line or the next action tag.
+Plain words after it count as a note; anything else there is refused, so quote a
+condition that runs over two lines. The same rule can also be set up in the module's
+Configure dialog, as <em>Required</em>.</p>
+
+<h2>Settings</h2>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>when</code></td><td>none (always required)</td><td>Required only while this condition is true</td></tr>
+<tr><td><code>message</code></td><td>a generic line</td><td>Your own wording; under Multi-Language Management, a map of language id to text</td></tr>
+<tr><td><code>blockSave</code></td><td><code>off</code></td><td><code>off</code> shows the notice, <code>confirm</code> asks "save anyway?", <code>hard</code> holds the browser save</td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>false</code></td><td>Compare text in <code>when</code> with its letter case</td></tr>
+<tr><td><code>references</code></td><td>none</td><td>Named bindings the <code>when</code> reads as <code>{alias}</code>; needs event and instance references</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Any other key, or a key written twice, is a configuration error shown under the
+field. The condition may use arithmetic only when the project turns on "Enable
+arithmetic in conditions".</p>
+
 <h2>Behaviour</h2>
 
 <ul>
 <li>A blank or whitespace-only field shows the notice while the requirement is in
 force. The requirement turns on and off <strong>live</strong> as the referenced fields
 change.</li>
+<li>A field marked with one of the project's Missing Data Codes (REDCap's M button)
+is answered: the requirement is met.</li>
 <li>Filling the field clears the notice. There is deliberately no green "OK", because
-required mode never judges the <em>value</em> — pair it with
+required mode never judges the <em>value</em>. Pair it with
 <a href="../uvalidate/"><code>@UVALIDATE</code></a> or
 <a href="../uvassert/"><code>@UVASSERT</code></a> for that.</li>
-<li>Modes compose cleanly: on a blank field only <code>@UVREQUIRED</code> fires; on a
+<li>Modes compose. On a blank field only <code>@UVREQUIRED</code> fires; on a
 filled-but-wrong value only the value checks fire. Each keeps its own save-block
 state.</li>
 <li>Several <code>@UVREQUIRED</code> tags with different <code>when</code> conditions
-<strong>branch</strong>. Two conditions true at once is a visible conflict that never
-blocks.</li>
+<strong>branch</strong>, plus at most one without as the fallback. Two conditions true
+at once is a visible conflict that never blocks.</li>
 <li>A <code>when</code> that reads a blank field, or with arithmetic turned on works a
 value out of a blank item, has no answer, and the requirement stays off until it has
 one: <code>"[systolic] - [diastolic] &lt; 20"</code> asks for nothing while either
 reading is blank.</li>
+<li>A field REDCap hides is not required. While branching logic or
+<code>@HIDDEN</code> hides the row there is no notice and the save goes through. The
+audit and the scan skip a blank field while its branching logic is false.</li>
+<li>A survey response is judged once it is complete. Previous Page and Save &amp;
+Return Later are not held by a blank required field, and the audit judges
+<code>@UVREQUIRED</code> on a survey save only once the instrument is Complete.</li>
+<li>Do not also tick REDCap's own Required flag. The module does not read it, so with
+<code>"blockSave":"confirm"</code> the person is asked twice about the same empty
+field.</li>
 </ul>
 
 <h2>Field types</h2>
 
-<p>Text, Notes, dropdown, radio, yes/no, true/false and slider.</p>
+<p>Text, Notes, dropdown, radio, yes/no, true/false, SQL and slider. On a checkbox,
+file upload, signature or descriptive field the tag is a configuration error and
+nothing is required; use REDCap's own Required flag there.</p>
 
 <div class="note">
-<p><strong>Not calc fields.</strong> The person entering data cannot fill a calc, so
-requiring one would trap them. The same reasoning covers read-only fields: a read-only
-field shows the notice but never blocks the save.</p>
+<p><strong>Not calc fields.</strong> The tag on a calc is a configuration error: the
+person entering data cannot fill a calc, so requiring one would trap them. The same reasoning covers read-only fields: a read-only
+field shows the notice but never blocks the save. The audit still logs its blank and
+the scan lists it, so leave <code>@UVREQUIRED</code> off a read-only field that is
+meant to stay empty.</p>
 </div>
 
 <h2>Audit</h2>

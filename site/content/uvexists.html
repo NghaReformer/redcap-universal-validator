@@ -6,6 +6,10 @@ a value of another field such as the specimen ID on the collection form.</p>
 
 <h2>Syntax</h2>
 
+<p>The short form names where to look: <code>record</code> or one field reference. The
+JSON form takes every setting below and needs <code>in</code>. The bare tag is
+refused.</p>
+
 <pre><code>@UVEXISTS=record
 
 @UVEXISTS=[specimen_id]
@@ -21,44 +25,56 @@ a value of another field such as the specimen ID on the collection form.</p>
 <tbody>
 <tr><td><code>in</code></td><td><code>record</code> (a record ID of this project), or one field
     reference such as <code>[specimen_id]</code> (a value saved in that field, in any record)</td></tr>
-<tr><td><code>event</code></td><td>Look in one event only, by its unique event name</td></tr>
+<tr><td><code>event</code></td><td>Look in one event only, by its unique event name. Not with
+    <code>"scope":"event"</code>; with <code>"in":"record"</code> only beside <code>return</code>
+    or <code>where</code>, where it names the event the values are read from</td></tr>
 <tr><td><code>scope</code></td><td><code>project</code> (default), <code>dag</code> (records of the same
-    Data Access Group) or <code>event</code> (the event of the entry being checked)</td></tr>
+    Data Access Group) or <code>event</code> (the event of the entry being checked). With
+    another <code>project</code> only <code>project</code>; with <code>"in":"record"</code>
+    not <code>event</code></td></tr>
 <tr><td><code>match</code></td><td>Look only at saved entries whose target field equals a field of
-    this record, e.g. <code>{"site_code":"[site]"}</code>; up to 5 pairs</td></tr>
+    this record, e.g. <code>{"site_code":"[site]"}</code>; up to 5 pairs. Not with
+    <code>"in":"record"</code></td></tr>
 <tr><td><code>return</code></td><td>Copy fields of the entry found into fields of this form,
     e.g. <code>{"lab_site":"[result_site]"}</code>; up to 10 pairs (see below)</td></tr>
 <tr><td><code>where</code></td><td>A condition the entry found must meet, e.g.
     <code>"[consent]='1' and [status]&lt;&gt;'3'"</code>; up to 10 fields (see below)</td></tr>
 <tr><td><code>whereMessage</code></td><td>The message staff see when the value is saved, but
-    not in an entry that meets <code>where</code></td></tr>
-<tr><td><code>surveys</code></td><td><code>true</code> to check on surveys too (off by default)</td></tr>
+    not in an entry that meets <code>where</code>; needs <code>where</code></td></tr>
+<tr><td><code>surveys</code></td><td><code>true</code> to check on surveys too (off by default);
+    not with <code>return</code></td></tr>
 <tr><td><code>project</code></td><td>Look in another project on the same server, by project id or by an
     alias set in this project's module settings; that project must agree (see below)</td></tr>
 <tr><td><code>caseSensitive</code></td><td><code>true</code> compares letter case exactly, in
-    the lookup and in <code>when</code> (off by default: <code>sp-1</code> finds <code>SP-1</code>)</td></tr>
-<tr><td><code>message</code>, <code>blockSave</code>, <code>when</code></td><td>As for the other tags</td></tr>
+    the lookup, in <code>when</code> and in <code>where</code> (off by default, so
+    <code>sp-1</code> finds <code>SP-1</code>)</td></tr>
+<tr><td><code>message</code>, <code>blockSave</code> (default <code>off</code>),
+    <code>when</code></td><td>As for the other tags. <code>when</code> reads fields of this
+    entry only; an event or instance reference in it is refused</td></tr>
 </tbody>
 </table>
 </div>
 
+<p>Any other key is a configuration error, <code>references</code> included. A field named
+<code>record</code> cannot be searched or matched, since <code>record</code> stands for the
+record ID.</p>
+
 <h2>Field types</h2>
 
-<p>Text, dropdown, radio and SQL fields. The field searched in, and each pair of
-<code>match</code> fields, must be stored the same way: two dates, two datetimes to the
-minute, two datetimes to the second, two times of the same precision, or neither a date
-nor a time, because dates are compared as stored. Two fields that hold numbers must use the
-same decimal mark.</p>
+<p>Text, dropdown, radio and SQL fields. The searched field and each <code>match</code>
+target must hold one value (no checkbox, file or descriptive field). The field searched in,
+and each pair of <code>match</code> fields, must be stored the same way: two dates, two
+datetimes to the minute, two datetimes to the second, two times of the same precision, or
+neither a date nor a time, because dates are compared as stored. Two fields that hold
+numbers must use the same decimal mark.</p>
 
 <h2>What is checked, and when</h2>
 
 <ul>
-<li>The check runs when the value is entered or changed, not on every keystroke. It
-    shows <strong>found</strong>, <strong>not found</strong>, or <strong>could not check</strong>.
-    "Could not check" never blocks a save. A failed answer to Save's second question
-    about a held "not found" (below) leaves that "not found" in force.</li>
-<li>Clicking Save re-checks the field first and waits for an answer still on its way, up
-    to 10 seconds. A value typed and saved at once is therefore checked before the save.</li>
+<li>The check runs when the value is entered or changed, and once as the form opens,
+    not on every keystroke. It shows <strong>found</strong>, <strong>not found</strong>, or
+    <strong>could not check</strong>; a rule with <code>where</code> adds a fourth answer for
+    staff (below). "Could not check" never blocks a save.</li>
 <li>With several <code>when</code> branches, the page sends the values its conditions
     read, so the server answers from the branch the page is enforcing.</li>
 <li>Values are trimmed and A-Z letter case is ignored unless the rule sets
@@ -67,33 +83,48 @@ same decimal mark.</p>
     <code>007</code>. Dates are compared as REDCap stores them (Y-M-D), whatever format the
     field shows.</li>
 <li><code>@UVEXISTS=record</code> never finds the record being edited. A record ID typed in
-    another letter case is found after one read of every record ID, and so is
+    another letter case is found through the value index or the data table, and so is
     <code>007</code> for record <code>7</code> when the record-ID field is validated as a
-    number.</li>
-<li>Save never asks the server: it goes by the answer the page has, so a "not found"
-    blocks as the rule says and a "found" lets the save through. A lookup already on its
-    way holds the save with no dialog, for at most 1.5 seconds, and the save goes on by
-    itself when the answer lands.</li>
+    number. With <code>"caseSensitive":true</code> only the exact ID is found.</li>
+<li>Save never asks the server. It goes by the answer the page has, so a "not found"
+    blocks as the rule says and a "found" lets the save through. Only a lookup already on
+    its way, such as one for a value typed just before Save, holds the save, with no dialog,
+    for at most 1.5 seconds (the Control Center setting "Live lookups: how long a save
+    waits", up to 10 seconds). The save goes on by itself when the answer lands. With no
+    answer by then, the value counts as "could not check" and the check after the save
+    decides.</li>
 <li>A blank value checks nothing, and so does a blank <code>match</code> field on the
     same page. A <code>match</code> field on another form that is still blank shows
     "could not check" to staff.</li>
-<li>Signed-in users are answered only when they may open the forms the lookup reads (the
-    searched field's, the <code>match</code> fields' and the <code>where</code> fields'), and
-    at most 60 times a minute. A user in a Data Access Group is answered only on records
-    of their own group. Staff in no group see the record the value was found in; staff in
-    a group see it only when it is in their group. A record-ID lookup never names a
-    record.</li>
-<li>REDCap may confine a group user's reads to their own group. A "not found" from a rule
-    that looks across groups is kept only when the module sees other groups' records in
-    the same request; otherwise it is "could not check".</li>
+<li>Signed-in users are answered only when they may open the forms that hold this field,
+    the searched field, the <code>match</code> fields and the <code>where</code> fields (and,
+    with <code>return</code>, the copied fields). Each session may look up at most 120 new
+    values a minute, shared with <code>@UVUNIQUE</code> (the Control Center setting "Live
+    lookups: new values a minute"); a value it asked about in the last ten minutes is not
+    counted. Staff in no group see the record the value was found in; staff in a group see
+    it only when it is in their group. A record-ID lookup never names a record.</li>
+<li>A user in a Data Access Group learns whether a value is saved in another group, never
+    which record holds it. A rule with <code>match</code> or <code>where</code> is judged on
+    the entries of their own group only, and answers "could not check" when the value is
+    saved in another group but no entry of their own group passes.</li>
+<li>The module asks its value index which records hold the value, confirms them against
+    the data table, and reads only those; a "not found" reads no record. A field of more
+    than 50,000 saved values whose index cannot answer is not read whole for a live lookup;
+    the page answers "could not check" and the Validation scan checks the field. Where the
+    data table cannot be read, a "not found" from a rule that looks across groups is kept
+    only when the module sees other groups' records in the same request.</li>
 <li>The page config never carries where the rule looks (<code>in</code>,
-    <code>event</code>, <code>scope</code>, <code>match</code>, <code>where</code>). On a survey a
-    misconfigured rule shows a general notice, and the "no access" reason staff see
-    names no form or field.</li>
+    <code>event</code>, <code>scope</code>, <code>match</code>, <code>where</code>), except the
+    name of a searched field on the tagged field's own form, whose value the page sends
+    with the lookup. On a survey a misconfigured rule shows a general notice, and a
+    "no access" reason names no form or field.</li>
 <li>On a <strong>survey</strong> the check runs only when the rule says
-    <code>"surveys": true</code>, and the answer is found or not found, never a record.
-    The opt-in is refused when any field the lookup touches is an Identifier. Survey
-    lookups may cause at most 60 reads of a whole searched field a minute per project.</li>
+    <code>"surveys": true</code> and the tagged field is on the survey being filled in. The
+    answer is found or not found, never a record. The opt-in is refused when any field the
+    lookup touches is an Identifier, the record-ID field included for
+    <code>@UVEXISTS=record</code>. Where the value index cannot answer, a survey lookup reads
+    the searched field, and survey lookups may cause at most 60 such reads a minute per
+    project.</li>
 </ul>
 
 <h2>Looking in another project</h2>
@@ -114,22 +145,27 @@ same decimal mark.</p>
     <code>"surveys": true</code>.</li>
 <li>Until that agreement passes, every problem shows the same setup error, and nothing of
     the searched project is read. Field errors come after.</li>
-<li>The record found there is never shown. Every lookup, answered or refused, is written to
-    the searched project's module log, with the value as a keyed hash under that project's
-    key, or left out when that project logs no values.</li>
-<li>At most 30 lookups a minute per browser session into one project. One project answers
-    at most 1,200 a minute for signed-in data entry, another 1,200 for post-save checks and
-    scans, and 120 for survey respondents; the first two are Control Center settings. Over
-    any of them the answer is "could not check", and the searched project's log gets one
-    "throttled" line a minute.</li>
-<li>The audit asks as the user who saved. A user in a Data Access Group of the searched
-    project gets "could not check" after saving: a check confined to that group would log a
-    value saved in another group as missing, and the same save by someone else as clean.</li>
+<li>Staff are never shown the record found there. A rule copies it with <code>return</code>
+    only when the agreement lists <code>record</code> among the fields it may copy. Every
+    lookup, answered or refused, is written to the searched project's module log, with the
+    value as a keyed hash under that project's key, or left out when that project logs no
+    values.</li>
+<li>Each browser session may make at most 30 lookups a minute into one project. One
+    project answers at most 1,200 a minute for signed-in data entry, as many again for
+    post-save checks and scans, and a fixed 120 for survey respondents. Administrators set
+    the 30 and the 1,200 in the Control Center. Over any limit the answer is "could not
+    check", and the searched project's log gets one "throttled" line a minute.</li>
+<li>The audit asks as the user who saved. A save with no signed-in user is checked only
+    when the searched project answers survey respondents. A user in a Data Access Group of
+    the searched project gets "could not check" after saving, because a check confined to
+    that group would log a value saved in another group as missing, and the same save by
+    someone else as clean.</li>
 <li>The Validation scan reads the searched project once per searched field and request.
     Each branch of the rule is judged on its own. A branch the scanning user would not be
     answered for, or that needs a project where that user is in a Data Access Group, is
     reported as not evaluated. A stored scan that looked up values in a project the reader
-    would not be answered by is not shown to that reader.</li>
+    would not be answered by is not shown to that reader. A scan confined to one Data Access
+    Group of this project still checks these rules.</li>
 </ul>
 
 <h2>Copying fields of the entry found</h2>
@@ -165,8 +201,14 @@ as D-M-Y, <code>01-03-2026</code>.</p>
     value, a Missing Data Code, a <code>when</code> that is false and a value no branch
     applies to empty them. "Could not check" leaves them as they are. A branched rule owns
     the fields of every branch, so the branch that applies fills its own and empties the
-    others'. Mark the fields <code>@READONLY</code>, since a value typed there is
-    overwritten at the next check.</li>
+    others'. Each field must be <code>@READONLY</code> or <code>@HIDDEN</code> on the
+    data-entry form, since a value typed there is overwritten at the next check; a field
+    without either is refused.</li>
+<li><strong>Values of the entry looked up before.</strong> When the value changes and the
+    new lookup copies nothing ("could not check", an entry outside the user's group), the
+    page empties the fields and says so, so a save never stores one specimen beside another
+    specimen's site. When entries disagree, the fields are kept only if they hold the
+    values of one of those entries, and the save judges the same way.</li>
 <li><strong>Where the values come from.</strong> The entry where <code>in</code> and every
     <code>match</code> matched, in the same record, event and repeat instance. A copied
     field must be on the form of <code>in</code> or on a form that does not repeat. In a
@@ -239,9 +281,12 @@ value the field there can.</p>
 <ul>
 <li><strong>Rights.</strong> A copied value shows data from the entry found, so the page
     fills the fields only for a user who may open every form the lookup reads (the form of
-    the searched field, of each <code>match</code> field and of each copied field). Anyone
-    else gets "could not check". The save checks the person who saved the same way; without
-    those rights the fields keep their values and the audit logs a rule problem.</li>
+    this field, of the searched field, of each <code>match</code> and <code>where</code>
+    field and of each copied field). Anyone else gets "could not check". The save checks the
+    person who saved the same way; without those rights the fields keep their values and
+    the audit logs a rule problem. The audit writes only into a form that person may
+    change, and on a locked form or record, or a form the user may only read, the page
+    fills nothing.</li>
 <li><strong>Surveys and saves without a user.</strong> A rule with <code>return</code>
     cannot use <code>"surveys":true</code>. A survey respondent's save neither fills nor
     empties the fields, even when the form is also a survey. A save REDCap runs without a
@@ -252,8 +297,9 @@ value the field there can.</p>
 <li><strong>On the page.</strong> The page fills the fields as it opens and after each
     answer. The first fill does not mark the form as changed, though calculations and
     branching logic that read the fields still run; later fills raise an input and a change
-    event, as typing does. Save waits for a lookup on its way, even with
-    <code>"blockSave":"off"</code> and on a <code>@READONLY</code> field. A "found" answer
+    event, as typing does. Save waits for a lookup on its way, for the same 1.5 seconds at
+    most, even with <code>"blockSave":"off"</code> and on a <code>@READONLY</code> field. A
+    "found" answer
     is asked again when the field is judged 30 seconds or more after it, except at Save, which
     never asks.</li>
 <li><strong>On save.</strong> The post-save audit asks again as the person who saved and
@@ -263,13 +309,17 @@ value the field there can.</p>
     any other field is written exactly, so <code>007</code> replaces <code>7</code>.</li>
 <li><strong>A choice the page does not offer.</strong> When <code>@HIDECHOICE</code> or
     <code>@UVCHOICES</code> took the option off the page, the page empties the dropdown or
-    radio field and an amber line names the field. The save writes the code all the same,
-    since the field's choice list holds it.</li>
-<li><strong>The cost.</strong> A lookup that copies values reads every saved value of the
-    searched field and of the copied fields, as a "not found" does for any other rule,
-    because a narrowed read can miss an entry spelled another way. The read is kept for the
-    rest of the request and the signed-in user, so an import of many records by one user
-    reads the searched project once.</li>
+    radio field and an amber line names the field. The save also leaves the field empty for
+    a code that an <code>@UVCHOICES</code> filter hides in that record. A code that only
+    <code>@HIDECHOICE</code> hides is still written by the save, since the field's choice
+    list holds it.</li>
+<li><strong>The cost.</strong> A lookup that copies values reads the records the value
+    index or the data table names as holding the value, 200 at a time, and stops once two
+    entries disagree; a value saved nowhere reads no record. Where the data table cannot be
+    read, it reads every saved value of the searched field and of the copied fields,
+    because a narrowed read can miss an entry spelled another way. That read is kept for
+    the rest of the request and the signed-in user, so an import of many records by one
+    user reads the searched project once.</li>
 <li>The project setting "@UVEXISTS returned values" (<code>exists-return-no-save</code>)
     keeps the page fill and writes nothing when a record is saved. The Validation scan
     never writes.</li>
@@ -291,8 +341,8 @@ the fields searched and copied.</p>
 <h2>Only entries that meet conditions</h2>
 
 <p>With <code>where</code> the value must be saved in an entry that meets a condition on
-that entry. The condition takes the language of <code>when</code>: one comparison, or several
-joined with <code>and</code>, <code>or</code> and <code>not</code>, with parentheses and
+that entry. The condition takes the language of <code>when</code>, so it may be one
+comparison, or several joined with <code>and</code>, <code>or</code> and <code>not</code>, with parentheses and
 keywords in any letter case.</p>
 
 <pre><code>@UVEXISTS={"in":"[specimen_id]","project":"lab",
@@ -328,20 +378,23 @@ keywords in any letter case.</p>
     numbers by value. A comparison with a blank side of <code>&lt;</code>, <code>&gt;</code>,
     <code>&lt;=</code> or <code>&gt;=</code> is never true, and <code>not(...)</code> around it
     does not make it true. A blank status is not <code>'3'</code>, so
-    <code>[status]&lt;&gt;'3'</code> passes it. Missing Data Codes are
-    plain values. Dates are written Y-M-D, times as <code>'08:30'</code>, and numbers with a
+    <code>[status]&lt;&gt;'3'</code> passes it. A saved Missing Data Code is read as
+    written by <code>=</code> and <code>&lt;&gt;</code>, and gives no answer to the other
+    four, as a blank does. Dates are written Y-M-D, times as <code>'08:30'</code>, and numbers with a
     decimal point; a decimal-comma field is read by value. A checkbox box is tested as
     <code>[field(code)]</code>.</li>
-<li><strong>Arithmetic.</strong> In a project with arithmetic in conditions turned on,
-    <code>where</code> may work a value out, as in
+<li><strong>Arithmetic.</strong> Only where the project setting "Enable arithmetic in
+    conditions" is on, <code>where</code> may work a value out, as in
     <code>"[ga_weeks] * 7 + [ga_days] &gt;= 259"</code> (see
-    <a href="../uvassert/"><code>@UVASSERT</code></a>). An entry that holds the value but
-    whose <code>where</code> cannot be worked out (a number past 4,096 digits, or the
-    record's arithmetic budget spent) makes the lookup "could not check", never
-    "not found", so it holds no save.</li>
+    <a href="../uvassert/"><code>@UVASSERT</code></a>); while it is off, such a
+    <code>where</code> is refused. An entry that holds the value but whose
+    <code>where</code> cannot be worked out (a number past 4,096 digits, or a spent
+    evaluation budget) makes the lookup "could not check", never "not found", unless
+    another entry passes, so it holds no save.</li>
 <li><strong>What it can test.</strong> Up to 10 fields of the entry found, each on the form
     searched or on a form that does not repeat, and in a longitudinal project in every event
-    the entry can be found in. No event or instance references and no <code>[record]</code>.
+    the entry can be found in. No event or instance references, no <code>{alias}</code> and
+    no <code>[record]</code>.
     With <code>"in":"record"</code>, every field is on a form that does not repeat, and a
     longitudinal project names the event with <code>event</code>.</li>
 <li><strong>Rights and agreements.</strong> The <code>where</code> fields are fields the
@@ -362,3 +415,8 @@ completed is reported as a rule problem, never as a pass. A scan confined to one
 Group reports a rule that looks across groups as not evaluated, because a value saved only in
 another group would read as not found. A durable scan with <code>@UVEXISTS</code> rules claims
 coverage through its change fence only when no record changed during the run.</p>
+
+<p>With <a href="../uvjustify/"><code>@UVJUSTIFY</code></a> on the field, a value that is not
+found, or saved only in entries that fail <code>where</code>, saves once the reason field
+holds a reason. <code>@UVEXISTS</code> is an action tag only; the Configure dialog has no rule
+for it.</p>

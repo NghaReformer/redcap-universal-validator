@@ -6,6 +6,8 @@ on:
     paths:
       - 'site/**'
       - '.github/workflows/pages.yml'
+      # Tag pages link the guide's section anchors, read from its headings at build time.
+      - 'docs/action_tag_validation_examples.md'
   workflow_dispatch:
 
 # The deploy job needs to write Pages and mint an OIDC token; nothing writes

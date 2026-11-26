@@ -1,7 +1,7 @@
 # Action Tag Validation Examples
 
 A worked, parameter-by-parameter guide to the action tags of the **Universal
-Field Validator** module (current implementation). Every tag is shown from its
+REDCap Validation Toolkit** module (current implementation). Every tag is shown from its
 simplest form to its most complete, with the meaning of each option and what the
 person entering data will see.
 
@@ -3943,7 +3943,7 @@ module does not remove them: `/var/redcap/growth` on Linux, for example, or
 to read it. The full `index.json` of this level is shown under Example 3.
 
 **Step 5. Point the module at it.** In Control Center, External Modules,
-Universal Field Validator, Configure, set "@UVRANGE growth references —
+Universal REDCap Validation Toolkit, Configure, set "@UVRANGE growth references —
 folder of extra growth references" to the folder's full path. Only an
 administrator can, and it applies to every project on the server. Its
 references are added to the WHO ones.
@@ -7458,7 +7458,7 @@ rule covers many fields, when you want a rule that is not tied to the data dicti
 or when a designer should not edit annotations.
 
 **Step 1 — open it.** Control Center or the project's *External Modules* page →
-**Universal Field Validator** → **Configure**.
+**Universal REDCap Validation Toolkit** → **Configure**.
 
 **Step 2 — project-wide settings** (top of the dialog):
 
@@ -8038,7 +8038,7 @@ With *Enable arithmetic in conditions* on in the project settings:
 
 ---
 
-*Documents Universal Field Validator 2.5.0. Every tag on this page is parsed by
+*Documents Universal REDCap Validation Toolkit 2.5.0. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see

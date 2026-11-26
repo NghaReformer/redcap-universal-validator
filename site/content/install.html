@@ -1,97 +1,215 @@
-<p>Installing takes three steps: a REDCap administrator enables the module once per
-server, a project administrator enables it on a project, and a designer adds the
-rules.</p>
+<p>Installing takes three steps. A REDCap administrator installs and enables the module
+once per server, a project administrator enables it on a project, and a designer adds the
+rules. The module was called Universal Field Validator up to 2.4.x. Its folder prefix,
+namespace, <code>@UV</code> tags and settings did not change with the name, so an
+administrator who upgrades finds the module under its new name, Universal REDCap
+Validation Toolkit, with every project's settings, rules and log kept.</p>
 
-<h2>1. Install the module — administrator, once per server</h2>
+<h2>Requirements</h2>
 
-<p><strong>From a downloaded copy</strong></p>
+<ul>
+<li>REDCap 13.7.0 or later (External Module Framework version 14).</li>
+<li>PHP 7.4.0 or later with the <code>mbstring</code> and <code>ctype</code> extensions.
+    Without one of them, enabling the module and each save write a
+    <code>uvalidate-missing-extension</code> entry to the module log, the save audit does
+    not run, and the Validation scan page names the missing extension.</li>
+<li>A database user with the <code>CREATE</code> grant to make the module's tables and
+    <code>ALTER</code> to upgrade them. Without <code>CREATE</code> no table is made: the
+    module still checks in the browser and audits after each save, the lookups read the
+    data table, lookups from surveys are refused, and <code>@UVCOUNTER</code> gives no
+    number.</li>
+<li>REDCap's cron running, for the module's three crons.</li>
+</ul>
+
+<h2>1. Install the module (administrator, once per server)</h2>
 
 <ol>
-<li>Put the module folder on the server under <code>modules/</code>, named with its
-version — for example <code>redcap/modules/universal_validator_v1.6.1/</code>. The
-folder must contain <code>config.json</code> at its top level.</li>
+<li>Download <code>universal_validator_vX.Y.Z.zip</code> from the
+<a href="https://github.com/NghaReformer/redcap-universal-validator/releases">releases
+page</a> and unzip it into the server's <code>modules/</code> folder. It holds one folder,
+<code>universal_validator_vX.Y.Z</code>, with <code>config.json</code> at its top level,
+for example <code>redcap/modules/universal_validator_v2.5.0/</code>. Keep that folder
+name: External Modules reads the module's version from it.</li>
 <li>Go to <strong>Control Center → External Modules → Manage</strong>. The module
 appears as available. Click <strong>Enable</strong>.</li>
 </ol>
 
-<p>Download a versioned copy from the
-<a href="https://github.com/NghaReformer/redcap-universal-validator/releases">releases
-page</a>.</p>
-
 <p><strong>From the REDCap repository</strong> (once published): Control Center →
 External Modules → <strong>View modules available in the repository</strong> → find
-<em>Universal Field Validator</em> → <strong>Download</strong> →
+<em>Universal REDCap Validation Toolkit</em> → <strong>Download</strong> →
 <strong>Enable</strong>.</p>
 
-<h2>2. Enable it on a project — project administrator</h2>
+<h3>Versions and upgrades</h3>
+
+<ul>
+<li>A release is tagged <code>vX.Y.Z</code>, digits only. The same number names the zip,
+    the folder and the first version heading of the folder's <code>CHANGELOG.md</code>,
+    and each release has a higher number than the one before, so REDCap lists it as an
+    upgrade.</li>
+<li>To upgrade, unzip the new release next to the old folder and enable the new version
+    in <strong>Control Center → External Modules → Manage</strong>. REDCap runs one version
+    for all projects.</li>
+<li>Do not rename a module folder or copy a build into a folder with another number:
+    REDCap would then show a version the code is not. To see which build a folder holds,
+    open its <code>CHANGELOG.md</code>.</li>
+</ul>
+
+<p><strong>Folder numbers already in use.</strong> On the CHPR test server
+(chpr-redcap.org) four folders hold builds whose tag is another number, or no tag. No
+release takes these numbers, and the release check refuses a tag that does.</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Folder</th><th>Holds</th></tr></thead>
+<tbody>
+<tr><td><code>universal_validator_v2.3.0</code></td><td>tag <code>v2.3.0-rc.1</code> (78d1acd)</td></tr>
+<tr><td><code>universal_validator_v2.3.1</code></td><td>tag <code>v2.3.0-rc.2</code> (680b8fb)</td></tr>
+<tr><td><code>universal_validator_v2.3.2</code></td><td>tag <code>v2.3.0-rc.3</code> (ba09488)</td></tr>
+<tr><td><code>universal_validator_v2.4.1</code></td><td>an untagged build of 4b55ce4, whose changes are in 2.5.0</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>The tables it creates</h3>
+
+<p>The module makes at most 22 tables of its own, all named <code>uv_</code>, with
+<code>CREATE TABLE IF NOT EXISTS</code>, and writes to no table of REDCap's. Tables are
+made only when an administrator enables the module, installs a new version or saves its
+system settings, never during data entry, and that request waits until every statement
+has run, so upgrade outside working hours and back up the database first.</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Tables</th><th>Created</th><th>What they hold</th></tr></thead>
+<tbody>
+<tr><td><code>uv_rate_bucket</code></td><td>Always</td><td>A counter that limits
+    <code>@UVUNIQUE</code> and <code>@UVEXISTS</code> lookups from surveys and into other
+    projects</td></tr>
+<tr><td><code>uv_counter_def</code>, <code>uv_counter</code>,
+    <code>uv_counter_entry</code>, <code>uv_counter_unit</code></td><td>Always</td><td>The
+    <code>@UVCOUNTER</code> ledger. Never dropped, also when the module is disabled with
+    the setting that drops its tables</td></tr>
+<tr><td><code>uv_lookup_key</code>, <code>uv_lookup_field</code>,
+    <code>uv_lookup_sync</code>, <code>uv_lookup_record</code>,
+    <code>uv_lookup_def</code></td><td>Unless <em>Live lookups: turn OFF the value
+    index</em> is checked</td><td>The value index of the live lookups, keyed hashes of
+    saved values</td></tr>
+<tr><td>The scan's twelve, <code>uv_schema_version</code> and eleven others</td><td>Only
+    with the durable scan switched on for the server</td><td>Scan runs, findings and their
+    audit rows</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The schema is at version 10 in 2.5.0. Upgrading from 2.4.x applies version 9
+(<code>uv_lookup_def</code>) and version 10 (the four <code>@UVCOUNTER</code> tables), each
+one <code>CREATE TABLE IF NOT EXISTS</code>, also on a server without the scan. The value
+index changes its keys from a plain MD5 to a keyed hash. The old keys stop being read at
+once, the <code>uv_lookup_index</code> cron removes them, and each field's index is built
+again when a lookup next asks for it; until then the lookups read the data table. The
+module makes its hashing key when it is enabled or upgraded and keeps it in the system
+setting <code>log-hmac-key</code>; back that setting up with the database, since a
+<code>@UVCOUNTER</code> started under one key gives no number under another.</p>
+
+<p>Disabling the module deletes nothing unless the system setting that deletes the
+module's tables on disable (<code>scan-system-drop-tables-on-disable</code>, off by
+default) is checked; even then the <code>@UVCOUNTER</code> ledger stays.</p>
+
+<h3>The crons</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Cron</th><th>Runs every</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>uv_scan_reap_abandoned</code></td><td>15 minutes</td><td>Ends scan runs that
+    stopped making progress, removes extra worker places, and closes the previous findings
+    of a project whose latest whole-project scan finished complete</td></tr>
+<tr><td><code>uv_scan_expire_values</code></td><td>hour</td><td>Clears stored value
+    previews past their retention or revoked by a tightened privacy setting, and removes
+    finished scans past their retention</td></tr>
+<tr><td><code>uv_lookup_index</code></td><td>5 minutes</td><td>Builds and refreshes the
+    value index of the live lookups, and drops the index of a field no lookup has used in
+    30 days. Runs whether the scan is on or not</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The two scan crons do nothing while the durable scan is switched off.</p>
+
+<h2>2. Enable it on a project (project administrator)</h2>
 
 <p>Project <strong>External Modules</strong> page → <strong>Enable a module</strong> →
-<em>Universal Field Validator</em>.</p>
+<em>Universal REDCap Validation Toolkit</em>. Its <strong>Configure</strong> dialog then
+holds the project's settings and its dialog rules. Settings to decide before data entry
+starts:</p>
+
+<ul>
+<li><strong>How to log invalid values caught by the post-save audit</strong>:
+    <code>hashed</code> (the default, a keyed hash of the value with the record id as it
+    is), <code>none</code> (no value, the record id as a keyed hash), <code>raw</code> or
+    <code>off</code>. A keyed hash is pseudonymisation, not anonymity.</li>
+<li><strong>Enable event and instance references</strong> and <strong>Enable arithmetic
+    in conditions</strong>, both opt-in. While off, a rule that needs them shows a
+    configuration error.</li>
+<li>The <code>@UVWINDOW</code> time zone and first day of the week, whether
+    <code>@UVRANGE</code> and <code>@UVEXISTS</code> returned values are written on save,
+    <code>@UVEXISTS</code> project aliases and the projects that may look values up here,
+    shared reference fields, quiet mode, the notice after a save, and the scan's report
+    and retention settings.</li>
+</ul>
+
+<p>The examples guide's
+<a href="https://github.com/NghaReformer/redcap-universal-validator/blob/main/docs/action_tag_validation_examples.md#the-configure-dialog-setting-by-setting">Configure
+dialog, setting by setting</a> lists every project and system setting with its
+default.</p>
 
 <h2>3. Add validation rules</h2>
 
-<p>One rule is one kind of validation, applied to any number of fields. There are two
-places to declare rules and they mix freely. A field claimed twice shows a
-configuration error rather than quietly running two validators.</p>
-
-<h3>A. The Configure dialog</h3>
-
-<p>Add one <strong>Validation rule</strong> per kind of validation:</p>
-
-<ul>
-<li><strong>Rule label</strong> — optional, your own name for the rule, such as
-"Specimen IDs".</li>
-<li><strong>What this rule checks</strong> — the rule kind: Single value, Pooled,
-Constraint, Required or Choices.</li>
-<li><strong>Field(s)</strong> — pick fields with the picker and click its
-<strong>+</strong> to add more to the same rule, or type extra field names into the
-<strong>fast entry</strong> box, comma- or space-separated. Unknown names show a
-configuration error.</li>
-<li><strong>Check-character method</strong> — must match how the IDs were minted. The
-generator's default is ISO 7064 Mod 37,36. To validate a plain format with no check
-character, choose <em>No check character</em> and set the format pattern.</li>
-</ul>
-
-<h3>B. Field annotations — best for bulk setup</h3>
-
-<p>Tag fields where you already design them: the <strong>Action Tags / Field
-Annotation</strong> box in the Online Designer, or the <code>field_annotation</code>
-column of the data dictionary CSV. To validate 50 fields, fill one spreadsheet column
-and upload the dictionary once.</p>
+<p>Rules are declared in two places, which mix freely. The Configure dialog offers four
+tags as rule kinds: <em>Single value</em> and <em>Pooled</em> (<code>@UVALIDATE</code>),
+<em>Constraint</em> (<code>@UVASSERT</code>), <em>Required</em>
+(<code>@UVREQUIRED</code>) and <em>Unique</em> (<code>@UVUNIQUE</code>). Every tag can be
+written in the <strong>Action Tags / Field Annotation</strong> box of the Online Designer
+or the <code>field_annotation</code> column of the data dictionary CSV, and the other
+eight exist only there. To tag 50 fields, fill one spreadsheet column and upload the
+dictionary once.</p>
 
 <pre><code>@UVALIDATE                                     default check, message only
 @UVALIDATE=verhoeff                            pick the algorithm
 @UVALIDATE={"algorithm":"none","pattern":"FC[0-9]{4}","blockSave":"hard"}
 @UVALIDATE={"type":"pooled","expectedIds":3}   pooled field, warn unless 3 IDs</code></pre>
 
-<p>Recognised JSON keys for <code>@UVALIDATE</code>: <code>type</code>,
-<code>algorithm</code>, <code>source</code>, <code>pattern</code>, <code>strip</code>,
-<code>alternates</code>, <code>keepChars</code>, <code>idLengths</code>, <code>idMinLen</code>,
-<code>idMaxLen</code>, <code>expectedIds</code>, <code>blockSave</code>,
-<code>when</code>, <code>suggestFix</code>, <code>note</code>, <code>caseSensitive</code>.
-Use double quotes inside
-the JSON.</p>
-
 <div class="note">
-<p>A malformed tag — a typo'd key, an unknown algorithm, bad JSON, or a tag on an
-unsupported field type — shows a configuration error in a notice at the top of the
-form rather than failing silently. Fields with identical tags are grouped into one rule
-automatically.</p>
+<p>A malformed tag (a misspelt key, a setting written twice, bad JSON, or a tag on a
+field type it does not take) shows a configuration error under the field rather than
+failing silently, and the Configure dialog refuses to save a rule it cannot use.
+Different tags on one field all apply. Two rules of the same kind on one field branch by
+their <code>when</code> conditions, and at most one of them may have none;
+<code>@UVWRITEONCE</code>, <code>@UVJUSTIFY</code> and <code>@UVCOUNTER</code> do not
+branch and go on a field once.</p>
 </div>
 
-<p>The other tags are documented on their own pages:
+<p>Each tag has its own page: <a href="../uvalidate/">@UVALIDATE</a>,
 <a href="../uvassert/">@UVASSERT</a>, <a href="../uvrequired/">@UVREQUIRED</a>,
 <a href="../uvunique/">@UVUNIQUE</a>, <a href="../uvchoices/">@UVCHOICES</a>,
-<a href="../uvwindow/">@UVWINDOW</a>, <a href="../uvexists/">@UVEXISTS</a> and
-<a href="../uvrange/">@UVRANGE</a>.</p>
+<a href="../uvwindow/">@UVWINDOW</a>, <a href="../uvexists/">@UVEXISTS</a>,
+<a href="../uvrange/">@UVRANGE</a>, <a href="../uvdelta/">@UVDELTA</a>,
+<a href="../uvwriteonce/">@UVWRITEONCE</a>, <a href="../uvjustify/">@UVJUSTIFY</a> and
+<a href="../uvcounter/">@UVCOUNTER</a>.</p>
 
-<h2>Requirements</h2>
+<h2>The Validation scan (opt-in)</h2>
 
-<ul>
-<li>REDCap 13.7.0 or later (External Module Framework version 14)</li>
-<li>PHP 7.4.0 or later</li>
-</ul>
+<p>The Validation scan checks values already saved, including those that came through
+the Data Import Tool or the API, which the live checks cannot stop. It stays off until an
+administrator checks <code>scan-system-enable-durable</code> in the system settings and the
+project checks <code>scan-enable-durable</code>; both are off by default. Turning the
+system switch on creates the scan's twelve tables. Pilot it on one project first. Its
+page, <strong>Validation scan</strong> in the project's left menu, is shown to users with
+design rights, and a run also needs Full Data Set export rights. Live checks, the audit
+after each save and <code>@UVCOUNTER</code> numbering run whether the scan is on or
+not.</p>
 
-<p>The full install document, including the parts not repeated here, is
+<p>The full install document, with the upgrade notes for every schema version, the
+REDCap tables the module reads and what disabling does, is
 <a href="https://github.com/NghaReformer/redcap-universal-validator/blob/main/docs/INSTALL.md"><code>docs/INSTALL.md</code></a>
 in the repository.</p>

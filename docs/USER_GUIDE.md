@@ -1,7 +1,7 @@
-# Universal Field Validator — User & Training Guide
+# Universal REDCap Validation Toolkit — User & Training Guide
 
 A hands-on guide to validating IDs, codes, and structured text in REDCap with the
-**Universal Field Validator** external module (v0.8.0). It catches a mistyped
+**Universal REDCap Validation Toolkit** external module as it stood at v0.8.0, when it was called Universal Field Validator. It catches a mistyped
 participant ID, a mis-scanned specimen barcode, or an off-format lab number while
 the person who typed it is still looking at the field — before the bad value ever
 reaches your dataset.
@@ -167,13 +167,13 @@ Two limits to keep in mind from the start:
    available. Click **Enable**.
 
 **From the REDCap repository** (once published): Control Center → External
-Modules → **View modules available in the repository** → find *Universal Field
-Validator* → **Download** → **Enable**.
+Modules → **View modules available in the repository** → find *Universal REDCap
+Validation Toolkit* → **Download** → **Enable**.
 
 ### 2. Enable on a project (project administrator)
 
-Project **External Modules** page → **Enable a module** → *Universal Field
-Validator*.
+Project **External Modules** page → **Enable a module** → *Universal REDCap
+Validation Toolkit* (called Universal Field Validator up to 2.4.x).
 
 ### 3. Set the project-level privacy option
 
@@ -206,7 +206,7 @@ All three produce the same internal rule and can be mixed freely across a projec
 
 | Channel | Best when | Where |
 |---|---|---|
-| **Configure dialog** | You have a handful of rules and want a guided form | Project → External Modules → *Universal Field Validator* → **Configure** |
+| **Configure dialog** | You have a handful of rules and want a guided form | Project → External Modules → *Universal REDCap Validation Toolkit* → **Configure** |
 | **Fast entry** | One rule covers many fields and you know their names | The "Fast entry" box inside a dialog rule |
 | **`@UVALIDATE` annotations** | Bulk setup — tagging many fields, or configuring as you design | The Online Designer's Action Tags box, or the `field_annotation` column of the data dictionary CSV |
 

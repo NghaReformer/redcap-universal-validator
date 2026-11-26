@@ -1,64 +1,148 @@
-<p><code>@UVALIDATE</code> is the module's flagship rule. It recomputes a field's
-check character, tests its format against a regex pattern, or both — and reports
+<p><code>@UVALIDATE</code> checks that an ID is well formed. It recomputes the field's
+check character, tests the value against a format pattern, or both, and it reports
 the two kinds of failure separately, so the person entering data knows which
 mistake they made.</p>
 
 <h2>Syntax</h2>
 
 <p>The tag has three forms, from shortest to most explicit. All three go in a
-field's <strong>Field Annotation</strong> box in the Online Designer.</p>
+field's <strong>Field Annotation</strong> box in the Online Designer, or in the
+<code>field_annotation</code> column of the data dictionary.</p>
 
-<pre><code>@UVALIDATE                                        bare — all defaults (ISO 7064 Mod 37,36)
-@UVALIDATE=verhoeff                               short — pick the algorithm
-@UVALIDATE={"algorithm":"verhoeff","blockSave":"hard"}    JSON — every option</code></pre>
+<pre><code>@UVALIDATE                                        bare: every default (ISO 7064 Mod 37,36)
+@UVALIDATE=verhoeff                               short: pick the algorithm
+@UVALIDATE={"algorithm":"verhoeff","blockSave":"hard"}    JSON: any setting</code></pre>
 
 <h3>Algorithm shorthands</h3>
 
-<pre><code>@UVALIDATE=verhoeff
-@UVALIDATE=9710                 ISO 7064 Mod 97,10
+<p>The short form and the JSON <code>algorithm</code> take the full name or a
+shorthand, in any letter case:</p>
+
+<pre><code>@UVALIDATE=9710                 ISO 7064 Mod 97,10
 @UVALIDATE=3736                 ISO 7064 Mod 37,36 (the default)
 @UVALIDATE=gs1                  GS1 / GTIN / EAN / UPC barcodes
 @UVALIDATE=isbn                 ISBN-10 weighted Mod-11</code></pre>
 
-<h3>Format patterns instead of a check character</h3>
+<p><code>damm</code> and <code>verhoeff</code> have no shorthand.
+<code>@UVALIDATE=none</code> (or <code>regex</code>, <code>format</code>) is refused,
+because a format-only check needs a pattern, which only the JSON form can give. The
+same rule can also be set up in the module's Configure dialog, as <em>Single
+value</em> or <em>Pooled</em>.</p>
+
+<h2>Settings</h2>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td><code>single</code></td><td><code>single</code> (one ID) or <code>pooled</code> (several IDs in one box)</td></tr>
+<tr><td><code>algorithm</code></td><td><code>iso7064_mod37_36</code></td><td>The check-character method, or <code>none</code> for a format check only</td></tr>
+<tr><td><code>pattern</code></td><td>none</td><td>A format the whole value must match</td></tr>
+<tr><td><code>source</code></td><td><code>normalized_id</code></td><td>What the check runs over: the whole cleaned value, <code>digits_only</code>, or <code>sequence_only</code> (the last run of digits)</td></tr>
+<tr><td><code>strip</code></td><td><code>-/ _|\</code></td><td>Separators removed before the check character is computed</td></tr>
+<tr><td><code>alternates</code></td><td>none</td><td>Several accepted formats (<a href="#alternates">below</a>)</td></tr>
+<tr><td><code>keepChars</code></td><td>none</td><td>Extra characters kept while the field is cleaned; pooled rules and rules with <code>alternates</code></td></tr>
+<tr><td><code>idLengths</code>, <code>idMinLen</code>, <code>idMaxLen</code>, <code>expectedIds</code></td><td>none, <code>8</code>, <code>14</code>, none</td><td>Pooled rules only (<a href="#pooled">below</a>)</td></tr>
+<tr><td><code>blockSave</code></td><td><code>off</code></td><td><code>off</code> shows the message, <code>confirm</code> asks "save anyway?", <code>hard</code> holds the browser save until the value is fixed</td></tr>
+<tr><td><code>when</code></td><td>none</td><td>A condition; the rule checks only while it is true</td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>false</code></td><td>Compare text in <code>when</code> with its letter case</td></tr>
+<tr><td><code>suggestFix</code></td><td><code>false</code></td><td>Show the "should end in X" hint (<a href="#hint">below</a>)</td></tr>
+<tr><td><code>note</code></td><td>none</td><td>The rule's label in the Validation scan report</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><code>@UVALIDATE</code> takes no <code>message</code> and no
+<code>references</code>. Any other key, a key written twice, or a pooled-only key on a
+single-value rule is a configuration error shown under the field.
+<code>blockSave</code> holds saves made in the browser only. An API or Data Import Tool
+write is not held; the Validation scan checks it, and whether the post-save audit
+does depends on the REDCap version.</p>
+
+<h2>Format patterns</h2>
 
 <p>Set <code>algorithm</code> to <code>none</code> (or <code>regex</code>) and give a
 <code>pattern</code>. In stock REDCap a custom regex validation type has to be added
 server-wide by an administrator; here a project designer sets it per rule.</p>
 
 <pre><code>@UVALIDATE={"algorithm":"none","pattern":"FC[0-9]{4}"}
-@UVALIDATE={"algorithm":"regex","pattern":"TB-[0-9]{6}","blockSave":"hard"}</code></pre>
+@UVALIDATE={"algorithm":"regex","pattern":"TB-[0-9]{6}","blockSave":"hard"}
+@UVALIDATE={"algorithm":"none","pattern":"FC\\d{4}"}</code></pre>
 
-<h3>Both at once</h3>
+<ul>
+<li>The pattern must match the whole value. You do not add <code>^</code> or
+<code>$</code>.</li>
+<li>Write it in upper case. The value is upper-cased before it is matched, so a
+pattern that spells a lower-case letter, such as <code>fc[0-9]{4}</code>, is
+refused.</li>
+<li>Double a backslash inside the tag's JSON: <code>\d</code> is written
+<code>\\d</code>. The Configure dialog takes <code>FC\d{4}</code> as typed.</li>
+<li>Patterns run as JavaScript in the browser and as PCRE on the server, so syntax
+the two read differently is refused when the rule is saved: <code>\pL</code>,
+<code>\p{L}</code> and the other escapes that need JavaScript's <code>u</code> flag,
+back-references such as <code>\1</code>, <code>\K \G \h \v \R \N \X \C \Q&hellip;\E \g
+\z</code>, POSIX classes such as <code>[[:digit:]]</code>, inline flags
+<code>(?i)</code> <code>(?x)</code>, comments <code>(?#&hellip;)</code>, atomic groups
+<code>(?&gt;&hellip;)</code> and an empty class <code>[]</code>. So is a pattern that
+can backtrack catastrophically, such as <code>(A+)+</code>. Classes,
+<code>\d</code>, <code>(?:&hellip;)</code>, lookahead, lookbehind and
+<code>(?&lt;name&gt;&hellip;)</code> all work.</li>
+</ul>
 
-<pre><code>@UVALIDATE={"algorithm":"iso7064_mod37_36","pattern":"TB[A-Z]{3}-[0-9]{5}[0-9A-Z]"}
-@UVALIDATE={"algorithm":"mod11_10","source":"digits_only"}
-@UVALIDATE={"algorithm":"3736","strip":"-/ _|\\"}</code></pre>
+<h3>Pattern and check character together</h3>
 
-<h3>Pooled fields</h3>
+<pre><code>@UVALIDATE={"algorithm":"iso7064_mod37_36","pattern":"TB[A-Z]{3}-[0-9]{5}[0-9A-Z]"}</code></pre>
 
-<p>One box holding several IDs — space-separated, comma-separated, or run together
-with no separator — is split at the boundaries where the check character verifies,
-then shown as one chip per member.</p>
+<p>The format is tested first, then the check character. <code>source</code> and
+<code>strip</code> decide what the check runs over:</p>
+
+<pre><code>@UVALIDATE={"algorithm":"mod11_10","source":"digits_only"}    the check covers the digits only
+@UVALIDATE={"algorithm":"3736","strip":"-"}                   only a hyphen is removed before the check</code></pre>
+
+<h2 id="pooled">Pooled fields</h2>
+
+<p>A pooled rule reads several IDs from one box. They may be separated by spaces,
+commas, semicolons or new lines, or scanned back to back. The declared lengths and the check
+character show where one ID ends and the next begins. Each ID is shown as its own
+chip, with warnings for leftover characters, an ID given twice and a wrong
+count.</p>
+
+<pre><code>@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":3}
+@UVALIDATE={"type":"pooled","algorithm":"none","pattern":"FC[0-9]{4}","idLengths":[6]}
+@UVALIDATE={"type":"pooled","idMinLen":9,"idMaxLen":12,"blockSave":"confirm"}</code></pre>
+
+<ul>
+<li><code>idLengths</code> lists exact lengths, up to 32 of them, each up to 64.
+Without it an ID is 8 to 14 characters long (<code>idMinLen</code>,
+<code>idMaxLen</code>).</li>
+<li>The maximum must be less than twice the minimum, and no exact length may be the
+sum of others (<code>[4,5,9]</code> is refused), since one "ID" could otherwise
+swallow two real ones.</li>
+<li><code>expectedIds</code> (1 to 9,999) reports a box holding a different number of
+IDs. Without a check character (<code>"algorithm":"none"</code>) it needs a single
+exact length.</li>
+<li><code>suggestFix</code> is refused on a pooled rule, and a single-value and a
+pooled <code>@UVALIDATE</code> cannot share a field.</li>
+</ul>
 
 <h2 id="alternates">Several ID formats in one field</h2>
 <p>Give the rule a list of <code>alternates</code> instead of one
-<code>pattern</code>/<code>algorithm</code>. A value &mdash; or a token inside a
-pooled box &mdash; is valid if any one entry accepts it, so IDs from several
-studies can share a field without the ones that carry a check character losing
-it. Each entry needs its own <code>pattern</code>; a pooled rule also needs
-<code>lengths</code> on every entry.</p>
+<code>pattern</code>/<code>algorithm</code>. A value, or a token inside a pooled box,
+is valid if any one entry accepts it, so IDs from several studies can share a field
+without the ones that carry a check character losing it. Each entry needs its own
+<code>pattern</code>; a pooled rule also needs <code>lengths</code> on every
+entry.</p>
 <pre><code>@UVALIDATE={"type":"pooled","strip":"-","blockSave":"hard","alternates":[
   {"label":"GHIT",      "pattern":"FC[1-9]-[0-9]{4}",        "algorithm":"none","lengths":[8]},
   {"label":"START4KIDS","pattern":"SK[1-9]-[0-9]{4}[0-9A-Z]","algorithm":"3736","lengths":[9]},
   {"label":"DARETB",    "pattern":"DT[1-9]-[0-9]{5}[0-9A-Z]","algorithm":"3736","lengths":[10]},
   {"label":"SCREENTB",  "pattern":"ST[1-9]-[0-9]{5}[0-9A-Z]","algorithm":"3736","lengths":[10]}]}</code></pre>
-<p>Entry keys: <code>pattern</code> (required), <code>algorithm</code>,
-<code>source</code>, <code>strip</code>, <code>lengths</code>,
+<p>An entry takes <code>pattern</code> (required), <code>algorithm</code>,
+<code>source</code>, <code>strip</code>, <code>lengths</code> and
 <code>label</code>; anything omitted falls back to the rule-level value. Up to 8
-entries per rule. When <code>alternates</code> is used the rule-level
-<code>pattern</code>, <code>idLengths</code>, <code>idMinLen</code> and
-<code>idMaxLen</code> must be left unset.</p>
+entries and 32 format-and-length combinations per rule. When <code>alternates</code>
+is used the rule-level <code>pattern</code>, <code>idLengths</code>,
+<code>idMinLen</code> and <code>idMaxLen</code> must be left unset.</p>
 <p>A value that matches the pattern of a check-bearing entry must pass that
 entry's check character; format-only entries are tried only when no
 check-bearing pattern matches. Combinations that could report a mis-scan as a
@@ -66,22 +150,9 @@ clean ID are refused when the rule is saved, each with a message naming the
 entry and the fix: lengths where one is the sum of two or more others, a
 format-only pattern that accepts a value a check-bearing pattern also accepts
 (in a pooled rule, between entries sharing a length), and entries that disagree
-about which characters survive cleaning. The overlap test is exact for
-ordinary patterns; a backreference, or lookaround it cannot settle, makes the
+about which characters survive cleaning (<code>keepChars</code> settles that). The
+overlap test is exact for ordinary patterns; a lookaround it cannot settle makes the
 rule refused rather than assumed safe. Plain character classes avoid it.</p>
-<p>Patterns run as JavaScript in the browser and as PCRE on the server, so
-syntax the two read differently is refused when the rule is saved:
-<code>\pL</code> and <code>\p{L}</code>, <code>\K \G \h \v \R \N \X \C
-\Q&hellip;\E \g \z</code>, POSIX classes such as <code>[[:digit:]]</code>,
-inline flags <code>(?i)</code> <code>(?x)</code>, comments
-<code>(?#&hellip;)</code>, atomic groups <code>(?&gt;&hellip;)</code> and an
-empty class <code>[]</code>. Explicit classes, <code>(?:&hellip;)</code>,
-lookahead, lookbehind and <code>(?&lt;name&gt;&hellip;)</code> all work.</p>
-
-<h2 id="pooled">Pooled fields</h2>
-<pre><code>@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":3}
-@UVALIDATE={"type":"pooled","algorithm":"none","pattern":"FC[0-9]{4}","idLengths":[6]}
-@UVALIDATE={"type":"pooled","idMinLen":9,"idMaxLen":12,"blockSave":"confirm"}</code></pre>
 
 <h2>Methods supported</h2>
 
@@ -89,9 +160,9 @@ lookahead, lookbehind and <code>(?&lt;name&gt;&hellip;)</code> all work.</p>
 <table>
 <thead><tr><th>Family</th><th>Members</th><th>Notes</th></tr></thead>
 <tbody>
-<tr><td>ISO/IEC 7064</td><td>Mod 37,36 (default), Mod 11,10, Mod 97,10, Mod 11,2, Mod 37,2, two letters-only variants</td><td>Alphanumeric payloads</td></tr>
+<tr><td>ISO/IEC 7064</td><td>Mod 37,36 (default), Mod 11,10, Mod 97,10, Mod 11,2, Mod 37,2, two letters-only variants</td><td>Mod 37,36, Mod 37,2 and the letters variants read letters and digits; Mod 11,10, Mod 97,10 and Mod 11,2 read digits. Mod 11,2 may emit <code>X</code>, Mod 37,2 <code>*</code>; Mod 97,10 and the second letters variant add two check characters</td></tr>
 <tr><td>Classic decimal</td><td>Damm, Verhoeff, Luhn</td><td>Digit payloads, one check digit</td></tr>
-<tr><td>Weighted modulus</td><td>GS1 Mod-10, ABA Mod-10, ICAO MRZ Mod-10, ISBN-10 weighted Mod-11</td><td><code>weighted_mod11</code> may emit <code>X</code></td></tr>
+<tr><td>Weighted modulus</td><td>GS1 Mod-10, ABA Mod-10, ICAO MRZ Mod-10, ISBN-10 weighted Mod-11</td><td>Digit payloads, one check character; <code>weighted_mod11</code> may emit <code>X</code></td></tr>
 <tr><td>None</td><td><code>none</code> / <code>regex</code></td><td>Format pattern only</td></tr>
 </tbody>
 </table>
@@ -99,19 +170,20 @@ lookahead, lookbehind and <code>(?&lt;name&gt;&hellip;)</code> all work.</p>
 
 <p>The three Mod-10 schemes catch every single-digit error at any length but miss
 adjacent swaps of digits differing by 5. <code>weighted_mod11</code> catches every
-single-digit error and every adjacent swap only up to 9 digits — the ISBN-10 domain.
+single-digit error and every adjacent swap only up to 9 digits, the ISBN-10 domain.
 At 10 or more digits the position carrying weight 11 goes blind to substitutions, so
 prefer Mod 11,2 or Mod 97,10 for longer numbers.</p>
 
 <div class="note">
 <p><strong>The method must match how the IDs were minted.</strong> A check character
-is only meaningful against the scheme that produced it — pointing
-<code>@UVALIDATE</code> at the wrong algorithm will reject valid IDs.</p>
+is only meaningful against the scheme that produced it. Pointing
+<code>@UVALIDATE</code> at the wrong algorithm rejects valid IDs.</p>
 </div>
 
 <h2>Conditional validation with <code>when</code></h2>
 
-<p>Any rule may carry a condition and validate only while that condition is true.</p>
+<p>Any rule may carry a condition and validate only while that condition is true. A
+false condition skips the rule; it never erases the value.</p>
 
 <pre><code>@UVALIDATE={"algorithm":"verhoeff","when":"[specimen_type]='2'"}
 @UVALIDATE={"algorithm":"none","pattern":"FC[0-9]{4}","when":"[consent(1)]='1' and [site]&lt;&gt;'9'"}</code></pre>
@@ -120,13 +192,14 @@ is only meaningful against the scheme that produced it — pointing
 
 <div class="scroll">
 <table>
-<thead><tr><th>Supported</th><th>Rejected when the rule is saved</th></tr></thead>
+<thead><tr><th>Supported</th><th>Refused when the rule is saved</th></tr></thead>
 <tbody>
-<tr><td><code>[field]</code> and <code>[checkbox(code)]</code> references</td><td>Functions such as <code>datediff(...)</code></td></tr>
-<tr><td><code>'text'</code>, <code>"text"</code> and number literals</td><td>Smart variables such as <code>[record-name]</code></td></tr>
-<tr><td><code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code></td><td><code>[event][field]</code> cross-event prefixes</td></tr>
-<tr><td><code>and</code> / <code>or</code> / <code>not</code>, parentheses</td><td>Piping</td></tr>
+<tr><td><code>[field]</code> and <code>[checkbox(code)]</code> references</td><td>Functions such as <code>datediff(...)</code>, and smart variables such as <code>[record-name]</code></td></tr>
+<tr><td><code>'text'</code>, <code>"text"</code> and number literals</td><td>Piping, a field reference inside quotes such as <code>'[b]'</code>; characters outside printable ASCII</td></tr>
+<tr><td><code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code></td><td><code>==</code>, <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> (write <code>=</code>, <code>and</code>, <code>or</code>, <code>not</code>)</td></tr>
+<tr><td><code>and</code> / <code>or</code> / <code>not</code>, parentheses</td><td>More than 500 characters, 20 field references or 10 nesting levels</td></tr>
 <tr><td><code>+</code> <code>-</code> <code>*</code> <code>/</code> and <code>abs()</code>, when the project turns arithmetic on (see <a href="../uvassert/"><code>@UVASSERT</code></a>)</td><td>Arithmetic while that setting is off</td></tr>
+<tr><td><code>[event][field]</code> and instance selectors, when the project turns event and instance references on</td><td>Those references while that setting is off</td></tr>
 </tbody>
 </table>
 </div>
@@ -134,20 +207,29 @@ is only meaningful against the scheme that produced it — pointing
 <h3>Branched validation</h3>
 
 <p>Several <code>@UVALIDATE</code> tags with different <code>when</code> conditions on
-one field branch, plus at most one tag without a condition as the fallback.</p>
+one field branch, plus at most one tag without a condition as the fallback.
+<code>blockSave</code> and <code>suggestFix</code> are set per branch.</p>
 
 <pre><code>@UVALIDATE={"algorithm":"verhoeff","when":"[specimen_type]='2'"}
 @UVALIDATE={"algorithm":"none","pattern":"FC[0-9]{4}"}          ← the "otherwise"</code></pre>
 
-<h2>The "should end in X" hint</h2>
+<p>Two tags without a condition, or two whose conditions say the same thing, are
+refused. If two conditions are true at once, the field shows a conflict, checks
+nothing and never blocks the save.</p>
+
+<h2 id="hint">The "should end in X" hint</h2>
 
 <p>A hint naming the expected check character is available per rule via
 <code>suggestFix</code>, but it is <strong>off by default</strong>. A visible expected
-character can entice staff to force-fit a mistyped ID instead of re-scanning it.</p>
+character can entice staff to force-fit a mistyped ID instead of re-scanning it. It
+needs a single-value rule whose format has a check algorithm worked out over the whole
+ID (<code>source</code> <code>normalized_id</code>).</p>
 
 <pre><code>@UVALIDATE={"algorithm":"3736","suggestFix":true,"note":"Blood specimen barcode"}</code></pre>
 
 <h2>Field types</h2>
 
 <p>Check-character and regex validation apply to <strong>Text and Notes</strong>
-fields. The other rule kinds cover a wider set — see each tag's page.</p>
+fields; the tag on any other field type is a configuration error. A field marked with
+a Missing Data Code is not checked. The other rule kinds cover a wider set; see each
+tag's page.</p>

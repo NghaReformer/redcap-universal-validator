@@ -171,7 +171,7 @@ $finishedRun = is_array($finished) ? $finished['run_id'] : null;
 $newerRun = is_array($finished) ? $finished['newer'] : null;
 $replaced = is_array($finished) && !empty($finished['replaced']);
 ?>
-<h4 id="uv-scan-heading" style="margin-top:12px"><i class="fas fa-magnifying-glass"></i> Validation scan — Universal Field Validator</h4>
+<h4 id="uv-scan-heading" style="margin-top:12px"><i class="fas fa-magnifying-glass"></i> Validation scan — Universal REDCap Validation Toolkit</h4>
 
 <?php if (!$available['ok']) { ?>
 <?php

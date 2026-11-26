@@ -690,7 +690,7 @@
       }
     } catch(e){
       if (typeof console !== "undefined" && console.error)
-        console.error("Universal Field Validator: could not parse config", e);
+        console.error("Universal REDCap Validation Toolkit: could not parse config", e);
     }
     if (typeof window !== "undefined" && window.INSPIRE_VALIDATOR_CONFIG)
       return QRID_shapeChecked(window.INSPIRE_VALIDATOR_CONFIG);
@@ -710,7 +710,7 @@
       ") does not match the server's settings (config shape " + QRID_SHAPE_MISMATCH +
       "), so nothing on this page is checked as you type. Reload the page without the browser cache " +
       "(Ctrl+F5). The server still audits each save.";
-    if (typeof console !== "undefined" && console.warn) console.warn("Universal Field Validator: " + QRID_shapeText);
+    if (typeof console !== "undefined" && console.warn) console.warn("Universal REDCap Validation Toolkit: " + QRID_shapeText);
     var QRID_shapeNotice = function(){ try { QRID_configErrorNotice(QRID_shapeText); } catch(e){} };
     if (typeof document !== "undefined"){
       if (document.readyState === "loading" && document.addEventListener) document.addEventListener("DOMContentLoaded", QRID_shapeNotice);
@@ -753,7 +753,7 @@
         lost[id] = true;
         delete tables[id];
         if(typeof console !== "undefined" && console.warn)
-          console.warn('Universal Field Validator: the rows of growth reference "' + id + '" did not load on this page; its checks run when the record is saved.');
+          console.warn('Universal REDCap Validation Toolkit: the rows of growth reference "' + id + '" did not load on this page; its checks run when the record is saved.');
       }
     }
     return lost;
@@ -4737,7 +4737,7 @@ var QRID_WHEN = (function(){
       if(!r.ok){
         try {
           if(typeof console !== "undefined" && console.error){
-            console.error('Universal Field Validator: the "when" condition ' + r.error + ' — rule disabled: ' + exprRaw);
+            console.error('Universal REDCap Validation Toolkit: the "when" condition ' + r.error + ' — rule disabled: ' + exprRaw);
           }
         } catch(e){}
         /* unresolved: a test that cannot be read holds no save, and a gate
@@ -5335,7 +5335,7 @@ function QRID_guardMissing(){
   if(UV_guard.missingSaid) return;
   if(typeof document === "undefined" || !document.getElementById || !document.getElementById("form")) return;
   UV_guard.missingSaid = true;
-  try { if(typeof console !== "undefined" && console.warn) console.warn("Universal Field Validator: " + QRID_GUARD_MISSING_TEXT); } catch(e){}
+  try { if(typeof console !== "undefined" && console.warn) console.warn("Universal REDCap Validation Toolkit: " + QRID_GUARD_MISSING_TEXT); } catch(e){}
   try { QRID_configErrorNotice(QRID_GUARD_MISSING_TEXT); } catch(e2){}
 }
 /* The Enter key that led to a held save (LIVE-D4, live run 2026-10-30).
@@ -5551,7 +5551,7 @@ function QRID_configErrorNotice(message){
     box.id = "uvalidate-config-errors";
     box.style.cssText = "margin:8px 0;padding:8px 12px;border-radius:4px;font-family:inherit;" +
       "font-size:13px;border:1px solid #e0b4b0;background:#fbeceb;color:#c62828;";
-    box.innerHTML = "<b>&#9888; Universal Field Validator — configuration error(s):</b>";
+    box.innerHTML = "<b>&#9888; Universal REDCap Validation Toolkit — configuration error(s):</b>";
     var host = document.getElementById("form") || document.querySelector("form");
     if(host && host.parentNode) host.parentNode.insertBefore(box, host);
     else document.body.insertBefore(box, document.body.firstChild);
@@ -8859,8 +8859,8 @@ function QRIDWriteOnceInit(QRID_CONFIG){
    field's other modes (QRID_setModeState) and REDCap's branching. A reason
    never adds a hold: a rule with blockSave "off" still only warns, a lookup
    still on its way still makes the save wait a short while, and a locked write-once field stays
-   locked. Without the reason field on this
-   page (another survey page) the tag does nothing here, and a reason field
+   locked. A reason field on another survey page never reaches here: the
+   server refuses that pair (justifyAcrossPages, JUS-5). A reason field
    the person cannot see gives no reason: its row hidden by branching logic,
    or, for a field embedded in another's label, the row it sits in now
    (QRID_fieldHidden, the guard's own test). Fields of every type are found
@@ -10126,7 +10126,7 @@ function QRIDUniqueInit(QRID_CONFIG){
       if(saving === true && failedKey === key){ ++seq; pendingKey = null; unknown(failedWhy); return; }
       var t = QRID_ajaxTransport();
       if(!t){
-        try { if(typeof console !== "undefined" && console.error) console.error("Universal Field Validator: no AJAX transport for the uniqueness check — rule inert."); } catch(e){}
+        try { if(typeof console !== "undefined" && console.error) console.error("Universal REDCap Validation Toolkit: no AJAX transport for the uniqueness check — rule inert."); } catch(e){}
         inert(); return;
       }
       var my = ++seq;
@@ -10158,7 +10158,7 @@ function QRIDUniqueInit(QRID_CONFIG){
         var unsettled = !err && resp && !resp.error && resp.unknown === true;
         if(err || !resp || resp.error || unsettled || typeof resp.used === "undefined"){
           if(!unsettled){
-            try { if(typeof console !== "undefined" && console.error) console.error("Universal Field Validator: uniqueness check failed — " + (err || (resp && resp.error) || "bad response")); } catch(e){}
+            try { if(typeof console !== "undefined" && console.error) console.error("Universal REDCap Validation Toolkit: uniqueness check failed — " + (err || (resp && resp.error) || "bad response")); } catch(e){}
           }
           /* a throttled server included: Save does not ask it again, and
              nothing waits for the limit to clear */
@@ -10613,7 +10613,7 @@ function QRIDExistsInit(QRID_CONFIG){
       if(saving === true && unanswered.key === key){ ++seq; pendingKey = null; unknown(V, unanswered.why); return; }
       var t = QRID_ajaxTransport();
       if(!t){
-        try { if(typeof console !== "undefined" && console.error) console.error("Universal Field Validator: no AJAX transport for the lookup — rule inert."); } catch(e){}
+        try { if(typeof console !== "undefined" && console.error) console.error("Universal REDCap Validation Toolkit: no AJAX transport for the lookup — rule inert."); } catch(e){}
         inert(); return;
       }
       var my = ++seq;
@@ -10645,7 +10645,7 @@ function QRIDExistsInit(QRID_CONFIG){
         pendingKey = null;
         setPending(false);
         if(err || !resp || resp.error || (resp.state !== "found" && resp.state !== "not-found" && resp.state !== "unknown")){
-          try { if(typeof console !== "undefined" && console.error) console.error("Universal Field Validator: lookup failed — " + (err || (resp && resp.error) || "bad response")); } catch(e){}
+          try { if(typeof console !== "undefined" && console.error) console.error("Universal REDCap Validation Toolkit: lookup failed — " + (err || (resp && resp.error) || "bad response")); } catch(e){}
           unanswered = { key: key, why: null };
           unknown(V, null); return;
         }

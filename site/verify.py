@@ -108,6 +108,21 @@ def check_titles_carry_their_tag() -> None:
             errors.append(f"{slug}: <title> no longer contains {tag}")
 
 
+def check_pages_link_the_guide() -> None:
+    """The examples guide is the main reference: every page links it, and every
+    action-tag page links the guide section of its own tag."""
+    guide = f"{cfg.RAW_DOCS}/{cfg.GUIDE_FILE}"
+    for page in cfg.PAGES:
+        f = OUT / ("index.html" if page.slug == "index" else f"{page.slug}/index.html")
+        if not f.exists():
+            continue
+        text = f.read_text(encoding="utf-8")
+        if guide not in text:
+            errors.append(f"{page.slug}: no link to {cfg.GUIDE_FILE}")
+        if page.slug in cfg.TAG_SLUGS and not re.search(re.escape(guide) + r"#" + page.slug + r"--", text):
+            errors.append(f"{page.slug}: no link to the guide section of @{page.slug.upper()}")
+
+
 def main() -> None:
     if not OUT.exists():
         raise SystemExit("site/_site does not exist — run `python site/build.py` first")
@@ -116,6 +131,7 @@ def main() -> None:
     check_sitemap()
     check_required_files()
     check_titles_carry_their_tag()
+    check_pages_link_the_guide()
 
     if errors:
         print(f"FAIL — {len(errors)} problem(s):")
