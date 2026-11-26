@@ -1584,8 +1584,8 @@ holding today; with `from` it is the period holding that date. `offset` moves it
 by whole periods: `-1` is the one before, `[-3,-1]` the three before it, up to
 1,200 either way. Weeks start on Monday (ISO 8601) unless the project setting
 "First day of the week for @UVWINDOW" or the rule's `weekStart` says Sunday. A
-period cannot be combined with `window`. The message names the period and its
-dates in the field's format:
+period cannot be combined with `window`, and takes no `unit`: it counts whole
+periods. The message names the period and its dates in the field's format:
 
 > ✗ This date must be in last month: 01-09-2026 to 30-09-2026.
 
@@ -1666,7 +1666,8 @@ warning.
   error.
 - **Blank means nothing to check.** A blank field checks nothing, and so does a
   blank `from` date: the visit that anchors the window may not have happened yet.
-  `notFuture` and `notPast` still apply while `from` is blank.
+  `notFuture` and `notPast` still apply while `from` is blank. A field or a
+  `from` date marked with a Missing Data Code counts as blank.
 - **A date still being typed shows no verdict.** REDCap's own date check covers
   half-typed values.
 - **A `from` date on another form is read when the page opens.** If the user may
@@ -1680,7 +1681,9 @@ warning.
   respondent sees nothing about it. To check the window live for every user,
   name the `from` field in the project setting **Shared reference fields**:
   each data-entry form of the record may then read it, whatever the person's
-  form rights. Surveys never do.
+  form rights. Surveys never do. The setting covers a plain `[field]` only: a
+  `from` in another event or instance (`[baseline_arm_1][visit_date]`) still
+  needs rights to its form.
 - **`notFuture` and `notPast` keep their `blockSave`.** "After today" and
   "before today" do not depend on the `from` date, so a hard rule still blocks a
   future date, or a new past one, when the window part is advisory or not sent. A `from` in another event works the same way: the window
@@ -1792,6 +1795,10 @@ warning.
   date later than that day; when the log cannot show the day it was saved,
   that date is reported as not checked. Each finding stores the day it was
   judged against (`as_of`), and the report's detail line names it.
+- **A reason lets the date save.** With
+  [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a date
+  that breaks this rule saves once the reason field holds a reason, and the
+  audit and the scan report it apart from the open findings.
 - **Configure dialog:** none. `@UVWINDOW` exists only as an action tag.
 
 ### `@UVWINDOW` JSON keys
@@ -1801,7 +1808,9 @@ warning.
 `caseSensitive`, and `references` (named bindings that `when` reads as `{alias}`;
 needs event and instance references). A rule needs `from` with `window`, a
 `period`, `"notFuture":true` or `"notPast":true`. Any other key is a
-configuration error.
+configuration error. Where the project turns on "Enable arithmetic in
+conditions", `when` may also use `+ - * /` and `abs()`
+([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)); `from` never does.
 
 These are refused when the dictionary is checked, since they depend on the
 field: `"from":"now"` on a date field, `"from":"today"` with a `window` on a
@@ -1835,13 +1844,17 @@ These are refused when the rule is saved:
 # refused: must be a whole number
 @UVWINDOW={"from":"[visit_date_bl]","window":[0,1.5]}
 
-# More than 100 years either way.
+# More than 36,500 units either way (100 years of days).
 # refused: limited to 36500 units
 @UVWINDOW={"from":"[dob]","window":[0,40000]}
 
 # Not a unit.
 # refused: "unit" must be minutes, hours, days, weeks, months or years
 @UVWINDOW={"from":"[visit_date_bl]","window":[1,3],"unit":"fortnights"}
+
+# A unit with no window to count it in.
+# refused: "unit" only applies to a "window"
+@UVWINDOW={"notFuture":true,"unit":"days"}
 
 # A quoted boolean.
 # refused: "notFuture" must be true or false
@@ -1867,6 +1880,14 @@ These are refused when the rule is saved:
 # refused: "period" must be week, month, quarter or year
 @UVWINDOW={"period":"fortnight"}
 
+# A unit on a period. A period counts whole periods.
+# refused: "unit" only applies to a "window"
+@UVWINDOW={"period":"month","unit":"days"}
+
+# An offset in words. Write a number of periods, or [first, last].
+# refused: "offset" must be a whole number of periods
+@UVWINDOW={"period":"month","offset":"last"}
+
 # An offset without a period.
 # refused: "offset" only applies to a "period"
 @UVWINDOW={"from":"[visit_date_bl]","window":[0,7],"offset":-1}
@@ -1882,6 +1903,10 @@ These are refused when the rule is saved:
 # A week start on a month.
 # refused: "weekStart" only applies to "period": "week"
 @UVWINDOW={"period":"month","weekStart":"sunday"}
+
+# Weeks start on Monday or Sunday.
+# refused: "weekStart" must be monday or sunday
+@UVWINDOW={"period":"week","weekStart":"saturday"}
 
 # Today with nothing to check.
 # refused: "from" needs a "window" to check against
@@ -1958,6 +1983,12 @@ searched value: one event row, or one repeat instance together with its event ro
 # on: voucher_code — also checked on the survey
 @UVEXISTS={"in":"[voucher_issued]","surveys":true}
 ```
+
+`when` reads fields of the entry being checked. An event or instance reference
+in it (`[baseline_arm_1][has_partner]`) is refused, also with event and
+instance references turned on, and the tag takes no `references`. Where the
+project turns on "Enable arithmetic in conditions", `when` may use `+ - * /`
+and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)).
 
 ### Level 5 — a value saved in another project
 
@@ -2095,7 +2126,8 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   `return`.
 - **Rights.** A copied value is data, not only *found*. The page fills the
   fields only for a user who may open every form the lookup reads: the form of
-  the searched field, of each `match` field and of each copied field. Anyone
+  this field, of the searched field, of each `match` and `where` field and of
+  each copied field. Anyone
   else gets *could not check*. The save checks the person who saved the same
   way: without those rights the fields keep their values and the audit logs a
   rule problem. A rule with `return` cannot use `"surveys":true`.
@@ -2132,10 +2164,12 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
 - **A copy, not a link.** The values are copied when this record is judged. A
   later change to the entry found shows on the page when this form is opened,
   and reaches the saved record when this record is saved again.
-- **The cost.** A lookup that copies values reads every saved value of the
-  searched field and of the copied fields, the read a *not found* makes for
-  any other rule, because a narrowed read can miss an entry spelled another
-  way. The read is kept for the rest of the request and the signed-in user:
+- **The cost.** A lookup that copies values reads the records the value index
+  or the data table names as holding the value, 200 at a time, and stops once
+  two entries disagree. A value saved nowhere reads no record. Where the data
+  table cannot be read, it reads every saved value of the searched field and
+  of the copied fields, because a narrowed read can miss an entry spelled
+  another way. That read is kept for the rest of the request and the signed-in user:
   an import of many records by one user reads the searched project once, and
   each record saved during it is read back in. A lookup that copies nothing
   (a survey save, a save with no signed-in user or by someone without the
@@ -2255,6 +2289,23 @@ SP-1 with site_name=north    => filtered
 SP-1 with site_name=North    => found
 ```
 
+Where the project turns on "Enable arithmetic in conditions", `where` may also
+add, subtract, multiply and divide, and take `abs()`
+([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)):
+
+```text arith
+# on: term_specimen_id — a specimen from a pregnancy of 37 weeks or more (259 days)
+@UVEXISTS={"in":"[specimen_id]","where":"[ga_weeks] * 7 + [ga_days] >= 259"}
+```
+
+The fields must hold numbers. An entry with 37 weeks and 0 days passes; one
+with 36 weeks and 6 days does not. A blank item, or one marked with a Missing
+Data Code, gives no answer, so an entry with no `ga_days` does not pass, and
+`not(...)` does not change that. An entry whose arithmetic cannot be worked
+out (a number too long, or a spent evaluation budget) makes the answer *could
+not check* rather than *not found*, unless another entry passes. While the
+setting is off, a `where` with arithmetic is refused.
+
 `where`, `match` and `when` answer different questions:
 
 | Key | Asks | Its fields are |
@@ -2282,12 +2333,16 @@ this record.
   on a form that does not repeat, read from a repeat instance, reads the boxes
   of the event row.
 - **How values compare.** As in `when`: `=`, `<>` (or `!=`), `<`, `>`, `<=`,
-  `>=`. Two numbers compare by value, so `'007'` equals `'7'`. A comparison
+  `>=`, and arithmetic where the project turns it on (above). Two numbers
+  compare by value, so `'007'` equals `'7'`. A comparison
   with a blank side of `<`, `>`, `<=` or `>=` is never true, and `not(...)`
   around it does not make it true. A blank value is not `'3'`, so
   `[status]<>'3'` passes an entry with no status; write
-  `[status]<>'' and [status]<>'3'` to require one. Missing Data Codes are plain
-  values: a saved `NA` is not blank.
+  `[status]<>'' and [status]<>'3'` to require one. A saved Missing Data Code
+  is not blank to `=` and `<>`: on `NA`, `[status]=''` fails and
+  `[status]<>'3'` passes. To `<`, `>`, `<=` and `>=` a code gives no answer,
+  as a blank does, so `[volume]>=2` fails on `NA`, and so does
+  `not([volume]<2)`.
 - **Dates, times and decimal commas.** Dates compare as REDCap stores them, so
   a date is written `'2026-03-01'` and a datetime `'2026-03-01 08:30'`, whatever
   format the field shows. A time is written `'08:30'`. A number field with a
@@ -2324,17 +2379,19 @@ this record.
 - **The audit and the scan.** The post-save audit logs the fourth answer with
   reason `filtered`. The Validation scan shows it as "Saved, but not where its
   conditions hold" in the Issue column.
-- **The cost.** The `where` fields are read with the searched field. The
-  narrowed read a signed-in user's lookup tries first may leave out rows
-  `where` needs, so with `where` it only names candidate records: a second read
-  of those records, with no filter logic, decides whether one passes. A value
-  with no entry that passes gets the read of the whole field that any *not
-  found* gets. A survey lookup with `where` skips the narrowed read and reads
-  the whole field once, under the survey's read budget, so a found, a filtered
-  and an absent value take the same reads. A record-ID lookup reads the `where`
-  fields with the record ID. When that read finds no record that passes and
-  the value could name a record another way (another letter case, or `007` for
-  record 7), one more read takes every record's ID and `where` fields. The scan reads fewer records per chunk
+- **The cost.** The `where` fields are read with the searched field, from the
+  records the value index or the data table names as holding the value, 200
+  at a time; a value saved nowhere reads no record. Where the data table
+  cannot be read, a narrowed read names the candidate records and a second
+  read of those records, with no filter logic, decides whether one passes,
+  since the narrowed read may leave out rows `where` needs. A survey lookup
+  with `where` skips the index and the table and reads the whole field once,
+  under the survey's read budget, so a found, a filtered and an absent value
+  take the same reads. A record-ID lookup reads the `where` fields with the
+  record ID. When that read finds no record that passes, the index or the
+  data table names any record whose ID the value spells another way (another
+  letter case, or `007` for record 7). Where neither can answer, and on a
+  survey, one more read takes every record's ID and `where` fields. The scan reads fewer records per chunk
   for each `where` field, so a chunk holds about as many values as one without
   `where`.
 
@@ -2364,9 +2421,11 @@ this record.
   the same precision, or neither a date nor a time. Dropdown and radio values
   are compared by code, so the two fields need the same codes.
 - **Record IDs.** `@UVEXISTS=record` never finds the record being edited. A
-  record ID typed in another letter case (`xe-7` for `XE-7`) is found after one
-  extra read of the project's record IDs, within the survey read budget on a
-  survey. With `"caseSensitive":true` only the exact ID is found. When the
+  record ID typed in another letter case (`xe-7` for `XE-7`) is found through
+  the value index or the data table, which name every record whose ID the rule
+  accepts. Where neither can answer, it takes one read of the project's record
+  IDs, within the survey read budget on a survey; a survey asks only the index
+  before that read. With `"caseSensitive":true` only the exact ID is found. When the
   record-ID field is validated as an integer or number, IDs compare by value:
   `007` finds record `7`.
 - **Missing Data Codes.** A saved code is no value: `unk` typed here does not
@@ -2403,19 +2462,28 @@ this record.
   name, because it sends that field's value with the lookup. On a survey, a configuration error shows as a
   general notice, and the "no access" reason does not name a form or field.
 - **Rights.** A signed-in user is answered only when they may open the forms that
-  hold the searched field, the `match` fields and the `where` fields, and, for a
-  rule with `return`, the copied fields. A record-ID lookup without `where` needs
-  no extra form.
+  hold this field, the searched field, the `match` fields and the `where` fields,
+  and, for a rule with `return`, the copied fields. A record-ID lookup without
+  `where` needs no extra form.
   At most 120 values a minute that the session has not asked about in the last
-  ten minutes, shared with `@UVUNIQUE`; a value asked before is always answered. A
+  ten minutes, per project and shared with `@UVUNIQUE` (the Control Center
+  setting "Live lookups: new values a minute"). A value the session asked
+  about in that time is answered without counting; the session keeps the
+  newest 400. A
   user in a Data Access Group may check only records of their own group; they
   learn whether a value is saved in another group, never which record holds
   it.
-- **Which records are read.** The module asks the project's data table which
-  records hold the value (in any spelling the rule accepts) and reads only
-  those through REDCap. A *not found* reads no record at all. When the data
-  table cannot be read, the lookup reads the searched fields of every record,
-  as it did before 2.3.0.
+- **Which records are read.** The module asks its value index which records
+  hold the value (in any spelling the rule accepts), confirms them against the
+  data table, and reads only those through REDCap. Where the index cannot
+  answer, the data table names them. A *not found* reads no record at all. A
+  field of more than 50,000 saved values whose index cannot answer is never
+  read whole for a lookup: the page answers *could not check*, the post-save
+  audit logs a rule problem, and the Validation scan checks the field. When the
+  data table cannot be read, the lookup reads the searched fields of every
+  record, as it did before 2.3.0. See
+  [Lookups on large projects](../README.md#lookups-on-large-projects-the-value-index)
+  in the README.
 - **Data Access Groups.** A group user's reads may be confined to their group;
   the module's read of the data table is not. A value saved nowhere is *not
   found* for a user in a group too, and the audit logs a violation. A value
@@ -2440,9 +2508,14 @@ this record.
   found / not found answer only and the survey rate limit. It is refused when any
   field the lookup touches is an Identifier, including the record-ID field for
   `@UVEXISTS=record`, because a "found" answer would let anyone holding the survey
-  link test whether a value is in the study. A *not found* costs a read of the
-  whole searched field, so survey lookups may cause at most 60 such reads a
-  minute per project; past that they answer *could not check* (shown as nothing).
+  link test whether a value is in the study. The tagged field must be on the
+  survey being filled in: a field of another instrument gets no answer from
+  that survey's link. A survey lookup without `where` asks the value index
+  first, outside the read budget. Where the index cannot answer, a lookup
+  costs a read of the searched field (from the data table, or through REDCap
+  when that cannot be read), found or not, so survey lookups may cause at most
+  60 such reads a minute per project; past that they answer *could not check*
+  (shown as nothing).
 - **The server checks every save.** The post-save audit logs a violation as
   `type: exists` with reason `not-found`, or `filtered` for a value saved only in
   entries that fail `where`. A lookup that cannot be completed is logged as a rule
@@ -2458,6 +2531,11 @@ this record.
   another group would read as not found. A durable scan with `@UVEXISTS` rules
   claims coverage through its change fence only when no record changed during
   the run.
+- **A reason lets the value save.** With
+  [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a value
+  that is *not found*, or saved only in entries that fail `where`, saves once
+  the reason field holds a reason, and the audit and the scan report it apart
+  from the open findings.
 - **Configure dialog:** none. `@UVEXISTS` exists only as an action tag.
 
 ### Semantics in another project
@@ -2506,11 +2584,15 @@ this record.
   the 30 in the Control Center settings; the survey limit is fixed. Over a
   limit, or when the counter cannot be kept, the lookup answers *could not
   check*.
-- **An empty read is not "not found".** When the searched project returns no
-  records at all to the lookup (or, for a user confined to a group there, none
-  of that group), the answer is *could not check*. A record-ID lookup that
-  finds nothing reads that project's record IDs to tell the two apart; a survey
-  lookup does so only within the survey read budget.
+- **A miss is read from that project's data table.** The module reads the
+  searched project's value index and data table itself, as it does in this
+  project, so a value saved nowhere there is *not found* with no export of
+  that project's records, whatever REDCap would let this request see there.
+  Where that table cannot be read and the export returns no records at all
+  (or, for a user confined to a group there, none of that group), the answer
+  is *could not check*: an empty read is not "not found". A record-ID lookup
+  then reads that project's record IDs to tell the two apart; a survey lookup
+  does so only within the survey read budget.
 - **The audit** asks as the user who saved. A save with no signed-in user (a
   survey) is checked only when the searched project answers survey respondents.
   A saver who is in a Data Access Group of the searched project, under "Only
@@ -2534,7 +2616,9 @@ this record.
 
 `in`, `project`, `event`, `scope`, `match`, `return`, `where`, `surveys`,
 `when`, `message`, `whereMessage`, `blockSave` and `caseSensitive`. Any other
-key is a configuration error.
+key is a configuration error, `references` included. `when` and `where` take
+arithmetic where the project turns it on, and no event or instance
+references.
 
 These are refused when the rule is saved:
 
@@ -2639,6 +2723,18 @@ These are refused when the rule is saved:
 # The entry found has one event and instance: no event references.
 # refused: takes no event or instance references
 @UVEXISTS={"in":"[specimen_id]","where":"[enrolment_arm_1][consent]='1'"}
+
+# Nor in "when", even with event and instance references turned on.
+# refused: does not support event or instance references in "when"
+@UVEXISTS={"in":"[participant_id]","when":"[baseline_arm_1][has_partner]='1'"}
+
+# Bindings are not part of this tag.
+# refused: unknown @UVEXISTS option(s): references
+@UVEXISTS={"in":"[specimen_id]","references":{"c":{"field":"consent","event":"enrolment_arm_1"}}}
+
+# Arithmetic in a project that has not turned it on.
+# refused: which is off for this project
+@UVEXISTS={"in":"[specimen_id]","where":"[ga_weeks] * 7 + [ga_days] >= 259"}
 
 # The record ID is what "in":"record" looks up.
 # refused: "where" cannot test [record]
@@ -5389,9 +5485,18 @@ inactive/unconfigured when the feature is off; existing plain-field rules retain
 legacy behavior. See [the reference guide](EVENT-INSTANCE-REFERENCES.md) for selectors,
 permissions, exact arithmetic, limits, audit/scan behavior and rollback.
 
+Event and instance references work in the `when` and branch conditions of
+`@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`,
+`@UVWINDOW`, `@UVRANGE` and `@UVDELTA`, in the `assert` of `@UVASSERT`, the
+`from` of `@UVWINDOW`, the `vs` of `@UVDELTA` and the field keys of `@UVRANGE`
+(`sex`, `age`, `by`, `measured`). Named bindings (`references`) are taken by
+`@UVASSERT`, `@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW` and
+`@UVDELTA`. `@UVEXISTS` and `@UVCOUNTER` refuse event and instance references
+in their conditions, and `@UVWRITEONCE` and `@UVJUSTIFY` read no other entry.
+
 Extended browser checks are advisory, except the parts of `@UVWINDOW` that
-read only values on the current page: a `from` date on this page and `notFuture`
-keep the rule's `blockSave` (see [@UVWINDOW](#uvwindow--dates-within-a-window)).
+read only values on the current page: a `from` date on this page, `notFuture`
+and `notPast` keep the rule's `blockSave` (see [@UVWINDOW](#uvwindow--dates-within-a-window)).
 Current-page values can stay live; other events/instances are snapshots. A missing row, unavailable metadata or an
 ambiguous match is unresolved, not a saved blank. An unresolved branch does not
 activate its fallback. Save/reload to refresh snapshots, and run a scan to reconcile
@@ -5619,7 +5724,8 @@ date with date and datetime with datetime; no generic `datediff()` is implemente
 @UVUNIQUE={"scope":"record","with":["specimen_type"]}
 ```
 
-With every option a record-scope rule accepts:
+With the options a record-scope rule usually takes (`surveys` and `references`
+are accepted too; `also` is refused):
 
 ```text
 @UVUNIQUE={"scope":"record","with":["specimen_type"],"when":"[specimen_collected]='1'","message":"This specimen is already entered for this participant","blockSave":"hard","caseSensitive":true}
@@ -5627,7 +5733,7 @@ With every option a record-scope rule accepts:
 
 `caseSensitive` here governs the `when` text and the duplicate comparison alike: with
 it, `SP-1` and `sp-1` are different specimens. Leading zeros count unless the field holds
-numbers (an integer or number validation), where `007` and `7` are the same value.
+numbers (an integer or number validation, or a slider), where `007` and `7` are the same value.
 
 Choose one of these alternatives. Record scope excludes only the exact current
 entry. It differs from `scope:"event"`, which checks other records within the event;
