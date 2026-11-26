@@ -7,9 +7,11 @@ person entering data will see.
 
 **Where you type these:** the *Action Tags / Field Annotation* box of a field in the
 Online Designer, or the `field_annotation` column of a data dictionary CSV. Tagging
-50 fields is one spreadsheet column and one upload. Everything here is also available
-in the module's Configure dialog, except `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`, `@UVDELTA` and `@UVWRITEONCE`. The tags and
-the dialog are the same rules through different doors, and they mix freely.
+50 fields is one spreadsheet column and one upload. Four of the tags (`@UVALIDATE`,
+`@UVASSERT`, `@UVREQUIRED` and `@UVUNIQUE`) can also be set up in the module's
+Configure dialog. The other eight (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`,
+`@UVRANGE`, `@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER`) are action
+tags only. Dialog rules and tags mix freely on one field.
 
 ---
 
@@ -18,30 +20,38 @@ the dialog are the same rules through different doors, and they mix freely.
 - [The tags at a glance](#the-tags-at-a-glance)
 - [Rules that apply to every tag](#rules-that-apply-to-every-tag)
 - [`@UVALIDATE` — check characters and format](#uvalidate--check-characters-and-format)
+  - [Several formats on one field (`alternates`)](#several-formats-on-one-field-alternates)
 - [`@UVASSERT` — cross-field constraints](#uvassert--cross-field-constraints)
+  - [Arithmetic in conditions (opt-in)](#level-7--arithmetic-opt-in)
 - [`@UVREQUIRED` — conditional required](#uvrequired--conditional-required)
 - [`@UVUNIQUE` — no duplicates across records](#uvunique--no-duplicates-across-records)
-- [`@UVCHOICES` — dropdowns and autocomplete](#uvchoices--dropdowns-autocomplete-radio-and-checkbox-choices)
+- [`@UVCHOICES` — dynamic choice filtering](#uvchoices--dynamic-choice-filtering)
+  - [Dropdowns, autocomplete, radio and checkbox choices](#uvchoices--dropdowns-autocomplete-radio-and-checkbox-choices)
 - [`@UVWINDOW` — dates within a window](#uvwindow--dates-within-a-window)
 - [`@UVEXISTS` — values that must already exist](#uvexists--values-that-must-already-exist)
 - [`@UVRANGE` — numbers within plausible limits](#uvrange--numbers-within-plausible-limits)
 - [`@UVDELTA` — how far a number may change](#uvdelta--how-far-a-number-may-change)
 - [`@UVWRITEONCE` — values entered once](#uvwriteonce--values-entered-once)
 - [`@UVJUSTIFY` — values saved with a reason](#uvjustify--values-saved-with-a-reason)
-- [Several ID formats (`alternates`)](#several-formats-on-one-field-alternates)
-- [Validation across events and repeating instruments](#validation-across-events-and-repeating-instruments)
+- [`@UVCOUNTER` — numbering the people who qualify](#uvcounter--numbering-the-people-who-qualify)
 - [Combining tags on one field](#combining-tags-on-one-field)
 - [Branching — several tags of the same kind](#branching--several-tags-of-the-same-kind)
 - [The `when` condition language](#the-when-condition-language)
+  - [Letter case](#letter-case)
+- [Validation across events and repeating instruments](#validation-across-events-and-repeating-instruments)
 - [Examples cookbook](#examples-cookbook)
   - [`@UVALIDATE` recipes](#uvalidate-recipes)
   - [`@UVASSERT` recipes](#uvassert-recipes)
   - [`@UVREQUIRED` recipes](#uvrequired-recipes)
   - [`@UVUNIQUE` recipes](#uvunique-recipes)
+  - [`@UVCHOICES` recipes](#uvchoices-recipes)
   - [`@UVWINDOW` recipes](#uvwindow-recipes)
   - [`@UVEXISTS` recipes](#uvexists-recipes)
   - [`@UVRANGE` recipes](#uvrange-recipes)
   - [`@UVDELTA` recipes](#uvdelta-recipes)
+  - [`@UVWRITEONCE` recipes](#uvwriteonce-recipes)
+  - [`@UVJUSTIFY` recipes](#uvjustify-recipes)
+  - [`@UVCOUNTER` recipes](#uvcounter-recipes)
   - [Combination recipes](#combination-recipes)
 - [Messages in several languages](#messages-in-several-languages)
 - [Tags the module refuses](#tags-the-module-refuses)
@@ -56,20 +66,25 @@ the dialog are the same rules through different doors, and they mix freely.
 | Tag           | What it checks                                                                                                          | Field types it may sit on                                      |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `@UVALIDATE`  | The value's check character and/or format (an ID is well-formed)                                                        | Text, Notes                                                    |
-| `@UVASSERT`   | A condition across fields holds (end ≥ start, dose ≤ max)                                                               | Text, Notes, dropdown, radio, yes/no, true/false, calc, slider |
-| `@UVREQUIRED` | The field is not blank, optionally only while a condition is true                                                       | Same as above, minus calc                                      |
-| `@UVUNIQUE`   | The value is not used by another record                                                                                 | Same as above, minus calc                                      |
+| `@UVASSERT`   | A condition across fields holds (end ≥ start, dose ≤ max)                                                               | Text, Notes, dropdown, radio, yes/no, true/false, calc, SQL, slider |
+| `@UVREQUIRED` | The field is not blank, optionally only while a condition is true                                                       | Text, Notes, dropdown, radio, yes/no, true/false, SQL, slider (not calc) |
+| `@UVUNIQUE`   | The value is not used by another record                                                                                 | Same as `@UVREQUIRED`                                          |
 | `@UVCHOICES`  | Which options are offered — show/hide choices while a condition holds                                                   | radio, dropdown, checkbox (not matrix)                         |
-| `@UVWINDOW`   | A date falls within a window around another date, or is not after today                                                 | Text with date, datetime or datetime-with-seconds validation   |
-| `@UVEXISTS`   | The value is already saved in the project: a record ID, or a value of another field                                     | Text, dropdown, radio, SQL                                     |
+| `@UVWINDOW`   | A date falls within a window around another date, today, now or a fixed date, or within a calendar period; or is not in the future or the past | Text with date, datetime or datetime-with-seconds validation   |
+| `@UVEXISTS`   | The value is already saved: a record ID or a value of another field, in this project or another one on the server; may copy fields of the entry found | Text, dropdown, radio, SQL                                     |
 | `@UVRANGE`    | A number lies within usual and plausible limits (two levels of warning), or its z-score against a growth reference does | Text with no, integer or number validation, calc, slider       |
 | `@UVDELTA`    | A number has not changed more than a limit since an earlier value (the previous visit, baseline, another field)         | Text with no, integer or number validation, calc, slider       |
 | `@UVWRITEONCE` | A value, once saved, is not changed or cleared except by named user roles                                              | Text, Notes, dropdown, radio, yes/no, true/false, slider, SQL  |
-| `@UVJUSTIFY`  | Not a check: a filled-in reason field lets the field's broken rules save, and the audit and scan report them apart     | Any field another tag checks                                   |
+| `@UVJUSTIFY`  | Not a check: a filled-in reason field lets the field's broken rules save, and the audit and scan report them apart     | A field that `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE` or `@UVDELTA` checks |
+| `@UVCOUNTER`  | Not a check: writes the next number into the field when an entry that meets `when` is saved, one count per project, group, event, arm, user or `with` value | Text with no, integer or number validation (no validation with `format`); not the record ID field |
 
 Different tags on one field **compose** — all must pass, and each keeps its own
-save-block state. Several tags of the *same* kind on one field **branch** (one wins
-by condition). Both are covered below.
+save-block state. Several tags of the *same* kind on one field **branch**: the one
+whose condition is true applies. `@UVDELTA` tags that compare with different values
+or limit different directions, and `@UVRANGE` tags with different growth references,
+all apply instead.
+`@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER` may appear once per field. Both are
+covered below.
 
 ---
 
@@ -77,7 +92,7 @@ by condition). Both are covered below.
 
 Learn these once and every tag behaves predictably.
 
-**Three value forms.** Every tag accepts a bare form, a short form, and a JSON form:
+**Up to three value forms.** A tag may be written bare, in a short form, or as JSON:
 
 ```text
 @UVALIDATE                                       bare — all defaults
@@ -85,18 +100,34 @@ Learn these once and every tag behaves predictably.
 @UVALIDATE={"algorithm":"verhoeff","blockSave":"hard"}   JSON — every option
 ```
 
+Not every tag has all three:
+
+| Tag | Bare tag | Short form (`@TAG=value`) | JSON |
+| --- | --- | --- | --- |
+| `@UVALIDATE` | the default Mod 37,36 check | an algorithm | yes |
+| `@UVASSERT` | refused | the condition | yes |
+| `@UVREQUIRED` | always required | the condition | yes |
+| `@UVUNIQUE` | unique in the project | a scope | yes |
+| `@UVEXISTS` | refused | `record` or one `[field]` | yes |
+| `@UVWRITEONCE`, `@UVCOUNTER` | all defaults | none | yes |
+| `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`, `@UVDELTA`, `@UVJUSTIFY` | refused | none | JSON only |
+
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
 the field, never a silently skipped rule. Note that REDCap logic literals use single
 quotes *inside* a JSON string, which is exactly why the outer quoting must be double:
-`{"when":"[consent]='1'"}`.
+`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON is refused too
+(`names "when" twice`), since only the last one would be read.
 
 **A malformed tag is always visible.** An unknown option name, a bad algorithm, a
 non-compiling regex — each shows a configuration error on the tagged field and names
 the problem. The module never fails silently.
 
-**`blockSave` is how strongly you enforce.** Available on every tag except
-`@UVRANGE`, which sets each of its two levels with `softBlock` and `hardBlock`:
+**`blockSave` is how strongly you enforce.** `@UVALIDATE`, `@UVASSERT`,
+`@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS` and `@UVDELTA`
+take it. `@UVRANGE` sets each of its two levels with `softBlock` and `hardBlock`.
+`@UVWRITEONCE` makes the field read-only instead, `@UVJUSTIFY` releases other
+rules, and `@UVCOUNTER` never holds a save; none of the three takes `blockSave`.
 
 | Value                 | Behavior                                         | Dialog label  |
 | --------------------- | ------------------------------------------------ | ------------- |
@@ -109,24 +140,36 @@ writes; those are covered by the post-save audit (coverage is REDCap-version
 dependent) and reliably by the **Validation scan** page. Read-only fields show the
 notice but never block a save.
 
-**`when` gates any rule.** Any tag may carry a `when` condition; the rule validates
-only while that condition is true. A false `when` skips the rule — it never erases
-the value. The fields a rule fills with `return` are the exception: the rule owns
-them, and a false `when` empties them. See [The `when` condition language](#the-when-condition-language).
+**`when` gates a rule.** Every tag but `@UVWRITEONCE` and `@UVJUSTIFY` takes a
+`when` condition; the rule validates only while that condition is true. A false
+`when` skips the rule — it never erases the value. The fields a rule fills with
+`return` are the exception: the rule owns them, and a false `when` empties them. In
+`@UVCOUNTER`, `when` says who is counted; an entry that does not meet it gets no
+number. See [The `when` condition language](#the-when-condition-language).
+
+**Arithmetic is opt-in.** With *Enable arithmetic in conditions* ticked in the
+project settings, a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
+`@UVEXISTS` `where` may use `+` `-` `*` `/` and `abs()`, worked out exactly. While
+the setting is off, a rule that uses arithmetic shows a configuration error that
+says how to turn it on. A blank item gives no answer, so mark each item
+`@UVREQUIRED`. See [Level 7 — arithmetic](#level-7--arithmetic-opt-in).
 
 **Text ignores letter case.** `[status]='active'` is true for `Active` and `ACTIVE`,
 in every tag's `when`, in branch selectors and in `@UVASSERT`. The values
 `@UVEXISTS` looks up and `@UVUNIQUE` compares ignore it too. Add
-`"caseSensitive":true` to a tag's JSON for exact matching. See
-[Letter case](#letter-case).
+`"caseSensitive":true` to a tag's JSON for exact matching. `@UVWRITEONCE` and
+`@UVJUSTIFY` take no `caseSensitive`; in `@UVCOUNTER` it decides whether `key`,
+`with` and `when` values compare with case. See [Letter case](#letter-case).
 
 **`message` may come in several languages.** In a project that uses Multi-Language
-Management, every tag that takes a `message` also takes a map of language id to text,
-and the form or survey shows the text of the language on screen. A plain string works
-as before. See [Messages in several languages](#messages-in-several-languages).
+Management, every tag that takes a `message` (all but `@UVALIDATE` and
+`@UVCOUNTER`) also takes a map of language id to text, and the form or survey shows
+the text of the language on screen. A plain string works as before. See
+[Messages in several languages](#messages-in-several-languages).
 
-**Identical tags group.** Fifty fields carrying byte-identical tags become one rule
-with fifty fields, not fifty rules.
+**Identical tags group.** Fifty fields whose tags give the same settings become one
+rule with fifty fields, not fifty rules. The order of the keys in the JSON does not
+matter.
 
 ---
 
@@ -5419,6 +5462,367 @@ the form shows under the weight:
 
 ---
 
+## `@UVCOUNTER` — numbering the people who qualify
+
+Consecutive enrolment takes every person who meets the criteria, and systematic
+sampling takes every 5th or 10th of them. Both need a number that goes up by one
+for each person who qualifies. `@UVCOUNTER` writes that number into a Text field
+after the record is saved: 1 for the first entry that meets its `when`, 2 for the
+next, and so on, in the order the saves reach the server. Two people saving at the
+same moment never get the same number: the module takes each number from a ledger
+in its own tables in one atomic step, and a unique key refuses a second holder.
+Numbers can have gaps, never repeats. The tag is not a check. It never holds a
+save and gives the page nothing to judge. It is an action tag only; the Configure
+dialog does not offer it.
+
+### Level 1 — number every record
+
+```text
+@UVCOUNTER
+```
+
+Every record gets the next number, from 1, the first time a form that holds the
+field is saved. The field is a Text field with no validation, or with `integer`
+or `number` validation. On the form the box is read-only, and while it is blank
+it reads "Assigned when the record is saved" (a placeholder of the field's own
+replaces that text). After the save, the next page says once which number the
+module wrote:
+
+```text
+Saved. The module wrote: Record 12, Screening number (screen_seq): was given the number 7.
+```
+
+### Level 2 — number only those who qualify (`when`)
+
+```text
+@UVCOUNTER={"when":"[eligible]='1'"}
+@UVCOUNTER={"when":"[eligible]='1' and [consent]='1'"}
+```
+
+`when` says who is counted, in the [`when` language](#the-when-condition-language).
+It is read on the saved values of the entry being saved, with plain `[field]` and
+`[field(code)]` references only: no event or instance. A person whose eligibility
+is still blank does not meet `[eligible]='1'`, so they are not counted yet; the
+save that fills it in numbers them. `when` may not read the counter's own field.
+Without `when` every entry counts.
+
+A number once given stays with its entry. When `when` stops holding later (the
+eligibility answer is corrected to No), the number stays, and the audit and the
+scan report it as "Numbered, but no longer counted".
+
+With *Enable arithmetic in conditions* ticked in the project settings, `when`
+may use `+ - * /` and `abs()` ([Level 7 of `@UVASSERT`](#level-7--arithmetic-opt-in)):
+
+```text arith
+# counted when the three item scores add up to 12 or more, at each site
+@UVCOUNTER={"when":"[score_a] + [score_b] + [score_c] >= 12","scope":"dag"}
+
+# adults with a BMI under 18.5, worked out from weight and height
+@UVCOUNTER={"when":"[age_years] >= 18 and [weight_kg] / ([height_m] * [height_m]) < 18.5"}
+```
+
+Every field the arithmetic reads must hold numbers. A blank item gives no answer,
+so the person is counted once every item is filled in.
+
+### Level 3 — a separate count per site, arm, event, user or group (`scope`, `with`)
+
+```text
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+@UVCOUNTER={"when":"[enrolled]='1'","scope":"arm"}
+@UVCOUNTER={"when":"[eligible]='1'","scope":"user"}
+@UVCOUNTER={"when":"[eligible]='1'","with":["sex","age_group"]}
+@UVCOUNTER={"when":"[eligible]='1'","scope":["dag","user"],"with":["clinic"]}
+```
+
+- `scope` keeps a separate count for each Data Access Group (`dag`), event
+  (`event`), arm (`arm`) or REDCap user who saved (`user`), as one value or a
+  list. `project`, the default, is one count for the whole project and is not
+  combined with the others.
+- Records in no Data Access Group form one group of their own. A record moved to
+  another group keeps the number it was given.
+- A record counted in two arms gets one number in each arm.
+- A survey respondent has no username, so with `user` a survey save gives no
+  number; a later save by a signed-in user numbers the record.
+- `scope` `event` gives a record a number in each event it is counted in, so it
+  needs `each` `event` or `instance` (Level 4).
+- `with` names up to 5 fields whose values split the count: one count for each
+  combination, such as each sex and age group. Each must be a field of the
+  project that holds one value (not a file, descriptive or checkbox field), and
+  not the counter's own field.
+- An entry whose `with` value is blank is not counted yet; the save that fills it
+  in numbers it. One marked with a Missing Data Code is not counted either, and
+  the audit says why.
+
+### Level 4 — one number per event or per instance (`each`)
+
+```text
+@UVCOUNTER={"when":"[attended]='1'","each":"event"}
+@UVCOUNTER={"when":"[attended]='1'","each":"event","scope":"event"}
+@UVCOUNTER={"each":"instance","format":"K{seq:5}"}
+```
+
+`each` says what one number stands for: `record` (the default), `event` (each
+event of a record) or `instance` (each instance of a repeating form or event).
+The first line numbers every attended visit in one count across the events; the
+second keeps a count for each event, so the first person seen at the week 4 visit
+is 1 there. The third gives each kit on a repeating form its own number, `K00001`,
+`K00002`, ... On a form that repeats, alone or in a repeating event, only
+`instance` is allowed: with `record` or `event` every instance would hold the one
+number.
+
+### Level 5 — a person counted once (`key`, `distinct`, `repeat`)
+
+```text
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"]}
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"repeat":"none"}
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"scope":"dag","distinct":"stratum"}
+```
+
+- `key` names up to 5 fields that say who a person is. A person counted before is
+  not counted again. With `repeat` `same` (the default) a second entry of that
+  person gets the number of the first; with `none` its field stays blank.
+- `distinct` `counter` (the default) counts a person once in the whole counter.
+  `stratum` counts them once in each count that `scope` and `with` make, so a
+  person seen at two sites is counted at each.
+- With `key` and a count per group (a `scope` other than `project`, or `with`),
+  write `"distinct":"stratum"` or `"repeat":"none"`. A person counted in another
+  group has no number of this group to repeat, so the two defaults together are
+  refused.
+- `key` fields follow the rules of `with` fields, a field may not be in both
+  lists, and a blank `key` value is not counted yet. `distinct` and `repeat` need
+  `key`.
+- Values compare as `@UVUNIQUE` compares them: trimmed, the letters A to Z
+  without case, and a field that holds numbers as a number (`007` is `7`).
+  `"caseSensitive":true` makes `key`, `with` and `when` compare with case.
+- On a survey form a `key` field that is an Identifier is refused: whether a
+  number is new or repeated would tell a respondent whether that person was
+  counted before.
+
+### Level 6 — where the numbers start, and how they are written (`from`, `format`)
+
+```text
+@UVCOUNTER={"when":"[eligible]='1'","from":501}
+@UVCOUNTER={"when":"[eligible]='1'","format":"S-{seq:4}"}
+@UVCOUNTER={"when":"[enrolled]='1'","scope":"dag","format":"{dag}-{seq:4}"}
+```
+
+- `from` is the first number of each count, a whole number from 0 to
+  1,000,000,000 written without quotes (default 1). The first line goes on from a
+  paper register that stopped at 500. Raising `from` later moves every count up to
+  it; lowering it does not go back.
+- `format` is the text written into the field. `{seq}` is the number, and
+  `{seq:N}` the number padded with zeros to at least N digits (N from 1 to 12; a
+  longer number is written in full, so `{seq:3}` writes `1000`). `{dag}` is the
+  record's unique Data Access Group name, and empty for a record in no group.
+  The number appears exactly once, `{dag}` at most once, and no other `{...}`.
+- The template holds at most 100 characters and no control or invisible
+  characters, and its text with the longest number and group name must fit in
+  400 bytes. With `format` the field takes no validation.
+- `S-{seq:4}` writes `S-0001`, `S-0002`, ...; the third line writes `north-0042`
+  at a site whose group is `north`.
+
+### Systematic sampling — every 5th person
+
+The tag only numbers. To pick every 5th eligible person of each site, test the
+number in a calc, and require what the picked people need:
+
+```text
+# on: screen_seq — the order of eligible people at each site
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+# calc enrol_pick, on the consent form: if(mod([screen_seq], 5) = 0, 1, 0)
+# on: consent_date — required for every 5th person
+@UVREQUIRED={"when":"[enrol_pick]='1'"}
+```
+
+### Semantics worth knowing
+
+- **When a number is given.** After REDCap has written a save of a data entry
+  form, in the module's save hook. The values other rules return are written
+  first, so `when` may read them, and the number is written before any other rule
+  is judged, so a rule that reads the counter's field reads this save's number.
+  The module writes into a blank field only, also where the person saving may not
+  edit that form. The form's status does not matter on a data entry form.
+- **Which saves.** The saved event must hold the counter's form, and the saved
+  form must hold the counter's field or a field its `when`, `key` or `with` reads.
+  A save that names no form runs every counter of the event. When the counter's
+  form repeats on its own and another form is saved, the counter does not number
+  then.
+- **Surveys.** A survey response is numbered once it is complete: a page turn,
+  Previous Page or Save & Return Later gives no number. On a survey page the
+  field's row is hidden, whatever its branching logic says, since a new or a
+  repeated number would tell a respondent whether a person was counted before.
+  Piping the field into survey text shows the number, so leave it out of survey
+  text. The note after a save is not shown after a survey save or an import, and
+  the project setting *Notice after a save — do not show it* turns it off.
+- **Imports, the API and the scan.** The Data Import Tool runs no save hook on
+  REDCap 17.0.6, and an API write may not, so an imported record is numbered on
+  its next save of a form. The Validation scan never gives a number; it lists the
+  entries that should have one. A save that runs inside a database transaction
+  its caller opened gives no number, and the module log says so.
+- **Counters that read each other's numbers.** A counter whose `when`, `key` or
+  `with` reads another counter's field, also through a calc, numbers after it in
+  the same save. Counters that read each other are refused.
+- **A blank field is written back.** When the field is found blank (a page opened
+  before the number was written saves it blank, or someone cleared it), the
+  number is written back. A field that holds text is never written over.
+- **Deleted records.** When the field is found blank and REDCap's log shows that
+  the record was deleted, its id made again for another record, or all the
+  project's records erased since the number was given, the old entry is retired:
+  its number stays given, and the record that has the id now is counted as new and
+  gets the next number. With `key`, a person keeps their number. With `each`
+  `instance`, deleting that instance (its form or its event) retires its number
+  too. When the log cannot tell, nothing is written back and the audit says why.
+- **Erasing all records does not restart the numbers**, also when the project
+  moves to production: the next record gets the number after the last one given.
+  To start again from 1, number a new field. The ledger stays when the module is
+  disabled, also with the system setting that deletes the module's tables on
+  disable.
+- **A renamed record keeps its number.**
+- **Numbers already in the field.** When the counter is first made, the module
+  reads the largest number the field already holds anywhere in the project (read
+  under `format`) and starts every count past it. Each of those numbers becomes
+  its entry's number on that record's next save. Any other text in the field is
+  kept and reported as "Not the number the counter gave".
+- **Changing the settings pauses the counter.** Once it has given a number,
+  changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` pauses
+  it: no save gives a number, the audit and the scan report each field as a rule
+  problem, and the log says "the counter's "each", "scope", "with", "key",
+  "distinct" or "caseSensitive" changed after it gave numbers, so it gives none
+  until they are put back — to count another way, number a new field". Putting
+  them back resumes it. A change before any number is given is taken as it is. A
+  new `when`, `format`, `from` or `repeat` does not pause it: numbers given stay,
+  and new numbers follow the new setting.
+- **The hashing key.** The ledger keeps `scope`, `with` and `key` values only as
+  keyed hashes made with the module's hashing key (the system setting
+  `log-hmac-key`); the record id, the username of the person who saved and the
+  text written into the field are kept in clear. A counter started under one key
+  is paused under another until an administrator puts that key back, so back up
+  `log-hmac-key` with the database.
+- **Other tags on the field.** Another rule there shows its note but never holds
+  the save: the box reads as a field the person cannot change, as `@READONLY`
+  does. A `@UVJUSTIFY` may not name the field as its reason, and a rule that
+  returns values (`@UVRANGE` or `@UVEXISTS` `"return"`) may not read it.
+- **The log.** Each number is logged as `uvalidate-counter`, with the field and
+  its outcome (`numbered`, `repeat`, `moved`, `adopted` or `retired`) and no `key`
+  or `with` value. The number and its text are in clear under the log mode `raw`,
+  a keyed hash under `hashed`, and left out under `none`; `off` logs nothing.
+- **The audit and the scan** report four findings:
+
+  | Reason code | Issue (scan) | When |
+  | --- | --- | --- |
+  | `not-numbered` | Counted, but given no number | The entry meets `when`, its `key` and `with` values are filled in, the field is blank, and the ledger has no number for it (an import, a save in a transaction) |
+  | `unwritten` | Numbered, but the number is not in the field | The ledger holds a number and the field is blank; the next save writes it back |
+  | `differs` | Not the number the counter gave | The field holds something else: a typed or imported number, a Missing Data Code, or text in an entry the counter never numbered |
+  | `no-longer-counted` | Numbered, but no longer counted | The entry holds its number and `when` no longer holds for it |
+
+  A paused counter, a ledger that cannot be read, a missing hashing key and a
+  `when` that cannot be worked out are rule problems, not findings, and a scan
+  that meets one does not certify the project. A number taken less than 300
+  seconds ago (a save numbering the entry right now) is no finding. A reason
+  given under `@UVJUSTIFY` does not stand for these findings.
+- The tag takes only the keys above: no `blockSave`, `message` or `references`.
+  A field takes it once.
+
+```text invalid
+# Shorthand. The tag takes no value, or its settings as JSON.
+# refused: takes no value, or its settings as JSON
+@UVCOUNTER=dag
+# A key the tag does not have. Systematic sampling is a calc on the number.
+# refused: unknown @UVCOUNTER option(s): select
+@UVCOUNTER={"when":"[eligible]='1'","select":{"every":5}}
+# The tag never holds a save, so it takes no blockSave, message or references.
+# refused: unknown @UVCOUNTER option(s): blockSave
+@UVCOUNTER={"blockSave":"hard"}
+# refused: unknown @UVCOUNTER option(s): message
+@UVCOUNTER={"message":"Screening number"}
+# refused: unknown @UVCOUNTER option(s): references
+@UVCOUNTER={"references":{"b":{"field":"eligible","event":"screening_arm_1"}}}
+# A setting named twice.
+# refused: names "when" twice
+@UVCOUNTER={"when":"[eligible]='1'","when":"[consent]='1'"}
+# "when" reads this entry only: no event or instance references.
+# refused: may only use plain [field] or [field(code)] references
+@UVCOUNTER={"when":"[screening_arm_1][eligible]='1'"}
+# refused: write "and" instead
+@UVCOUNTER={"when":"[eligible]='1' && [consent]='1'"}
+# Arithmetic needs the project setting.
+# refused: which is off for this project
+@UVCOUNTER={"when":"[score_a]+[score_b]>=12"}
+# A scope the tag does not have.
+# refused: is not one of project, dag, event, arm, user
+@UVCOUNTER={"scope":"site"}
+# refused: "scope" lists "dag" twice
+@UVCOUNTER={"scope":["dag","dag"]}
+# "project" is one count for the whole project.
+# refused: cannot be combined with others
+@UVCOUNTER={"scope":["project","dag"]}
+# A count per event gives a record a number in each event.
+# refused: add "each":"event"
+@UVCOUNTER={"when":"[eligible]='1'","scope":"event"}
+# refused: "each" must be record, event, instance
+@UVCOUNTER={"each":"visit"}
+# "key" and "with" are lists of field names, at most 5, each once.
+# refused: must be a list of field names
+@UVCOUNTER={"key":"national_id"}
+# refused: is limited to 5 fields
+@UVCOUNTER={"with":["a","b","c","d","e","f"]}
+# refused: "with" lists "sex" twice
+@UVCOUNTER={"with":["sex","sex"]}
+# refused: is in both "key" and "with"
+@UVCOUNTER={"key":["national_id"],"with":["national_id"],"repeat":"none"}
+# "distinct" and "repeat" are about a person, so they need "key".
+# refused: "distinct" needs "key"
+@UVCOUNTER={"distinct":"stratum"}
+# refused: "repeat" needs "key"
+@UVCOUNTER={"repeat":"none"}
+# refused: "repeat" must be same or none
+@UVCOUNTER={"key":["national_id"],"repeat":"blank"}
+# A person counted at another site has no number of this site to repeat.
+# refused: use "distinct":"stratum"
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"scope":"dag"}
+# "from" is a whole number, unquoted.
+# refused: "from" must be a whole number from 0 to 1000000000
+@UVCOUNTER={"from":"501"}
+# refused: must be true or false (unquoted)
+@UVCOUNTER={"key":["national_id"],"caseSensitive":"true"}
+# "format" holds {seq} or {seq:N} once, {dag} at most once, and no other braces.
+# refused: has an unknown part {n:04}
+@UVCOUNTER={"format":"S-{n:04}"}
+# refused: pads to at most 12 digits
+@UVCOUNTER={"format":"S{seq:13}"}
+# refused: must hold the number exactly once
+@UVCOUNTER={"format":"S{seq}-{seq}"}
+# refused: may hold {dag} once
+@UVCOUNTER={"format":"{dag}{dag}{seq}"}
+# refused: has a brace that opens or closes no
+@UVCOUNTER={"format":"S{seq}}"}
+```
+
+Once the data dictionary and the project's other rules are read, the module also
+refuses a field that is not a Text field; validation other than none, `integer`
+or `number` (none at all with `format`); the record ID field; a field that
+searches an ontology; and a field REDCap or an app fills in itself (`@CALCTEXT`,
+`@CALCDATE`, `@DEFAULT`, `@SETVALUE`, `@PREFILL`, `@NOW`, `@TODAY` and their
+`-SERVER` and `-UTC` forms, `@USERNAME`, `@APPUSERNAME-APP`, `@LATITUDE`,
+`@LONGITUDE`, `@DOWNLOAD-COUNT`, `@LANGUAGE-CURRENT-FORM`,
+`@LANGUAGE-CURRENT-SURVEY`, MyCap's `@MC-PARTICIPANT-*` and `@MC-TASK-*`, and
+`@RICHTEXT`), also when the tag name stands inside another tag's value, where
+REDCap may still read it. It refuses a `key` or `with` field that is not in the
+project, holds no one value or is the counter's own field; a `when` that reads the
+counter's own field; `each` `record` or `event` on a form that repeats; an
+Identifier `key` on a survey form; arithmetic on a field that holds no numbers; a
+field given the tag twice; a field another rule returns a value to; and counters
+that read each other. A `@UVJUSTIFY` that names the field as its reason, and a
+returning rule that reads it, are refused on that other rule. These refusals read
+the field and the project, so the block above cannot show them. On a Text field
+with date validation the form shows:
+
+```text
+⚠ Validator configuration error: @UVCOUNTER on "screen_seq": @UVCOUNTER writes a whole number, so the field takes no validation, "integer" or "number" — not "date_ymd".
+```
+
+---
+
 ## Combining tags on one field
 
 Different kinds of tag on one field **compose**: all must pass, and each keeps an
@@ -5472,9 +5876,12 @@ The rules:
 - **Rejected at save time** (a visible configuration error, never silent): two when-less
   tags of the same kind on one field; two tags whose `when` conditions say the same
   thing, however written (keyword case, spacing, quote style, parentheses, the order of
-  `and`/`or` members and of a comparison's sides aside; letter case too when both rules
-  ignore it), since they could never be told apart; a single-value and a pooled
-  `@UVALIDATE` sharing a field.
+  `and`/`or` members and of a comparison's sides aside, and, with arithmetic, the order
+  and grouping of terms added or multiplied, so `[a]+[b]` is `[b]+[a]`; letter case too
+  when both rules ignore it), since they could never be told apart; a single-value and a
+  pooled `@UVALIDATE` sharing a field.
+- **Tags that take no `when` do not branch.** `@UVWRITEONCE`, `@UVJUSTIFY` and
+  `@UVCOUNTER` may appear once per field; a second one is a configuration error.
 - **Overlapping conditions are a runtime conflict.** If two conditions are ever true at
   once, the field shows a "Validation conflict" notice naming both, validates nothing,
   and **never** blocks the save; the server logs the same conflict. Mutually exclusive
@@ -5485,6 +5892,9 @@ The rules:
   each without a `when` if need be; the worst result decides (see `@UVRANGE` Level 5).
   A condition that reads a saved value, or one that cannot be resolved, affects only
   the tags of its own reference.
+- **`@UVDELTA` branches per comparison.** These rules hold among the `@UVDELTA` tags
+  with the same `vs` and direction. Tags that compare with different values, or limit
+  different directions, all apply (see `@UVDELTA` Level 4).
 - Dialog rules and tags mix freely — a dialog rule and a tag may legally share a field
   as long as the sharing is gated.
 
@@ -5500,23 +5910,54 @@ A three-way branch:
 
 ## The `when` condition language
 
-The same dialect powers `when` on every tag and `assert` on `@UVASSERT`. It is a
+The same dialect powers `when` on every tag that takes one (all but `@UVWRITEONCE`
+and `@UVJUSTIFY`; on `@UVCOUNTER` it says who is counted), `assert` on `@UVASSERT`,
+and `where` on `@UVEXISTS`, which takes no event or instance references. It is a
 **REDCap-style subset — not byte-for-byte REDCap logic**.
 
 | Supported                                                                                     | Rejected when the rule is saved                         |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `[field]` and `[checkbox(code)]` references                                                   | Arbitrary functions (`datediff(...)`, etc.)             |
-| Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Piping                                                  |
-| With arithmetic enabled: `+` `-` `*` `/` and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)) | Arithmetic while it is off, and in `from`, `vs` and `elapsedFrom` |
+| Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Piping (a `[field]` inside quotes); `==` (write `=`); letters outside printable ASCII, such as `'Yaoundé'` (compare the code a choice field stores) |
+| Dates as `'2026-03-01'`, times as `'08:30'`, numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | A date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text, two compared fields of different kinds, and the unquoted numbers `.5`, `5.`, `+5` and `1e5` |
+| With arithmetic enabled: `+` `-` `*` `/` and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)) | Arithmetic while it is off, and in `from`, `vs`, `elapsedFrom` and the field keys of `@UVRANGE` (`sex`, `age`, `by` and the field of `measured`) |
 | `and` / `or` / `not` in any letter case, and parentheses                                      | `&&`, `\|\|` and `!`: write `and`, `or`, `not`          |
 | With extended references enabled: `[event][field]`, instance selectors and `{alias}` bindings | Unsupported smart variables such as `[record-name]`     |
+
+Piping is not supported. A condition that holds a field reference inside quotes,
+such as `[a]='[b]'`, is refused with "puts the field reference [b] inside quotes:
+piping is not supported, so write [b] without quotes to compare with that field".
+To compare two fields, write both references without quotes: `[a]=[b]`.
+
+A text value cannot hold its own quote mark; use the other kind inside it. In a
+tag's JSON a double quote inside the condition is written `\"`:
+`{"when":"[surname]=\"O'Brien\""}`.
 
 One condition may mix `and`, `or` and `not`. `not` binds tightest, then `and`, then `or`,
 as in REDCap: `[a]='1' or [b]='1' and [c]='1'` means `[a]='1' or ([b]='1' and [c]='1')`.
 Add parentheses when you mean the other grouping. A condition nests at most 10 levels
 deep, where each pair of parentheses and each `not` is one level, and holds at most 500
-characters and 20 field references. With arithmetic, a bracket inside a side, a minus and
-`abs()` are levels too, and a condition holds at most 32 operations.
+characters and 20 field references (a field named twice counts twice). With arithmetic,
+a bracket inside a side, a minus sign before a value or a bracket (not a subtraction)
+and `abs()` are levels too, and a condition holds at most 32 operations: each `+` `-`
+`*` `/`, each `abs()` and each minus sign before a field or a bracket counts one, over
+both sides and every `and`/`or` term.
+
+**Arithmetic has rules of its own.** Write numbers inside arithmetic without quotes:
+`[a] + '5'` is refused. The side compared with arithmetic may be a number, quoted or
+not, or a field; text is refused, `''` too, so `[a] + [b] <> ''` cannot ask whether
+the items are filled in. Ask that of each field: `[a] <> '' and [b] <> ''`. A divisor
+written as zero (`/ 0`, `/ (1-1)`, `/ abs(0)`) is refused when the rule is saved; a
+field that holds 0 gives no answer when the condition is worked out.
+
+```text invalid arith
+# refused: divides by zero
+@UVASSERT="[dose_mg] / 0 <= 15"
+# refused: write the number without quotes
+@UVASSERT="[total] = [part_a] + '5'"
+# refused: compares arithmetic with the text
+@UVASSERT="[part_a] + [part_b] <> ''"
+```
 
 ```text
 @UVASSERT="([visit_type]='1' or [visit_type]='2') and [visit_date]>=[enrol_date]"
@@ -5535,7 +5976,8 @@ characters and 20 field references. With arithmetic, a bracket inside a side, a 
 The semantics below describe **plain legacy references**. For opt-in qualified
 references and bindings, use [the event/repeat examples](#validation-across-events-and-repeating-instruments).
 
-A bare `[field]` with no comparison is an error — write `[field]<>''`.
+A bare `[field]` with no comparison is an error — write `[field]<>''`. So is a field
+compared with itself (`[a]=[a]`), whose answer never depends on the value.
 
 Semantics:
 
@@ -5563,9 +6005,14 @@ Semantics:
   answer came from byte order instead, where `''` sorts lowest — so `>=` recipes
   passed and `<=` recipes reported a violation on a field nobody had filled in.
   `=` and `<>` never consulted it and still do not: `[field]<>''` is the way to ask
-  whether a field has been filled in.
+  whether a field has been filled in. With arithmetic on a side, a blank item gives no
+  answer to all six operators, `=` and `<>` included.
 - A missing or empty field reads as `''`. A checkbox reference `[f(code)]` reads `'1'`
   when checked, `'0'` otherwise.
+- **Missing Data Codes.** A field marked with one of the project's Missing Data Codes
+  has no answer to `<`, `>`, `<=` and `>=`, as a blank field has none; `=` and `<>` read
+  the code as written, so `[visit_date]<>'UNK'` works. In arithmetic, an item marked
+  with a code gives no answer.
 - **Fields on the same instrument react live.** A calc field updates without DOM events,
   so a calc reference refreshes at the next event on any watched field.
 - **Fields on other instruments.** Such a field cannot change while this page is open, so
@@ -5584,14 +6031,17 @@ Semantics:
     comparison is kept **live** since 1.6.0: the off-page value is baked in as a literal
     and the browser re-checks on every keystroke, exactly like a same-instrument rule.
     This only happens when you are entitled to read that instrument — authenticated data
-    entry, with REDCap rights to it. Otherwise the value is withheld and the rule is
+    entry, with REDCap rights to it — or when the field is listed in the project setting
+    **Shared reference fields** (data entry only, never a survey). Otherwise the value is
+    withheld and the rule is
     **deferred**: no verdict, never blocks, and **the save is accepted**. The audit runs
     after the write and logs it; the Validation scan finds it later. Detection, not
     prevention.
 
   Either way the page carries field names, your literals and booleans — plus, for the
-  live case, values you already have the right to read. A survey respondent, or a user
-  without rights to that instrument, never receives one. A brand-new record has no saved
+  live case, values you already have the right to read. A survey respondent never
+  receives one, and a user without rights to that instrument receives only the values
+  of shared reference fields. A brand-new record has no saved
   values, so such references resolve as `''`.
 - **A reference the module cannot resolve is refused, not treated as blank (1.6.0).**
   Before 1.6.0 an unreadable reference was indistinguishable from a genuine blank, so a
@@ -5633,7 +6083,8 @@ Semantics:
   fills with `return` are the exception: a false `when` empties them.
 - **The server audit honors the same condition** against saved values, so the browser and
   the audit skip (or check) a rule consistently.
-- **Caps:** 500 characters, 20 field references, 10 nesting levels. Field references are
+- **Caps:** 500 characters, 20 field references, 10 nesting levels, and with arithmetic
+  32 operations. Field references are
   checked against the data dictionary at save time — unknown fields, missing or wrong
   checkbox codes, and references to file/descriptive fields are configuration errors.
 
@@ -5672,8 +6123,9 @@ Set `"caseSensitive":true` when case is part of the value:
 ```
 
 - Every tag with a `when` accepts it: `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`,
-  `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`. In the Configure
-  dialog it is the "compare text case-sensitively" checkbox on the rule.
+  `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`, `@UVDELTA` and
+  `@UVCOUNTER` (where it also decides how `key` and `with` values compare). In the
+  Configure dialog it is the "compare text case-sensitively" checkbox on the rule.
 - It covers **every comparison of that one rule**: its `when`, its `assert`, the
   value `@UVEXISTS` looks up, the duplicate check of `@UVUNIQUE`, and, when several
   tags on a field branch, that branch's selector. Each branch uses its own tag's flag.
@@ -5683,8 +6135,9 @@ Set `"caseSensitive":true` when case is part of the value:
   the browser and the server lowercase those differently and must reach the same verdict.
 - Numbers are unaffected (`'2.50'` still equals `'2.5'`), and so is ordering between
   numbers and text.
-- Branches that differ only in case, such as `[site]='a'` and `[site]='A'`, are both
-  true at once under the default and are reported as a branch conflict.
+- Branches that differ only in case, such as `[site]='a'` and `[site]='A'`, say the
+  same thing under the default and are refused when the rule is saved. Give both
+  `"caseSensitive":true` to keep them apart.
 - Up to 2.1.0-rc.2, `@UVUNIQUE` compared exactly. A project that already holds `SP-1`
   and `sp-1` in a unique field now shows them as duplicates; add `"caseSensitive":true`
   to keep the old behaviour.
@@ -5957,10 +6410,10 @@ rule takes no `also`: to compare two fields of one record, use `@UVASSERT`.
 
 ## Examples cookbook
 
-Working examples grouped by the job they do. Every tag in this section has been run
-through the module's own parser, so each one is syntactically sound — but only you can
-say whether the *codes* (`'1'`, `'2'`, …) match your project's choice codes, so treat
-those as placeholders.
+Working examples grouped by the job they do. Every tag in this guide is parsed by the
+module's own parser in CI (`tests/docs_examples_php.php`), so each one is syntactically
+sound — but only you can say whether the *codes* (`'1'`, `'2'`, …) match your
+project's choice codes, so treat those as placeholders.
 
 **Each recipe names the field the tag belongs on** (`# on: …`). This matters more than
 it looks: the tag validates the field it sits on, and that is where the message appears.
@@ -6031,7 +6484,7 @@ it looks: the tag validates the field it sits on, and that is where the message 
 # on: mixed_id — the check covers only the digits of a mixed ID
 @UVALIDATE={"algorithm":"mod11_10","source":"digits_only"}
 
-# on: mixed_id — the check covers only the sequence portion
+# on: mixed_id — the check covers only the last run of digits
 @UVALIDATE={"algorithm":"3736","source":"sequence_only"}
 
 # on: hyphenated_id — only dashes are separators here
@@ -6279,6 +6732,25 @@ instruments:
 @UVASSERT={"assert":"[tx_start_date]>=[dx_result_date] and [tx_daily_dose_mg]<=[scr_max_daily_dose]","message":"Check the start date and dose against baseline","blockSave":"hard"}
 ```
 
+#### Totals, doses per kilogram and paired readings (arithmetic, opt-in)
+
+These need *Enable arithmetic in conditions* in the project settings
+([Level 7](#level-7--arithmetic-opt-in)).
+
+```text arith
+# on: total_score — the total typed must equal the sum of its items
+@UVASSERT={"assert":"[total_score] = [item_1] + [item_2] + [item_3]","message":"The total is not the sum of the items","blockSave":"hard"}
+
+# on: dose_mg — at most 15 mg per kg of body weight
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","message":"The dose is above 15 mg/kg","blockSave":"confirm"}
+
+# on: sbp_2 — the two systolic readings within 10 mmHg of each other
+@UVASSERT={"assert":"abs([sbp_1] - [sbp_2]) <= 10","message":"The two readings differ by more than 10 mmHg. Take a third."}
+```
+
+A blank item gives no answer, so the test passes until every item is entered: mark
+each item `@UVREQUIRED`. Every field in the arithmetic must hold numbers.
+
 ### `@UVREQUIRED` recipes
 
 #### Consent-driven
@@ -6358,6 +6830,13 @@ instruments:
 @UVREQUIRED={"when":"[consent]='1' and [site]<>'9' and not [withdrawn(1)]='1'","message":"Required for active consented participants at study sites","blockSave":"hard"}
 ```
 
+#### Gated by a worked-out value (arithmetic, opt-in)
+
+```text arith
+# on: low_pp_note — required while the pulse pressure is under 20 mmHg
+@UVREQUIRED={"when":"[systolic] - [diastolic] < 20","message":"Describe the low pulse pressure"}
+```
+
 ### `@UVUNIQUE` recipes
 
 #### Participant identifiers
@@ -6431,8 +6910,25 @@ counts as the same value), `scope` narrows the **search** (which records are com
 # on: participant_id
 @UVUNIQUE={"surveys":true,"message":"This ID has already submitted a response"}
 
-# on: participant_id — composite key on a survey
-@UVUNIQUE={"surveys":true,"with":["dob"],"message":"A response already exists for this ID and date of birth"}
+# on: participant_id — composite key on a survey (no "with" field may be an Identifier)
+@UVUNIQUE={"surveys":true,"with":["survey_round"],"message":"A response already exists for this ID in this round"}
+```
+
+### `@UVCHOICES` recipes
+
+```text
+# on: method — hide the retired option 9 unless the entry is flagged as legacy
+@UVCHOICES={"when":"[legacy_entry]<>'1'","hide":["9"]}
+
+# on: region — a cascade: one tag per country
+@UVCHOICES={"when":"[country]='1'","show":["101","102","103"]}
+@UVCHOICES={"when":"[country]='2'","show":["201","202"]}
+
+# on: site — the third level of the cascade reads both fields above it
+@UVCHOICES={"when":"[country]='1' and [region]='101'","show":["s01","s02"]}
+
+# on: site_cb (checkbox) — only pilot sites during the pilot, hard block
+@UVCHOICES={"when":"[pilot(1)]='1'","show":["s01","s02"],"message":"Only pilot sites may be selected during the pilot phase.","blockSave":"hard"}
 ```
 
 ### `@UVWINDOW` recipes
@@ -6529,6 +7025,17 @@ counts as the same value), `scope` narrows the **search** (which records are com
 
 # on: index_case_id — the index case is a participant of the same group
 @UVEXISTS={"in":"[participant_id]","scope":"dag"}
+
+# on: index_case_id — the index case is confirmed by culture or Xpert
+@UVEXISTS={"in":"[participant_id]","where":"[culture_result]='1' or [xpert_result]='2'"}
+```
+
+#### Copy fields of the entry found
+
+```text
+# on: result_specimen_id — fill the site and collection date of the registered specimen
+# (result_site and result_coll_date carry @READONLY)
+@UVEXISTS={"in":"[specimen_id]","return":{"lab_site":"[result_site]","coll_date":"[result_coll_date]"}}
 ```
 
 #### Visits and kits
@@ -6601,19 +7108,21 @@ counts as the same value), `scope` narrows the **search** (which records are com
 #### Child growth
 
 ```text
-# on: weight_kg — weight-for-age for under-fives, and weight-for-height from 2 years (age_days: a calc, datediff([dob],[visit_date],"d"))
-@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"soft":[-3,3],"hard":[-6,5]}
-@UVRANGE={"reference":"who-wfh","sex":"[sex]","male":"1","female":"2","by":"[height_cm]","soft":[-3,3],"hard":[-5,5],"when":"[age_days] >= 731"}
+# on: weight_kg — weight-for-age for under-fives, and weight-for-height from 2 years, neither for a child with oedema (age_days: a calc, datediff([dob],[visit_date],"d"))
+@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"soft":[-3,3],"hard":[-6,5],"when":"[oedema]<>'1'"}
+@UVRANGE={"reference":"who-wfh","sex":"[sex]","male":"1","female":"2","by":"[height_cm]","soft":[-3,3],"hard":[-5,5],"when":"[age_days] >= 731 and [oedema]<>'1'"}
 
 # on: height_cm — the date of birth is saved once, at enrolment, in another event
 @UVRANGE={"reference":"who-lhfa","sex":"[enrolment_arm_1][sex]","male":"1","female":"2","age":{"dob":"[enrolment_arm_1][dob]","at":"[visit_date]"},"soft":[-3,3],"hard":[-6,6]}
 
-# on: muac_cm — no check for a child with oedema
-@UVRANGE={"reference":"who-acfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"hard":[-5,5],"when":"[oedema]<>'1'"}
+# on: muac_cm — arm circumference-for-age, from 3 months of age
+@UVRANGE={"reference":"who-acfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"hard":[-5,5]}
 ```
 
 The limits -6 and 5 for weight-for-age, and ±6 for length/height-for-age, are
-the ones WHO's software uses to flag a z-score as implausible.
+the ones WHO's software uses to flag a z-score as implausible. WHO gives no
+weight-based z-score for a child with oedema, hence the `when` on the two weight
+lines.
 
 ### `@UVDELTA` recipes
 
@@ -6667,6 +7176,79 @@ references on.
 @UVWRITEONCE={"since":"2026-11-01"}
 ```
 
+### `@UVJUSTIFY` recipes
+
+```text
+# on: weight_kg — a weight outside 30 to 250 kg saves once weight_reason holds a reason
+@UVRANGE={"hard":[30,250],"unit":"kg"} @UVJUSTIFY={"reason":"[weight_reason]"}
+
+# on: birth_weight — an unusual weight asks "Save anyway?" until a reason is written
+@UVRANGE={"soft":[2.5,4.5],"hard":[0.5,6],"unit":"kg"} @UVJUSTIFY={"reason":"[bw_reason]"}
+
+# on: visit_date_wk4 — late_reason is a dropdown of the reasons the protocol allows
+@UVWINDOW={"from":"[enrol_date]","window":[21,35],"blockSave":"hard"} @UVJUSTIFY={"reason":"[late_reason]","message":"Pick why the visit was outside its window."}
+
+# on: weight — more than 5 kg from the screening weight on this form, kept with a reason
+@UVDELTA={"vs":"[weight_screening]","max":5,"unit":"kg","blockSave":"confirm"} @UVJUSTIFY={"reason":"[wt_change_why]"}
+
+# on: dose_mg — a dose above the protocol maximum, given on a clinician's order
+@UVASSERT={"assert":"[dose_mg]<=[max_dose]","blockSave":"hard"} @UVJUSTIFY={"reason":"[dose_override_why]"}
+```
+
+A rule that reads another event or instance (a `vs` of `previous-event`, say) only
+warns on the page, so there the reason only labels the finding in the audit and the
+scan.
+
+### `@UVCOUNTER` recipes
+
+#### Consecutive enrolment
+
+```text
+# on: screen_no — every record gets the next number, from 1
+@UVCOUNTER
+
+# on: enrol_no — number only those eligible and consented
+@UVCOUNTER={"when":"[eligible]='1' and [consent]='1'"}
+
+# on: arm_seq — a separate count in each arm
+@UVCOUNTER={"when":"[enrolled]='1'","scope":"arm"}
+
+# on: person_no — a person screened twice keeps the number of their first screening
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"]}
+
+# on: site_person_no — counted once per site; a person seen at two sites is counted at each
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"scope":"dag","distinct":"stratum"}
+
+# on: stratum_seq — a count for each sex and age group
+@UVCOUNTER={"when":"[eligible]='1'","with":["sex","age_group"]}
+```
+
+#### Systematic sampling
+
+```text
+# on: screen_seq — the order of eligible people at each site (Data Access Group)
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+# calc enrol_pick, on the consent form: if(mod([screen_seq], 5) = 0, 1, 0)
+# on: consent_date — required for every 5th eligible person of each site
+@UVREQUIRED={"when":"[enrol_pick]='1'"}
+```
+
+#### Printed IDs
+
+```text
+# on: subject_id — S-0001, S-0002, ... (a Text field with no validation)
+@UVCOUNTER={"when":"[eligible]='1'","format":"S-{seq:4}"}
+
+# on: site_enrol_id — a printed ID per site, such as north-0042
+@UVCOUNTER={"when":"[enrolled]='1'","scope":"dag","format":"{dag}-{seq:4}"}
+
+# on: kit_no, a repeating form — one number per instance: K00001, K00002, ...
+@UVCOUNTER={"each":"instance","format":"K{seq:5}"}
+
+# on: register_no — the paper register stopped at 500
+@UVCOUNTER={"when":"[eligible]='1'","from":501}
+```
+
 ### Combination recipes
 
 Different kinds of tag on one field compose — all must pass, each with its own
@@ -6690,7 +7272,7 @@ The short form of the everyday case. Spelled out with enforcement and wording:
 The layering is what makes this readable to the person typing: on a **blank** field only
 the required notice fires; once filled, the value checks take over.
 
-#### The specimen barcode field — format, double entry, and site-scoped uniqueness
+#### The participant ID field — format, double entry, and site-scoped uniqueness
 
 ```text
 @UVALIDATE={"algorithm":"none","pattern":"TB-[0-9]{6}","blockSave":"hard"}
@@ -6745,12 +7327,14 @@ format pattern as the else branch; the field is required either way.
 | Two `@UVASSERT` tags whose `when` says the same thing (`[a]='1' AND [b]='2'` and `([b]='2') and [a]='1'`) | Configuration error — they could never be told apart |
 | A `single` and a `pooled` `@UVALIDATE` on one field   | Configuration error — mixed types in one kind                    |
 | Two `@UVREQUIRED` tags whose conditions are true at once  | Runtime conflict — a notice, validates nothing, never blocks     |
+| Two `@UVWRITEONCE`, `@UVJUSTIFY` or `@UVCOUNTER` tags on one field | Configuration error — these tags take no `when`, so a field takes each once |
 | `@UVREQUIRED` or `@UVUNIQUE` on a **calc** field | Configuration error — a data enterer cannot fix a calc           |
 | `@UVALIDATE` on a dropdown/radio/slider                  | Configuration error — check/format rules are Text and Notes only |
 
 ## Messages in several languages
 
-Every tag except `@UVALIDATE` takes a `message`, one string that every reader sees.
+Every tag except `@UVALIDATE` and `@UVCOUNTER` takes a `message`, one string that
+every reader sees.
 In a project that uses REDCap's Multi-Language Management (MLM), `message` may instead
 be a map from language id to text.
 
@@ -6820,9 +7404,10 @@ you can recognise the mistake; the fix is on the right.
 @UVALIDATE={"type":"pooled","idLengths":[4,5,9]}                 9 = 4 + 5, so one member could be two
 @UVALIDATE={"suggestFix":"true"}                                 true/false must not be quoted
 @UVASSERT={"message":"no condition"}                             assert is required
-@UVASSERT="[a]>=[b"                                              unbalanced bracket
+@UVASSERT="[a]>=[b"                                              a reference without its closing ]
 @UVASSERT="weight > 0"                                           field references are written [weight]
-@UVUNIQUE=site                                                   scope is project, dag, event or record
+@UVASSERT="[total] = [part_a] + [part_b]"                        arithmetic needs the project setting
+@UVUNIQUE=site                                                   scope is project, dag or event (record with event and instance references on)
 @UVUNIQUE={"with":["a","b","c","d","e","f"]}                     at most 5 composite fields
 @UVUNIQUE={"also":["a","b","c","d","e","f"]}                     at most 5 "also" fields
 @UVUNIQUE={"also":"study_id_scan"}                               also is a list: ["study_id_scan"]
@@ -6841,14 +7426,36 @@ you can recognise the mistake; the fix is on the right.
 @UVASSERT={"assert":"[a][any-instance]=[b][any-instance]"}                                                           one collection operand per comparison
 ```
 
+With *Enable arithmetic in conditions* on, these are refused too (see
+[the `when` condition language](#the-when-condition-language) for the quoting rules
+and division by zero):
+
+```text invalid arith
+# Dates are checked with @UVWINDOW, not with arithmetic.
+# refused: does not work with dates
+@UVASSERT="datediff([visit_date],[dob],'y') >= 18"
+# At most 32 operations in one condition.
+# refused: more than 32 arithmetic operations
+@UVASSERT="[a] + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 > [b]"
+# Arithmetic written in words is not a note.
+# refused: nor a note in plain words
+@UVASSERT=[dose] <= [max_dose] x 2
+# A next line that reads as more of the condition: begin a note with a word.
+# refused: at the start of the next line
+@UVREQUIRED=[dose] > [max_dose]
+* 2
+```
+
 ---
 
 ## The Configure dialog, setting by setting
 
-Everything a tag can say, the module's **Configure** dialog can say too. Use the
-dialog when one rule covers many fields, when you want a rule that is not tied to the
-data dictionary, or when a designer should not edit annotations. `@UVCHOICES`,
-`@UVWINDOW` and `@UVEXISTS` exist only as tags.
+The module's **Configure** dialog can set up four of the tags: `@UVALIDATE` (as
+*Single value* or *Pooled*), `@UVASSERT` (*Constraint*), `@UVREQUIRED` (*Required*)
+and `@UVUNIQUE` (*Unique*). The other eight exist only as action tags. A dialog rule
+takes one message text; a message per language needs the tag. Use the dialog when one
+rule covers many fields, when you want a rule that is not tied to the data dictionary,
+or when a designer should not edit annotations.
 
 **Step 1 — open it.** Control Center or the project's *External Modules* page →
 **Universal Field Validator** → **Configure**.
@@ -6858,13 +7465,22 @@ data dictionary, or when a designer should not edit annotations. `@UVCHOICES`,
 | Setting | What to choose |
 | --- | --- |
 | Enable event and instance references | Tick to allow `[event][field][instance]`, `references` and `@UVUNIQUE=record`. Off by default; while off, such rules show as unconfigured and nothing else changes. |
+| Enable arithmetic in conditions | Tick to allow `+ - * /` and `abs()` in a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an `@UVEXISTS` `where`. Off by default; while off, a rule that uses arithmetic shows a configuration error. |
+| Time zone for @UVWINDOW | A zone name such as `Africa/Douala`, for "today" and "now"; blank uses the server's time zone. |
+| First day of the week for @UVWINDOW | Monday (the default) or Sunday, for `"period":"week"`; a rule's `weekStart` overrides it. |
+| @UVRANGE returned values / @UVEXISTS returned values — do not write them when a record is saved | Tick to keep the fill on the data-entry page only. |
+| @UVEXISTS project aliases | A name a lookup uses for another project (`"project":"lab"`), so the data dictionary stays the same on a test and a production server. |
+| Projects that may look up values here | The projects whose `@UVEXISTS` may search this one, the fields they may search and copy, and who gets an answer. |
 | Maximum extended audit contexts per save | How many host entries one save may re-check (default 500). Beyond it the audit logs a notice and a Validation scan finishes the work. |
-| How to log invalid values | `hashed` (keyed hash of value and record id), `none` (location only), `raw` (the value itself), `off` (no audit log). |
+| How to log invalid values | `hashed` (the default: a keyed hash of the value, the record ID as it is), `none` (no value, the record ID as a keyed hash), `raw` (the value and the record ID as they are), `off` (no detections; audit errors are still logged, with no record identifier). |
 | Validation scan — use the durable scan | Tick for the resumable, batch scan. Needs the installation-wide switch as well. |
 | Scan report: value beside each finding | `locations` (default), `identifier-redacted`, or `raw`. |
+| Shared reference fields | Field names, separated by commas, that every data-entry form of a record may read for its checks, whatever the person's rights to the form the field is on. Never on surveys. List only fields every project user may know. |
+| Notice after a save — do not show it | Tick to keep the after-save findings of the live lookups, and the `@UVCOUNTER` note of the number given, in the module log and the scan only. |
+| Quiet mode | Tick to show nothing under a field that passes; problems and notices show as before. |
+| Debug: include exception messages | Leave off in production: exception text can quote data. It also logs a `uvalidate-faults` entry per request that caught an exception, and serves the readable `js/engine.js`. |
 | Days to keep a stored value preview / a finished scan | Blank uses the server default; you may choose fewer days, never more. |
 | Most findings / most bytes a scan retains | Blank uses the server default. A run that reaches the limit keeps counting and labels itself truncated. |
-| Debug: include exception messages | Leave off in production; exception text can quote data. |
 
 **Step 3 — add a rule.** Press **+** beside *Validation rule*, then fill the rule from
 top to bottom. The right-hand column is the tag key that means the same thing.
@@ -6879,7 +7495,8 @@ top to bottom. The right-hand column is the tag key that means the same thing.
 | Only validate when | all | `when` |
 | Compare text case-sensitively | all | `caseSensitive` |
 | Constraint condition | Constraint | `assert` |
-| Message | Constraint, Required, Unique | `message` |
+| Compare exactly | Constraint | `exact` |
+| Message | all | `message` (a Single or Pooled rule's message is used by the Validation scan report only; the `@UVALIDATE` tag takes none) |
 | Composite-key fields | Unique | `with` |
 | Other fields to look for the value in | Unique | `also` |
 | Where the value must be unique | Unique | `scope`: `project`, `dag`, `event`, `record` |
@@ -6890,7 +7507,7 @@ top to bottom. The right-hand column is the tag key that means the same thing.
 | Format pattern | Single, Pooled | `pattern` |
 | Several ID formats in one field (JSON list) | Single, Pooled | `alternates` |
 | Separators to ignore | Single, Pooled | `strip` |
-| Extra characters to keep | Pooled | `keepChars` |
+| Extra characters to keep | Pooled; Single with several ID formats | `keepChars` |
 | Exact ID length(s) | Pooled | `idLengths` |
 | Minimum / maximum ID length | Pooled | `idMinLen`, `idMaxLen` |
 | Expected number of IDs | Pooled | `expectedIds` |
@@ -6923,18 +7540,27 @@ Note that the bindings box takes the inner object only, without the `"references
 field. A configuration problem is reported there in words. Dialog rules and tags can
 target the same field: different kinds compose, and the same kind branches by `when`.
 
-**Installation-wide settings** (Control Center only; they cap what a project may choose):
+**Installation-wide settings** (Control Center only; the scan limits cap what a
+project may choose):
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
+| Live lookups — turn OFF the value index | off | Leave off. On, every `@UVUNIQUE` and `@UVEXISTS` lookup reads the data table, and a field of more than 50,000 saved values is checked by the Validation scan only. |
+| Live lookups: how long a save waits | 1500 ms | How long a save waits, with no dialog, for a lookup still on its way; 0 never waits; at most 10000. |
+| Live lookups: new values a minute | 120 | New values one signed-in session may look up per minute; over it a lookup answers "could not check". |
 | Enable the durable scan on this installation | off | Master switch; the scan creates its own tables when turned on. |
 | Maximum days a stored value preview may be kept | 30 | Projects may choose fewer. |
 | Maximum days a finished scan is kept | 90 | Projects may choose fewer. |
-| Most findings any one run may retain | 100000 | Beyond it a run counts without storing detail and labels itself truncated. |
+| Most findings any one run may retain | 1000000 | Beyond it a run counts without storing detail and labels itself truncated. Duplicate-value findings are not held to it. |
 | Most bytes of finding detail per run | 536870912 (512 MiB) | Either limit truncates the run. |
-| Projects scanned at the same time | 2 | Rations the server; a project cannot raise it. |
+| Projects scanned at the same time | 2 | Rations the server; a project cannot raise it. At most 1000. |
 | Hours before a stalled run is treated as abandoned | 24 | Its lease can then be taken over. |
-| Retries for a record that cannot be read | 3 | After that the run records it as unread and reports itself incomplete. |
+| Retries for a record that cannot be read | 3 | After that the run records it as unread and reports itself incomplete. At most 254. |
+| Delete the module's tables when it is disabled | off | Drops every table the module made but the four of the `@UVCOUNTER` ledger, with every stored scan, finding and audit row and the value index of the live lookups. |
+| @UVEXISTS in other projects | off | Allows `"project"` in `@UVEXISTS`; the searched project must agree in its own settings too. |
+| Lookups one browser session makes in one searched project | 30 a minute | Over it the lookup answers "could not check". |
+| Lookups one searched project answers for signed-in data entry | 1200 a minute | Post-save checks and scans have their own count of the same size; survey respondents share a fixed 120 a minute. |
+| Folder of extra growth references | blank | A folder on the server with an `index.json` of references added to the WHO ones. |
 
 ---
 
@@ -6947,15 +7573,16 @@ target the same field: different kinds compose, and the same kind branches by `w
 | `type`          | string         | `single`           | all    | `single` or `pooled`                              |
 | `algorithm`     | string         | `iso7064_mod37_36` | all    | See the algorithm list; shorthands accepted           |
 | `source`        | string         | `normalized_id`    | all    | `normalized_id`, `digits_only`, `sequence_only` |
-| `pattern`       | string         | *(none)*           | all    | JS regex, auto-anchored, uppercase, printable ASCII   |
+| `pattern`       | string         | *(none)*           | all    | The portable JavaScript regex subset (Level 4), auto-anchored, printable ASCII, upper case: a pattern that spells a lower-case letter (`fc[0-9]{4}`, `[a-z]`) is refused; `[A-Za-z]` is accepted |
+| `alternates`    | list           | *(none)*           | all    | Up to 8 formats, each with `pattern` and its own `algorithm`; pooled entries need `lengths`. See [Several formats on one field](#several-formats-on-one-field-alternates) |
 | `strip`         | string         | `-/ _\|\`           | all    | Separator characters ignored before checking          |
-| `keepChars`     | string         | *(none)*           | pooled | Extra characters kept when splitting; length-capped   |
+| `keepChars`     | string         | *(none)*           | pooled; single with `alternates` | Extra characters kept when splitting; up to 64 |
 | `idLengths`     | list or string | *(none)*           | pooled | `[9]`, `[10,12]`, `"10, 12"`                    |
 | `idMinLen`      | integer        | `8`                | pooled | Positive whole number                                 |
 | `idMaxLen`      | integer        | `14`               | pooled | Must be**< 2×`idMinLen`**                          |
 | `expectedIds`   | integer        | *(none)*           | pooled | Expected number of IDs in the field                   |
 | `blockSave`     | string         | `off`              | all    | `off`, `confirm`, `hard`                        |
-| `when`          | string         | *(none)*           | all    | Condition; the rule runs only while true              |
+| `when`          | string         | *(none)*           | all    | Condition; the rule runs only while true; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `suggestFix`    | boolean        | `false`            | single | Opt in to the "should end in X" hint                  |
 | `note`          | string         | *(none)*           | all    | Rule label                                            |
 | `caseSensitive` | boolean        | `false`            | all    | Exact-case text in`when`                            |
@@ -6964,21 +7591,22 @@ target the same field: different kinds compose, and the same kind branches by `w
 
 | Key               | Type    | Default        | Notes                                                   |
 | ----------------- | ------- | -------------- | ------------------------------------------------------- |
-| `assert`        | string  | *(required)* | The condition that must hold; a missing one is an error, and so is one that names no field (`1=0`) |
+| `assert`        | string  | *(required)* | The condition that must hold; a missing one is an error, and so is one that names no field (`1=0`). Arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map | generic line   | Your own wording — recommended; at most 2,000 characters in each language |
 | `blockSave`     | string  | `off`        | `off`, `confirm`, `hard`                          |
-| `when`          | string  | *(none)*     | Enforce the constraint only while true                  |
+| `when`          | string  | *(none)*     | Enforce the constraint only while true; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `caseSensitive` | boolean | `false`      | Exact-case text in`assert` and `when`               |
-| `exact`         | boolean | `false`      | `=` and `<>` in `assert` compare character for character: `00123` is not `123`, and on number fields `100` is not `1e2`. An error when `assert` has no `=` or `<>` |
+| `exact`         | boolean | `false`      | `=` and `<>` in `assert` compare character for character: `00123` is not `123`, and on number fields `100` is not `1e2`; `<` `>` `<=` `>=` compare text with its letter case. A comparison with arithmetic on a side compares numbers by value, `exact` or not. An error when `assert` has no `=` or `<>` |
+| `references`    | object  | *(none)*     | Named bindings used as `{alias}`; needs event and instance references |
 
 A key written twice in the JSON (`"assert"` twice, say) is a configuration error:
-only the last one would be read.
+only the last one would be read. The same holds for every tag.
 
 ### `@UVREQUIRED`
 
 | Key               | Type    | Default      | Notes                                                   |
 | ----------------- | ------- | ------------ | ------------------------------------------------------- |
-| `when`          | string  | *(none)*   | Required only while true; the bare short form sets this |
+| `when`          | string  | *(none)*   | Required only while true; the bare short form sets this; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map | generic line | Your own wording                                        |
 | `blockSave`     | string  | `off`      | `off`, `confirm`, `hard`                          |
 | `caseSensitive` | boolean | `false`    | Exact-case text in`when`                              |
@@ -6987,11 +7615,11 @@ only the last one would be read.
 
 | Key               | Type            | Default      | Notes                                                          |
 | ----------------- | --------------- | ------------ | -------------------------------------------------------------- |
-| `with`          | list of strings | *(none)*   | Composite key fields; max 5, no duplicates, must exist         |
+| `with`          | list of strings | *(none)*   | Composite key fields; max 5, no duplicates, must exist and hold one value; not the field itself or an `also` field; collected in an event with the tagged field and not on another repeating instrument |
 | `also`          | list of strings | *(none)*   | Other fields the value is looked for in; max 5, not in `with`, stored the way the field is; not with `record` scope; the same on every tag of one field; with `surveys`, on the field's own instrument |
 | `scope`         | string          | `project`  | `project`, `dag`, `event`, `record` (record needs event and instance references enabled); the bare short form sets this |
-| `surveys`       | boolean         | `false`    | Opt in to the check on surveys; boolean answer only            |
-| `when`          | string          | *(none)*   | Check this record's value only while true; other records are searched whatever their `when` says |
+| `surveys`       | boolean         | `false`    | Opt in to the check on surveys; boolean answer only; refused when the field, a `with` or an `also` field is an Identifier; answered only on the survey that holds the field |
+| `when`          | string          | *(none)*   | Check this record's value only while true; other records are searched whatever their `when` says; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map   | generic line | Your own wording                                               |
 | `blockSave`     | string          | `off`      | `off`, `confirm`, `hard`                                 |
 | `caseSensitive` | boolean         | `false`    | Exact-case text in`when` and the duplicate check             |
@@ -7000,9 +7628,9 @@ only the last one would be read.
 
 | Key               | Type            | Default        | Notes                                                                  |
 | ----------------- | --------------- | -------------- | ---------------------------------------------------------------------- |
-| `show`          | list of strings | *(one of)*   | Offer only these choice codes; each one must be a code of the field, up to 10,000 |
-| `hide`          | list of strings | *(one of)*   | Offer every code except these. Exactly one of `show`/`hide`        |
-| `when`          | string          | *(none)*     | The branch applies while true; a tag without `when` is the fallback  |
+| `show`          | list of strings | *(one of)*   | Offer only these choice codes; each one must be a code of the field, listed once, up to 10,000 |
+| `hide`          | list of strings | *(one of)*   | Offer every code except these; not every code. Exactly one of `show`/`hide`, never an empty list |
+| `when`          | string          | *(none)*     | The branch applies while true; a tag without `when` is the fallback; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map   | generic line   | Shown when a saved or selected code is not offered                     |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`                                         |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
@@ -7011,13 +7639,17 @@ only the last one would be read.
 
 | Key               | Type            | Default        | Notes                                                                  |
 | ----------------- | --------------- | -------------- | ---------------------------------------------------------------------- |
-| `from`          | string          | *(none)*     | One date field reference, e.g. `[visit_date_bl]`; another event needs event and instance references enabled |
-| `window`        | list of two     | *(none)*     | `[earliest, latest]` whole units from `from`, both included; `null` leaves an end open |
-| `unit`          | string          | `days`       | `days`, `weeks`; on datetime fields also `minutes`, `hours`. Needs `from` |
+| `from`          | string          | *(none)*     | One date field reference such as `[visit_date_bl]`, or `today` (date fields), `now` (datetime fields) or a date `YYYY-MM-DD` (with `HH:MM` or `HH:MM:SS` on a datetime field); another event needs event and instance references enabled |
+| `window`        | list of two     | *(none)*     | `[earliest, latest]` whole units from `from`, both included, up to 36,500 either way; `null` leaves an end open; needs `from` |
+| `unit`          | string          | `days`       | `days`, `weeks`, `months`, `years`; on datetime fields also `minutes`, `hours`. Needs a `from` with a `window`; refused beside a `period` |
+| `period`        | string          | *(none)*     | `week`, `month`, `quarter` or `year`: the period holding today, or the `from` date; not with `window` or `unit` |
+| `offset`        | integer or list of two | `0`   | With `period`: whole periods to move, such as `-1`, or `[first, last]` such as `[-3,-1]`; at most 1,200 either way |
+| `weekStart`     | string          | project setting, else `monday` | With `"period":"week"`: `monday` or `sunday` |
 | `notFuture`     | boolean         | `false`      | The date may not be after today (a datetime: after now), by the server's clock |
-| `when`          | string          | *(none)*     | Check only while true                                                  |
+| `notPast`       | boolean         | `false`      | The date may not be before today (a datetime: before now), by the server's clock |
+| `when`          | string          | *(none)*     | Check only while true; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map   | generic line   | Replaces the line that names the allowed dates                         |
-| `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; a `from` date on another form never blocks |
+| `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; the window part counted from a date on another form or event never blocks, while `notFuture` and `notPast` keep it; a `when` that reads another form or event makes the whole rule advisory |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
 
 ### `@UVEXISTS`
@@ -7030,9 +7662,9 @@ only the last one would be read.
 | `scope`         | string          | `project`    | `project`, `dag` (this record's group), `event` (this entry's event)   |
 | `match`         | object          | *(none)*     | `{"target_field":"[field of this record]"}`, up to 5 pairs, same entry as the searched value |
 | `return`        | object          | *(none)*     | `{"field there":"[field of this form]"}`, up to 10 pairs; `record` copies the record ID found. Fills the fields from the entry found |
-| `where`         | string          | *(none)*     | A condition on the entry found: up to 10 of its fields, against fixed values or each other (Level 7) |
+| `where`         | string          | *(none)*     | A condition on the entry found: up to 10 of its fields, against fixed values or each other (Level 7); no event or instance references; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `surveys`       | boolean         | `false`      | Also check on surveys; refused when a touched field is an Identifier, and with `return` |
-| `when`          | string          | *(none)*     | Check only while true                                                  |
+| `when`          | string          | *(none)*     | Check only while true; fields of this entry only (no event or instance references); arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map   | generic line   | Replaces the "not found" line                                          |
 | `whereMessage`  | string or map   | generic line   | Replaces the line for a value saved only in entries that fail `where`; staff only. Needs `where` |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; "could not check" never blocks          |
@@ -7045,10 +7677,10 @@ only the last one would be read.
 | `soft`          | list of two     | *(none)*     | `[low, high]` usual range, both included; `null` leaves an end open; inside `hard` |
 | `hard`          | list of two     | *(none)*     | `[low, high]` plausible range, both included; `null` leaves an end open |
 | `softBlock`     | string          | `confirm`    | `off`, `confirm`: for a value outside `soft`                       |
-| `hardBlock`     | string          | `hard`       | `confirm`, `hard`: for a value outside `hard` or not a number; a calc never blocks |
-| `unit`          | string          | *(none)*     | Label shown after the limits in the notes, up to 20 characters         |
-| `when`          | string          | *(none)*     | Check only while true; another event or instance needs event and instance references |
-| `message`       | string or map   | generic line   | Replaces the generated note for both levels                            |
+| `hardBlock`     | string          | `hard`       | `confirm`, `hard`: for a value outside `hard`, not a number, 0 or below, or outside `plausible`; a calc never blocks |
+| `unit`          | string          | *(none)*     | Label shown after the limits in the notes, up to 20 characters. With `reference` it is allowed only beside `measureScale`, and names the unit the field holds, used in a returned `range` |
+| `when`          | string          | *(none)*     | Check only while true; another event or instance needs event and instance references; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
+| `message`       | string or map   | generic line   | Replaces every generated note: both levels, not a number, 0 or below, and `plausible` |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`, and exact sex codes for a growth reference  |
 | `reference`     | string          | *(none)*     | A growth reference id, such as `who-wfa`; `soft` and `hard` are then z-scores, from -20 to 20 |
 | `sex`           | string          | *(none)*     | With `reference`: the field holding the sex, e.g. `"[sex]"`            |
@@ -7077,18 +7709,20 @@ number keeps. `blockSave` is refused.
 | `direction`     | string          | `both`       | `both`, `up`, `down`: the changes the limits apply to                  |
 | `previous`      | string          | `nearest`    | For a `vs` that names the previous event or instance. `nearest`: the nearest earlier one that holds a value. `adjacent`: only the one right before |
 | `unit`          | string          | *(none)*     | Label shown after the numbers in the note, up to 20 characters         |
-| `when`          | string          | *(none)*     | Check only while true                                                  |
+| `when`          | string          | *(none)*     | Check only while true; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
 | `message`       | string or map   | generic line   | Replaces the line that names the change and the limit                  |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; a `vs` saved elsewhere and a calc never block |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
+
+A limit is a JSON number, or a decimal in quotes, up to 64 characters written out.
 
 ### `@UVWRITEONCE`
 
 | Key       | Type          | Default         | Notes                                                                              |
 | --------- | ------------- | --------------- | ---------------------------------------------------------------------------------- |
-| `roles`   | list          | *(none)*        | User roles that may still change or clear the value; by name or unique role name, any letter case, spaces folded, 1 to 20 |
+| `roles`   | list          | *(none)*        | User roles that may still change or clear the value; by name or unique role name, any letter case, spaces folded, 1 to 20, each 1 to 150 characters |
 | `since`   | string        | *(none)*        | YYYY-MM-DD, from 00:00 project time: saves before it lock nothing; the value held then is locked |
-| `message` | string or map | generic line    | The note under a locked field and the scan's detail line                            |
+| `message` | string or map | generic line    | The note under a locked field and the scan's What is wrong sentence                 |
 
 No `when`, `caseSensitive`, `blockSave` or `references`.
 
@@ -7096,20 +7730,42 @@ No `when`, `caseSensitive`, `blockSave` or `references`.
 
 | Key       | Type          | Default         | Notes                                                                              |
 | --------- | ------------- | --------------- | ---------------------------------------------------------------------------------- |
-| `reason`  | string        | *(required)*    | One field reference on the same form: Text, Notes, dropdown, radio or SQL; not the field itself, no event or instance; one the person fills in and can clear (not the record ID field, a field REDCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY`, `@UVJUSTIFY` or `@UVWRITEONCE`, or one another rule's `"return"` writes into) |
+| `reason`  | string        | *(required)*    | One field reference on the same form: Text, Notes, dropdown, radio or SQL; not the field itself, no event or instance; one the person fills in and can clear (not the record ID field, a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY`, `@RICHTEXT` or an ontology search, one with `@UVJUSTIFY`, `@UVWRITEONCE` or `@UVCOUNTER`, or one another rule's `"return"` writes into); on a survey shown one section per page, in the field's section |
 | `message` | string or map | generic line    | The note under the field that asks for the reason                                  |
 
 No `when`, `caseSensitive`, `blockSave` or `references`.
 
-### Keys every tag also accepts
+### `@UVCOUNTER`
 
-| Key            | Type   | Notes                                                                                  |
-| -------------- | ------ | -------------------------------------------------------------------------------------- |
-| `references` | object | Named bindings used as `{alias}` in `when`/`assert`; at most 20; feature must be enabled |
-| `alternates` | list   | `@UVALIDATE` only: `label`, `pattern`, `algorithm`, `source`, `strip`, `lengths` per entry |
-| `message`    | string or map | Every tag except `@UVALIDATE`: one string, or a map of language id to text ([Messages in several languages](#messages-in-several-languages)) |
+| Key             | Type           | Default      | Notes |
+| --------------- | -------------- | ------------ | ----- |
+| `when`          | string         | *(none)*     | Who is counted: plain `[field]` and `[field(code)]` of this entry, no event or instance; not the counter's own field; arithmetic where the project allows it ([Level 7](#level-7--arithmetic-opt-in)) |
+| `scope`         | string or list | `project`    | `project`, or any of `dag`, `event`, `arm`, `user`, each once; `event` needs `each` `event` or `instance` |
+| `with`          | list           | *(none)*     | 1 to 5 fields that split the count; not file, descriptive or checkbox, not the counter's field, not also in `key` |
+| `each`          | string         | `record`     | `record`, `event`, `instance`; a repeating form needs `instance` |
+| `key`           | list           | *(none)*     | 1 to 5 fields that say who a person is; same rules as `with` |
+| `distinct`      | string         | `counter`    | `counter`, `stratum`; needs `key` |
+| `repeat`        | string         | `same`       | `same` (their first number), `none` (blank); needs `key` |
+| `caseSensitive` | boolean        | `false`      | Letter case counts in `key`, `with` and `when` |
+| `from`          | integer        | `1`          | 0 to 1,000,000,000, unquoted; raising it later moves every count up |
+| `format`        | string         | *(none)*     | Up to 100 characters: `{seq}` or `{seq:N}` once (N 1 to 12), `{dag}` at most once; at most 400 bytes written; the field then takes no validation |
 
-`@UVWRITEONCE` and `@UVJUSTIFY` take no `references`.
+No `blockSave`, `message` or `references`, and one tag per field. Changing `each`,
+`scope`, `with`, `key`, `distinct` or `caseSensitive` after numbers were given pauses
+the counter.
+
+### Keys several tags share
+
+| Key            | Type   | Tags | Notes |
+| -------------- | ------ | ---- | ----- |
+| `when`       | string | every tag but `@UVWRITEONCE` and `@UVJUSTIFY` | A condition in the [`when` language](#the-when-condition-language); with *Enable arithmetic in conditions* on it may use `+ - * /` and `abs()` ([Level 7](#level-7--arithmetic-opt-in)). On `@UVCOUNTER` it says who is counted |
+| `references` | object | `@UVASSERT`, `@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVDELTA` | Named bindings used as `{alias}` in `when`/`assert`; at most 20; event and instance references must be on |
+| `message`    | string or map | every tag but `@UVALIDATE` and `@UVCOUNTER` | One string, or a map of language id to text ([Messages in several languages](#messages-in-several-languages)) |
+| `caseSensitive` | boolean | every tag but `@UVWRITEONCE` and `@UVJUSTIFY` | Exact-case text; see [Letter case](#letter-case) |
+
+`@UVALIDATE`, `@UVEXISTS`, `@UVRANGE`, `@UVWRITEONCE`, `@UVJUSTIFY` and
+`@UVCOUNTER` take no `references`. A key given twice in one tag's JSON is refused on
+every tag.
 
 ### `references` binding keys
 
@@ -7149,26 +7805,53 @@ No `when`, `caseSensitive`, `blockSave` or `references`.
 | Limit | Value |
 | --- | --- |
 | Condition length | 500 characters |
-| Field references in one condition | 20 |
-| Nesting depth (parentheses and `not`) | 10 |
+| Field references in one condition | 20 (a field named twice counts twice) |
+| Nesting depth (parentheses and `not`; with arithmetic also a bracket in a side, a minus sign and `abs()`) | 10 |
+| Arithmetic operations in one condition | 32 |
 | Bindings per rule | 20 |
 | Members in one collection | 10,000 |
 | Digits in exact decimal arithmetic | 4,096 |
-| Evaluation budget per record | 100,000 units |
+| Evaluation budget per record | 100,000 units for event and instance reads, and 100,000 more for arithmetic |
+| ID length (`idLengths`, `idMinLen`, `idMaxLen`, alternate `lengths`) | 64 |
+| Exact lengths, or format-and-length pairs, in one pooled rule | 32 |
+| `expectedIds` | 9,999 |
+| One-ID value checked | 512 characters |
+| Pooled value scanned | 4,096 characters |
+| `keepChars` length | 64 |
+| Entries in one `alternates` list | 8 |
+| Alternate `label` | 40 printable ASCII characters |
+| `@UVASSERT` `message` | 2,000 characters in each language |
 | Codes in one `show`/`hide` list | 10,000 |
 | Composite `with` fields | 5 |
 | `@UVUNIQUE` `also` fields | 5 |
-| `keepChars` length | 64 |
-| Entries in one `alternates` list | 8 |
 | `@UVWINDOW` bound, either side of `from` | 36,500 units |
+| `@UVWINDOW` `offset` | 1,200 periods either way |
 | `@UVEXISTS` `match` pairs | 5 |
-| `@UVEXISTS` lookups per user session | 120 new values a minute, shared with `@UVUNIQUE` (Control Center setting) |
+| `@UVEXISTS` `return` pairs | 10 |
+| `@UVEXISTS` `where` fields | 10 |
+| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes do not count (Control Center setting) |
+| `@UVUNIQUE` and `@UVEXISTS` checks on surveys | 30 a minute per browser session; per project 600 a minute without a session, 6,000 with one; 300 a minute per address |
+| Whole-field reads for survey lookups | 60 a minute per project |
+| Saved values of a field a live lookup reads from the data table, while the value index is not built (more: "could not check") | 50,000 |
+| Rows of a value index a lookup builds itself (the cron builds larger ones) | 20,000 |
+| How long a save waits for a lookup on its way | 1.5 seconds; 0 to 10,000 ms (Control Center setting) |
 | Lookups in one `lookup-batch` request | 40 |
 | `@UVEXISTS` lookups into one other project, per browser session | 30 a minute (Control Center setting) |
 | `@UVEXISTS` lookups one project answers for signed-in data entry in other projects | 1,200 a minute (Control Center setting) |
 | `@UVEXISTS` lookups one project answers for post-save checks and scans of other projects | 1,200 a minute (same setting, its own count) |
 | `@UVEXISTS` lookups one project answers for survey respondents of other projects | 120 a minute |
-| `@UVRANGE` `unit` label | 20 characters |
+| `@UVRANGE` and `@UVDELTA` limit, written out | 64 characters |
+| `@UVRANGE` and `@UVDELTA` `unit` label | 20 characters |
+| `@UVRANGE` z-score limits with a `reference` | -20 to 20 |
+| `@UVRANGE` `measureScale` | 0.000001 to 1,000,000 |
+| `@UVRANGE` `return` values | 16 |
+| `@UVRANGE` chart lines / table columns / label | 9 / 16 / 200 characters |
+| `@UVRANGE` curve-table rows | 100 |
+| Growth references, chart curve sets and table rows one page carries | 4, 4 and 16,000 by default (`pageTables`, `pageCharts`, `pageRows`) |
+| `@UVWRITEONCE` roles | 20, each 1 to 150 characters |
+| `@UVCOUNTER` `key` and `with` fields | 5 each |
+| `@UVCOUNTER` `format` | 100 characters, `{seq:N}` up to 12 digits, the text written at most 400 bytes |
+| `@UVCOUNTER` `from` | 0 to 1,000,000,000 |
 | Languages in one `message` map | 50, `default` included |
 
 ### Algorithms
@@ -7230,6 +7913,8 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVALIDATE={"algorithm":"3736","suggestFix":true,"note":"Blood barcode"}
 @UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":3}
 @UVALIDATE={"type":"pooled","algorithm":"none","pattern":"FC[0-9]{4}","idLengths":[6]}
+@UVALIDATE={"algorithm":"3736","alternates":[{"label":"NEW","pattern":"[C-Z][0-9]{4}[0-9A-Z]"},{"label":"OLD","pattern":"[AB][0-9]{5}","algorithm":"none"}]}
+                                                                  two ID formats in one field
 
 # ── @UVASSERT — cross-field constraint ───────────────────────────────────────
 @UVASSERT="[end_date]>=[start_date]"
@@ -7262,6 +7947,9 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVWINDOW={"from":"[dob]","window":[0,null]}           not before birth
 @UVWINDOW={"from":"[enrol_date]","window":[-28,0]}     up to 28 days before enrolment
 @UVWINDOW={"from":"[rand_date]","window":[10,14],"unit":"weeks","blockSave":"hard"}
+@UVWINDOW={"notPast":true}                             not before today
+@UVWINDOW={"from":"today","window":[-7,0]}             within the last 7 days
+@UVWINDOW={"period":"month","offset":-1}               in last month
 
 # ── @UVEXISTS — values that must already exist ──────────────────────────────
 @UVEXISTS=record                                       a record ID of this project
@@ -7270,6 +7958,8 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVEXISTS={"in":"[specimen_id]","match":{"site_code":"[site]"},"blockSave":"hard"}
 @UVEXISTS={"in":"[referral_id]","scope":"dag"}
 @UVEXISTS={"in":"[specimen_id]","project":"lab"}       saved in another project (both must agree)
+@UVEXISTS={"in":"[specimen_id]","return":{"lab_site":"[result_site]"}}   copy the site of the specimen found (result_site is @READONLY)
+@UVEXISTS={"in":"[participant_id]","where":"[eligible]='1'"}             saved, and in an eligible entry
 
 # ── @UVRANGE — numbers within plausible limits ──────────────────────────────
 @UVRANGE={"soft":[12,17.5],"hard":[3,25],"unit":"g/dL"}            usual and plausible limits
@@ -7298,6 +7988,16 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 # ── @UVJUSTIFY — values saved with a reason ──────────────────────────────────
 @UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[weight_reason]"}
                                                                   a weight outside 30 to 250 saves once a reason is written
+@UVWINDOW={"from":"[enrol_date]","window":[21,35],"blockSave":"hard"} @UVJUSTIFY={"reason":"[late_reason]","message":"Pick why the visit was late."}
+                                                                  a late visit saves once a reason is picked
+
+# ── @UVCOUNTER — numbering the people who qualify ────────────────────────────
+@UVCOUNTER                                                         every record, 1, 2, 3, ...
+@UVCOUNTER={"when":"[eligible]='1'"}                               only those who qualify
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}                 a count per site (Data Access Group)
+@UVCOUNTER={"when":"[eligible]='1'","format":"S-{seq:4}"}          S-0001, S-0002, ...
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"]}         a person screened twice keeps one number
+@UVCOUNTER={"each":"instance","format":"K{seq:5}"}                 one number per repeat instance
 
 # ── Events, repeating instruments, bindings (feature must be enabled) ────────
 @UVASSERT={"assert":"[weight]>=[baseline_arm_1][weight]"}
@@ -7325,9 +8025,20 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVALIDATE={"algorithm":"none","pattern":"FC[0-9]{4}"}   <- the "otherwise" branch
 ```
 
+With *Enable arithmetic in conditions* on in the project settings:
+
+```text arith
+# ── Arithmetic in conditions (project setting) ───────────────────────────────
+@UVASSERT="[total] = [part_a] + [part_b] + [part_c]"                a total that must add up
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15"}                 at most 15 mg per kg
+@UVASSERT="abs([sbp_1] - [sbp_2]) <= 10"                            two readings within 10 mmHg
+@UVREQUIRED={"when":"[systolic] - [diastolic] < 20"}                 required while the pulse pressure is under 20
+@UVCOUNTER={"when":"[score_a] + [score_b] + [score_c] >= 12"}        counted when the scores add up to 12 or more
+```
+
 ---
 
-*Documents Universal Field Validator v2.1.0-rc.1. Every tag on this page is parsed by
+*Documents Universal Field Validator 2.5.0. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see
