@@ -618,6 +618,14 @@ $f = AnnotationRules::parseAllTags('@UVRANGE={"soft":[1,5],"hard":[0,9],"unit":"
 check('a setting written once is not refused by the twice check', !isset($f[0]['error']) || strpos($f[0]['error'], 'twice') === false);
 $f = AnnotationRules::parseAllTags('@UVWRITEONCE={"roles":["pi"],"message":"Locked"}');
 check('nested lists do not count as a key written twice', !isset($f[0]['error']));
+// The @UVUNIQUE scope refusal lists the scopes the project accepts: "record"
+// only with event and instance references on.
+$f = AnnotationRules::parseAllTags('@UVUNIQUE=site', ['qualified' => true]);
+check('@UVUNIQUE=site with references on names record among the scopes',
+    isset($f[0]['error']) && strpos($f[0]['error'], 'use project, dag, event, record,') !== false);
+$f = AnnotationRules::parseAllTags('@UVUNIQUE=site');
+check('@UVUNIQUE=site with references off does not name record',
+    isset($f[0]['error']) && strpos($f[0]['error'], 'use project, dag, event,') !== false && strpos($f[0]['error'], 'record') === false);
 $f = AnnotationRules::parseAllTags('@UVASSERT={"assert":"[a]>=[b]","exact":true}');
 check('AST-8: "exact" on a test with no = or <> is refused', isset($f[0]['error']) && strpos($f[0]['error'], '"exact" makes = and <>') !== false);
 foreach (['[a]=[b]', '[a]<>[b]', '[a]!=[b]', '[a]>=[b] and not([c]=[d])'] as $cond1) {

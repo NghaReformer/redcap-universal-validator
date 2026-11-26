@@ -672,9 +672,12 @@ class AnnotationRules
         }
         if ($val[0] !== '{') {
             $scope = strtolower($val);
-            if (!in_array($scope, !empty($opts['qualified']) ? array_merge(self::UNIQUE_SCOPES, ['record']) : self::UNIQUE_SCOPES, true)) {
+            // "record" is a scope only with event and instance references on; the
+            // refusal lists exactly the scopes this project accepts.
+            $scopes = !empty($opts['qualified']) ? array_merge(self::UNIQUE_SCOPES, ['record']) : self::UNIQUE_SCOPES;
+            if (!in_array($scope, $scopes, true)) {
                 return ['error' => self::TAG_UNIQUE . '=' . $val . ' is not a scope — use '
-                    . implode(', ', self::UNIQUE_SCOPES) . ', or the JSON form for other options.'];
+                    . implode(', ', $scopes) . ', or the JSON form for other options.'];
             }
             $out = ['type' => 'unique', 'uniqueScope' => $scope];
             $errs = self::checkFragment($out, $opts);
