@@ -1,4 +1,4 @@
-"""Site configuration for the Universal Field Validator documentation site.
+"""Site configuration for the Universal REDCap Validation Toolkit documentation site.
 
 Everything the generator needs lives here. To add a page, append a Page(...)
 entry and drop the matching fragment in site/content/<slug>.html — the nav,
@@ -12,9 +12,12 @@ from dataclasses import dataclass, field
 BASE_URL = "https://nghareformer.github.io/redcap-universal-validator"
 REPO_URL = "https://github.com/NghaReformer/redcap-universal-validator"
 RAW_DOCS = f"{REPO_URL}/blob/main/docs"
+# The main reference: every tag page links its section, and the footer links it first.
+GUIDE_FILE = "action_tag_validation_examples.md"
 
-SITE_NAME = "Universal Field Validator"
-TAGLINE = "Live, as-you-type field validation for REDCap"
+SITE_NAME = "Universal REDCap Validation Toolkit"
+FORMER_NAME = "Universal Field Validator"   # the module's name up to 2.4.x, kept for search
+TAGLINE = "Twelve action tags that check REDCap data as it is entered"
 AUTHOR = "Bamenda Center for Health Promotion and Research (CHPR)"
 LICENSE_URL = f"{REPO_URL}/blob/main/LICENSE"
 
@@ -56,16 +59,16 @@ TAG_SLUGS = ("uvalidate", "uvassert", "uvrequired", "uvunique", "uvchoices", "uv
 PAGES = [
     Page(
         slug="index",
-        title=f"{SITE_NAME} — REDCap external module for check-character IDs, cross-field rules and uniqueness",
-        heading="Universal Field Validator",
+        title=f"{SITE_NAME} — twelve REDCap action tags that check data as it is entered",
+        heading=SITE_NAME,
         description=(
-            "A REDCap external module that validates fields as they are typed: "
-            "check-character IDs, regex formats, cross-field constraints, conditional "
-            "required fields, cross-record uniqueness and dynamic choice filtering."
+            "A REDCap external module with twelve action tags: ID checks, cross-field rules, "
+            "uniqueness and lookups, dates, growth references, locked values, reasons and counters."
         ),
         nav_label="Overview",
-        keywords=("REDCap", "external module", "field validation", "check digit",
-                  "ISO 7064", "action tag", "clinical data management"),
+        keywords=("REDCap", "external module", "action tag", "field validation", "data quality",
+                  "check digit", "ISO 7064", "growth reference", "clinical data management",
+                  FORMER_NAME),
         priority="1.0",
         schema_type="SoftwareApplication",
         related=TAG_SLUGS,
@@ -233,10 +236,10 @@ PAGES = [
     ),
     Page(
         slug="install",
-        title="Install the Universal Field Validator REDCap external module",
+        title="Install the Universal REDCap Validation Toolkit REDCap external module",
         heading="Installing the module",
         description=(
-            "How to install and enable the Universal Field Validator external module on a "
+            "How to install and enable the Universal REDCap Validation Toolkit external module on a "
             "REDCap instance, and where the per-project rules are configured."
         ),
         nav_label="Install",

@@ -9,8 +9,10 @@ page is the matching fragment in site/content/<slug>.html.
 
 import html
 import json
+import re
 import shutil
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +24,35 @@ OUT = HERE / "_site"
 CONTENT = HERE / "content"
 ASSETS = HERE / "assets"
 STATIC = HERE / "static"
+GUIDE = HERE.parent / "docs" / cfg.GUIDE_FILE
+
+
+@lru_cache(maxsize=1)
+def guide_anchors() -> dict:
+    """Map each action tag to the GitHub anchor of its first section in the
+    examples guide, read from the guide's own headings so a renamed heading
+    moves the link with it."""
+    anchors = {}
+    for line in GUIDE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"## `(@UV[A-Z]+)`", line)
+        if m and m.group(1) not in anchors:
+            anchors[m.group(1)] = re.sub(r"[^\w\- ]", "", line[3:].strip().lower()).replace(" ", "-")
+    return anchors
+
+
+def guide_html(page) -> str:
+    """The examples-guide callout under the lede of an action-tag page."""
+    if page.slug not in cfg.TAG_SLUGS:
+        return ""
+    tag = "@" + page.slug.upper()
+    anchor = guide_anchors().get(tag)
+    if anchor is None:
+        raise SystemExit(f"{cfg.GUIDE_FILE} has no section for {tag}")
+    href = f"{cfg.RAW_DOCS}/{cfg.GUIDE_FILE}#{anchor}"
+    return (f'<div class="note"><p><strong>Full reference:</strong> every setting of '
+            f'<code>{tag}</code>, worked examples, the messages people see and the forms '
+            f'the module refuses are in <a href="{href}">the {tag} section of the action '
+            f'tag examples guide</a>.</p></div>\n')
 
 
 def canonical(slug: str) -> str:
@@ -135,17 +166,17 @@ SHELL = """<!doctype html>
 <main id="main" class="wrap">
   <h1>{heading}</h1>
   <p class="lede">{description}</p>
-{body}
+{guide}{body}
 {related}
 </main>
 <footer class="site">
   <div class="wrap">
     <p>{site_name} — a REDCap external module by {author}. Released under the
     <a href="{license_url}">MIT licence</a>.</p>
-    <p><a href="{repo_url}">Source on GitHub</a> ·
+    <p><a href="{docs}/{guide_file}">Action tag examples guide</a> ·
+       <a href="{repo_url}">Source on GitHub</a> ·
        <a href="{repo_url}/releases">Releases</a> ·
        <a href="{docs}/USER_GUIDE.md">User guide</a> ·
-       <a href="{docs}/action_tag_validation_examples.md">Action-tag examples</a> ·
        <a href="{docs}/TESTING.md">Testing</a></p>
     <p class="fine">REDCap is a product of Vanderbilt University. This module is an
     independent community project and is not affiliated with or endorsed by Vanderbilt.</p>
@@ -175,6 +206,8 @@ def render(page) -> str:
         jsonld=jsonld(page),
         nav=nav_html(page.slug, prefix),
         heading=html.escape(page.heading),
+        guide=guide_html(page),
+        guide_file=cfg.GUIDE_FILE,
         body=fragment.read_text(encoding="utf-8").strip(),
         related=related_html(page, prefix),
         author=html.escape(cfg.AUTHOR),

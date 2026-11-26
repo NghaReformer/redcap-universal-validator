@@ -1,111 +1,144 @@
-<p>A mistyped participant ID costs hours of reconciliation later. This REDCap
-external module catches it while the person who typed it is still looking at the
-field — no page reload, no batch Data Quality run afterwards.</p>
+<p>The toolkit adds twelve action tags to REDCap forms and surveys. They check IDs
+and formats, conditions across fields, dates, numbers and growth references. They
+look a value up in other records or another project, lock a value after its first
+save, accept a value that breaks a rule once a reason is written, and number the
+records that meet a condition. Tags combine on one field, and a rule that finds a
+problem shows a message, asks before saving, or holds the save, while the person
+who typed the value is still looking at the field.</p>
 
-<p>Rules are configured through REDCap's own settings screen or as field
-annotations. There is no code to paste and no JavaScript Injector dependency.</p>
+<div class="note">
+<p><strong>Start here:</strong> the
+<a href="https://github.com/NghaReformer/redcap-universal-validator/blob/main/docs/action_tag_validation_examples.md">action
+tag examples guide</a> is the main reference for how the module works. Each tag has
+its own section, from the simplest form to the most complete, with the meaning of
+every setting, the message the person entering data sees, the forms the module
+refuses and why, recipes, and the limits. Every example in it is parsed by the
+test suite, so an example that stops matching the module fails the build.</p>
+</div>
+
+<p>Rules are action tags, written in the Online Designer or in the
+<code>field_annotation</code> column of the data dictionary CSV. <code>@UVALIDATE</code>,
+<code>@UVASSERT</code>, <code>@UVREQUIRED</code> and <code>@UVUNIQUE</code> can also be
+set up in the module's Configure dialog. There is no code to paste, no JavaScript
+Injector dependency, and nothing is sent outside the REDCap server.</p>
 
 <h2>The action tags</h2>
 
-<p>Each tag is one kind of rule. They <strong>compose</strong> — a single field may
-carry several, and all must pass, each with its own independent save-block state.</p>
-
 <div class="scroll">
 <table>
-<thead><tr><th>Tag</th><th>What it checks</th><th>Gap it closes in stock REDCap</th></tr></thead>
+<thead><tr><th>Tag</th><th>What it does</th><th>Gap it closes in stock REDCap</th></tr></thead>
 <tbody>
 <tr><td><a href="uvalidate/"><code>@UVALIDATE</code></a></td>
-    <td>Check character or regex format</td>
+    <td>Checks an ID's check character and/or its format pattern, one ID per field or several</td>
     <td>Custom regex validation types need a server-wide admin change</td></tr>
 <tr><td><a href="uvassert/"><code>@UVASSERT</code></a></td>
-    <td>A condition across other fields</td>
+    <td>Checks that a condition across fields holds</td>
     <td>Branching only hides; range checks only warn</td></tr>
 <tr><td><a href="uvrequired/"><code>@UVREQUIRED</code></a></td>
-    <td>Required, but only while a condition holds</td>
-    <td>The native required flag is unconditional and only warns</td></tr>
+    <td>Requires the field, optionally only while a condition holds</td>
+    <td>The native required flag has no condition and only warns</td></tr>
 <tr><td><a href="uvunique/"><code>@UVUNIQUE</code></a></td>
-    <td>No duplicate values across records</td>
-    <td>REDCap has no field-level uniqueness at all</td></tr>
+    <td>Checks that no other record holds the value</td>
+    <td>The secondary unique field covers one field per project</td></tr>
 <tr><td><a href="uvchoices/"><code>@UVCHOICES</code></a></td>
-    <td>Which choices of a field are visible</td>
-    <td><code>@HIDECHOICE</code> hides options statically</td></tr>
+    <td>Decides which options a radio, dropdown or checkbox field offers while a condition holds</td>
+    <td><code>@HIDECHOICE</code> hides options whatever the other answers are</td></tr>
 <tr><td><a href="uvwindow/"><code>@UVWINDOW</code></a></td>
-    <td>A date within a window around another date, or not after today</td>
+    <td>Checks that a date falls in a window counted from another date, today or a fixed date, or in a calendar period</td>
     <td>Date min/max limits are fixed dates and only warn</td></tr>
 <tr><td><a href="uvexists/"><code>@UVEXISTS</code></a></td>
-    <td>The value is already saved elsewhere in the project</td>
-    <td>REDCap cannot check a typed value against other records</td></tr>
+    <td>Checks that the value is already saved: a record ID, a value of another field, or one in another project</td>
+    <td>A typed value cannot be checked against other records</td></tr>
 <tr><td><a href="uvrange/"><code>@UVRANGE</code></a></td>
-    <td>A number inside a usual range (asks) and a plausible range (holds the save)</td>
+    <td>Checks that a number lies within usual and plausible limits, or that its z-score against a growth reference does</td>
     <td>Number min/max limits are one range and only warn</td></tr>
 <tr><td><a href="uvdelta/"><code>@UVDELTA</code></a></td>
-    <td>A number moves at most so far from an earlier visit, instance or field</td>
-    <td>REDCap cannot compare a typed value with the same field at another event</td></tr>
+    <td>Checks that a number has not moved more than a limit from an earlier value</td>
+    <td>A typed value cannot be compared with the same field at another event</td></tr>
+<tr><td><a href="uvwriteonce/"><code>@UVWRITEONCE</code></a></td>
+    <td>Locks a value after its first save; members of named user roles may still change it</td>
+    <td><code>@READONLY</code> locks a field for everyone, from the start</td></tr>
+<tr><td><a href="uvjustify/"><code>@UVJUSTIFY</code></a></td>
+    <td>Lets a value that breaks a rule be saved once a second field holds the reason</td>
+    <td>An out-of-range warning is dismissed with no reason kept</td></tr>
+<tr><td><a href="uvcounter/"><code>@UVCOUNTER</code></a></td>
+    <td>Numbers the records that meet a condition, for consecutive enrolment or systematic sampling</td>
+    <td>Record auto-numbering counts every record, not only the ones that qualify</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>Two validation families, one engine</h2>
+<h2>What a rule does when it fails</h2>
 
-<p><strong>Check-character IDs</strong> — participant and specimen IDs minted with
-ISO/IEC 7064, Damm, Verhoeff or Luhn check characters. Recomputing the check
-catches virtually every typo and mis-scan, including the ones a regex can never
-see, such as a <code>3</code> typed as an <code>8</code>.</p>
-
-<p><strong>Any structured value</strong> — study codes, lab numbers, device serials
-or legacy IDs matched against a regex pattern set per rule by a project designer,
-with progressive "what's still missing" guidance instead of a bare error.</p>
-
-<h2>Enforcement levels</h2>
-
-<p>Every rule is set to one of three levels:</p>
+<p>Each rule takes one of three levels, set with <code>blockSave</code>:</p>
 
 <ul>
-<li><strong>Informational</strong> — show a message and nothing else.</li>
-<li><strong>Advisory</strong> — warn and ask for confirmation before saving.</li>
-<li><strong>Compulsory</strong> — block the browser form or survey save until it is fixed.</li>
+<li><strong>Informational</strong>: show a message and nothing else.</li>
+<li><strong>Advisory</strong>: warn and ask for confirmation before saving.</li>
+<li><strong>Compulsory</strong>: hold the browser form or survey save until the value is fixed.</li>
 </ul>
 
+<p><code>@UVRANGE</code> sets the level per set of limits. <code>@UVWRITEONCE</code>,
+<code>@UVJUSTIFY</code> and <code>@UVCOUNTER</code> take no <code>blockSave</code>.</p>
+
 <div class="note">
-<p><strong>What <em>Compulsory</em> does and does not cover.</strong> It blocks human
-form saves in the browser. It cannot stop an API or Data Import write. A
-<code>redcap_save_record</code> hook re-checks saved values on the server with the
-same rule semantics and logs violations, but it fires <em>after</em> the write —
-treat it as detection and audit, not a hard reject. A rule is also never allowed to
-trap a read-only field the user cannot fix.</p>
+<p><strong>What <em>Compulsory</em> does and does not cover.</strong> It holds human
+form saves in the browser. It cannot stop a Data Import Tool import or an API
+write. After a save, an audit on the server checks every rule on the saved form
+again and writes each value that breaks one to the module log. The audit runs after
+REDCap's write, so it detects and records; it does not reject. Whether it runs for
+imports and API writes depends on the REDCap version (it did not run for a Data
+Import Tool import on REDCap 17.0.6). A rule never traps a read-only field the user
+cannot fix.</p>
 </div>
 
-<h2>Pooled fields</h2>
+<h2>Checking data that is already saved</h2>
 
-<p>A single box holding several IDs — space-separated, comma-separated, or jammed
-together with no separator at all — is split into individual IDs at the boundaries
-where the check character verifies. Each member gets its own chip, with warnings for
-leftover junk, duplicates and wrong pool size.</p>
+<p>The Validation scan is a project page that runs every rule, of every tag, over
+every saved record, whatever wrote it, and lists each violation with a CSV export.
+It reaches the values that came by import or the API and the records entered before
+a rule existed. It is off until an administrator and the project both turn it
+on.</p>
 
-<h2>Methods supported</h2>
+<h2>Opt-in project settings</h2>
+
+<ul>
+<li><strong>Arithmetic in conditions.</strong> A <code>when</code>, an
+<code>@UVASSERT</code> test, a <code>@UVCOUNTER</code> <code>when</code> and an
+<code>@UVEXISTS</code> <code>where</code> may add, subtract, multiply and divide, and
+use <code>abs()</code>, once the project turns on <em>Enable arithmetic in
+conditions</em>. The arithmetic is exact, with no rounding.</li>
+<li><strong>Event and instance references.</strong> Rules may name a field at another
+event or repeat instance once the project turns this on.</li>
+</ul>
+
+<h2>Check-character methods</h2>
 
 <p>ISO/IEC 7064 Mod 37,36 (the default), Mod 11,10, Mod 97,10, Mod 11,2, Mod 37,2 and
 two letters-only variants; Damm, Verhoeff and Luhn; four digit-only weighted-modulus
 schemes (GS1 Mod-10, ABA Mod-10, ICAO MRZ Mod-10 and ISBN-10 weighted Mod-11); and
 <code>none</code> for format-only validation. The method must match how the IDs were
-originally minted.</p>
+originally minted. A box holding several IDs, with or without separators, is split
+into individual IDs where the check character verifies, and each gets its own
+result.</p>
 
 <p>The three Mod-10 schemes catch every single-digit error at any length but miss
 adjacent swaps of digits differing by 5. <code>weighted_mod11</code> catches every
-single-digit error and every adjacent swap only up to 9 digits — at 10 or more
+single-digit error and every adjacent swap only up to 9 digits; at 10 or more
 digits the position carrying weight 11 goes blind to substitutions, so prefer
 Mod 11,2 or Mod 97,10 for longer numbers.</p>
 
 <h2>How it works</h2>
 
 <p>A REDCap administrator installs the module once. Each project then enables it and
-adds rules on its own settings screen. On every form and survey the module reads its
-settings, builds a config object and injects the verified engine. Nothing is
-hard-coded per project and no third-party module is required.</p>
+writes rules as action tags. On every form and survey the module reads its settings,
+builds a config object and injects the verified engine. Nothing is hard-coded per
+project and no third-party module is required.</p>
 
-<pre><code>REDCap settings  →  UniversalValidator.php  →  window.INSPIRE_VALIDATOR_CONFIG
-                                           →  js/engine.js (verified engine)
-                    redcap_save_record      →  php/CheckCharacter.php (server guard)</code></pre>
+<pre><code>REDCap settings + action tags  →  UniversalValidator.php  →  js/engine.min.js
+page lookups (unique, exists)  →  UniversalValidator.php  →  value index
+redcap_save_record             →  audit of every rule     →  module log
+Validation scan page + crons   →  every saved record      →  findings, CSV export</code></pre>
 
 <p>The same verified engine backs the companion QR/ID generator, so an ID minted
 there validates identically here, in Excel, and in the browser.</p>
@@ -116,5 +149,9 @@ there validates identically here, in Excel, and in the browser.</p>
 <li>REDCap 13.7.0 or later (External Module Framework version 14)</li>
 <li>PHP 7.4.0 or later</li>
 </ul>
+
+<p>Up to version 2.4.x the module was called Universal Field Validator. The install
+folder <code>universal_validator_vX.Y.Z</code> and the <code>@UV</code> tags did not
+change with the new name.</p>
 
 <p>See the <a href="install/">install page</a> to get started.</p>

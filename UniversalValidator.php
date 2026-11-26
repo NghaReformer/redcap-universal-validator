@@ -1,6 +1,6 @@
 <?php
 /**
- * Universal Field Validator — REDCap external module.
+ * Universal REDCap Validation Toolkit — REDCap external module.
  *
  * Injects the verified check-character engine on data-entry forms and surveys,
  * configured entirely through the module's project settings (no code pasting,
@@ -159,7 +159,7 @@ class UniversalValidator extends AbstractExternalModule
         if ($context !== 'form') return;
         echo '<div id="uv-page-error-notice" role="alert" style="margin:8px 0;padding:8px 12px;border:1px solid #d9a0a0;'
             . 'border-radius:4px;background:#fdf0f0;color:#7a1f1f;font-size:13px;max-width:900px">'
-            . '<b>Universal Field Validator could not load its checks on this page.</b> Values are not checked as you type, '
+            . '<b>Universal REDCap Validation Toolkit could not load its checks on this page.</b> Values are not checked as you type, '
             . 'and nothing here will stop a save. The check after the save still runs. Reload the page; if this notice '
             . 'stays, tell the project administrator (the module log has a <code>uvalidate-page-error</code> entry).</div>';
     }

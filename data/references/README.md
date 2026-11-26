@@ -93,7 +93,7 @@ one built from a mean and an SD per week of gestation. The numbers in
    ```
 
 3. **Point the module at the folder.** In Control Center, External Modules,
-   Universal Field Validator, Configure, set "@UVRANGE growth references —
+   Universal REDCap Validation Toolkit, Configure, set "@UVRANGE growth references —
    folder of extra growth references" to that folder's full path. Its references are added to the
    ones that ship; one with the same id as a shipped reference replaces it.
    The folder fails closed. If its index.json cannot be read, no growth
