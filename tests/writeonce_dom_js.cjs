@@ -698,8 +698,10 @@ for (const order of ['lock first', 'lock last']) {
   const src = require('fs').readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   const used = new Set([...src.matchAll(/QRID_registerBlocker\([^;]*,\s*"([a-z]+)"\);/g)].map((m) => m[1]));
   // @UVJUSTIFY holds no save of its own: it only lifts the hold of the rules it stands for.
-  const modes = require('../php/modes.json').modes.map((m) => m.mode);
-  const holders = modes.filter((m) => m !== 'justify');
+  // A mode that sends the page none of its keys (@UVCOUNTER, clientKeys []) has no
+  // verdict on the page, so it holds nothing either.
+  const all = require('../php/modes.json').modes;
+  const holders = all.filter((m) => m.mode !== 'justify' && m.clientKeys.length > 0).map((m) => m.mode);
   check('every guard item names a mode the registry knows, and every mode that can hold a save has one', [...used].every((m) => holders.includes(m)) && holders.every((m) => used.has(m)), [...used]);
 }
 

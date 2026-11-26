@@ -13,6 +13,11 @@
  * the next tag's error must contain <text> (case-insensitive), so an example
  * cannot pass by being refused for some other mistake.
  *
+ * Tags are parsed with event and instance references on. Arithmetic is off
+ * unless the info string also contains "arith" (```text arith), the project
+ * setting those examples need; an "invalid" block without it can show that a
+ * tag using arithmetic is refused while the setting is off.
+ *
  * A block whose info string contains "expect" (```text expect) tests the LAST
  * @UVALIDATE, @UVRANGE or @UVDELTA tag of the fenced block just before it. Each line reads
  *
@@ -232,7 +237,7 @@ foreach ($docs as $doc) {
     $lines = preg_split('/\r\n|\n|\r/', $text);
     $blocks = [];
     if (substr($doc, -4) === '.txt') {
-        $blocks[] = ['plain', 1, $lines];
+        $blocks[] = ['plain', 1, $lines, false];
     } else {
         $open = null;
         foreach ($lines as $n => $line) {
@@ -240,7 +245,7 @@ foreach ($docs as $doc) {
                 if ($open === null) {
                     $kind = stripos($line, 'invalid') !== false ? 'invalid'
                           : (stripos($line, 'expect') !== false ? 'expect' : 'plain');
-                    $open = [$kind, $n + 2, []];
+                    $open = [$kind, $n + 2, [], preg_match('/\barith\b/i', $line) === 1];
                 } else { $blocks[] = $open; $open = null; }
             } elseif ($open !== null) {
                 $open[2][] = $line;
@@ -249,7 +254,7 @@ foreach ($docs as $doc) {
     }
     $previous = null;   // [kind, last parsed @UVALIDATE / @UVRANGE / @UVDELTA / @UVEXISTS-with-where fragment or null, its line]
     foreach ($blocks as $block) {
-        list($kind, $start, $body) = $block;
+        list($kind, $start, $body, $arith) = $block;
         if ($kind === 'expect') {
             if (!$previous || $previous[0] !== 'plain' || !$previous[1]) {
                 $failures[] = "$doc:$start expect block does not follow a block ending in a valid @UVALIDATE, @UVRANGE, "
@@ -352,7 +357,7 @@ foreach ($docs as $doc) {
         $lastLine = null;
         foreach ($statements($body, $start) as $st) {
             list($lineNo, $tagText, $reason) = $st;
-            $frags = AnnotationRules::parseAllTags($tagText, ['qualified' => true]);
+            $frags = AnnotationRules::parseAllTags($tagText, ['qualified' => true, 'arith' => $arith]);
             $checks++;
             $last = null;
             if ($frags === null) { $failures[] = "$doc:$lineNo no tag recognised: " . substr($tagText, 0, 90); continue; }

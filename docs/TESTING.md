@@ -64,6 +64,7 @@ Everything it asserts lives in one file per area:
 | `cases/dag.php` | one group axis, and the two halves of a run agreeing about a record's group |
 | `cases/fence.php` | `SourceFence`: the opening fence, per-record versions, a pruned log, catch-up paging |
 | `cases/stamps.php` | `ValueStamps`: the day a value was saved, read from REDCap's log, and a finding's `as_of` |
+| `cases/counter.php` | the `@UVCOUNTER` ledger on a real server: `LAST_INSERT_ID(expr)`, a refused claim read as a lost race, the claim fence, then 250 saves from 10 processes at once numbered 1 to 250 with no repeat or gap, the same 20 people screened by 10 processes, and two strata at once |
 | `cases/history.php` | `ValueHistory` and `RoleBook`: the saves `@UVWRITEONCE` reads from REDCap's log, and who holds which role |
 | `cases/planning.php` | `ScanPlanner`: a project to a frozen manifest |
 | `cases/worker.php` | `ScanWorker` against the real store and a real fence |

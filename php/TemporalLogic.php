@@ -14,21 +14,71 @@ final class TemporalLogic
      * Saved-data callers pass AddressResolver::charge(); without it nothing is charged.
      * $mixed is what an ordered comparison of a number with a text yields: false at
      * the top, flipped at each "not" as $blank is (Logic::evaluate, AST-7).
+     * $limited is set when a comparison with arithmetic left unknown went past the
+     * digit limit or the budget, so the caller can name that rather than an
+     * unresolved reference (RT-S8); it does not say which terms decided the answer.
      */
-    public static function evaluate(array $ast, callable $read, $blank=true, $case=false, ?callable $charge=null, $mixed=false)
+    public static function evaluate(array $ast, callable $read, $blank=true, $case=false, ?callable $charge=null, $mixed=false, &$limited=false)
     {
         switch($ast[0]) {
-            case 'temporal': return self::evaluate($ast[1],$read,$blank,$case,$charge,$mixed);
+            case 'temporal': return self::evaluate($ast[1],$read,$blank,$case,$charge,$mixed,$limited);
             case 'const': return (bool)$ast[1];
             case 'unknown': return null;
-            case 'not': $r=self::evaluate($ast[1],$read,!$blank,$case,$charge,!$mixed); return $r===null?null:!$r;
+            case 'not': $r=self::evaluate($ast[1],$read,!$blank,$case,$charge,!$mixed,$limited); return $r===null?null:!$r;
             case 'and': case 'or':
                 $unknown=false;$and=$ast[0]==='and';
-                foreach($ast[1] as $child){$r=self::evaluate($child,$read,$blank,$case,$charge,$mixed);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
+                foreach($ast[1] as $child){$r=self::evaluate($child,$read,$blank,$case,$charge,$mixed,$limited);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
                 return $unknown?null:$and;
-            case 'cmp': return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
+            case 'cmp':
+                if($ast[2][0]==='arith'||$ast[3][0]==='arith')return self::arithCompare($ast,$read,$blank,$charge,$limited);
+                return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
         }
         return null;
+    }
+    /**
+     * A comparison with arithmetic on a side, over a compiled tree, as
+     * Logic::arithCompare works one out: $blank when an operand has no answer
+     * (blank, not a number, a division by zero; TemporalRules::compile bakes a
+     * Missing Data Code in as a blank), null when one is unknown, or passed the
+     * digit limit or the budget, which sets $limited for the caller to report as
+     * a rule problem. Twin: QRID_temporalArithCompare.
+     */
+    private static function arithCompare(array $cmp,callable $read,$blank,?callable $charge,&$limited)
+    {
+        $x=self::rationalOf($cmp[2],$read,$charge);$y=$x!==null&&$x['state']==='none'?$x:self::rationalOf($cmp[3],$read,$charge);
+        $bad=Logic::ratJoin([$x,$y]);
+        if($bad!==null){if($bad['state']==='limit')$limited=true;return $bad['state']==='none'?$blank:null;}
+        $r=Logic::ratVerdict($cmp[1],$x,$y,$charge);
+        if($r==='limit')$limited=true;
+        return is_bool($r)?$r:null;
+    }
+    /**
+     * An operand of an arithmetic comparison as a rational, ['state'=>'none'|'limit'],
+     * or null when it is unknown. A saved value reads as Logic::arithNumber reads it; an
+     * average or an elapsed time is its fraction; a set or a date is unknown (validate
+     * refuses both in arithmetic). On the server a plain [field] never reaches this:
+     * TemporalRules::compile bakes every reference into a literal, with its decimal
+     * comma and its Missing Data Code already read. Only the page meets a
+     * live [field], and QRID_temporalNumber reads it as QRID_whenArithLeaf does (RT-P8).
+     */
+    private static function rationalOf(array $op,callable $read,?callable $charge)
+    {
+        if($op[0]==='arith'){
+            // an operand with no answer settles the operation: the rest are not worked out or paid for (RT-S3)
+            $kids=[];foreach($op[2] as $c){$k=self::rationalOf($c,$read,$charge);if($k!==null&&$k['state']==='none')return $k;$kids[]=$k;}
+            $bad=Logic::ratJoin($kids);
+            if($bad!==null)return $bad['state']==='unknown'?null:$bad;
+            return Logic::ratStep($op[1],$kids,$charge);
+        }
+        $v=self::value($op,$read,$charge);
+        if($v===null)return null;
+        if(is_array($v)){
+            if(isset($v['set'])||isset($v['date'])||!isset($v['numerator'],$v['denominator']))return null;
+            $n=Logic::arithNumber($v['numerator'],false);$d=Logic::arithNumber($v['denominator'],false);
+            $bad=Logic::ratJoin([$n,$d]);
+            return $bad!==null?$bad:Logic::ratStep('/',[$n,$d],$charge);
+        }
+        return Logic::arithNumber((string)$v,false);
     }
     public static function value(array $op, callable $read, ?callable $charge=null)
     {

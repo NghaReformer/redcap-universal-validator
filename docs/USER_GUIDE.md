@@ -600,7 +600,7 @@ One condition may mix `and`, `or` and `not` with parentheses:
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` and instance selectors, unless extended references are on for the project |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (the error says which word to write) |
-| | arithmetic and piping |
+| `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on (see Arithmetic below) | arithmetic while that setting is off, and piping |
 | | a character outside printable ASCII, such as `'Yaoundé'` (compare the code a choice stores) |
 | | a field compared with itself, such as `[dose]>[dose]` |
 | | a form's status, `[myform_complete]`: it is not a field of the data dictionary (the error says so) |
@@ -651,11 +651,63 @@ comparison, or one of `&&`, `||`, `&`, `|` and `!`, and does not finish the cond
 the rule is refused with "put the whole condition in quotes"; for `&&`, `||` and `!`
 the error also names the word to write. Any other text is refused the same way and the
 error quotes it: `@UVASSERT=[dose] <= [max_dose] * 2` is a configuration error, where
-earlier releases checked `[dose] <= [max_dose]` and said nothing. The same holds for
+earlier releases checked `[dose] <= [max_dose]` and said nothing. In a project with
+arithmetic turned on it is read whole, as `[dose] <= [max_dose] * 2`. The same holds for
 `+ 7`, `- [c]`, `, [a] >= 0`, `xor [a] >= 0`, `if [c] = 1` and `blockSave=hard` after a
 condition. An unquoted condition ends with its line, so a next line that starts with
 `and`, `or` or another of those words is refused too: quote a condition that runs over
 two lines. Earlier releases stopped an unquoted condition at the first space.
+
+**Arithmetic (opt-in).** With "Enable arithmetic in conditions" turned on in the
+module's project settings, a "when" condition, an `@UVASSERT` test, a `@UVCOUNTER`
+"when" and an `@UVEXISTS` "where" may add, subtract, multiply and divide, and take
+`abs()`:
+
+```text
+@UVASSERT={"assert":"[total] = [part_a] + [part_b] + [part_c]","message":"The total is not the sum of the parts"}
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","blockSave":"hard"}
+@UVASSERT="abs([sbp_1] - [sbp_2]) <= 10"
+```
+
+- `*` and `/` come before `+` and `-`, and each is worked out left to right; use
+  brackets for another order, `([a] + [b]) * 2 > [c]`. There is no other function:
+  `mod()`, `round()`, `sum()` and exponents are refused, and a date function is
+  refused with a pointer to `@UVWINDOW`.
+- Each field must hold numbers: a Text field validated as a number or an integer
+  (comma decimals included), a calc, a slider, a yes/no or true/false field, a
+  checkbox option (1 when ticked, 0 when not), or a radio or dropdown field whose
+  codes are all numbers. In an extended rule, a binding with `elapsedFrom` and `unit`
+  is the time between two dates as a number and takes arithmetic too. A Text field
+  without number validation, a Notes field or a date field is a configuration error
+  when you save the rule.
+- The result is exact, with no rounding: `[a] / 3 * 3 = [a]` holds for any `[a]`
+  within the digit limit below. A REDCap calc is worked out in floating point, so a
+  calc that does not round can hold `0.30000000000000004` for `0.1 + 0.2`. Compare
+  such a calc within a tolerance, `abs([calc_total] - ([a] + [b])) < 0.000001`, or
+  round it in the calc.
+- A blank item, a Missing Data Code, a checkbox marked with a Missing Data Code, a
+  value that is not a number or a division by zero gives no answer, whatever the
+  operator. A Constraint with no answer passes,
+  so `[total] = [a] + [b]` passes while `[b]` is blank. Put `@UVREQUIRED` on each
+  item when the check must wait until every item is entered. A "when" with no
+  answer keeps its rule off.
+- A number or a result longer than 4,096 digits, or a record whose evaluation
+  budget is spent, is not worked out. The page then fails the Constraint (a
+  Compulsory rule holds the save). A "when" the page cannot work out leaves its rule
+  unchecked, holding nothing, and the page says so; a "when" settled on the server
+  because every field in it is on another instrument keeps its rule off. The audit
+  and the scan report the rule as one they could not check, never as a pass. An
+  `@UVEXISTS` entry that holds the value but whose "where" cannot be worked out
+  makes the lookup unknown, never "not found".
+- A sum check takes at most 19 items (`[total] = [i1] + ... + [i19]`, 20
+  references), fewer when the field names are long. For a longer scale, add the
+  items up in a calc field and check `[total] = [items_sum]`.
+- A field on another instrument is sent to the page one field at a time, never as a
+  sum, and only to a person with rights to that instrument; a survey gets no value
+  of it. A logged finding shows the rule's text, not a computed value.
+- With the setting off, a rule that uses arithmetic is a configuration error that
+  says how to turn the setting on. The "from" of `@UVWINDOW`, the "vs" of
+  `@UVDELTA`, `elapsedFrom` and REDCap's branching logic take no arithmetic.
 
 **Behavior worth knowing.**
 
@@ -695,7 +747,8 @@ two lines. Earlier releases stopped an unquoted condition at the first space.
   as empty; a checkbox reference reads `'1'` or `'0'`.
 - References are checked against the data dictionary when you save — an unknown
   field or a wrong checkbox code is a configuration error, not a silent surprise.
-  Caps: 500 characters, 20 references, 10 nesting levels.
+  Caps: 500 characters, 20 references, 10 nesting levels, and with arithmetic 32
+  operations (a bracket, a minus and `abs()` each count as a nesting level).
 
 > **A field merely shown by branching logic** (no `when` needed) also just works:
 > the validator binds by field name and checks the value once there is one. A
@@ -1286,7 +1339,10 @@ fields of the entry found, compared with fixed values or with each other; to
 compare with a field of this record, use `match`. A checkbox box is tested as
 `[field(code)]`. Dates are written Y-M-D (`'2026-03-01'`) and numbers with a
 decimal point. A comparison with a blank side of `<`, `>`, `<=` or `>=` is
-never true, and `not(...)` around it does not make it true.
+never true, and `not(...)` around it does not make it true. In a project with
+arithmetic turned on, `where` may work a value out, `[ga_weeks] * 7 + [ga_days] >= 259`;
+an entry that holds the value but whose `where` cannot be worked out makes the
+lookup unknown, so it holds no save.
 When the value is saved but no entry holding it meets `where`, staff see the
 rule's `whereMessage`, or "This value is saved, but not in an entry that meets
 this rule's conditions.", and it is enforced as "not found" is, per

@@ -994,6 +994,49 @@ namespace {
     $hit=[];foreach($res['violations'] as $v)$hit[]=$v['event_id'].'/'.$v['instance'].':'.(isset($v['branch'])?$dims->rule($v['rule'],$v['branch'])['message']:'none');sort($hit);
     check('branched extended rule: each scan finding names its branch (got '.json_encode($hit).')',$hit===['1/3:over','2/1:under']&&!$res['unconfigurable']);
 
+    // Arithmetic in an extended rule (enable-condition-arithmetic): an event or
+    // instance reference is read as one number, a collection is refused, an
+    // aggregate is a number, a date is refused, and the setting is enforced.
+    $arith=function($expr,$refs=null,$on=true){
+        $m=temporal($expr,$refs);
+        foreach(['a_val','b_open'] as $f)REDCap::$dictionary[$f]['text_validation_type_or_show_slider_number']='integer';
+        if($on)$m->projectSettings['enable-condition-arithmetic']=true;
+        return $m;
+    };
+    $m=$arith('[a_val]<[baseline_arm_1][b_open][2]*2',null,false);
+    $r=ruleOf(render($m,'fa'),'a_val');
+    check('arithmetic, setting off: an extended rule with arithmetic is refused, saying how to allow it (got '.json_encode($r['configError']??null).')',
+        $r&&strpos((string)($r['configError']??''),\INSPIRE\UniversalValidator\AnnotationRules::ARITH_OFF)!==false);
+    $m=$arith('[a_val]<[baseline_arm_1][b_open][2]*2');
+    $p=render($m,'fa');$r=ruleOf($p,'a_val');
+    check('arithmetic: the extended rule renders, the other instance baked into the arithmetic (got '.assertAst($p,'a_val').')',
+        $r&&!isset($r['configError'])&&strpos(assertAst($p,'a_val'),'["arith","*",[["lit","11"],["lit","2"]]]')!==false);
+    $m->redcap_save_record(PID,'1','fb',1,null);
+    check('arithmetic: 10 < 11*2 holds on save',!invalid($m)&&!unconf($m));
+    $m=$arith('[a_val]>[baseline_arm_1][b_open][2]*2');$m->redcap_save_record(PID,'1','fb',1,null);
+    check('arithmetic: every host of 10, 12 and 8 > 11*2 is logged on save (got '.count(invalid($m)).')',count(invalid($m))===3);
+    $res=$m->scanProject(PID);
+    check('arithmetic: the scan finds it too',count($res['violations'])>=1&&!$res['unconfigurable']);
+    $m=$arith('[a_val]>[baseline_arm_1][b_open][2]*2');REDCap::$data[1]['repeat_instances'][1]['fb'][2]['b_open']='';
+    $m->redcap_save_record(PID,'1','fb',1,null);
+    check('arithmetic: a blank on the other instance gives no answer',!invalid($m));
+    $m=$arith('[a_val]>{n}*2',['n'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'count']]);
+    $r=ruleOf(render($m,'fa'),'a_val');
+    check('arithmetic: an aggregate is one number (got '.json_encode($r['configError']??null).')',$r&&!isset($r['configError']));
+    $m->redcap_save_record(PID,'1','fb',1,null);
+    check('arithmetic: 10 > 2*2 holds for the count of two entries',!invalid($m)&&!unconf($m));
+    $m=$arith('[a_val]>{s}+1',['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'any']]);
+    $r=ruleOf(render($m,'fa'),'a_val');
+    check('arithmetic: a set of entries is refused (got '.json_encode($r['configError']??null).')',
+        $r&&strpos((string)($r['configError']??''),'cannot be used in arithmetic')!==false);
+    $m=$arith('{d}+1>0',['d'=>['field'=>'a_val','type'=>'date']]);
+    $r=ruleOf(render($m,'fa'),'a_val');
+    check('arithmetic: a date is refused, pointing to @UVWINDOW (got '.json_encode($r['configError']??null).')',
+        $r&&strpos((string)($r['configError']??''),'@UVWINDOW')!==false);
+    $m=$arith('[a_val]<[baseline_arm_1][b_open][2]*2');REDCap::$rights['nurse']['forms']['fb']='0';
+    $p=render($m,'fa');REDCap::$rights['nurse']['forms']['fb']='1';
+    check('arithmetic: a protected instance is not baked, and the rule is deferred',strpos($p['raw'],'["lit","11"]')===false&&!empty(ruleOf($p,'a_val')['deferred']));
+
     $goldenPath=__DIR__.'/temporal_golden.json';
     if(in_array('--update-golden',$argv,true))file_put_contents($goldenPath,json_encode($golden,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n");
     check('deterministic payload audit reads findings and identities',$golden===json_decode(file_get_contents($goldenPath),true));

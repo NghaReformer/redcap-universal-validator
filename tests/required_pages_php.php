@@ -341,6 +341,20 @@ namespace {
     $m->redcap_save_record(149, '5', 'enrol', 351, null, 'surveyhash', '55', 1);
     check('AST-2: nor does a survey shown on one page', whyFor(logged($m, 'uvalidate-unconfigurable'), 'email_c') === null);
     \Project::$bySection = 1;
+    // a test with arithmetic over another page's answer is named too (red team 2026-11-25, integration 4)
+    $DICT['age']['text_validation_type_or_show_slider_number'] = 'integer';
+    $DICT['agex'] = f('enrol', '@UVASSERT={"assert":"[agex] <= [age] * 2","blockSave":"hard"}');
+    $DICT['agex']['text_validation_type_or_show_slider_number'] = 'integer';
+    $m = mod(['5' => [351 => ['record_id' => '5', 'consent' => '1', 'age' => '30', 'agex' => '10']]]);
+    $m->projectSettings['enable-condition-arithmetic'] = true;
+    $_GET['__page__'] = '3';
+    $m->redcap_save_record(149, '5', 'enrol', 351, null, 'surveyhash', '55', 1);
+    unset($_GET['__page__']);
+    $why = whyFor(logged($m, 'uvalidate-unconfigurable'), 'agex');
+    check('AST-2: a test with arithmetic that reads [age] on another page is named (got ' . json_encode($why) . ')',
+        $why !== null && strpos($why, 'reads [age] on another page') !== false);
+    unset($DICT['agex']);
+    $DICT['age']['text_validation_type_or_show_slider_number'] = '';
 
     // the data entry form is one page whatever __page__ says
     $_GET['__page__'] = '2';
@@ -357,9 +371,9 @@ namespace {
 
     // ---- 5) REQ-7: a survey page names the saves that do not finish the response ---
     $cfg = pageCfg(mod($resp('1')), '5', '1');
-    check('survey page: partialSave names Previous Page and Save & Return Later, and the required type (got '
+    check('survey page: partialSave names Previous Page and Save & Return Later, and the types that wait (got '
         . json_encode($cfg['partialSave'] ?? null) . ')',
-        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required']]);
+        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter']]);
 
     // ---- 6) REQ-5: a survey response still open is not judged for @UVREQUIRED ------
     // REDCap saves each page a respondent leaves; phone (page 2) is blank while

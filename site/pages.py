@@ -51,7 +51,7 @@ class Page:
 # Ordered as they appear in the nav.
 
 TAG_SLUGS = ("uvalidate", "uvassert", "uvrequired", "uvunique", "uvchoices", "uvwindow", "uvexists",
-             "uvrange", "uvdelta", "uvwriteonce", "uvjustify")
+             "uvrange", "uvdelta", "uvwriteonce", "uvjustify", "uvcounter")
 
 PAGES = [
     Page(
@@ -217,6 +217,19 @@ PAGES = [
         keywords=("@UVJUSTIFY", "REDCap action tag", "justification", "reason for change",
                   "override validation", "data quality", "audit trail"),
         related=("uvrange", "uvdelta", "index"),
+    ),
+    Page(
+        slug="uvcounter",
+        title="@UVCOUNTER — number REDCap records for consecutive or systematic sampling",
+        heading="@UVCOUNTER",
+        description=(
+            "@UVCOUNTER is a REDCap action tag that numbers the records that meet a condition in the "
+            "order they are saved, per site, user or event, so a study can enrol every 5th person screened."
+        ),
+        nav_label="@UVCOUNTER",
+        keywords=("@UVCOUNTER", "REDCap action tag", "systematic sampling", "consecutive enrolment",
+                  "sequence number", "screening log", "every nth"),
+        related=("uvunique", "uvassert", "index"),
     ),
     Page(
         slug="install",

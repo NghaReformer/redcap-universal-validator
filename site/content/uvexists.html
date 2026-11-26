@@ -332,6 +332,13 @@ keywords in any letter case.</p>
     plain values. Dates are written Y-M-D, times as <code>'08:30'</code>, and numbers with a
     decimal point; a decimal-comma field is read by value. A checkbox box is tested as
     <code>[field(code)]</code>.</li>
+<li><strong>Arithmetic.</strong> In a project with arithmetic in conditions turned on,
+    <code>where</code> may work a value out, as in
+    <code>"[ga_weeks] * 7 + [ga_days] &gt;= 259"</code> (see
+    <a href="../uvassert/"><code>@UVASSERT</code></a>). An entry that holds the value but
+    whose <code>where</code> cannot be worked out (a number past 4,096 digits, or the
+    record's arithmetic budget spent) makes the lookup "could not check", never
+    "not found", so it holds no save.</li>
 <li><strong>What it can test.</strong> Up to 10 fields of the entry found, each on the form
     searched or on a form that does not repeat, and in a longitudinal project in every event
     the entry can be found in. No event or instance references and no <code>[record]</code>.

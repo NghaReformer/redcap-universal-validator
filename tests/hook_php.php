@@ -3276,7 +3276,7 @@ namespace {
     check('F6: and creates no scan table, so the scan stays opt-in',
         count(array_filter($inst->rateStatements, function ($q) {
             return stripos($q, 'CREATE TABLE') !== false && strpos($q, 'uv_rate_bucket') === false
-                && !preg_match('/uv_lookup_(key|field|sync|record|def) /', $q);
+                && !preg_match('/uv_lookup_(key|field|sync|record|def) |uv_counter(_def|_entry|_unit)? /', $q);
         })) === 0);
     check('F6: and it is IF NOT EXISTS, so every save and enable is a no-op after the first',
         stripos($made[0], 'IF NOT EXISTS') !== false);

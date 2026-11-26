@@ -84,6 +84,85 @@ check('limb multiplication equals the BigInt product on 3,020 pairs',bad===0);
 check('multiplication keeps decimal scale and sign',multiply('-0.25','0.4')==='-0.1'&&multiply('12.50','8')==='100'&&multiply('0.0','-5')==='0');
 check('multiplication refuses operands over 4,096 digits together',multiply('9'.repeat(2049),'9'.repeat(2048))===null);
 
+// ---- Exact rationals (arithmetic in a condition), against BigInt fractions ----
+// QRID_ratOf / QRID_ratArith / QRID_ratCompare / QRID_decimalCompare, twins of
+// ExactDecimal::rational / arith / ratCompare / compare; tests/exact_rational_php.php
+// holds the PHP side to the same table and its own digit-at-a-time reference.
+const {rational,arith,ratCompare,compare}=window.INSPIREUniversalValidator.exactDecimal;
+const R=v=>rational(v);
+/* A BigInt fraction [n, d], d > 0, of a canonical decimal. */
+function frac(v){const p=parse(v);return [p.big,10n**BigInt(p.scale)];}
+function refArith(op,x,y){
+  const [a,b]=x;if(op==='neg')return [-a,b];if(op==='abs')return [a<0n?-a:a,b];
+  const [c,d]=y;
+  if(op==='+')return [a*d+c*b,b*d];if(op==='-')return [a*d-c*b,b*d];if(op==='*')return [a*c,b*d];
+  if(c===0n)return null;return c<0n?[-a*d,b*-c]:[a*d,b*c];
+}
+/* The BigInt fraction of a rational the engine returned. */
+function ofRat(r){const n=frac(r.numerator),d=frac(r.denominator);return [n[0]*d[1],n[1]*d[0]];}
+const sameFrac=(x,y)=>x[0]*y[1]===y[0]*x[1];
+const canonical=v=>typeof v==='string'&&v===refSum([v])&&!/^\+/.test(v);
+const sign=v=>v<0n?-1:(v>0n?1:0);
+
+check('rational: a decimal is itself over 1, canonical',JSON.stringify(R(' +007.50 '))===JSON.stringify({state:'ok',numerator:'7.5',denominator:'1'}));
+check('rational: text and objects are invalid, past 4,096 characters is the limit',
+  R('1e3').state==='invalid'&&R('x').state==='invalid'&&R({}).state==='invalid'&&R('1'.repeat(4097)).state==='limit');
+// The table of tests/exact_rational_php.php: the same canonical strings in both runtimes.
+const T=(op,a,b)=>{const r=arith(op,R(a),b===undefined?null:R(b));return r.state==='ok'?r.numerator+'/'+r.denominator:r.state;};
+for(const [op,a,b,want] of [
+  ['+','0.1','0.2','0.3/1'],['-','5','7.25','-2.25/1'],['*','-0.25','0.4','-0.1/1'],['/','1','3','1/3'],
+  ['/','-1','-2','1/2'],['/','1','-4','-1/4'],['/','2.5','0.5','2.5/0.5'],['/','0','-3','0/3'],['/','7','0','none'],['/','7','-0.000','none'],
+  ['neg','0',undefined,'0/1'],['neg','-3.5',undefined,'3.5/1'],['abs','-3.5',undefined,'3.5/1'],['abs','4',undefined,'4/1']
+]){const got=T(op,a,b);check('rational table: '+a+' '+op+' '+(b===undefined?'':b)+' = '+want+' (got '+got+')',got===want);}
+{
+  const third=arith('/',R('1'),R('3'));
+  check('rational: 1/3 * 3 is exactly 1',ratCompare(arith('*',third,R('3')),R('1'))===0);
+  check('rational: 1/3 + 1/3 + 1/3 is exactly 1',ratCompare(arith('+',arith('+',third,third),third),R('1'))===0);
+  check('rational: 0.1 + 0.2 is 0.3, not 0.30000000000000004',ratCompare(arith('+',R('0.1'),R('0.2')),R('0.3'))===0);
+  check('rational: 2/3 is above 0.6666666666666666',ratCompare(arith('/',R('2'),R('3')),R('0.6666666666666666'))===1);
+  check('rational: -1/2 is below -1/3 (the denominator sign is kept positive)',ratCompare(arith('/',R('1'),R('-2')),arith('/',R('-1'),R('3')))===-1);
+  check('decimal compare: -0 and 0.00 are equal, 10 is above 9.99, -10 below -9.99',
+    compare('-0','0.00')===0&&compare('10','9.99')===1&&compare('-10','-9.99')===-1&&compare('0.5','.5')===0&&compare('1.10','1.1')===0);
+  const L='9'.repeat(2048);
+  check('rational: a product past 4,096 digits is the limit, not a wrong answer',arith('*',R(L),R(L+'9')).state==='limit');
+  check('rational: a sum past 4,096 digits is the limit',arith('+',R('9'.repeat(4096)),R('1')).state==='limit');
+  check('rational: a comparison whose cross product passes 4,096 digits has no answer',
+    ratCompare(arith('/',R(L),R('3')),arith('/',R('1'),R(L+'7')))===null);
+}
+// Random chains of operations against BigInt fractions.
+{
+  /* xorshift32: the low bits of rr() above repeat too soon to vary chain lengths */
+  let xs=20261125;
+  const rr=max=>{xs^=xs<<13;xs^=xs>>>17;xs^=xs<<5;return (xs>>>0)%max;};
+  const num=maxLen=>{let v='';const len=1+rr(maxLen);for(let k=0;k<len;k++)v+=String(rr(10));if(rr(2)){v+='.';for(let k=rr(12);k>=0;k--)v+=String(rr(10));}
+    if(rr(3)===0)v=(rr(3)?'-':'+')+v;return v;};
+  let bad=0,ops=0,limits=0,nones=0;
+  const OPS=['+','-','*','/','neg','abs'];
+  for(let i=0;i<3000;i++){
+    let x=R(num(rr(4)?12:60)),fx=frac(x.numerator);
+    for(let k=1+rr(8);k>0;k--){
+      const op=OPS[rr(OPS.length)];const yv=rr(7)===0?(rr(2)?'0':'-0.00'):num(rr(4)?10:40);const y=R(yv);
+      const got=arith(op,x,op==='neg'||op==='abs'?null:y),want=refArith(op,fx,op==='neg'||op==='abs'?null:frac(y.numerator));
+      ops++;
+      if(want===null){if(got.state!=='none'&&bad++<3)console.error('rational none',op,x,yv);nones++;break;}
+      if(got.state==='limit'){limits++;break;}
+      if(got.state!=='ok'||!sameFrac(ofRat(got),want)||!canonical(got.numerator)||!canonical(got.denominator)||frac(got.denominator)[0]<=0n){
+        if(bad++<3)console.error('rational',op,JSON.stringify(x),yv,JSON.stringify(got));break;
+      }
+      const z=R(num(12)),c=ratCompare(got,z),w=sign(want[0]*frac(z.numerator)[1]-frac(z.numerator)[0]*want[1]);
+      if(c!==null&&c!==w&&bad++<3)console.error('ratCompare',JSON.stringify(got),z.numerator,c,w);
+      x=got;fx=want;
+    }
+  }
+  check('rational chains equal BigInt fractions on '+ops+' operations ('+nones+' divisions by zero, '+limits+' limits)',bad===0&&ops>10000&&nones>100);
+  bad=0;
+  for(let i=0;i<4000;i++){
+    const a=num(rr(3)?20:90),b=rr(5)===0?a:num(rr(3)?20:90),pa=frac(refSum([a])),pb=frac(refSum([b]));
+    if(compare(refSum([a]),refSum([b]))!==sign(pa[0]*pb[1]-pb[0]*pa[1])&&bad++<3)console.error('compare',a,b);
+  }
+  check('decimal compare equals the BigInt order on 4,000 pairs',bad===0);
+}
+
 // Linear time: before P6 these took 5 s each.
 const long=[];for(let i=0;i<700;i++)long.push(digits(4000)+'.'+digits(90));
 let t=Date.now();const total=sum(long);const sumMs=Date.now()-t;

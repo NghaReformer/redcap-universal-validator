@@ -138,7 +138,9 @@ namespace INSPIRE\UniversalValidator\Scan {
     // The value index of the live lookups keeps its tables in the same list,
     // created whether or not the scan is on; the docs count them apart.
     $lookupTables = array_filter(array_keys($tables), function ($t) { return strpos($t, 'uv_lookup_') === 0; });
-    $scanTables = array_diff_key($tables, array_flip($lookupTables));
+    // The @UVCOUNTER ledger is the module's, made with the scan off too (Schema::ensureCounterTables).
+    $counterTables = array_filter(array_keys($tables), function ($t) { return strpos($t, 'uv_counter') === 0; });
+    $scanTables = array_diff_key($tables, array_flip($lookupTables), array_flip($counterTables));
     $numberWords = ['one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6,
         'seven' => 7, 'eight' => 8, 'nine' => 9, 'ten' => 10, 'eleven' => 11, 'twelve' => 12,
         'thirteen' => 13, 'fourteen' => 14, 'fifteen' => 15, 'sixteen' => 16, 'seventeen' => 17,
@@ -260,12 +262,16 @@ namespace INSPIRE\UniversalValidator\Scan {
             if (!preg_match_all($countRe, $sentence, $tm)) continue;
             $upgrading = preg_match('/\b(?:changes|alters|statements)\b/i', $sentence) === 1;
             $lookups = preg_match('/value index|uv_lookup_/i', $sentence) === 1;
+            $counters = preg_match('/@UVCOUNTER|uv_counter/', $sentence) === 1;
             $v = $named !== null ? $named : ($heading !== null ? $heading : Schema::VERSION);
             $altered = $alteredBy($v);
             foreach ($tm[1] as $w) {
                 $num = ctype_digit($w) ? (int) $w : $numberWords[strtolower($w)];
                 $counted++;
-                if ($lookups) {
+                if ($counters) {
+                    check($doc . ': "' . $w . ' tables" is the counter ledger\'s table count (' . count($counterTables) . ')',
+                        $num === count($counterTables));
+                } elseif ($lookups) {
                     check($doc . ': "' . $w . ' tables" is the value index\'s table count (' . count($lookupTables) . ')',
                         $num === count($lookupTables));
                 } elseif ($upgrading) {
@@ -280,7 +286,7 @@ namespace INSPIRE\UniversalValidator\Scan {
     }
     check('docs: INSTALL states how many tables the scan keeps', $counted > 0
         && preg_match('/\b(?:thirteen|13) tables\b/i', (string) $docs['docs/INSTALL.md']) === 1
-        && count($scanTables) === 13 && count($lookupTables) === 5);
+        && count($scanTables) === 13 && count($lookupTables) === 5 && count($counterTables) === 4);
     // Counted in the latest upgrade's own note, from its heading to the next.
     $n7 = count($upgrade);
     $note = preg_match('/^#{2,4} Upgrading from [^\n]*\(schema versions? (?:\d+ to )?' . Schema::VERSION . '\)\n(.*?)(?=^#{1,4} |\z)/ms',

@@ -259,7 +259,9 @@ class Branching
                     . '— all rules sharing a field must have the same field type.';
             case 'twice':
                 return 'field "' . $field . '" is given ' . $conflict['detail'] . ' ' . count($conflict['rules'])
-                    . ' times — this tag takes no "when" condition, so keep one.';
+                    . ' times — ' . (!empty($conflict['ownWhen'])
+                        ? 'a field takes this tag once (its "when" says what is counted, not which of two applies)'
+                        : 'this tag takes no "when" condition') . ', so keep one.';
             case 'differing-key':
                 return 'field "' . $field . '" is covered by ' . $conflict['detail'][0] . ' rules that give "'
                     . $conflict['detail'][1] . '" different values — every rule on one field must give "'
@@ -352,8 +354,8 @@ class Branching
         $wa = self::whenOf($a);
         $wb = self::whenOf($b);
         if ($wa === null || $wb === null) return false;
-        $pa = Logic::parse($wa, ['qualified' => true]);
-        $pb = Logic::parse($wb, ['qualified' => true]);
+        $pa = Logic::parse($wa, ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]));
+        $pb = Logic::parse($wb, ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]));
         if (empty($pa['ok']) || empty($pb['ok'])) return false;
         $fold = empty($a['caseSensitive']) || empty($b['caseSensitive']);
         $need = Logic::requiredValues($pb['ast']);
@@ -375,7 +377,15 @@ class Branching
         $t = (isset($rules[$idxs[0]]['type']) && $rules[$idxs[0]]['type'] !== '') ? $rules[$idxs[0]]['type'] : 'single';
         $mode = self::modeOfType($t);
         // a mode that takes no condition cannot branch: one rule per field
-        if (!ModeRegistry::takesWhen($mode)) return ['kind' => 'twice', 'rules' => $idxs, 'detail' => ModeRegistry::tag($mode), 'type' => $t];
+        if (!ModeRegistry::takesWhen($mode)) {
+            // A mode with a "when" of its own that is no branch (@UVCOUNTER's) is named so.
+            $ownWhen = false;
+            $m = ModeRegistry::mode($mode);
+            foreach (ModeRegistry::condKeys() as $k) {
+                if (ModeRegistry::condLabel($k) === 'when' && isset($m['serverKeys']) && in_array($k, $m['serverKeys'], true)) $ownWhen = true;
+            }
+            return ['kind' => 'twice', 'rules' => $idxs, 'detail' => ModeRegistry::tag($mode), 'type' => $t, 'ownWhen' => $ownWhen];
+        }
         $groupKey = ModeRegistry::branchGroup($mode);
         $unconditional = [];   // group => [ruleIndex, ...]
         $whens = [];           // group => [when => ruleIndex]

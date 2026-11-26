@@ -1350,8 +1350,13 @@ $runRow = function ($runId) use ($dbA) {
     $rec = new UvRecordingDb($dbA);
     $n = (new \INSPIRE\UniversalValidator\Scan\ScanMaintenance($rec, array('policy' => $policyOf)))->dropTables();
     $drops = $rec->matching('exec', array('DROP TABLE IF EXISTS'));
-    check('drop: every table the module created is dropped, and nothing else',
-        $n === count(Schema::tables()) && $ours() === 0 && count($drops) === $n);
+    $kept = count(Schema::keptOnDrop());
+    // The @UVCOUNTER ledger stays: made again empty, a counter would give its numbers again.
+    check('drop: every table the module created but the counter ledger is dropped, and nothing else',
+        $kept === 4 && $n === count(Schema::tables()) - $kept && $ours() === $kept && count($drops) === $n);
+    $keptDropped = false;
+    foreach ($drops as $d) foreach (Schema::keptOnDrop() as $t) if (strpos($d[1], $t . ' ') !== false || substr($d[1], -strlen($t)) === $t) $keptDropped = true;
+    check('drop: no DROP names a counter ledger table', !$keptDropped);
     check('drop: the version table last, so a drop that stops part way still says what is missing',
         strpos(end($drops)[1], Schema::table('schema_version')) !== false);
 }

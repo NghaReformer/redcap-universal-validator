@@ -194,7 +194,8 @@ final class ModeRegistry
                 if (!isset($rk['key'], $rk['kind']) || !in_array($rk['kind'], ['cond', 'fieldList', 'operand'], true)
                     || ($rk['kind'] === 'operand' && (!isset($rk['op'], $rk['value'])
                         || !is_string($rk['op']) || !is_string($rk['value'])))
-                    || (isset($rk['withholdIf']) && (!self::isKeyList($rk['withholdIf']) || $rk['kind'] !== 'operand'))) {
+                    || (isset($rk['withholdIf']) && (!self::isKeyList($rk['withholdIf']) || $rk['kind'] !== 'operand'))
+                    || (isset($rk['arith']) && ($rk['arith'] !== true || $rk['kind'] !== 'cond'))) {
                     throw new \RuntimeException('mode "' . $m['mode'] . '" has a malformed refKeys entry');
                 }
                 if (isset($rk['nearest'])) {
@@ -912,6 +913,40 @@ final class ModeRegistry
         return $res;
     }
 
+    /**
+     * The name a designer wrote for condition key $key, for messages: the
+     * refKey's "label" when the rule keeps it under another name
+     * (@UVCOUNTER "when" is counterWhen), else the key itself.
+     */
+    public static function condLabel($key)
+    {
+        foreach (self::refKeys('cond') as $rk) {
+            if ($rk['key'] === $key) return isset($rk['label']) && is_string($rk['label']) ? $rk['label'] : (string) $key;
+        }
+        return (string) $key;
+    }
+
+    /**
+     * The parse options for the condition key $key: $opts, with 'arith' kept
+     * only when $opts asks for it and the key's refKey says "arith": true
+     * (modes.json). A caller that checks a rule as the designer saved it
+     * passes the project's options (TemporalIntegration::temporalOptions);
+     * one that reads a rule the build already allowed asks for arithmetic,
+     * since the option only adds syntax. Any other key, @UVEXISTS "where"
+     * among them, never takes arithmetic.
+     */
+    public static function condOptions($key, array $opts = [])
+    {
+        $arith = false;
+        if (!empty($opts['arith'])) {
+            foreach (self::refKeys('cond') as $rk) {
+                if ($rk['key'] === $key) { $arith = !empty($rk['arith']); break; }
+            }
+        }
+        unset($opts['arith']);
+        return $arith ? $opts + ['arith' => true] : $opts;
+    }
+
     /** Condition key names ('when', 'assert', ...), gate first. */
     public static function condKeys($role = null)
     {
@@ -926,16 +961,27 @@ final class ModeRegistry
      */
     public static function conditionTexts(array $r, $role = null)
     {
+        $out = [];
+        foreach (self::conditionTextsByKey($r, $role) as $kt) $out[] = $kt[1];
+        return $out;
+    }
+
+    /**
+     * conditionTexts() as [key, text] pairs, so each text is parsed with its
+     * key's options (condOptions).
+     */
+    public static function conditionTextsByKey(array $r, $role = null)
+    {
         $keys = self::condKeys($role);
         $out = [];
         foreach ($keys as $k) {
-            if (isset($r[$k]) && is_string($r[$k]) && $r[$k] !== '') $out[] = $r[$k];
+            if (isset($r[$k]) && is_string($r[$k]) && $r[$k] !== '') $out[] = [$k, $r[$k]];
         }
         if (isset($r['branches']) && is_array($r['branches'])) {
             foreach ($r['branches'] as $b) {
                 if (!is_array($b)) continue;
                 foreach ($keys as $k) {
-                    if (isset($b[$k]) && is_string($b[$k]) && $b[$k] !== '') $out[] = $b[$k];
+                    if (isset($b[$k]) && is_string($b[$k]) && $b[$k] !== '') $out[] = [$k, $b[$k]];
                 }
             }
         }
@@ -984,6 +1030,8 @@ final class ModeRegistry
     public static function operandRef($text, array $opts = [])
     {
         if (!is_string($text) || trim($text) === '') return null;
+        // an operand is one field: never arithmetic
+        unset($opts['arith']);
         $p = Logic::parse($text . "=''", $opts);
         if (empty($p['ok'])) return null;
         $ast = $p['ast'];
@@ -1028,8 +1076,10 @@ final class ModeRegistry
     {
         $out = [];
         if (in_array('cond', $kinds, true)) {
-            foreach (self::conditionTexts($r) as $cond) {
-                $p = Logic::parse($cond);
+            // each with its key's options: a condition with arithmetic that did
+            // not parse here dropped its fields from the scan's read set (A1)
+            foreach (self::conditionTextsByKey($r) as $kt) {
+                $p = Logic::parse($kt[1], self::condOptions($kt[0], ['arith' => true]));
                 if (empty($p['ok'])) continue;
                 foreach (Logic::referencedFields($p['ast']) as $ref) $out[(string) $ref[0]] = true;
             }

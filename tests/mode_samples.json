@@ -5,9 +5,17 @@
     "from the day it is added. tagForm: an annotation with a \"when\" (none for a mode that takes no condition,",
     "php/modes.json \"when\": false) and a %s slot for one more JSON key.",
     "fragment: the extra keys a fragment of this mode needs to validate clean. client: keys the engine needs",
-    "to start the mode's validator with a failing value \"bad\" in field \"target\"."
+    "to start the mode's validator with a failing value \"bad\" in field \"target\".",
+    "ownWhen: for a mode that takes no rule condition but reads \"when\" and \"caseSensitive\" as keys of its",
+    "own, the rule keys they are kept under."
   ],
   "modes": {
+    "counter": {
+      "tagForm": "@UVCOUNTER={\"from\":1,%s}",
+      "ownWhen": {"when": "counterWhen", "caseSensitive": "counterCase"},
+      "fragment": {},
+      "client": {}
+    },
     "justify": {
       "tagForm": "@UVJUSTIFY={\"reason\":\"[why]\",%s}",
       "fragment": {"justifyReason": "why"},

@@ -172,6 +172,7 @@ $cases = array(
     'perf',         // ScanService: how many statements one request sends
     'cron',         // the scheduled maintenance, and the reaper Start runs
     'report',       // the findings read: its plans, and no project or group reading another's
+    'counter',      // the @UVCOUNTER ledger: one number per holder under many saves at once
 );
 
 $only = getenv('UV_CASES');

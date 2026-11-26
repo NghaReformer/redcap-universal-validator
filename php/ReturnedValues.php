@@ -446,13 +446,7 @@ trait ReturnedValues
         if (empty($byField[$f])) return $text;
         foreach ($byField[$f] as $i => $rule) {
             $need = [$f => true];
-            $conds = (isset($rule['branches']) && is_array($rule['branches'])) ? $rule['branches'] : [$rule];
-            foreach ($conds as $b) {
-                if (!is_array($b) || !isset($b['when']) || !is_string($b['when']) || $b['when'] === '') continue;
-                $parsed = Logic::parse($b['when']);
-                if (empty($parsed['ok'])) continue;
-                foreach (Logic::referencedFields($parsed['ast']) as $ref) $need[(string) $ref[0]] = true;
-            }
+            // every condition of the rule and of its branches, each read with its key's options
             foreach (ModeRegistry::refFields($rule) as $rf) $need[(string) $rf] = true;
             $res = [];
             try {

@@ -28,6 +28,10 @@ state.</li>
 <li>Several <code>@UVREQUIRED</code> tags with different <code>when</code> conditions
 <strong>branch</strong>. Two conditions true at once is a visible conflict that never
 blocks.</li>
+<li>A <code>when</code> that reads a blank field, or with arithmetic turned on works a
+value out of a blank item, has no answer, and the requirement stays off until it has
+one: <code>"[systolic] - [diastolic] &lt; 20"</code> asks for nothing while either
+reading is blank.</li>
 </ul>
 
 <h2>Field types</h2>

@@ -16,7 +16,9 @@ trait TemporalIntegration
     {
         $key=(string)($pid===null?'':$pid);
         if(!$fresh && isset($this->temporalOptionsMemo[$key])) return $this->temporalOptionsMemo[$key];
-        return $this->temporalOptionsMemo[$key]=['qualified'=>in_array($this->getProjectSetting('enable-event-instance-refs',$pid),[true,1,'1','true'],true)];
+        return $this->temporalOptionsMemo[$key]=['qualified'=>in_array($this->getProjectSetting('enable-event-instance-refs',$pid),[true,1,'1','true'],true),
+            // arithmetic in the condition keys that take it (ModeRegistry::condOptions)
+            'arith'=>in_array($this->getProjectSetting('enable-condition-arithmetic',$pid),[true,1,'1','true'],true)];
     }
     private function temporalActivationProblems($pid)
     {
@@ -27,7 +29,8 @@ trait TemporalIntegration
         $errors=[];$rules=[];
         foreach ($dd as $field=>$meta) {
             // null for a field with no module tag, which is most fields: PHP 8 warned on each.
-            foreach (AnnotationRules::parseAllTags($meta['field_annotation'] ?? '', ['qualified'=>true]) ?: [] as $rule) {
+            // with arithmetic: whether the project allows it is the rule build's check
+            foreach (AnnotationRules::parseAllTags($meta['field_annotation'] ?? '', ['qualified'=>true,'arith'=>true]) ?: [] as $rule) {
                 if (isset($rule['type'])) {$rule['fields']=[$field];$rules[]=$rule;}
                 if (!TemporalRules::extended($rule)) continue;
                 foreach (array_merge(TemporalRules::validate($rule),TemporalRules::validateProject($rule,$shape)) as $error) $errors[]=$field.': '.$error;
@@ -240,6 +243,7 @@ trait TemporalIntegration
     }
     private $temporalPid=null;
     private $temporalBudget=null;
+    private $arithBudget=null;
     private $temporalResolver=null;
     private $temporalUniqueIndex=[];
     private $temporalShapes=[];
@@ -247,8 +251,34 @@ trait TemporalIntegration
     /** One record (or page) evaluation: a fresh budget, and nothing remembered from the last record. */
     private function temporalBegin($pid)
     {
-        $this->temporalPid=$pid;$this->temporalBudget=new ReferenceBudget();
+        $this->temporalPid=$pid;$this->temporalBudget=new ReferenceBudget();$this->arithBudget=new ReferenceBudget();
         $this->temporalResolver=null;$this->temporalUniqueIndex=[];
+    }
+
+    /**
+     * The record's evaluation budget as a charge for Logic::evaluate: arithmetic
+     * on long numbers pays before it is worked out, as @UVDELTA does. The extended
+     * audit and the scan start the budget per record; a save with no event or
+     * instance rule has not, and starts it here (findingsDelta does the same).
+     * Arithmetic has a budget of its own, so long products spend nothing of the
+     * record's event and instance reads (RT-S3).
+     */
+    private function evaluationCharge($pid)
+    {
+        if($this->arithBudget===null)$this->temporalBegin($pid);
+        $budget=$this->arithBudget;
+        return function($units)use($budget){return $budget->take($units);};
+    }
+
+    /**
+     * What a rule problem says of a condition $key whose arithmetic was not
+     * worked out (Logic::evaluate's $limited). $subject names the condition
+     * when "the "$key" condition" does not, as for a branch.
+     */
+    private static function arithLimitWhy($key, $subject = null)
+    {
+        return ($subject !== null ? $subject : 'the "'.$key.'" condition').' was not worked out: a number in its arithmetic is longer than '.ExactDecimal::MAX_DIGITS
+            .' digits, or the evaluation budget for this record is spent';
     }
 
     /**

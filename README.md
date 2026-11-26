@@ -227,14 +227,15 @@ logic**:
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` prefixes, unless extended references are on |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`) |
 | dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), and two compared fields of different kinds (a date and a datetime) |
-| | arithmetic and piping |
+| `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off, and piping |
 | | a module tag inside REDCap's `@IF(...)`: the module does not read `@IF`, so put the condition in `when` |
 
 One condition may mix `and`, `or` and `not`. `not` binds tightest, then `and`,
 then `or`, as in REDCap; parentheses change the grouping. An unquoted
 `@UVASSERT` or `@UVREQUIRED` condition is read whole, up to the end of the line or the next action tag.
 Text after it on that line is a note only when it is plain words; anything else (`* 2`, `, [a] >= 0`,
-`if [c] = 1`) is a configuration error, not a rule cut short.
+`if [c] = 1`) is a configuration error, not a rule cut short. In a project with arithmetic on,
+`@UVASSERT=[a] <= [b] * 2` is read whole.
 
 Semantics worth knowing before relying on it:
 
@@ -336,6 +337,77 @@ Semantics worth knowing before relying on it:
 The dialect is specified normatively in [`php/Logic.php`](php/Logic.php); the
 browser twin lives in `js/engine.js`, and `tests/when_fixture.json` locks the
 two together (see Verification below).
+
+### Arithmetic in conditions — opt-in
+
+Turn on "Enable arithmetic in conditions" in the module's project settings
+(`enable-condition-arithmetic`) and a `when`, an `@UVASSERT` test, a
+`@UVCOUNTER` `when` and an `@UVEXISTS` `where` may work a value out:
+
+```text
+@UVASSERT={"assert":"[total] = [part_a] + [part_b] + [part_c]","message":"The total is not the sum of the parts"}
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","blockSave":"hard"}
+@UVASSERT="abs([sbp_1] - [sbp_2]) <= 10"
+@UVREQUIRED={"when":"[systolic] - [diastolic] < 20"}
+```
+
+- `+` `-` `*` `/` with the usual precedence, left to right; a minus before a
+  value or a bracket; brackets inside a side (`([a] + [b]) * 2 > [c]`); and
+  `abs()`. No other function: `mod()`, `round()`, `sum()` and exponents are
+  refused, and a date function (`datediff(...)`) is refused with a pointer to
+  `@UVWINDOW`, which checks one date against another.
+- The fields must hold numbers: a Text field validated as a number or an
+  integer (a `*_comma_decimal` field reads `12,5` as 12.5), a calc, a slider, a
+  yes/no or true/false field, a checkbox option (`[cb(2)]`, 1 when ticked and
+  0 when not), or a radio or dropdown field whose codes are all numbers. In
+  an extended rule, a binding with `elapsedFrom` and `unit` is the time
+  between two dates as a number, and takes arithmetic too.
+  Anything else, a date field included, is a configuration error when the
+  rule is saved.
+- The arithmetic is exact, with no rounding, so `[a] + 0.2 = 0.3` holds for
+  `0.1`, and `[a] / 3 * 3 = [a]` for any `[a]` within the digit limit. Numbers
+  keep every digit up to 4,096; a value or a result longer than that is not
+  worked out (see below). A REDCap calc is worked out in floating point when
+  the form is saved, so a calc that does not round its result can hold
+  `0.30000000000000004` for `0.1 + 0.2`. Compare such a calc within a
+  tolerance, `abs([calc_total] - ([a] + [b])) < 0.000001`, or round it in the
+  calc itself.
+- A blank item, a Missing Data Code, a checkbox marked with a Missing Data
+  Code, a value that is not a number, or a division by zero gives no answer,
+  for every operator. An `@UVASSERT` test
+  with no answer passes, so a sum check passes while an item is blank:
+  `[total] = [a] + [b]` holds while `[b]` is empty, whatever `[total]` says.
+  Mark each item `@UVREQUIRED` when the check must wait for every item. A
+  `when` with no answer keeps its rule off.
+- A comparison that cannot be worked out is never a silent pass. A number
+  past 4,096 digits stops it everywhere. On the page a test then fails, and
+  a rule with `"blockSave":"hard"` holds the save; a `when` the page cannot
+  work out leaves its rule unchecked, holding nothing, and the page says so;
+  a `when` worked out on the server before the page is drawn, because every
+  field in it is on another instrument, keeps its rule off. On the server
+  the record's arithmetic budget can stop it too: 100,000 units per record,
+  kept apart from the budget for event and instance reads, where an
+  operation on two numbers of 14 digits or fewer costs nothing. The page has
+  no budget of its own and gives its own verdict. The audit and the scan
+  report a comparison they could not work out as a rule problem
+  (`uvalidate-unconfigurable`) instead of judging the field.
+- A field on another instrument is read on the server, as any condition reads
+  it, and sent to the page one field at a time, never as a result worked out
+  from several fields, and only to a viewer with rights to that instrument. A
+  survey respondent, or a user without those rights, gets no value, and the
+  rule is deferred. A finding logs the rule's text, never a computed value.
+- Arithmetic counts toward the caps: 500 characters, 20 field references, 10
+  nesting levels (a bracket, a minus and `abs()` each add one), and at most 32
+  operations in one condition. A total checked against its items therefore
+  takes at most 19 items (`[total] = [i1] + ... + [i19]`), and fewer when the
+  field names are long. For a longer scale (CES-D, PCL-5, DASS-21), add the
+  items up in a REDCap calc field and check the total against it:
+  `@UVASSERT="[total] = [items_sum]"`.
+- The operand keys (`from` of `@UVWINDOW`, `vs` of `@UVDELTA`), `elapsedFrom`
+  and REDCap's own branching logic take no arithmetic.
+- With the setting off, a rule that uses arithmetic is a configuration error
+  that says how to turn it on. Turning the setting off keeps stored rules,
+  which then show that error until it is turned on again.
 
 ### Branched validation — several conditional rules on ONE field
 
@@ -1073,7 +1145,11 @@ the specimen ID on the collection form.
   rights, survey Identifier checks and another project's agreement, and must be
   on the form searched or a form that does not repeat, in every event the entry
   can be found in. The condition stays on the server, and a survey page does not
-  get `whereMessage` either.
+  get `whereMessage` either. In a project with arithmetic on, `where` takes it
+  too (`"where":"[ga_weeks] * 7 + [ga_days] >= 259"`, see
+  [Arithmetic in conditions](#arithmetic-in-conditions--opt-in)); an entry that
+  holds the value and whose `where` cannot be worked out makes the lookup
+  unknown, never *not found*, so it holds no save.
 - Works on Text, dropdown, radio and SQL fields; composes with the other modes on
   the same field (for example `@UVEXISTS` with `@UVUNIQUE`). Configure via field
   annotation only.
@@ -1343,7 +1419,8 @@ and flags a change larger than its limit:
   back, two such tags without a condition are refused, and so are two whose
   conditions say the same thing, however written (keyword case, spacing,
   quote style, parentheses, the order of `and`/`or` members and of a
-  comparison's sides aside, and letter case when neither tag is
+  comparison's sides aside, the order and grouping of a chain of `+` or of
+  `*` too, and letter case when neither tag is
   `caseSensitive`). Two other conditions that are true at once are a runtime
   conflict, and the field validates nothing while both hold. Two conditions
   count as never true at once only when each tests one field, written
@@ -1686,6 +1763,122 @@ reason text to any log. A project may use both:
   `uv_scan_run.detail_justified` (schema version 7), and a scan whose findings
   all have a reason counts no open violations. Configure via field annotation
   only.
+
+## Numbering the people who qualify — the `@UVCOUNTER` tag
+
+Consecutive enrolment takes every person who meets the criteria, and
+systematic sampling takes every 5th or 10th of them. Both need a number that
+goes up by one for each eligible person, in the order they were screened,
+that two staff members saving at the same moment never both get. REDCap's
+calculations cannot give it: a calculation sees one record, not how many came
+before. `@UVCOUNTER` writes that number into a Text field when the record is
+saved.
+
+```text
+@UVCOUNTER
+@UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+@UVCOUNTER={"when":"[eligible]='1'","key":["national_id"],"format":"S{seq:4}"}
+@UVCOUNTER={"when":"[eligible]='1'","scope":["dag","user"],"with":["clinic"],"from":1}
+```
+
+- **`when`**: who is counted, in REDCap logic. Without it every entry counts.
+  It may not read the counter's own field.
+- **`scope`**: a separate count for each `dag`, `event`, `arm` or `user` (the
+  REDCap username of the person who saved), one value or a list. A survey
+  respondent has no username, so a counter with `user` gives a survey save no
+  number. `event` needs `each` `event` or `instance`, since a record has a
+  number in each event it is counted in.
+- **`with`**: up to 5 fields whose values split the count further, as a list
+  of field names (`["clinic","sex"]`).
+- **`each`**: what one number stands for: `record` (default), `event` or
+  `instance`.
+- **`key`**: up to 5 fields that say who a person is (`["national_id"]`). A
+  person counted before is not counted again: with `repeat` `same` (default)
+  the second entry gets the first number, with `none` it stays blank.
+  `distinct` `counter` (default) counts a person once in the whole counter,
+  `stratum` once in each count that `scope` and `with` make. With `key`, a
+  count per group and `distinct` `counter`, set `distinct` `stratum` or
+  `repeat` `none`: a person counted in another group has no number of this
+  group to repeat. Values compare trimmed and without case unless
+  `caseSensitive` is `true`. A Missing Data Code in a `key` or `with` field
+  counts nobody, and the audit says why.
+- **`from`**: the first number of each count, 0 to 1,000,000,000 (default 1).
+- **`format`**: the text written, with `{seq}`, `{seq:N}` (padded to N
+  digits, at most 12) and `{dag}`, at most 100 characters. Its text, with the
+  longest number and group name, must fit in 400 bytes, and it may hold no
+  control or invisible characters (right-to-left override, zero-width space).
+
+The number is given on the server after the save, from a ledger in the
+module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
+`uv_counter_unit`, schema version 10). The next number is taken with one
+atomic `INSERT ... ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(next_seq) + 1`,
+and a unique key on (counter, stratum, number) refuses a second holder, so
+parallel saves never share a number. A number once given is never given
+again: numbers can have gaps, never repeats. When REDCap's log shows that a
+record was deleted, or its id made again for another record, since it was
+numbered, the number stays with the deleted record and the record that has
+the id now is counted as new (with `key`, a person keeps their number). The
+log is read only when the field is found blank; when it cannot say, the
+number is not written back and the audit says why. A renamed record keeps its
+number.
+
+The `scope`, `with` and `key` values are kept only as 16-byte keyed hashes
+made with the module's hashing key (system setting `log-hmac-key`, which the
+module makes on first use). The ledger keeps in clear the record id, the
+username of the person who saved, and the text written into the field, which
+names the group with `{dag}`. A counter started under one key gives no number
+under another and logs why, so back up `log-hmac-key` with the database.
+Changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` after
+a counter gave numbers pauses it until they are put back; to count another
+way, number a new field. Disabling the module keeps the ledger, also with
+`scan-system-drop-tables-on-disable` on.
+
+The counter runs when the saved form holds its field or a field its `when`,
+`key` or `with` reads, in an event that holds its form. A Data Import Tool
+import runs no save hook on REDCap 17.0.6, and an API write may not, so an
+imported record is numbered on its next save of a form; until then the scan
+reports it as `not-numbered`. A survey response is numbered once it is
+complete, and the field is hidden on the survey page, since whether a number
+is new or repeated would tell a respondent whether a person was counted
+before; piping the field into survey text shows the number, so leave it out
+of survey text. A save that runs inside a database transaction its caller opened
+gives no number, and says so. A counter whose `when`, `key` or `with` reads
+another counter's field numbers after it in the same save; counters that
+read each other are refused.
+
+The field is read-only on the form, with "Assigned when the record is saved"
+in a blank box; after a form save the next page says which number the module
+wrote. A number given stays with its entry when `when` stops holding (the
+audit reports `no-longer-counted`), and is written back when the field is
+found blank (a page opened before the number was written saves it blank). A
+field that already holds text is never written over: a number it held before
+the counter was made is adopted, and the counter starts past the largest of
+them; any other text is reported as `differs`.
+
+The field must be a Text field with no validation, `integer` or `number`
+(none with `format`), with no action tag that writes it (`@DEFAULT`,
+`@CALCTEXT`, `@SETVALUE`, `@NOW`, `@TODAY`, `@RICHTEXT` and others). It may
+not be the record ID field, the reason field of a `@UVJUSTIFY`, or a field
+that a rule returning values (`@UVRANGE`, `@UVEXISTS` `return`) reads. On a
+repeating form or event it needs `each` `instance`. A `key` field that is an
+Identifier is refused when the counter's form is a survey. The tag takes no
+`blockSave`, `message` or event references and never holds a save.
+
+Each number is logged as `uvalidate-counter` (field, outcome `numbered`,
+`repeat`, `moved`, `adopted` or `retired`), with no `key` or `with` value:
+the number and text in clear under log mode `raw`, as a keyed hash under
+`hashed`, and neither under `none`, where the record is a keyed hash too. The
+audit and the Validation scan report a field that does not hold the ledger's
+number (`differs`, or `unwritten` when blank), an entry that counts but has no
+number (`not-numbered`), and a numbered entry that `when` no longer holds for
+(`no-longer-counted`). A paused counter, or a ledger that cannot be read, is
+a rule problem, not a finding. Every 5th eligible person of each site:
+
+```text
+screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
+enrol_pick    calc: if(mod([screen_seq], 5) = 0, 1, 0)
+consent_date  @UVREQUIRED={"when":"[enrol_pick]='1'"}
+```
 
 ## The Validation scan — checking data that is already saved
 

@@ -193,10 +193,10 @@ namespace {
     $SECRET = str_repeat('ab', 32);
     $sig = RuleCache::signature();
     check('RC: the signature is a sha256 and stable in a process', preg_match('/^[0-9a-f]{64}$/', $sig) === 1 && RuleCache::signature() === $sig);
-    $k = RuleCache::key($sig, ['qualified' => false], '@UVALIDATE');
-    check('RC: another annotation is another key', RuleCache::key($sig, ['qualified' => false], '@UVALIDATE ') !== $k);
+    $k = RuleCache::key($sig, ['qualified' => false, 'arith' => false], '@UVALIDATE');
+    check('RC: another annotation is another key', RuleCache::key($sig, ['qualified' => false, 'arith' => false], '@UVALIDATE ') !== $k);
     check('RC: another option is another key', RuleCache::key($sig, ['qualified' => true], '@UVALIDATE') !== $k);
-    check('RC: another build is another key', RuleCache::key(str_repeat('0', 64), ['qualified' => false], '@UVALIDATE') !== $k);
+    check('RC: another build is another key', RuleCache::key(str_repeat('0', 64), ['qualified' => false, 'arith' => false], '@UVALIDATE') !== $k);
     check('RC: the order of the options does not matter', RuleCache::key($sig, ['a' => 1, 'b' => 2], 'x') === RuleCache::key($sig, ['b' => 2, 'a' => 1], 'x'));
 
     $frags = AnnotationRules::parseAllTags('@UVALIDATE', ['qualified' => false]);
@@ -300,16 +300,21 @@ namespace {
     });
     Stub::$systemSettings = ['log-hmac-key' => $SECRET];
     list($m, $o) = $request('redcap_data_entry_form_top', $edited, $SOME, [], $keepAll);
-    $k2 = RuleCache::key($sig, ['qualified' => false], $edited['f1']['field_annotation']);
+    $k2 = RuleCache::key($sig, ['qualified' => false, 'arith' => false], $edited['f1']['field_annotation']);
     check('RC: an edited annotation shows the edited rule, as a request with no cache does', $o === $freshEdited && strpos($o, '[A-Z]{3}') !== false);
     check('RC: ...and the build of every field drops the entry of the old text',
         array_keys(RuleCache::open($stored(), $SECRET, 7)) === [$k2]);
     // the option the parse is read with
     Stub::$projectSettings[7]['enable-event-instance-refs'] = true;
     list($m, $o) = $request('redcap_data_entry_form_top', $edited, $SOME, [], $keepAll);
-    $k3 = RuleCache::key($sig, ['qualified' => true], $edited['f1']['field_annotation']);
+    $k3 = RuleCache::key($sig, ['qualified' => true, 'arith' => false], $edited['f1']['field_annotation']);
     check('RC: a changed option is another entry, and the old one is dropped', array_keys(RuleCache::open($stored(), $SECRET, 7)) === [$k3]);
     unset(Stub::$projectSettings[7]['enable-event-instance-refs']);
+    Stub::$projectSettings[7]['enable-condition-arithmetic'] = true;
+    list($m, $o) = $request('redcap_data_entry_form_top', $edited, $SOME, [], $keepAll);
+    $k4 = RuleCache::key($sig, ['qualified' => false, 'arith' => true], $edited['f1']['field_annotation']);
+    check('RC: arithmetic in conditions is another option: another entry, and the old one is dropped', array_keys(RuleCache::open($stored(), $SECRET, 7)) === [$k4]);
+    unset(Stub::$projectSettings[7]['enable-condition-arithmetic']);
 
     // a tag removed from the dictionary: no rule, whatever the store still holds
     $request('redcap_data_entry_form_top', $edited, $SOME, [], $keepAll);

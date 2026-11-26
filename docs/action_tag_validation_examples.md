@@ -912,8 +912,10 @@ assert.
 The quotes are optional. An unquoted condition is read whole, up to the end of the line
 or the next action tag, as for [`@UVREQUIRED`](#level-4--compound-conditions):
 `@UVASSERT=[end_date]>=[start_date] or [end_date]=''` checks both halves. Arithmetic is
-not read, quoted or not: `@UVASSERT=[dose] <= [max_dose] * 2` is a configuration error
-that quotes `* 2`, where earlier releases checked `[dose] <= [max_dose]` alone.
+read only in a project that turns it on ([Level 7](#level-7--arithmetic-opt-in)): there
+`@UVASSERT=[dose] <= [max_dose] * 2` is read whole. Elsewhere it is a configuration error
+that quotes `* 2` and says how to turn arithmetic on, where earlier releases checked
+`[dose] <= [max_dose]` alone.
 
 ### Level 2 — confirm-a-value
 
@@ -961,6 +963,65 @@ Note the two conditions do different jobs: `assert` is the **test**, `when` is t
 ```text
 @UVASSERT={"assert":"([visit_type]='1' and [weight]>'0') or [visit_type]<>'1'","message":"A baseline visit needs a weight above zero","blockSave":"confirm"}
 ```
+
+### Level 7 — arithmetic (opt-in)
+
+Turn on "Enable arithmetic in conditions" in the module's project settings. A test, a
+`when`, a `@UVCOUNTER` `when` and an `@UVEXISTS` `where` may then add, subtract,
+multiply and divide, and take `abs()`:
+
+```text arith
+# the total of a scale is the sum of its items
+@UVASSERT={"assert":"[q_total] = [q1] + [q2] + [q3] + [q4]","message":"The total is not the sum of items 1 to 4","blockSave":"hard"}
+# a dose of at most 15 mg per kg
+@UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","message":"Over 15 mg/kg"}
+# two blood pressure readings at most 10 apart
+@UVASSERT={"assert":"abs([sbp_1] - [sbp_2]) <= 10","message":"Take a third reading"}
+# a share of a whole
+@UVASSERT={"assert":"[hiv_pos] / [tested] <= 1","message":"More positives than tests"}
+```
+
+- `*` and `/` before `+` and `-`, left to right; brackets inside a side,
+  `([a] + [b]) * 2 > [c]`; a minus before a value or a bracket. No other function, and
+  no date arithmetic: `datediff()` is refused with a pointer to `@UVWINDOW`.
+- The fields must hold numbers: a Text field validated as a number or an integer, a
+  calc, a slider, yes/no, true/false, a checkbox option (`[cb(2)]` is 1 or 0), or a
+  radio or dropdown field whose codes are all numbers. In an extended rule, a binding
+  with `elapsedFrom` and `unit` is a number of days, hours, minutes or seconds, and
+  takes arithmetic too.
+- The result is exact: `[a] / 3 * 3 = [a]` holds within the digit limit, and
+  `[a] + 0.2 = 0.3` holds for `0.1`. A REDCap calc is worked out in floating point, so
+  compare a calc that does not round within a tolerance,
+  `abs([calc_total] - ([a] + [b])) < 0.000001`, or round it in the calc.
+- **A blank item gives no answer, so the test passes.** `[q_total] = [q1] + [q2] + [q3] + [q4]`
+  holds while `[q3]` is empty, whatever the total says, and so it does for an item
+  marked with a Missing Data Code (a checkbox included), an item that is not a number,
+  and a division by zero (`[hiv_pos] / [tested]` with `[tested]` 0). Mark each item `@UVREQUIRED` when the
+  total must not be saved before the items:
+
+  ```text
+  @UVREQUIRED={"when":"[q_total]<>''"}
+  ```
+
+  on each of `q1` to `q4` asks for every item once a total is entered.
+- A number or result past 4,096 digits, or a record whose evaluation budget is spent,
+  is not worked out: the page fails the test (a `"blockSave":"hard"` rule holds the
+  save), a `when` leaves its rule unchecked and says so, and the audit and the scan
+  report the rule as a problem, never as a pass. A `where` that cannot be worked out on
+  an entry holding the value makes the lookup unknown, not "not found".
+- A total checked against its items takes at most 19 items (20 references in one
+  condition), fewer with long field names under the 500-character cap. For a longer
+  scale, add the items up in a calc field and test `[q_total] = [items_sum]`.
+- A field on another instrument is baked into the page one field at a time, never as a
+  sum, and only for a viewer with rights to it; a survey gets no value and the rule is
+  deferred.
+- With the setting off, the same tags are refused, and the refusal says how to turn it
+  on:
+
+  ```text invalid
+  # refused: Enable arithmetic in conditions
+  @UVASSERT={"assert":"[dose_mg] <= [weight_kg] * 15","message":"Over 15 mg/kg"}
+  ```
 
 ### Semantics worth knowing
 
@@ -5134,7 +5195,8 @@ The same dialect powers `when` on every tag and `assert` on `@UVASSERT`. It is a
 | Supported                                                                                     | Rejected when the rule is saved                         |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `[field]` and `[checkbox(code)]` references                                                   | Arbitrary functions (`datediff(...)`, etc.)             |
-| Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Arithmetic and piping                                   |
+| Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Piping                                                  |
+| With arithmetic enabled: `+` `-` `*` `/` and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)) | Arithmetic while it is off, and in `from`, `vs` and `elapsedFrom` |
 | `and` / `or` / `not` in any letter case, and parentheses                                      | `&&`, `\|\|` and `!`: write `and`, `or`, `not`          |
 | With extended references enabled: `[event][field]`, instance selectors and `{alias}` bindings | Unsupported smart variables such as `[record-name]`     |
 
@@ -5142,7 +5204,8 @@ One condition may mix `and`, `or` and `not`. `not` binds tightest, then `and`, t
 as in REDCap: `[a]='1' or [b]='1' and [c]='1'` means `[a]='1' or ([b]='1' and [c]='1')`.
 Add parentheses when you mean the other grouping. A condition nests at most 10 levels
 deep, where each pair of parentheses and each `not` is one level, and holds at most 500
-characters and 20 field references.
+characters and 20 field references. With arithmetic, a bracket inside a side, a minus and
+`abs()` are levels too, and a condition holds at most 32 operations.
 
 ```text
 @UVASSERT="([visit_type]='1' or [visit_type]='2') and [visit_date]>=[enrol_date]"

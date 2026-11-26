@@ -713,6 +713,21 @@ namespace {
     $m = mod();
     save($m);
     check('CHO-2: a filter that hides another code changes nothing', (written()['r_site'] ?? null) === '1');
+    // a filter whose "when" has arithmetic reads the fields inside it (integration 4)
+    $DICT['hn'] = f('enrol', '', 'integer');
+    // two filters with a "when" each: branches, whose fields are read for the branch, not the rule
+    $DICT['r_site']['field_annotation'] = $siteAnn . ' @UVCHOICES={"when":"[hn] * 2 > 5","hide":["1"]} @UVCHOICES={"when":"[hn] * 2 <= 5","hide":["2"]}';
+    foreach (['3' => false, '2' => true] as $hn => $written) {
+        $m = mod('nurse', ['enable-condition-arithmetic' => true]);
+        row9(['hn' => (string) $hn]);
+        save($m);
+        check('CHO-2: a filter "when" with arithmetic over hn = ' . $hn . ($written ? ' lets the code through' : ' keeps the code out') . ' (got ' . json_encode(written()) . ')',
+            $written ? (written()['r_site'] ?? null) === '1' : !array_key_exists('r_site', written()));
+        // this stub answers every field whatever is asked, so the read is checked by what it asks for
+        $asked = array_filter(\REDCap::$calls, function ($c) { return in_array('hn', (array) ($c['fields'] ?? []), true); });
+        check('CHO-2: ...and the filter\'s fields inside arithmetic are read for it', count($asked) >= 1);
+    }
+    unset($DICT['hn']);
     $DICT['r_site']['field_annotation'] = $siteAnn;
 
     $EMPTIED = ['r_site' => '', 'r_date' => '', 'r_dose' => '', 'r_from' => ''];

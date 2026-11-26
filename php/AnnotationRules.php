@@ -49,6 +49,30 @@ class AnnotationRules
     const TAG_DELTA = '@UVDELTA';
     const TAG_WRITEONCE = '@UVWRITEONCE';
     const TAG_JUSTIFY = '@UVJUSTIFY';
+    const TAG_COUNTER = '@UVCOUNTER';
+
+    /** What a @UVCOUNTER may keep one counter per: any of these, or "project" alone (one counter). */
+    const COUNTER_SCOPES = ['project', 'dag', 'event', 'arm', 'user'];
+    /** What one @UVCOUNTER number goes to: each record, each event of a record, or each repeat instance. */
+    const COUNTER_EACH = ['record', 'event', 'instance'];
+    /** Where a "key" value must be new: once in the whole counter, or once in each stratum. */
+    const COUNTER_DISTINCT = ['counter', 'stratum'];
+    /** What a repeat of a counted "key" value gets: the number given before, or nothing. */
+    const COUNTER_REPEAT = ['same', 'none'];
+    /** Most fields one @UVCOUNTER "key" or "with" may list. */
+    const MAX_COUNTER_FIELDS = 5;
+    /** Longest @UVCOUNTER "format" template, and the widest {seq:N}. */
+    const MAX_COUNTER_FORMAT = 100;
+    const MAX_COUNTER_PAD = 12;
+    /** Largest @UVCOUNTER "from". Room is left above it for the count itself. */
+    const MAX_COUNTER_FROM = 1000000000;
+    /** Bytes the text a counter writes may take (uv_counter_entry.label). */
+    const MAX_COUNTER_LABEL_BYTES = 400;
+    /** Bytes a number takes at most in that text, and a group's unique name (REDCap keeps it in 100 characters or fewer). */
+    const COUNTER_SEQ_BYTES = 20;
+    const COUNTER_DAG_BYTES = 100;
+    /** The keys a @UVCOUNTER tag's JSON may name, in this letter case. */
+    const COUNTER_KEYS = ['when', 'key', 'distinct', 'repeat', 'caseSensitive', 'scope', 'with', 'each', 'from', 'format'];
 
     /**
      * @UVDELTA "vs" shorthands: this same field in another entry of the
@@ -256,7 +280,7 @@ class AnnotationRules
      * names @UVREQUIRED, or @DEFAULT='see @UVALIDATE rules', makes no rule
      * (VAL-7, AST-9, REQ-11).
      */
-    public static function extractTagsDetailed($annotation, $tag, $bare = 'token')
+    public static function extractTagsDetailed($annotation, $tag, $bare = 'token', array $opts = [])
     {
         $ann = (string) $annotation;
         $len = strlen($ann);
@@ -312,7 +336,7 @@ class AnnotationRules
                 continue;
             }
             $after = $start - 1;
-            $read = self::readValue(substr($ann, $start), $bare);
+            $read = self::readValue(substr($ann, $start), $bare, $opts);
             $eg = $tag . '="[a]=\'1\' and [b]=\'2\'".';
             $out[] = ['value' => $read['value'], 'error' => $inIf !== null ? $inIf : (isset($read['quoteCut'])
                 ? 'has a quoted value that ends at its second ' . $read['quoteCut'][0] . ', and "' . $read['quoteCut'][1]
@@ -321,8 +345,9 @@ class AnnotationRules
                 : (isset($read['extra'])
                     ? 'reads as the condition "' . $read['value'] . '" followed by "' . $read['extra'] . '", which is neither part of '
                         . 'a condition the module reads nor a note in plain words, so the rule is not cut short there. Put the whole '
-                        . 'condition in quotes, e.g. ' . $eg . ' Arithmetic and functions are not read; a note is words only, with '
-                        . 'no [field], =, < or >.'
+                        . 'condition in quotes, e.g. ' . $eg . (isset($read['arithOff']) ? ' Arithmetic is off for this project. '
+                        . self::ARITH_OFF . ' Functions are not read;' : (empty($opts['arith']) ? ' Arithmetic and functions are not read;'
+                        : ' Functions other than abs() are not read;')) . ' a note is words only, with no [field], =, < or >.'
                 : (!$read['continues'] ? null
                 : (isset($read['hint'])
                     ? 'reads as the condition "' . $read['value'] . '" followed by more of a condition, which ' . $read['hint']
@@ -463,6 +488,24 @@ class AnnotationRules
         return null;
     }
 
+    /** What a project that has not turned arithmetic in conditions on is told to do. */
+    const ARITH_OFF = 'Enable arithmetic in conditions in project settings first.';
+
+    /**
+     * The parse error $error of condition key $key, whose $text did not parse
+     * with $opts. A text that parses with arithmetic, in a project that has not
+     * turned it on, says so and how to turn it on, as an event or instance
+     * reference does. A key that never takes arithmetic keeps its error.
+     */
+    private static function condError($key, $text, array $opts, $error)
+    {
+        if (empty($opts['arith']) && is_string($text) && ModeRegistry::condOptions($key, ['arith' => true])
+            && !empty(Logic::parse($text, ModeRegistry::condOptions($key, ['arith' => true] + $opts))['ok'])) {
+            return 'uses arithmetic (+ - * / or abs), which is off for this project. ' . self::ARITH_OFF;
+        }
+        return $error;
+    }
+
     /**
      * Read one tag value: {json} (brace-balanced), quoted text, or a bare
 
@@ -472,7 +515,7 @@ class AnnotationRules
      * and 'extra' when text follows it that is neither more of a condition nor
      * a note in plain words (AST-1).
      */
-    private static function readValue($rest, $bare = 'token')
+    private static function readValue($rest, $bare = 'token', array $opts = [])
     {
         $plain = function ($v, $length = null) {
             return ['value' => $v, 'length' => $length === null ? strlen($v) : $length, 'continues' => false];
@@ -514,13 +557,28 @@ class AnnotationRules
             return $out;
         }
         if ($bare === 'condition') {
-            $p = Logic::parsePrefix($rest);
+            $p = Logic::parsePrefix($rest, ['arith' => !empty($opts['arith'])]);
             if ($p['length'] > 0) {
-                return ['value' => substr($rest, 0, $p['length']), 'length' => $p['length'], 'continues' => $p['continues'],
+                $out = ['value' => substr($rest, 0, $p['length']), 'length' => $p['length'], 'continues' => $p['continues'],
                         'hint' => $p['hint'], 'extra' => $p['extra']];
+                // Refused as before ("[a] <= [b]" and then "* 2"), and when the
+                // line reads whole with arithmetic, in a project that has not
+                // turned it on, the refusal says how to turn it on.
+                if (empty($opts['arith']) && $p['extra'] !== null) {
+                    $pa = Logic::parsePrefix($rest, ['arith' => true]);
+                    if ($pa['length'] > $p['length'] && !$pa['continues'] && $pa['extra'] === null) $out['arithOff'] = true;
+                }
+                return $out;
             }
-            // nothing parses: keep the first token, so the parser reports the
-            // condition's own error, as before
+            // Nothing parses. A line that reads with arithmetic, in a project
+            // that has not turned it on ("[p1] + [p2] = 100"), is kept whole,
+            // so the refusal names the setting (RT-P2). Otherwise keep the
+            // first token, so the parser reports the condition's own error,
+            // as before.
+            if (empty($opts['arith'])) {
+                $pa = Logic::parsePrefix($rest, ['arith' => true]);
+                if ($pa['length'] > 0 && !$pa['continues'] && $pa['extra'] === null) return $plain(substr($rest, 0, $pa['length']));
+            }
         }
         preg_match('/^\S+/', $rest, $m);
         return $plain($m ? $m[0] : '');
@@ -544,7 +602,7 @@ class AnnotationRules
      */
     public static function parseFieldAll($annotation, array $opts = [])
     {
-        $tags = self::extractTagsDetailed($annotation, self::TAG);
+        $tags = self::extractTagsDetailed($annotation, self::TAG, 'token', $opts);
         if (!$tags) return null;
         $out = [];
         foreach ($tags as $read) {
@@ -572,7 +630,7 @@ class AnnotationRules
             // Most fields hold one tag: the others need no scan (PRF-3).
             if (stripos($annotation, $tag) === false) continue;
             $parser = ModeRegistry::mode($mode)['parser'];
-            foreach (self::extractTagsDetailed($annotation, $tag, ModeRegistry::bareValue($mode)) as $read) {
+            foreach (self::extractTagsDetailed($annotation, $tag, ModeRegistry::bareValue($mode), $opts) as $read) {
                 $any = true;
                 $frag = $read['error'] !== null ? ['error' => $tag . ' ' . $read['error']] : self::$parser($read['value'], $opts);
                 if (isset($frag['error'])) $frag['_tag'] = $tag; // so groupMulti names the right tag
@@ -1479,7 +1537,7 @@ class AnnotationRules
             if ($d !== 'both') $out['deltaDirection'] = $d;
         }
         if (isset($cfg['when'])) {
-            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ['qualified' => true])['ok'])) return null;
+            if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;
             require_once __DIR__ . '/TemporalRules.php';
             $refs = array_key_exists('references', $cfg) ? ['references' => $cfg['references']] : [];
             if (array_diff(TemporalRules::validate($refs + ['when' => $cfg['when']]), TemporalRules::validate($refs))) return null;
@@ -1665,6 +1723,84 @@ class AnnotationRules
     }
 
     const JUSTIFY_REASON_SHAPE = '"reason" must be one field reference, e.g. "[weight_reason]".';
+
+    /**
+     * Parse one @UVCOUNTER value into a counter fragment:
+     *   @UVCOUNTER
+     *   @UVCOUNTER={"when":"[eligible]='1'","key":["study_id"],"scope":["dag","user"],
+     *               "with":["sex"],"each":"record","from":1,"format":"{dag}-S{seq:4}"}
+     * The field gets the next number of its counter at the first save, on the
+     * server, where "when" holds (UniversalValidator::assignCounters). The
+     * condition is kept under counterWhen, not "when": it says who is counted,
+     * it is no gate on a verdict, and two counters on one field would be two
+     * sequences, so the mode takes no "when" of its own and never branches
+     * (php/modes.json "when": false). "key" counts distinct values of those
+     * fields instead of records; "distinct" and "repeat" apply to it alone.
+     * "scope" and "with" keep one counter per group, event, arm, user and
+     * value. Whether the fields exist, and of which kind, is checked with the
+     * dictionary in hand (UniversalValidator::annotateCounterDictionary).
+     */
+    private static function parseCounterValue($val, array $opts = [])
+    {
+        $val = trim($val);
+        $out = ['type' => 'counter'];
+        if ($val !== '') {
+            $eg = self::TAG_COUNTER . '={"when":"[eligible]=\'1\'","scope":"dag"}';
+            if ($val[0] !== '{') {
+                return ['error' => self::TAG_COUNTER . ' takes no value, or its settings as JSON, e.g. ' . $eg . '.'];
+            }
+            $cfg = json_decode($val, true);
+            if (!is_array($cfg)) {
+                return ['error' => self::TAG_COUNTER . ' JSON does not parse ('
+                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+            }
+            if ($cfg && array_values($cfg) === $cfg) {
+                return ['error' => self::TAG_COUNTER . ' takes its settings as a JSON object { ... }, e.g. ' . $eg . '.'];
+            }
+            // json_decode keeps the last of two equal keys without a word (AST-8).
+            $twice = self::duplicateKey($val);
+            if ($twice !== null) {
+                return ['error' => self::TAG_COUNTER . ' names "' . $twice . '" twice — give each setting once.'];
+            }
+            $unknown = array_diff(array_keys($cfg), self::COUNTER_KEYS);
+            if ($unknown) {
+                return ['error' => 'unknown ' . self::TAG_COUNTER . ' option(s): ' . implode(', ', $unknown)
+                    . ' — valid: ' . implode(', ', self::COUNTER_KEYS) . '.'];
+            }
+            if (array_key_exists('when', $cfg)) {
+                if (!is_string($cfg['when'])) return ['error' => 'the "when" condition must be a non-empty condition string.'];
+                $out['counterWhen'] = $cfg['when'];
+            }
+            foreach (['key' => 'counterKey', 'with' => 'counterWith'] as $k => $ruleKey) {
+                if (!array_key_exists($k, $cfg)) continue;
+                if (!is_array($cfg[$k]) || array_values($cfg[$k]) !== $cfg[$k]) {
+                    return ['error' => '"' . $k . '" must be a list of field names, e.g. ["study_id"].'];
+                }
+                $out[$ruleKey] = array_map(function ($f) {
+                    return is_string($f) ? strtolower(trim($f)) : $f;
+                }, $cfg[$k]);
+            }
+            if (array_key_exists('scope', $cfg)) {
+                $s = $cfg['scope'];
+                if (is_string($s)) $s = [$s];
+                if (!is_array($s) || array_values($s) !== $s) {
+                    return ['error' => '"scope" must be one of ' . implode(', ', self::COUNTER_SCOPES) . ', or a list of them, e.g. ["dag","user"].'];
+                }
+                $out['counterScope'] = array_map(function ($x) {
+                    return is_string($x) ? strtolower(trim($x)) : $x;
+                }, $s);
+            }
+            foreach (['distinct' => 'counterDistinct', 'repeat' => 'counterRepeat', 'each' => 'counterEach', 'format' => 'counterFormat'] as $k => $ruleKey) {
+                if (!array_key_exists($k, $cfg)) continue;
+                if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+                $out[$ruleKey] = $k === 'format' ? $cfg[$k] : strtolower(trim($cfg[$k]));
+            }
+            if (array_key_exists('from', $cfg)) $out['counterFrom'] = $cfg['from'];
+            if (array_key_exists('caseSensitive', $cfg)) $out['counterCase'] = $cfg['caseSensitive'];
+        }
+        $errs = self::checkFragment($out, $opts);
+        return $errs ? ['error' => implode(' ', $errs)] : $out;
+    }
 
     /** The refusal of a key @UVJUSTIFY does not take. */
     private static function justifyTakesNo($label)
@@ -2480,9 +2616,9 @@ class AnnotationRules
             if (!is_string($frag['when'])) {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
                 if (empty($w['ok'])) {
-                    $errors[] = 'the "when" condition ' . $w['error'];
+                    $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
                 }
             }
         }
@@ -3026,9 +3162,9 @@ class AnnotationRules
             $errors[] = self::TAG_ASSERT . ' needs a non-empty "assert" condition, '
                 . 'e.g. "[end_date]>=[start_date]".';
         } else {
-            $a = Logic::parse($assert, $opts);
+            $a = Logic::parse($assert, ModeRegistry::condOptions('assert', $opts));
             if (empty($a['ok'])) {
-                $errors[] = 'the "assert" condition ' . $a['error'];
+                $errors[] = 'the "assert" condition ' . self::condError('assert', $assert, $opts, $a['error']);
             } else {
                 // A test that names no field gives every value one answer: 1=0
                 // with "blockSave":"hard" held every save of the form (AST-8).
@@ -3049,8 +3185,8 @@ class AnnotationRules
             if (!is_string($frag['when'])) {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
-                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
             }
         }
         if (isset($frag['blockSave'])
@@ -3283,8 +3419,8 @@ class AnnotationRules
             if (!is_string($frag['when']) || trim($frag['when']) === '') {
                 $errors[] = 'the "when" condition must be a non-empty condition string.';
             } else {
-                $w = Logic::parse($frag['when'], $opts);
-                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . $w['error'];
+                $w = Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts));
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('when', $frag['when'], $opts, $w['error']);
             }
         }
         if (isset($frag['blockSave'])
@@ -3487,7 +3623,8 @@ class AnnotationRules
         // event/instance reference in "when" would need the extended pipeline,
         // which this tag does not run yet.
         if (isset($frag['when']) && is_string($frag['when']) && trim($frag['when']) !== ''
-                && empty(Logic::parse($frag['when'])['ok']) && !empty(Logic::parse($frag['when'], $opts)['ok'])) {
+                && empty(Logic::parse($frag['when'], ModeRegistry::condOptions('when', ['arith' => !empty($opts['arith'])]))['ok'])
+                && !empty(Logic::parse($frag['when'], ModeRegistry::condOptions('when', $opts))['ok'])) {
             $errors[] = self::TAG_EXISTS . ' does not support event or instance references in "when" yet — use '
                 . 'fields of this entry.';
         }
@@ -3497,12 +3634,14 @@ class AnnotationRules
     /**
      * The fields an exists "where" condition tests, in the order it names
      * them, each once; [] when the text does not parse (existsWhereErrors
-     * says why). Parsed without options: "where" reads one entry of the place
-     * searched, so it takes no event or instance references.
+     * says why). "where" reads one entry of the place searched, so it takes
+     * no event or instance references. It is parsed with arithmetic, which
+     * reads every text without it the same way; whether the project allows
+     * arithmetic is existsWhereErrors' question.
      */
     public static function existsWhereFieldsOf($where)
     {
-        $p = is_string($where) ? Logic::parse($where) : ['ok' => false];
+        $p = is_string($where) ? Logic::parse($where, self::whereOptions(['arith' => true])) : ['ok' => false];
         if (empty($p['ok'])) return [];
         $out = [];
         foreach (Logic::referencedFields($p['ast']) as $ref) $out[$ref[0]] = true;
@@ -3517,17 +3656,33 @@ class AnnotationRules
      * numbers with a decimal comma and is read by value ("3,5" is 3.5).
      * $codes are the project's Missing Data Codes, which give no answer to
      * < > <= >= (Logic::evaluate, AST-10).
+     * Arithmetic pays out of $charge (Logic::evaluate), and $limited is set
+     * when a comparison of it was not worked out: the entry then neither
+     * meets nor fails the condition, and the caller must not say it fails.
      * UniversalValidator::existsWherePasses gives it an entry of a lookup's
      * read; tests/docs_examples_php.php the entries the docs describe.
      */
-    public static function existsWhereHolds(array $ast, array $values, $caseSensitive, array $commaFields = [], array $codes = [])
+    public static function existsWhereHolds(array $ast, array $values, $caseSensitive, array $commaFields = [], array $codes = [],
+                                            ?callable $charge = null, &$limited = false)
     {
         foreach ($commaFields as $f) {
             if (!isset($values[$f]) || is_array($values[$f])) continue;
             $n = Logic::normalizeNumber($values[$f], true);
             if ($n !== null && $n !== '') $values[$f] = $n;
         }
-        return Logic::evaluate($ast, $values, Logic::BLANK_INERT, (bool) $caseSensitive, [], $codes);
+        $limited = false;
+        return Logic::evaluate($ast, $values, Logic::BLANK_INERT, (bool) $caseSensitive, [], $codes, false, $charge, $limited);
+    }
+
+    /**
+     * The parse options of an exists "where" under the project's $opts: no
+     * event or instance references, since it reads one entry of the place
+     * searched, and arithmetic where the project allows it, as in "when" and
+     * "assert" ([ga_weeks] * 7 + [ga_days] >= 259).
+     */
+    public static function whereOptions(array $opts)
+    {
+        return !empty($opts['arith']) ? ['arith' => true] : [];
     }
 
     /**
@@ -3553,11 +3708,13 @@ class AnnotationRules
         $w = $frag['existsWhere'];
         $eg = ' — e.g. "where":"[consent]=\'1\' and [status]<>\'3\'".';
         if (!is_string($w) || trim($w) === '') return array_merge($errors, ['"where" must be a condition on fields of the entry found' . $eg]);
-        $p = Logic::parse($w);
+        $p = Logic::parse($w, self::whereOptions($opts));
         if (empty($p['ok'])) {
-            if (!empty(Logic::parse($w, ['qualified' => true] + $opts)['ok'])) {
+            if (!empty(Logic::parse($w, ['qualified' => true] + self::whereOptions($opts))['ok'])) {
                 $errors[] = '"where" tests fields of the entry the lookup finds, so it takes no event or instance '
                     . 'references — write [field]. Use "event" to choose the event searched.';
+            } elseif (empty($opts['arith']) && !empty(Logic::parse($w, self::whereOptions(['arith' => true]))['ok'])) {
+                $errors[] = 'the "where" condition uses arithmetic (+ - * / or abs), which is off for this project. ' . self::ARITH_OFF;
             } else {
                 $errors[] = 'the "where" condition ' . $p['error'];
             }
@@ -3860,6 +4017,191 @@ class AnnotationRules
             if (array_key_exists($k, $frag)) $errors[] = self::justifyTakesNo($label);
         }
         return array_merge($errors, self::checkCommon($frag, $opts));
+    }
+
+    /**
+     * Semantic validation for a counter (@UVCOUNTER) fragment. Every key is
+     * optional. Whether the fields it names exist, which kind they are and
+     * whether one of them is the counter's own field is checked with the
+     * dictionary in hand (UniversalValidator::annotateCounterDictionary).
+     */
+    public static function checkCounter(array $frag, array $opts = [])
+    {
+        $errors = [];
+        foreach (['when' => '"when"', 'caseSensitive' => '"caseSensitive"', 'blockSave' => '"blockSave"', 'message' => '"message"', 'references' => '"references"'] as $k => $label) {
+            // the parser keeps these under counter* keys; a rule written by
+            // other means with the generic key would read as active configuration
+            if (array_key_exists($k, $frag)) $errors[] = self::TAG_COUNTER . ' takes no ' . $label . ' here.';
+        }
+        if (array_key_exists('counterWhen', $frag)) {
+            if (!is_string($frag['counterWhen']) || trim($frag['counterWhen']) === '') {
+                $errors[] = 'the "when" condition must be a non-empty condition string.';
+            } else {
+                // No event or instance references: the condition is read in the
+                // entry being saved, as a plain "when" is. Arithmetic where the
+                // project allows it, as every condition key takes it.
+                $w = Logic::parse($frag['counterWhen'], ModeRegistry::condOptions('counterWhen', ['arith' => !empty($opts['arith'])]));
+                if (empty($w['ok'])) $errors[] = 'the "when" condition ' . self::condError('counterWhen', $frag['counterWhen'], ['arith' => !empty($opts['arith'])], $w['error']);
+            }
+        }
+        $keyOk = isset($frag['counterKey']) ? self::checkFieldNameList($frag['counterKey'], 'key', self::MAX_COUNTER_FIELDS, $errors) : true;
+        $withOk = isset($frag['counterWith']) ? self::checkFieldNameList($frag['counterWith'], 'with', self::MAX_COUNTER_FIELDS, $errors) : true;
+        if ($keyOk && $withOk && isset($frag['counterKey'], $frag['counterWith'])) {
+            $both = array_intersect($frag['counterKey'], $frag['counterWith']);
+            if ($both) {
+                $errors[] = '"' . reset($both) . '" is in both "key" and "with" — a field either says who a person is, or which counter they fall into.';
+            }
+        }
+        $hasKey = isset($frag['counterKey']);
+        if (array_key_exists('counterDistinct', $frag)) {
+            if (!in_array($frag['counterDistinct'], self::COUNTER_DISTINCT, true)) {
+                $errors[] = '"distinct" must be ' . implode(' or ', self::COUNTER_DISTINCT) . '.';
+            } elseif (!$hasKey) {
+                $errors[] = '"distinct" needs "key", the fields that say who a person is.';
+            }
+        }
+        if (array_key_exists('counterRepeat', $frag)) {
+            if (!in_array($frag['counterRepeat'], self::COUNTER_REPEAT, true)) {
+                $errors[] = '"repeat" must be ' . implode(' or ', self::COUNTER_REPEAT) . '.';
+            } elseif (!$hasKey) {
+                $errors[] = '"repeat" needs "key": without it every record is counted, and none is a repeat.';
+            }
+        }
+        if (array_key_exists('counterCase', $frag) && !is_bool($frag['counterCase'])) {
+            $errors[] = '"caseSensitive" must be true or false (unquoted).';
+        }
+        if (array_key_exists('counterScope', $frag)) {
+            $s = $frag['counterScope'];
+            if (!is_array($s) || !$s) {
+                $errors[] = '"scope" must name at least one of ' . implode(', ', self::COUNTER_SCOPES) . '.';
+            } else {
+                $seen = [];
+                foreach ($s as $x) {
+                    if (!is_string($x) || !in_array($x, self::COUNTER_SCOPES, true)) {
+                        $errors[] = '"scope" ' . json_encode($x) . ' is not one of ' . implode(', ', self::COUNTER_SCOPES) . '.';
+                        break;
+                    }
+                    if (isset($seen[$x])) { $errors[] = '"scope" lists "' . $x . '" twice.'; break; }
+                    $seen[$x] = true;
+                }
+                if (isset($seen['project']) && count($s) > 1) {
+                    $errors[] = '"scope" "project" is one counter for the whole project, so it cannot be combined with others.';
+                }
+            }
+        }
+        $eachOk = !array_key_exists('counterEach', $frag) || in_array($frag['counterEach'], self::COUNTER_EACH, true);
+        if (!$eachOk) {
+            $errors[] = '"each" must be ' . implode(', ', self::COUNTER_EACH) . '.';
+        }
+        $scope = (isset($frag['counterScope']) && is_array($frag['counterScope'])) ? $frag['counterScope'] : [];
+        if ($eachOk && in_array('event', $scope, true) && (!isset($frag['counterEach']) || $frag['counterEach'] === 'record')) {
+            $errors[] = '"scope" "event" keeps one count per event, so a record has a number in each event it is counted in — add "each":"event" (or "instance").';
+        }
+        // A person counted in another group has no number of this group: with
+        // "repeat":"same" the field would get another group's number, which a
+        // different person of this group may hold.
+        $strata = ($scope && $scope !== ['project']) || !empty($frag['counterWith']);
+        if ($hasKey && $strata && (!isset($frag['counterDistinct']) || $frag['counterDistinct'] === 'counter')
+                && (!isset($frag['counterRepeat']) || $frag['counterRepeat'] === 'same')) {
+            $errors[] = 'with "key" and a count kept per ' . ($scope && $scope !== ['project'] ? '"scope"' : '"with"')
+                . ' group, a person counted in another group has no number of this group to repeat — use "distinct":"stratum" to count them again in each group, or "repeat":"none" to leave the field blank.';
+        }
+        if (array_key_exists('counterFrom', $frag)) {
+            $f = $frag['counterFrom'];
+            if (!is_int($f) || $f < 0 || $f > self::MAX_COUNTER_FROM) {
+                $errors[] = '"from" must be a whole number from 0 to ' . self::MAX_COUNTER_FROM . ' (unquoted).';
+            }
+        }
+        if (array_key_exists('counterFormat', $frag)) {
+            $why = self::counterFormatProblem($frag['counterFormat']);
+            if ($why !== null) $errors[] = $why;
+        }
+        return $errors;
+    }
+
+    /**
+     * Why a @UVCOUNTER "format" template cannot be used, or null. It holds
+     * {seq} or {seq:N} (the number, zero-padded to N digits) exactly once,
+     * {dag} at most once, and printable text; no other braces.
+     */
+    public static function counterFormatProblem($t)
+    {
+        if (!is_string($t) || $t === '') return '"format" must be a non-empty template that holds {seq}, e.g. "S{seq:4}".';
+        $len = function_exists('mb_strlen') ? mb_strlen($t, 'UTF-8') : strlen($t);
+        if ($len > self::MAX_COUNTER_FORMAT) return '"format" is limited to ' . self::MAX_COUNTER_FORMAT . ' characters.';
+        if (!preg_match('//u', $t)) return '"format" must be UTF-8 text.';
+        // Control, format (right-to-left override, zero width) and line or paragraph separator characters.
+        if (preg_match('/[\x00-\x1F\x7F]|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $t)) return '"format" cannot hold control or invisible characters.';
+        preg_match_all('/\{([^{}]*)\}/', $t, $m);
+        $seq = 0;
+        $dag = 0;
+        foreach ($m[1] as $tok) {
+            if ($tok === 'seq') { $seq++; continue; }
+            if (preg_match('/^seq:([1-9][0-9]?)$/D', $tok, $p)) {
+                if ((int) $p[1] > self::MAX_COUNTER_PAD) return '"format" {seq:N} pads to at most ' . self::MAX_COUNTER_PAD . ' digits.';
+                $seq++;
+                continue;
+            }
+            if ($tok === 'dag') { $dag++; continue; }
+            return '"format" has an unknown part {' . $tok . '} — use {seq}, {seq:N} or {dag}.';
+        }
+        $rest = preg_replace('/\{[^{}]*\}/', '', $t);
+        if (strpbrk($rest, '{}') !== false) return '"format" has a brace that opens or closes no {seq}, {seq:N} or {dag}.';
+        if ($seq !== 1) return '"format" must hold the number exactly once, as {seq} or {seq:N}.';
+        if ($dag > 1) return '"format" may hold {dag} once.';
+        // The text written must fit its column with the longest number and group name.
+        $bytes = strlen($rest) + self::COUNTER_SEQ_BYTES + ($dag ? self::COUNTER_DAG_BYTES : 0);
+        if ($bytes > self::MAX_COUNTER_LABEL_BYTES) {
+            return '"format" is too long: its text, with the longest number' . ($dag ? ' and group name' : '') . ', must fit in '
+                . self::MAX_COUNTER_LABEL_BYTES . ' bytes.';
+        }
+        return null;
+    }
+
+    /**
+     * The number a field's text stands for under template $format (the
+     * inverse of counterText), or null: digits alone without a template;
+     * with one, the text the template's literal parts and {seq} or {seq:N}
+     * (at least N digits) and {dag} (any text) make. A number above
+     * MAX_COUNTER_FROM is none: no counter starts there.
+     */
+    public static function counterNumber($format, $text)
+    {
+        $text = (string) $text;
+        if (!is_string($format) || $format === '') {
+            $digits = preg_match('/^([0-9]{1,10})$/D', $text, $m) ? $m[1] : null;
+        } else {
+            $re = '';
+            foreach (preg_split('/(\{seq(?::[0-9]+)?\}|\{dag\})/', $format, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
+                if ($part === '{dag}') { $re .= '.*?'; continue; }
+                if (preg_match('/^\{seq(?::([0-9]+))?\}$/D', $part, $p)) {
+                    $re .= '([0-9]{' . (isset($p[1]) && $p[1] !== '' ? (int) $p[1] : 1) . ',})';
+                    continue;
+                }
+                $re .= preg_quote($part, '/');
+            }
+            $digits = preg_match('/^' . $re . '$/sD', $text, $m) ? $m[1] : null;
+        }
+        if ($digits === null) return null;
+        $digits = ltrim($digits, '0');
+        if ($digits === '') return 0;
+        if (strlen($digits) > 10) return null;
+        $n = (int) $digits;
+        return $n <= self::MAX_COUNTER_FROM ? $n : null;
+    }
+
+    /**
+     * The text a @UVCOUNTER writes for number $seq under template $format
+     * (counterFormatProblem has accepted it), with $dag the record's unique
+     * group name ('' for a record in no group). No template: the number.
+     */
+    public static function counterText($format, $seq, $dag = '')
+    {
+        if (!is_string($format) || $format === '') return (string) (int) $seq;
+        return preg_replace_callback('/\{(seq(?::([0-9]+))?|dag)\}/', function ($m) use ($seq, $dag) {
+            if ($m[1] === 'dag') return (string) $dag;
+            return isset($m[2]) && $m[2] !== '' ? str_pad((string) (int) $seq, (int) $m[2], '0', STR_PAD_LEFT) : (string) (int) $seq;
+        }, $format);
     }
 
     /**

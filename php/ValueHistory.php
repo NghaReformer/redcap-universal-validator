@@ -237,6 +237,101 @@ final class ValueHistory
         return $d->setTimezone($this->logZone)->format('YmdHis');
     }
 
+    /** Most rows endedSince() reads for one record; more answer "unknown". */
+    const ENDED_ROWS = 200;
+
+    /**
+     * Whether, after unix time $since, the record's id was ended for what it
+     * held then, for @UVCOUNTER (UniversalValidator::counterEnded): 'yes',
+     * 'no', or 'unknown' when the log cannot be read or holds a row it
+     * cannot place. Ended means:
+     *   - the whole record was deleted ("Delete record"), or the project's
+     *     data erased (ERASED DATA), at or after $since;
+     *   - the record was made again: an INSERT row that holds its start
+     *     (THE START OF A RECORD) after $since, as when a record was renamed
+     *     away and its old id used for a new one. The INSERT of the save
+     *     that numbered it is logged before the module's hook runs, in the
+     *     same second or earlier, so only a later second counts;
+     *   - with $instance not null, that instance of event $eventId was
+     *     deleted: a DELETE of that event (one form of it, with $form among
+     *     its fields or no field named, or the whole event) whose instance
+     *     line names $instance, since "Add new" then gives the next instance
+     *     the same number.
+     * A DELETE described any other way, or one with no event that is no
+     * erase, may have removed the record: "unknown". So does a record with
+     * more than ENDED_ROWS such rows since then.
+     *
+     * @param ?string[] $formFields the fields of the deleted form that count (null: any)
+     */
+    public function endedSince($record, $since, $eventId = null, $instance = null, ?array $formFields = null)
+    {
+        $record = (string) $record;
+        $ts = (new \DateTimeImmutable('@' . (int) $since))->setTimezone($this->logZone)->format('YmdHis');
+        try {
+            $erase = $this->db->select('SELECT log_event_id FROM ' . $this->table . self::eraseWhere()
+                . ' AND ts >= ? LIMIT 1', [$this->pid, (string) $this->pid, (string) $this->pid, $ts]);
+            if (!is_array($erase)) return 'unknown';
+            if ($erase) return 'yes';
+            $rows = $this->db->select($this->rowColumns()
+                . ' WHERE project_id = ? AND pk = ? AND CAST(pk AS BINARY) = ? AND event IN (\'INSERT\', \'DELETE\') AND object_type = \'redcap_data\''
+                . ' AND ts >= ? ORDER BY log_event_id + 0 DESC LIMIT ' . (self::ENDED_ROWS + 1), [$this->pid, $record, $record, $ts]);
+        } catch (\Throwable $e) {
+            return 'unknown';
+        }
+        if (!is_array($rows) || count($rows) > self::ENDED_ROWS) return 'unknown';
+        $unknown = false;
+        foreach ($rows as $row) {
+            if (!is_array($row)) return 'unknown';
+            $verb = isset($row[6]) ? strtoupper((string) $row[6]) : '';
+            if ($verb === 'INSERT') {
+                if ((string) $row[1] <= $ts) continue;
+                $start = $this->idField === null ? true : $this->startOf(isset($row[3]) ? $row[3] : null);
+                if ($start === true) return 'yes';
+                if ($start === false) $unknown = true;
+                continue;
+            }
+            if (self::wholeRecordDelete($row)) return 'yes';
+            if (!self::partDelete($row)) { $unknown = true; continue; }
+            if ($instance === null) continue;
+            $ev = isset($row[2]) && $row[2] !== null && $row[2] !== '' ? (int) $row[2] : null;
+            if ($ev === null) { $unknown = true; continue; }
+            if ($ev !== (int) $eventId) continue;
+            $text = isset($row[3]) && is_string($row[3]) ? $row[3] : '';
+            if (!preg_match('/^delete all record data for single form/i', trim((string) $row[7]))
+                    && !preg_match('/^\[instance = \d+\],?(?:\r?\n|$)/', $text)) {
+                return 'yes';                               // the event's data, every instance of it
+            }
+            $scope = self::deleteScope($row, (string) (int) $eventId);
+            if ($scope === null) { $unknown = true; continue; }
+            if ((int) $scope[0] !== (int) $instance) continue;
+            $fields = $scope[1];
+            if ($fields === null) return 'yes';            // the whole event's instance
+            if ($fields === false) { $unknown = true; continue; }
+            if ($formFields === null) return 'yes';
+            foreach ($formFields as $f) if (isset($fields[(string) $f])) return 'yes';
+        }
+        return $unknown ? 'unknown' : 'no';
+    }
+
+    /**
+     * The WHERE of a project-wide erase row (see ERASED DATA): a DELETE of
+     * the project's own id with no event, whose description is none of a
+     * record's, form's or event's delete. Its three parameters are the
+     * project id, then the project id as text twice.
+     */
+    private static function eraseWhere()
+    {
+        return ' WHERE project_id = ? AND pk = ? AND CAST(pk AS BINARY) = ? AND object_type = \'redcap_data\' AND event = \'DELETE\' AND event_id IS NULL'
+            . ' AND (description IS NULL OR (description NOT LIKE \'Delete record%\' AND description NOT LIKE \'Delete all record data for single%\' AND description NOT LIKE \'Delete all data on event%\'))';
+    }
+
+    /** The columns a log row is read with, sql_log for a DELETE row only, up to FROM the log table. */
+    private function rowColumns()
+    {
+        return 'SELECT log_event_id, ts, event_id, data_values, CAST(pk AS BINARY) AS p, `user`, event, description,'
+             . ' IF(event = \'DELETE\', sql_log, NULL) AS s FROM ' . $this->table;
+    }
+
     /** How many histories are held in memory (for tests). */
     public function recordsHeld()
     {
@@ -265,8 +360,7 @@ final class ValueHistory
      */
     private function page($record, $eventId, $cursor, $limit)
     {
-        $sql = 'SELECT log_event_id, ts, event_id, data_values, CAST(pk AS BINARY) AS p, `user`, event, description,'
-             . ' IF(event = \'DELETE\', sql_log, NULL) AS s FROM ' . $this->table
+        $sql = $this->rowColumns()
              . ' WHERE project_id = ? AND pk = ? AND object_type = \'redcap_data\' AND event IN (\'INSERT\', \'UPDATE\', \'DELETE\')'
              . ' AND (event = \'DELETE\' OR event_id = ? OR event_id IS NULL'
              . ($this->idField !== null ? ' OR data_values LIKE ? ESCAPE \'!\' OR data_values LIKE ? ESCAPE \'!\'' : '') . ')';
@@ -307,12 +401,11 @@ final class ValueHistory
      */
     private function eraseFloor()
     {
+        // (eraseWhere and rowColumns below are shared with endedSince)
         if ($this->eraseRead) return $this->eraseFloor;
         $this->eraseRead = true;
         try {
-            $rows = $this->db->select('SELECT log_event_id FROM ' . $this->table
-                . ' WHERE project_id = ? AND pk = ? AND CAST(pk AS BINARY) = ? AND object_type = \'redcap_data\' AND event = \'DELETE\' AND event_id IS NULL'
-                . ' AND (description IS NULL OR (description NOT LIKE \'Delete record%\' AND description NOT LIKE \'Delete all record data for single%\' AND description NOT LIKE \'Delete all data on event%\'))'
+            $rows = $this->db->select('SELECT log_event_id FROM ' . $this->table . self::eraseWhere()
                 . ' ORDER BY log_event_id + 0 DESC LIMIT 1', [$this->pid, (string) $this->pid, (string) $this->pid]);
         } catch (\Throwable $e) {
             return $this->eraseFloor = false;
