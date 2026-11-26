@@ -515,7 +515,7 @@ namespace {
     $BLK = $DICT + [
         'grp_r'  => f('visit_rep', '', '', 'radio', '1, A | 2, B'),
         'wt_blk' => f('anthro_form', substr(tag('who-acfa', $AGE), 0, -1) . ',"when":"[grp_r]=\'2\'"} '
-            . substr(tag('who-acfa', $AGE), 0, -1) . ',"soft":[-4,4]} ' . tag('who-wfa', $AGE), 'number_1dp'),
+            . tag('who-acfa', $AGE, '"soft":[-4,4],"hard":[-5,5]') . ' ' . tag('who-wfa', $AGE), 'number_1dp'),
         'wt_blk1' => f('anthro_form', substr(tag('who-wfa', $AGE), 0, -1) . ',"when":"[grp_r]=\'2\'"} ' . tag('who-wfa', $AGE), 'number_1dp'),
         // the fixed limits set aside, who-wfa judged; and every group set aside
         'wt_lim' => f('anthro_form', '@UVRANGE={"hard":[1,40],"when":"[grp_r]=\'2\'"} ' . tag('who-wfa', $AGE), 'number_1dp'),

@@ -12,14 +12,14 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 ### Fixed
 
 - **A condition that quoted a field reference was compared with the text (`[a]='[b]'` held only for a value written "[b]").** REDCap piping is not supported in a condition, and the parser now refuses a quoted literal that holds a field reference, on the server and on the page (`Logic::lex`, its twin in `js/engine.js`): "puts the field reference [b] inside quotes: piping is not supported, so write [b] without quotes to compare with that field." A rule written this way shows a configuration error after the upgrade; it never compared with the field.
-- **Ten tags kept the last of a setting written twice without a word** (`{"algorithm":"damm","algorithm":"luhn"}` checked Luhn). `@UVASSERT` and `@UVCOUNTER` refused it already (AST-8); every tag now does (`AnnotationRules::parseAllTags`).
+- **Ten tags kept the last of a setting written twice without a word** (`{"algorithm":"damm","algorithm":"luhn"}` checked Luhn). `@UVASSERT` and `@UVCOUNTER` refused it already (AST-8); every tag now does (`AnnotationRules::parseAllTags`). A tag that names a setting twice shows a configuration error after the upgrade; keep the one you meant.
 - **`@UVUNIQUE=<word>` with event and instance references on listed the scopes without `record`,** which that project accepts. The refusal lists the scopes the project takes.
 - **The Validation scan showed a generic sentence for a `@UVCOUNTER` entry that no longer meets its condition.** `counter/no-longer-counted` has its own staff and survey sentences in `php/messages/catalog.json`.
 - Configure dialog texts in `config.json`: the introduction names the five rule kinds and the eight tags that exist only as action tags, the Message box says where its text is shown, the finished-scan retention text says the hourly task removes old scans, and the value index setting names its five tables.
 
 ### Tests
 
-- `tests/when_fixture.json`: three piping refusals; `tests/qualified_fixture.json`: `'[event][field]'='[event][field]'` moves from accepted to refused. `tests/annotation_php.php`: a setting written twice in six tags, two shapes that are not, and the `@UVUNIQUE` scope list with references on and off. `tests/messages_fixture.json`: the new counter sentence. `tests/release_version_js.cjs`: a reserved folder that holds a build with no tag (2.4.1).
+- `tests/when_fixture.json`: three piping refusals; `tests/qualified_fixture.json`: `'[event][field]'='[event][field]'` moves from accepted to refused. `tests/growth_module_php.php` built one of its tags by adding a second `soft` to it, and now gives the limits once. `tests/annotation_php.php`: a setting written twice in six tags, two shapes that are not, and the `@UVUNIQUE` scope list with references on and off. `tests/messages_fixture.json`: the new counter sentence. `tests/release_version_js.cjs`: a reserved folder that holds a build with no tag (2.4.1).
 
 **Arithmetic in conditions, opt-in (brief `reports/arith-build-brief-2026-11-25.md`).** New project setting `enable-condition-arithmetic`, off by default. Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files and `config.json` together.
 
