@@ -3106,11 +3106,15 @@ page carries at most four, a number the administrator can change
 (`pageTables`, see `data/references/README.md`). A table counts as one when
 the sex is a field on the page. When the sex is a value saved on another
 form, such as an enrolment form, only that sex's rows travel and the table
-counts as one half. When the age or length is a saved value, only the few
-rows around it travel and the table counts as nothing. A rule whose `when`
-the saved values already make false carries no table.
+counts as one half. When the age or length is a saved value, only the rows
+around it travel, and the table counts for the share of its rows that
+travel: next to nothing for one saved age. A rule whose `when` the saved
+values already make false carries no table. A page also carries at most
+16,000 table rows inside its own data (`pageRows`); a table that ships with
+the module and travels whole loads as a file of its own and does not count
+toward that.
 
-A rule past the limit is checked when the record is saved, with a note
+A rule past either limit is checked when the record is saved, with a note
 saying so. The page still checks that the value is a number above 0. The
 weight rules above use four references (`who-wfa`, `who-wfl`, `who-wfh` and
 `who2007-wfa`), as many as a page carries by default; with the sex on an
@@ -3278,7 +3282,11 @@ case need `caseSensitive`.
   and a user without rights to that form, are not sent the values: the page
   checks only that the value is a number above 0, and holds the save when it
   is not. Staff see a note that the z-score is checked when the record is
-  saved; a survey shows no note. The post-save audit checks it.
+  saved; a survey shows no note. The post-save audit checks it. To check the
+  z-score live for every user, name the input field in the project setting
+  **Shared reference fields**: each data-entry form of the record may then
+  read it, whatever the person's form rights. Surveys never do, and an input
+  written with an event or instance still follows form rights.
 - **Inputs in another event** need event and instance references turned on in
   the project settings, e.g. `"dob":"[enrolment_arm_1][dob]"`. Such a rule never
   blocks on the page; the post-save audit and the scan check every entry.
@@ -3447,9 +3455,9 @@ no `soft` or `hard`: none of the four is made from a limit.
   default on an integer measured field, or `"percentileDecimals":0` for the
   percentile) may go into an integer field; `z` never does. A field with comma-decimal
   validation gets a comma, and a field without validation takes the mark of
-  the measured field. Nor a field filled by `@CALCTEXT`, `@CALCDATE` or
-  `@SETVALUE`, or one that shows a widget keeping its own text (`@RICHTEXT`,
-  a BioPortal ontology search). Two rules
+  the measured field. Nor a field filled by `@CALCTEXT`, `@CALCDATE`,
+  `@SETVALUE` or `@PREFILL`, or one that shows a widget keeping its own text
+  (`@RICHTEXT`, a BioPortal ontology search). Two rules
   cannot return to one field, and both are refused, naming each other. Two
   references on one field are judged at the same time, so each fills the
   fields of its own branches and they cannot share one.
@@ -4156,7 +4164,9 @@ bundled reference.
   `UNK` or `-99`. REDCap does not validate it and neither does `@UVRANGE`: the
   field is treated as blank, on the page, in the post-save audit and in the
   scan. Every other tag does the same, except `@UVREQUIRED`, which counts a
-  missing data code as an answer. In a `when` condition `=` and `<>` read the
+  missing data code as an answer, and `@UVWRITEONCE` and `@UVCOUNTER`, which
+  read the code as the value saved (a code saved over a locked value is a
+  change). In a `when` condition `=` and `<>` read the
   code as written, as REDCap's branching logic does, and `<`, `>`, `<=` and `>=`
   get no answer from it, as from a blank field.
 - **Comma decimals.** On a field with comma-decimal validation
@@ -4193,11 +4203,14 @@ bundled reference.
   adds its z-score ("Its z-score is -3.40 on the growth reference who-wfa."),
   and a value outside
   `plausible` is an "Implausible value" with that range ("Allowed 0.5 to 30
-  kg.").
-  The report page and its download are not available while the scan is being
-  rebuilt (see the README); the scan page shows the count. The scan's own
-  result names the branch that judged each value, so the report can show that
-  branch's limits; the stored run does not keep the branch yet.
+  kg."). A returned field that no longer matches its saved inputs (Level 6)
+  is "Returned value out of date". A finding of a branched rule shows the
+  limits and the message of the branch that judged it, on the scan page and
+  in its CSV download.
+- **A reason for a value outside the limits.** With
+  [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a value
+  that breaks this rule saves once its reason field holds a reason; the audit
+  and the scan report it apart, as saved with a reason.
 - **Configure dialog:** none. `@UVRANGE` exists only as an action tag.
 
 ### `@UVRANGE` JSON keys
@@ -4209,7 +4222,10 @@ bundled reference.
 unless every value it returns is `z`, `percentile`, `valueAtZ:<z-score>` or
 `valueAtPercentile:<percentile>`, or it returns nothing and has a `show`; a
 value or a table column made from a limit still needs that limit. Any other
-key is a configuration error.
+key is a configuration error. `when` may use `+ - * /`
+and `abs()` where the project turns on "Enable arithmetic in conditions"
+([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)); the inputs `sex`, `age`,
+`by` and `measured` each name one field and take no arithmetic.
 
 These are refused when the rule is saved:
 
@@ -4333,7 +4349,7 @@ These are refused when the rule is saved:
 # refused: "age" must be
 @UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]"},"hard":[-5,5]}
 
-# An input is one field, not a condition.
+# An input is one field, not a condition or a sum.
 # refused: "sex" must be exactly one field reference
 @UVRANGE={"reference":"who-wfa","sex":"[sex]='1'","male":"1","female":"2","age":{"days":"[age_days]"},"hard":[-5,5]}
 
@@ -4417,8 +4433,11 @@ ones it has), `age` on a reference read by length or height (and `by` on one
 read by age), an input field that does not exist, is the wrong kind or is the
 measured field itself, a whole-number `months` field on a reference read by
 day, a `male` or `female` code that is not among the sex field's choices or
-matches two of them once letter case is ignored, and a limit the reference
-cannot reach (see "Limits the reference can reach" above).
+matches two of them once letter case is ignored, `measured` on a reference
+without a `position`, a `lying` or `standing` code that is not among the
+measured field's choices or matches two of them, a `return` field that breaks
+a rule of Level 6, and a limit the reference cannot reach (see "Limits the
+reference can reach" above).
 
 ## `@UVDELTA` — how far a number may change
 
@@ -4623,8 +4642,9 @@ instance:
   could be true at once. Written back, two such tags without a condition are
   refused, and so are two whose conditions say the same thing, however
   written (keyword case, spacing, quote style, parentheses, the order of
-  `and`/`or` members and of a comparison's sides aside, and letter case when
-  neither tag is `caseSensitive`). Two other conditions that are true at
+  `and`/`or` members and of a comparison's sides, and the order and grouping
+  of a chain of `+` or of `*`, aside, and letter case when neither tag is
+  `caseSensitive`). Two other conditions that are true at
   once are a runtime conflict, and the field validates nothing while both
   hold. Two conditions count as never true at once only when each tests one
   field, written without an event or instance (each checkbox box counts as
@@ -4707,23 +4727,41 @@ blocks, and a calc field never blocks.
   decimals, comma decimals included) or with no validation, calc fields and
   sliders. A `vs` field must hold numbers too. On a comma-decimal field `72,5`
   reads as 72.5, and the note writes numbers with a comma.
-- **Not a number.** A value that is not a number is left to REDCap's own
-  validation on the page. A saved one, or an earlier value that is not a
-  number, is a rule problem in the audit and the scan, never a pass.
+- **Not a number.** On a Text field with no validation the tag flags a value
+  that is not a number ("This is not a number.", reason `not-a-number`), on a
+  first visit too (Level 2). On a field with number or integer validation
+  such a value is REDCap's own validation to refuse, and a saved one is a
+  rule problem in the audit and the scan. An earlier value that is not a
+  number is a rule problem too, never a pass.
 - **Surveys.** A survey is never sent a value of another form, event or
   instance. On a survey the rule checks only a `vs` field on the same page, and
   the note does not name what it compares with. The audit and the scan check
   the rest.
 - **Rights.** A `vs` on a form the user may not view is not sent to the page.
-  Staff see that the change is checked when the record is saved.
+  Staff see that the change is checked when the record is saved. To check it
+  live for every user, name the `vs` field in the project setting **Shared
+  reference fields**: each data-entry form of the record may then read it,
+  whatever the person's form rights. Surveys never do, and a `vs` written
+  with an event or instance still follows form rights.
 - **Typing.** A note waits while the person is still typing in a field the
   rule reads (the field itself, its `vs` or a field of its `when`), and comes
   when they leave it. The save judges every field first either way.
-- **Audit and scan.** The post-save audit logs a change past a limit as
-  `type: delta` with reason `up` or `down`, and names the `vs` it compared
-  with, so two tags on one field log findings that can be told apart. The
-  Validation scan counts them as "Rose more than allowed" or "Fell more than
-  allowed", with the limits and the value compared with in the detail line.
+- **`when` and `vs`.** `when` may use `+ - * /` and `abs()` where the project
+  turns on "Enable arithmetic in conditions"
+  ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)). `vs` is one field or a
+  shorthand and takes no arithmetic.
+- **A reason for a large change.** With
+  [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a value
+  that breaks this rule saves once its reason field holds a reason; the audit
+  and the scan report it apart, as saved with a reason.
+- **Audit and scan.** The post-save audit logs each finding as
+  `type: delta`: reason `up` or `down` for a change past a limit,
+  `not-a-number` for a value that is not a number on a Text field with no
+  validation, and `too-long` for a value too long to compare. It names the
+  `vs` it compared with, so two tags on one field log findings that can be
+  told apart. The Validation scan counts them as "Rose more than allowed",
+  "Fell more than allowed", "Not a number" or "Too long to compare", with the
+  limits and the value compared with in the detail line.
   Configure via field annotation only.
 
 These are refused, with a configuration error under the field:
@@ -4739,6 +4777,8 @@ These are refused, with a configuration error under the field:
 @UVDELTA={"vs":"previous-visit","max":5}
 # refused: exactly one field reference
 @UVDELTA={"vs":"[a] or [b]","max":5}
+# refused: exactly one field reference
+@UVDELTA={"vs":"[weight_prev] * 1.1","max":5}
 # refused: "max" must be 0 or more
 @UVDELTA={"vs":"previous-event","max":-1}
 # refused: "maxPct": 0 does not stop a change from an earlier 0
@@ -4799,8 +4839,10 @@ no first save and reports a rule problem.
   characters such as a zero-width space are ignored, and a run of spaces
   counts as one. With PHP's
   intl extension a name typed with combining accents matches one typed with
-  composed letters; without intl they differ. Each must be a role of the
-  project, or the field shows a configuration error.
+  composed letters; without intl they differ. Each name is 1 to 150
+  characters with no control characters, and two spellings of one role count
+  once. Each must be a role of the project, or the field shows a
+  configuration error.
 - A member of a role sees the field open. A change by a member moves the lock
   to the new value; a member who clears it releases the lock, and the next
   value saved locks it again.
@@ -4812,7 +4854,13 @@ no first save and reports a rule problem.
   role granted later excuses nothing. A save with no note (an import, an API
   call, a save made before this version, or one made while the module's log
   is off) is judged by the roles its maker holds when the audit or the scan
-  runs. The scan writes no notes.
+  runs. The scan writes no notes. The note is an entry
+  `uvalidate-writeonce-role` in the module's log: the field, the event and
+  instance, the time of the save, whether its maker held one of the roles,
+  and a keyed fingerprint of all of it. It names who saved the way the audit
+  names users: the user name while the log keeps the record id (`log-values`
+  `raw` or `hashed`), a keyed fingerprint of the name when it does not
+  (`none`). It holds no value.
 - Rights that have expired and a suspended account hold no role. An
   administrator who is not a user of the project holds none either, and is
   locked out.
@@ -4822,8 +4870,8 @@ no first save and reports a rule problem.
 - REDCap logs a field only when its value changes. A member who wants to keep
   a value that someone outside the roles saved saves the field twice: another
   value, then that one.
-- `message` replaces the note under the field and the scan's detail line. It
-  may be a map of language ids to texts.
+- `message` replaces the note under the field and the scan's "What is wrong"
+  text. It may be a map of language ids to texts.
 
 ### Level 3 — a project that already holds data
 
@@ -4912,7 +4960,8 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
   Data Access Group line REDCap writes among a save's values is read past,
   and a Notes value of several lines is one value whatever line breaks the
   browser sent. A log that holds more rows of the record and event than
-  are read (5,000), a deletion of one form at this event whose row names the
+  are read (5,000 rows of this event, or 20,000 of the record in all), a
+  deletion of one form at this event whose row names the
   instance but not the fields (for that instance), a deletion of this event
   that names no instance or is described in no way the check knows, a
   deletion of one arm, a deletion
@@ -4966,6 +5015,14 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
 @UVWRITEONCE={"roles":"Data manager"}
 # refused: "since" must be a date written YYYY-MM-DD
 @UVWRITEONCE={"since":"01/11/2026"}
+# refused: "since" must be a date written YYYY-MM-DD
+@UVWRITEONCE={"since":"2026-02-30"}
+# refused: role names of 1 to 150 characters
+@UVWRITEONCE={"roles":[""]}
+# refused: at most 20
+@UVWRITEONCE={"roles":["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u"]}
+# refused: unknown @UVWRITEONCE option(s): references
+@UVWRITEONCE={"references":{}}
 ```
 
 Once the data dictionary and the user roles are read, the module also refuses a
@@ -5003,11 +5060,12 @@ the save goes through.
 
 ```text
 @UVWINDOW={"from":"[visit_date_bl]","window":[21,35],"blockSave":"hard"} @UVJUSTIFY={"reason":"[visit_late_why]","message":"Say why the visit was outside its window."}
-@UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[sbp_why]","message":{"en":"Say why this reading is right.","fr":"Dites pourquoi cette mesure est juste."}}
+@UVRANGE={"hard":[60,260],"unit":"mmHg"} @UVJUSTIFY={"reason":"[sbp_why]","message":{"en":"Say why this reading is right.","fr":"Dites pourquoi cette mesure est juste."}}
 ```
 
 `message` replaces the note under the field. It may be a map of language ids
-to texts.
+to texts. A reason given for an earlier value gets its own note instead
+(below).
 
 ### Semantics worth knowing
 
@@ -5085,19 +5143,27 @@ is not a field of the project, one on another form, one of another type (a
 calc, checkbox, yes/no, true/false, slider or file field), the field itself, a
 field given the tag twice, and a field that no rule a reason stands for checks.
 It refuses a reason field the person does not fill in, since any value there
-would stand for every broken value: the record ID field, a field REDCap fills
-in itself (`@CALCTEXT`, `@CALCDATE`, `@DEFAULT`, `@SETVALUE`, `@PREFILL`,
-`@NOW`, `@TODAY` and their `-SERVER` and `-UTC` forms, `@USERNAME`,
+would stand for every broken value: the record ID field, a field REDCap or
+MyCap fills in itself (`@CALCTEXT`, `@CALCDATE`, `@DEFAULT`, `@SETVALUE`,
+`@PREFILL`, `@NOW`, `@TODAY` and their `-SERVER` and `-UTC` forms, `@USERNAME`,
 `@APPUSERNAME-APP`, `@LATITUDE`, `@LONGITUDE`, `@DOWNLOAD-COUNT`,
-`@LANGUAGE-CURRENT-FORM`, `@LANGUAGE-CURRENT-SURVEY`), a field with any form
+`@LANGUAGE-CURRENT-FORM`, `@LANGUAGE-CURRENT-SURVEY`, and MyCap's
+`@MC-PARTICIPANT-*` and `@MC-TASK-*` tags), a field with any form
 of `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM` or `@HIDDEN-SURVEY`,
 which hide it on every page, on the data entry form or on the survey
-(`@HIDDEN-APP` and `@HIDDEN-PDF` are allowed), and a field that carries `@UVJUSTIFY` itself. It refuses a field
+(`@HIDDEN-APP` and `@HIDDEN-PDF` are allowed), a field with `@RICHTEXT` or an
+ontology search (BioPortal, FHIR or any other service), whose widget writes
+its own text into the field after the save was judged, and a field that
+carries `@UVJUSTIFY` itself. It refuses a field
 with `@UVWRITEONCE`, since a reason must be cleared when the value changes
-for another reason, and a field another rule's `"return"` writes into, such
+for another reason, a field with `@UVCOUNTER`, which the module writes a
+number into, and a field another rule's `"return"` writes into, such
 as an `@UVRANGE` that returns its growth range there, since the save would
-fill it with a reason nobody wrote. A tag name inside another tag's value,
-as in `@PLACEHOLDER='not @DEFAULT'`, refuses nothing. These refusals read the
+fill it with a reason nobody wrote. REDCap reads its action tags wherever
+their names stand, so one of REDCap's tag names inside another tag's value,
+as in `@PLACEHOLDER='not @DEFAULT'`, refuses the reason field too, and the
+error says so; reword that value. The module's own tag names inside a value
+refuse nothing. These refusals read the
 reason field's own annotation, or the other rules of the project, so the
 blocks above cannot show them. With `weight_reason` given `@DEFAULT="n/a"`,
 the form shows under the weight:
