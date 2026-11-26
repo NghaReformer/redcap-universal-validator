@@ -1,32 +1,59 @@
-# Universal Field Validator — check-character & regex IDs, cross-field rules, uniqueness & dynamic choices (REDCap external module)
+# Universal Field Validator — twelve action tags that check REDCap data as it is entered (REDCap external module)
 
 **Version:** the first version heading of the [changelog](CHANGELOG.md), below any "Unreleased" section, is the current build, with its features, migration notes and verification limits. A release is tagged `vX.Y.Z` and installs as the folder `universal_validator_vX.Y.Z`; see "Version numbers" in [Install and configure](docs/INSTALL.md).
 
 **Opt-in event and repeat validation:** see [Event and instance references](docs/EVENT-INSTANCE-REFERENCES.md) for qualified references, matching, collections, dates, record-local uniqueness, activation and rollback.
 
-Live, as-you-type validation for any REDCap field with a structure. A mistyped
-participant ID costs hours of reconciliation later; this module catches it while
-the person who typed it is still looking at the field.
+A mistyped participant ID costs hours of reconciliation later; this module
+catches it while the person who typed it is still looking at the field. It
+adds twelve action tags to REDCap forms and surveys. Tags combine on one field,
+and a rule that finds a problem shows a message, asks before saving, or holds
+the save.
 
 Documentation: <https://nghareformer.github.io/redcap-universal-validator/> — one page per action tag.
 
-Two validation families, one engine:
+| Tag | What it does |
+|---|---|
+| [`@UVALIDATE`](#three-ways-to-configure-pick-per-rule--they-mix-freely) | Checks an ID's check character (ISO 7064, Damm, Verhoeff, Luhn, GS1, ABA, MRZ, ISBN-10) and/or its format pattern, one ID per field or several |
+| [`@UVASSERT`](#cross-field-constraints--the-uvassert-tag) | Checks that a condition across fields holds (end date on or after start date, dose at most the maximum) |
+| [`@UVREQUIRED`](#conditional-required--the-uvrequired-tag) | Requires the field, optionally only while a condition holds |
+| [`@UVUNIQUE`](#no-duplicates-across-records--the-uvunique-tag) | Checks that no other record holds the value |
+| [`@UVCHOICES`](#dynamic-choice-filtering--the-uvchoices-tag) | Decides which options a radio, dropdown or checkbox field offers while a condition holds |
+| [`@UVWINDOW`](#dates-within-a-window--the-uvwindow-tag) | Checks that a date falls in a window counted from another date, today or a fixed date, or in a calendar period, or is not in the future or the past |
+| [`@UVEXISTS`](#values-that-must-already-exist--the-uvexists-tag) | Checks that the value is already saved: a record ID, a value of another field, or one in another project |
+| [`@UVRANGE`](#numbers-within-plausible-limits--the-uvrange-tag) | Checks that a number lies within usual and plausible limits, or that its z-score against a growth reference does |
+| [`@UVDELTA`](#how-far-a-number-may-change--the-uvdelta-tag) | Checks that a number has not moved more than a limit from an earlier value |
+| [`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag) | Locks a value after its first save; members of named user roles may still change it |
+| [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag) | Lets a value that breaks a rule be saved once a second field holds the reason; the audit and the scan report it apart |
+| [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag) | Numbers the records that meet a condition, for consecutive enrolment or systematic sampling |
 
-- **Check-character IDs** (the flagship): participant and specimen IDs minted
-  with ISO 7064, Damm, Verhoeff, or Luhn check characters. Recomputing the check
-  catches virtually every typo and mis-scan — including the ones a regex can
-  never see, like a `3` typed as an `8`.
-- **Any structured value** (regex): study codes, lab numbers, device serials,
-  legacy IDs, or anything else with a fixed shape. In stock REDCap a custom
-  regex validation type has to be added server-wide by an administrator; here a
-  project designer sets a pattern per rule, and typists get progressive
-  "what's still missing" guidance instead of a bare error.
+Conditions (a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
+`@UVEXISTS` `where`) may add, subtract, multiply and divide, and use `abs()`,
+once the project turns on *Enable arithmetic in conditions*
+([below](#arithmetic-in-conditions--opt-in)). The arithmetic is exact, with no
+rounding.
 
-Configured entirely through REDCap's settings screen or field annotations — no
-code pasting, no JavaScript Injector. IDs minted by the companion QR/ID generator
-validate identically here, in Excel, and in the browser (same verified engine).
+Rules are action tags, written in the Online Designer or in the data
+dictionary CSV. `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED` and `@UVUNIQUE` can
+also be set up in the module's Configure dialog; the other eight tags are
+action tags only. The browser holds a save; it cannot stop a Data Import Tool
+import or an API write. After a save an audit on the server checks the saved
+form again and writes each value that breaks a rule to the module log, and the
+optional Validation scan checks every saved record, including values that came
+by import or the API. Nothing is sent outside the REDCap server, and no
+JavaScript Injector or pasted code is needed.
 
 ## What it does
+
+**ID checks (`@UVALIDATE`).** Participant and specimen IDs minted with ISO
+7064, Damm, Verhoeff or Luhn check characters: recomputing the check catches
+the typos and mis-scans a pattern cannot see, such as a `3` typed as an `8`.
+Any other value with a fixed shape (study codes, lab numbers, device serials,
+legacy IDs) takes a pattern. In stock REDCap a custom regex validation type has
+to be added server-wide by an administrator; here a project designer sets a
+pattern per rule, and typists get "what's still missing" guidance instead of a
+bare error. IDs minted by the companion QR/ID generator validate identically
+here, in Excel, and in the browser (same verified engine).
 
 - **Single-value fields** — recomputes the check character and/or tests the
   format, with a green "verified" or red "typo?" message under the field. Format
@@ -45,17 +72,65 @@ validate identically here, in Excel, and in the browser (same verified engine).
   jammed together with no separator) into individual IDs at the boundaries where
   the check character verifies, then shows one chip per member with warnings for
   leftover junk, duplicates, and wrong pool size.
+
+**The other eleven tags.**
+
+- **Cross-field, required and choice rules** — `@UVASSERT` holds a condition
+  across fields, `@UVREQUIRED` makes a field required while a condition holds,
+  and `@UVCHOICES` shows or hides options of a choice field from the values of
+  other fields ([`@UVASSERT`](#cross-field-constraints--the-uvassert-tag),
+  [`@UVREQUIRED`](#conditional-required--the-uvrequired-tag),
+  [`@UVCHOICES`](#dynamic-choice-filtering--the-uvchoices-tag)).
+- **Lookups across records** — `@UVUNIQUE` checks that no other record holds
+  the value and `@UVEXISTS` that one does, in this project or, once that project
+  agrees, in another project on the same server
+  ([`@UVUNIQUE`](#no-duplicates-across-records--the-uvunique-tag),
+  [`@UVEXISTS`](#values-that-must-already-exist--the-uvexists-tag)). The
+  module's own value index answers a lookup from a few rows instead of every
+  saved value, so a lookup costs about the same at 400,000 records as at 1,000
+  ([the value index](#lookups-on-large-projects-the-value-index)).
+- **Dates, numbers and growth references** — `@UVWINDOW` checks a date against
+  a window or a calendar period, `@UVRANGE` a number against usual and
+  plausible limits or a growth reference (the WHO tables ship with the module),
+  and `@UVDELTA` how far a number moved from an earlier value
+  ([`@UVWINDOW`](#dates-within-a-window--the-uvwindow-tag),
+  [`@UVRANGE`](#numbers-within-plausible-limits--the-uvrange-tag),
+  [`@UVDELTA`](#how-far-a-number-may-change--the-uvdelta-tag)).
+- **Data stewardship** — `@UVWRITEONCE` locks a value after its first save,
+  `@UVJUSTIFY` lets a value that breaks a rule be saved with a written reason,
+  and `@UVCOUNTER` numbers the records that meet a condition
+  ([`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag),
+  [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag),
+  [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag)).
+- **The Validation scan** — a project page that runs every rule over every
+  saved record, whatever wrote it, and lists each violation, with a CSV export.
+  It is off until an administrator and the project turn it on
+  ([The Validation scan](#the-validation-scan--checking-data-that-is-already-saved)).
+- **Messages in several languages** — under Multi-Language Management a
+  `message` may be a map of language id to text, and the page shows the
+  language on screen
+  ([Messages in several languages](docs/action_tag_validation_examples.md#messages-in-several-languages)).
+- **Two opt-in project settings** — arithmetic in conditions
+  ([below](#arithmetic-in-conditions--opt-in)) and event and instance
+  references ([Event and instance references](docs/EVENT-INSTANCE-REFERENCES.md))
+  are off until the project turns them on.
+
+**Across the tags.**
+
 - **Configurable enforcement per rule** — *informational* (message only),
   *advisory* (warn and confirm before saving), or *compulsory* (block the
-  **browser** form/survey save until fixed). *Compulsory* blocks human form
+  **browser** form/survey save until fixed), set with `blockSave`. `@UVRANGE`
+  sets it per level of limits, and `@UVWRITEONCE`, `@UVJUSTIFY` and
+  `@UVCOUNTER` take no `blockSave`. *Compulsory* blocks human form
   saves in the browser; it cannot stop an API or data-import write (see the
   safety net below), and it never traps a read-only field the user cannot fix.
-- **Server-side safety net** — a `redcap_save_record` hook re-checks the saved
-  value on the server with the **same** rule semantics as the client (single and
-  pooled fields, check character, format pattern, regex-only) and logs any invalid
-  value to the module log, scoped to the instrument that was actually saved. It
-  fires *after* the write, so treat it as detection/audit, not a hard reject; the
-  client *Compulsory* block is the primary control for human form entry.
+- **Server-side safety net** — a `redcap_save_record` hook checks every rule of
+  every tag on the saved form again on the server, with the rule semantics the
+  page uses, and logs each value that breaks one to the module log. It also
+  writes what the module itself owns: the values a `@UVRANGE` or `@UVEXISTS`
+  rule returns, and a `@UVCOUNTER` number. It runs *after* REDCap's write, so
+  for the checks it is detection and audit, not a hard reject; the client
+  *Compulsory* block is the primary control for human form entry.
   **Coverage caveat:** whether this hook fires for **Data Import Tool** and
   **API** writes depends on your REDCap version and how those imports are
   performed — do not assume import/API writes are audited until you have verified
@@ -87,7 +162,8 @@ validate identically here, in Excel, and in the browser (same verified engine).
 - **Save-time settings validation** — an invalid rule (unknown algorithm,
   catastrophic or non-compiling regex, unsafe pooled lengths, unsupported field
   types) is rejected when the Configure dialog is saved, with a message naming
-  the rule, instead of surfacing later on a data-entry form.
+  the rule, instead of surfacing later on a data-entry form. A malformed action
+  tag shows its error under the field.
 - **Accessible by construction** — validation messages are polite live regions
   tied to their inputs with `aria-describedby`/`aria-invalid`, save-block
   dialogs name fields by their visible label, and every state pairs color with
@@ -96,20 +172,22 @@ validate identically here, in Excel, and in the browser (same verified engine).
 
 ## Three ways to configure (pick per rule — they mix freely)
 
-One rule = one kind of validation, applied to any number of fields. Every rule
-kind — Single value / Pooled (check-character or regex), **Constraint**
-(`@UVASSERT`) and **Required** (`@UVREQUIRED`) — is available in all three
-channels; the dialog's "What this rule checks" selector picks the kind:
+One rule = one kind of validation, applied to any number of fields. Four tags
+can be set up in all three channels: `@UVALIDATE` (the dialog's *Single value*
+and *Pooled*), `@UVASSERT` (*Constraint*), `@UVREQUIRED` (*Required*) and
+`@UVUNIQUE` (*Unique*); the dialog's "What this rule checks" selector picks the
+kind. The other eight tags (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`,
+`@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER`) are action tags only:
 
 1. **The settings dialog** — pick fields with the field picker (click its `+` to
    add more fields to the same rule) and choose the method and enforcement.
 2. **Fast entry** — type field names into the rule's fast-entry box, separated by
    commas or spaces. Unknown names show a configuration error instead of failing
    silently.
-3. **`@UVALIDATE` field annotations** — tag fields where you already design them:
-   the Action Tags box in the Online Designer, or the `field_annotation` column
-   of the data dictionary CSV. Tagging 50 fields is one spreadsheet column and
-   one upload:
+3. **Action tags** — `@UVALIDATE` and the eleven other tags, written where you
+   already design fields: the Action Tags box in the Online Designer, or the
+   `field_annotation` column of the data dictionary CSV. Tagging 50 fields is
+   one spreadsheet column and one upload. The `@UVALIDATE` forms:
 
    ```text
    @UVALIDATE                                            default check (ISO 7064 Mod 37,36)
@@ -174,7 +252,8 @@ channels; the dialog's "What this rule checks" selector picks the kind:
    JSON keys: `type`, `algorithm`, `source`, `pattern`, `alternates`, `strip`,
    `keepChars`, `idLengths`, `idMinLen`, `idMaxLen`, `expectedIds`, `blockSave`,
    `when`, `suggestFix`, `note`, `caseSensitive`. A malformed tag shows a configuration error under
-   that field — never a silent no-op. Fields with identical tags are grouped into
+   that field — never a silent no-op. So does a key written twice in the JSON,
+   on every tag, since only the last one would be read. Fields with identical tags are grouped into
    one rule automatically, and one field may carry SEVERAL tags when each has
    a different `when` condition (branched validation — see below).
 
@@ -185,12 +264,12 @@ channels; the dialog's "What this rule checks" selector picks the kind:
 
    | Shorthands | Resolves to |
    |---|---|
-   | `3736`, `37,36`, `37_36`, `mod37_36` | `iso7064_mod37_36` (default) |
-   | `1110`, `11,10`, `11_10`, `mod11_10` | `iso7064_mod11_10` |
-   | `9710`, `97,10`, `97_10`, `mod97_10` | `iso7064_mod97_10` |
-   | `112`, `11,2`, `11_2`, `mod11_2` | `iso7064_mod11_2` |
-   | `372`, `37,2`, `37_2`, `mod37_2` | `iso7064_mod37_2` |
-   | `letters1` / `letters2` | `iso7064_letters1` / `iso7064_letters2` |
+   | `3736`, `37,36`, `37_36`, `37-36`, `mod37_36`, `mod3736` | `iso7064_mod37_36` (default) |
+   | `1110`, `11,10`, `11_10`, `11-10`, `mod11_10`, `mod1110` | `iso7064_mod11_10` |
+   | `9710`, `97,10`, `97_10`, `97-10`, `mod97_10`, `mod9710` | `iso7064_mod97_10` |
+   | `112`, `11,2`, `11_2`, `11-2`, `mod11_2`, `mod112` | `iso7064_mod11_2` |
+   | `372`, `37,2`, `37_2`, `37-2`, `mod37_2`, `mod372` | `iso7064_mod37_2` |
+   | `letters1`, `letter1` / `letters2`, `letter2` | `iso7064_letters1` / `iso7064_letters2` |
    | `mod10` | `luhn` |
    | `gs1`, `gtin`, `ean`, `upc` | `gs1_mod10` (GS1/GTIN/EAN/UPC Mod-10) |
    | `aba`, `routing` | `aba_mod10` (US ABA routing Mod-10) |
@@ -205,8 +284,10 @@ channels; the dialog's "What this rule checks" selector picks the kind:
 
 ## Conditional validation — the optional `when` key
 
-Any rule, in all three configuration channels, may carry a condition; the rule
-validates only while the condition is true:
+A rule of any tag but `@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER`, in any of
+the configuration channels its tag has, may carry a condition; the rule
+validates only while the condition is true (a `@UVCOUNTER` `when` says who is
+counted, in the same language):
 
 ```text
 @UVALIDATE={"algorithm":"verhoeff","when":"[specimen_type]='2'"}
@@ -225,17 +306,25 @@ logic**:
 | `[field]` and `[checkbox(code)]` references | functions (`datediff(...)`, …) |
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` prefixes, unless extended references are on |
-| `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`) |
-| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), and two compared fields of different kinds (a date and a datetime) |
-| `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off, and piping |
+| `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`), and `==` (write `=`) |
+| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text (`[n]>='abc'`), and two compared fields of different kinds (a date and a datetime) |
+| unquoted numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | `.5`, `5.`, `+5` and `1e5` unquoted |
+| | a field compared with itself (`[a]=[a]`), whose answer never depends on the value |
+| `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off |
+| | piping: a field reference inside quotes, such as `[a]='[b]'`; write `[a]=[b]` to compare with that field |
 | | a module tag inside REDCap's `@IF(...)`: the module does not read `@IF`, so put the condition in `when` |
+
+A text value cannot hold its own quote mark; use the other kind (`"it's"`).
 
 One condition may mix `and`, `or` and `not`. `not` binds tightest, then `and`,
 then `or`, as in REDCap; parentheses change the grouping. An unquoted
 `@UVASSERT` or `@UVREQUIRED` condition is read whole, up to the end of the line or the next action tag.
-Text after it on that line is a note only when it is plain words; anything else (`* 2`, `, [a] >= 0`,
-`if [c] = 1`) is a configuration error, not a rule cut short. In a project with arithmetic on,
-`@UVASSERT=[a] <= [b] * 2` is read whole.
+Text after it on that line is a note only when it is plain words; anything else (`* 2`, `x 2`,
+`times 2`, `, [a] >= 0`, `if [c] = 1`) is a configuration error, not a rule cut short. In a project
+with arithmetic on, `@UVASSERT=[a] <= [b] * 2` is read whole. The condition ends with its line: a
+next line that starts with `and`, `or`, `not` or a comparison is refused, and so, with arithmetic on, is
+one that starts with `+`, `*`, `/` or a `-` before a number, `[` or `(`. Quote a condition that runs
+over two lines, and begin a note on the next line with a word.
 
 Semantics worth knowing before relying on it:
 
@@ -260,9 +349,13 @@ Semantics worth knowing before relying on it:
   `start` is blank, and so does `not([end]<[start])`. In a `when` gate or a
   branch selector it means the module cannot tell whether the rule applies, so
   the rule stays inert: `when:"[age]<=18"` does not fire on a record whose age
-  is blank. `=` and `<>` are unaffected either way — `[field]<>''` is still how
-  you ask whether a field has been filled in. A missing or empty field reads as
-  `''`; a checkbox reference reads `'1'`/`'0'`.
+  is blank. In a comparison without arithmetic `=` and `<>` are unaffected
+  either way — `[field]<>''` is still how you ask whether a field has been
+  filled in. With arithmetic on a side, a blank item gives no answer to all six
+  operators. A missing or empty field reads as `''`; a checkbox reference reads
+  `'1'`/`'0'`. A field marked with a Missing Data Code has no answer to `<`,
+  `>`, `<=` and `>=`, as a blank field has none; `=` and `<>` read the code as
+  written, so `[visit_date]<>'UNK'` works.
 - **Referenced fields on the same instrument react live**: pick the right
   dropdown option and the gated field's verdict appears or clears immediately —
   including a *Compulsory* save block. A calc field updates without DOM events,
@@ -277,14 +370,17 @@ Semantics worth knowing before relying on it:
   - Against a field **on this instrument** (`[end_date]>=[start_date]`) the
     comparison is kept **live** (1.6.0): the off-page value is baked in and the
     browser re-checks as you type. This requires you to be entitled to read that
-    instrument — authenticated data entry, with REDCap rights to it. On a survey,
+    instrument — authenticated data entry, with REDCap rights to it — or the
+    field to be listed in the project setting **Shared reference fields**
+    (signed-in data entry only, never on a survey). On a survey,
     or without those rights, the value is withheld and the rule is **deferred**
     (no verdict, never blocks — what that costs is spelled out under `@UVASSERT`
     below).
 
   So the page carries field names, your own literals, booleans — and, only in the
-  live case, values you already have the right to read. A survey respondent, or a
-  user without rights to that instrument, never receives one. A brand-new record
+  live case, values you already have the right to read. A survey respondent never
+  receives one, nor does a user without rights to that instrument unless the
+  project lists the field as a shared reference field. A brand-new record
   has no saved values yet, so such refs resolve as `''`.
 - **On a survey shown one section per page**, a field answered on another page
   is off-page in the same way: REDCap renders only the current page's fields, so
@@ -329,7 +425,8 @@ Semantics worth knowing before relying on it:
   them.
 - **The server-side audit honors the same condition** against the record's
   saved values, so browser and audit skip (or check) a rule consistently.
-- Caps: 500 characters, 20 field references, 10 nesting levels. References are
+- Caps: 500 characters, 20 field references (a field named twice counts
+  twice), 10 nesting levels. References are
   checked against the data dictionary at save time — unknown fields, missing
   or wrong checkbox codes, and refs to file/descriptive fields are
   configuration errors, not silent surprises.
@@ -356,12 +453,20 @@ Turn on "Enable arithmetic in conditions" in the module's project settings
   `abs()`. No other function: `mod()`, `round()`, `sum()` and exponents are
   refused, and a date function (`datediff(...)`) is refused with a pointer to
   `@UVWINDOW`, which checks one date against another.
+- Write numbers inside arithmetic without quotes: `[a] + '5'` is refused. The
+  side compared with arithmetic may be a number, quoted or not, or a field;
+  text is refused, `''` too, so `[a] + [b] <> ''` cannot ask whether the items
+  are filled in. Ask that of each field: `[a] <> '' and [b] <> ''`.
 - The fields must hold numbers: a Text field validated as a number or an
   integer (a `*_comma_decimal` field reads `12,5` as 12.5), a calc, a slider, a
   yes/no or true/false field, a checkbox option (`[cb(2)]`, 1 when ticked and
-  0 when not), or a radio or dropdown field whose codes are all numbers. In
-  an extended rule, a binding with `elapsedFrom` and `unit` is the time
-  between two dates as a number, and takes arithmetic too.
+  0 when not), or a radio or dropdown field whose codes are all numbers. A
+  checkbox option is never blank: an unticked box is 0, so a sum of options is
+  judged as soon as the form opens. In an extended rule, a binding with
+  `elapsedFrom` and `unit` is the time between two dates as a number, and a
+  binding with an `aggregate` (`sum`, `average`, `count` and the others) is one
+  number; both take arithmetic. A set of entries such as
+  `[dose][any-instance]` is refused, so put it in a binding with an aggregate.
   Anything else, a date field included, is a configuration error when the
   rule is saved.
 - The arithmetic is exact, with no rounding, so `[a] + 0.2 = 0.3` holds for
@@ -378,7 +483,9 @@ Turn on "Enable arithmetic in conditions" in the module's project settings
   with no answer passes, so a sum check passes while an item is blank:
   `[total] = [a] + [b]` holds while `[b]` is empty, whatever `[total]` says.
   Mark each item `@UVREQUIRED` when the check must wait for every item. A
-  `when` with no answer keeps its rule off.
+  `when` with no answer keeps its rule off. A divisor written as zero (`/ 0`,
+  `/ (1-1)`, `/ abs(0)`) is refused when the rule is saved; only a field that
+  holds 0 gives no answer when the condition is worked out.
 - A comparison that cannot be worked out is never a silent pass. A number
   past 4,096 digits stops it everywhere. On the page a test then fails, and
   a rule with `"blockSave":"hard"` holds the save; a `when` the page cannot
@@ -393,18 +500,23 @@ Turn on "Enable arithmetic in conditions" in the module's project settings
   (`uvalidate-unconfigurable`) instead of judging the field.
 - A field on another instrument is read on the server, as any condition reads
   it, and sent to the page one field at a time, never as a result worked out
-  from several fields, and only to a viewer with rights to that instrument. A
-  survey respondent, or a user without those rights, gets no value, and the
-  rule is deferred. A finding logs the rule's text, never a computed value.
+  from several fields, and only to a viewer with rights to that instrument (or
+  to any signed-in viewer, for a field listed under **Shared reference
+  fields**). A survey respondent, or a user without those rights, gets no
+  value, and the rule is deferred. A finding logs the rule's text, never a computed value.
 - Arithmetic counts toward the caps: 500 characters, 20 field references, 10
-  nesting levels (a bracket, a minus and `abs()` each add one), and at most 32
-  operations in one condition. A total checked against its items therefore
+  nesting levels (a bracket, `abs()` and a minus sign each add one, except a
+  subtraction and a minus written against a number, `-5`), and at most 32 operations in
+  one condition, counting each `+ - * /`, each `abs()` and each minus sign
+  before a field or a bracket, over both sides and every `and`/`or` term. A
+  minus sign before a number is part of the number. A total checked against its items therefore
   takes at most 19 items (`[total] = [i1] + ... + [i19]`), and fewer when the
   field names are long. For a longer scale (CES-D, PCL-5, DASS-21), add the
   items up in a REDCap calc field and check the total against it:
   `@UVASSERT="[total] = [items_sum]"`.
-- The operand keys (`from` of `@UVWINDOW`, `vs` of `@UVDELTA`), `elapsedFrom`
-  and REDCap's own branching logic take no arithmetic.
+- The operand keys (`from` of `@UVWINDOW`, `vs` of `@UVDELTA`, and `sex`,
+  `age`, `by` and `measured` of `@UVRANGE`), `elapsedFrom` and REDCap's own
+  branching logic take no arithmetic.
 - With the setting off, a rule that uses arithmetic is a configuration error
   that says how to turn it on. Turning the setting off keeps stored rules,
   which then show that error until it is turned on again.
@@ -430,8 +542,11 @@ Rules worth knowing:
 - **Rejected at save time** (a configuration error, never silent): two
   when-less rules on one field; two rules whose conditions say the same thing,
   however written (keyword case, spacing, quote style, parentheses, the order
-  of `and`/`or` members and of a comparison's sides aside); a single-value rule
-  and a pooled rule sharing a field.
+  of `and`/`or` members and of a comparison's sides, the letter case of text
+  when both rules ignore case, and, with arithmetic, the order and grouping of
+  terms added or multiplied, so `[a]+[b]` is `[b]+[a]`); a single-value rule
+  and a pooled rule sharing a field; and two tags on one field of a kind that
+  takes no `when` (`@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER`).
 - **Overlapping conditions are a runtime conflict**: if two conditions are
   ever true at once, the field shows a "Validation conflict" notice naming
   both conditions, validates nothing, and NEVER blocks the save; the server
@@ -464,7 +579,9 @@ enforced with the same message/confirm/block modes as everything else:
 ```
 
 - The condition uses the **same dialect** as `when` (`[field]`/`[checkbox(code)]`
-  refs, `= <> != > < >= <=`, `and`/`or`/`not`, parentheses). ISO dates and numbers
+  refs, `= <> != > < >= <=`, `and`/`or`/`not`, parentheses, and with **Enable
+  arithmetic in conditions** on `+ - * /` and `abs()`
+  ([above](#arithmetic-in-conditions--opt-in))). ISO dates and numbers
   compare correctly; the evaluator is the one parity-locked engine, used here as
   the *test* rather than a gate. A field validated as a number, a calc and a slider
   are read as the number they hold (a saved `12,5` is 12.5), and two numbers compare
@@ -472,7 +589,8 @@ enforced with the same message/confirm/block modes as everything else:
   `[city]='Yaoundé'` is refused; compare the code a choice field stores instead.
   A field marked with a Missing Data Code gives no answer to `<`, `>`, `<=` and
   `>=`, as a blank field gives none, so `[end_date]>=[start_date]` with the start
-  marked `UNK` is no violation. `=` and `<>` read the code as written.
+  marked `UNK` is no violation. `=` and `<>` read the code as written. The
+  field the tag sits on is not judged while it holds a Missing Data Code.
 - **An empty field is inert** — requiring a value is `@UVREQUIRED`'s job, not a
   constraint's. Confirm-a-value ("type it twice") takes `"exact":true`:
   `@UVASSERT={"assert":"[id]=[id_confirm]","exact":true}`. Then `=` and `<>` compare
@@ -480,7 +598,8 @@ enforced with the same message/confirm/block modes as everything else:
   `+237677123456` does not confirm `237677123456`. That holds on number fields
   too: `100` does not confirm `1e2`, nor `12,5` `12,50`. `"exact"` needs an `=`
   or `<>` in the `assert`; on a rule with only `<` `>` `<=` `>=` it is a
-  configuration error.
+  configuration error. A comparison with arithmetic on a side always compares
+  numbers by value, `"exact"` or not: `[t] = [a] + 0` holds for `0100` and `100`.
 - **Text is compared without regard to case** (2.1.0-rc.1), like every condition in
   the module: `@UVASSERT="[answer]='yes'"` accepts `Yes` and `YES`. Add
   `"caseSensitive":true` when case carries meaning, such as codes where `ab12` and
@@ -561,7 +680,9 @@ the two things it lacks: a **condition** and a **real block**:
   Unicode spaces (U+2000 to U+200A, U+3000) or invisible characters (Unicode's
   Default_Ignorable_Code_Point, such as a zero-width space, a byte-order mark,
   a soft hyphen or a Hangul filler): the page, the audit and the scan use
-  one test, pinned by `tests/blank_fixture.json`. The requirement turns on and off **live** as referenced fields
+  one test, pinned by `tests/blank_fixture.json`. A field marked with one of
+  the project's Missing Data Codes (REDCap's M button) is answered: the
+  requirement is met. The requirement turns on and off **live** as referenced fields
   change. Filling the field clears the notice — deliberately no green "OK",
   because required mode never judges the *value*. Pair it with `@UVALIDATE`
   or `@UVASSERT` for that (modes compose, each with its own save-block state:
@@ -595,8 +716,8 @@ the two things it lacks: a **condition** and a **real block**:
   instrument that is not a survey).
   The audit and the scan read the field's branching logic in the condition
   dialect above and skip a blank field while that logic is false. Branching
-  logic outside the dialect (functions, smart variables, `[event][field]`
-  prefixes) leaves a blank field unchecked there and is logged as a rule
+  logic outside the dialect (functions, arithmetic, smart variables,
+  `[event][field]` prefixes) leaves a blank field unchecked there and is logged as a rule
   problem, never as a missing value. So does logic REDCap may read differently
   from the dialect: REDCap compares text with its letter case and answers an
   ordered comparison when one side is blank (`[age] < 18` with no age), where
@@ -654,7 +775,7 @@ enforcement:
 
 ```text
 @UVUNIQUE                                                unique across the project
-@UVUNIQUE=event                                          scope: project | dag | event
+@UVUNIQUE=event                                          scope: project | dag | event | record
 @UVUNIQUE={"with":["site"],"message":"Specimen already registered","blockSave":"hard"}
 @UVUNIQUE={"also":["study_id_scan"]}                     also look in other fields
 ```
@@ -662,7 +783,8 @@ enforcement:
 - `with` makes the key **composite** — the value plus those fields together
   must be unique (a specimen ID within its site). Scopes: `project` (default),
   `dag` (unique within each Data Access Group), `event` (within the same
-  event of a longitudinal project). A `with` value is read from the same entry
+  event of a longitudinal project) and `record` (within one record; needs
+  event and instance references on, see below). A `with` value is read from the same entry
   as the tagged field, so the rule is refused when a `with` field is collected
   in no event that also collects the tagged field, or sits on a repeating
   instrument the tagged field is not on. Up to 2.3.0-rc.2, such a `with` field read
@@ -730,8 +852,11 @@ enforcement:
   and every save exported those fields for every record, about 115 MB at
   100,000 records; where the data table cannot be read, the module still falls
   back to that export. On a survey page the index answers outside the survey's
-  read budget. Without it, a value another record holds is settled by a
-  filtered read first, which costs nothing from that budget.
+  read budget. Where it cannot answer, the lookup asks that budget (60 reads a
+  minute per project, shared with `@UVEXISTS`) before any other read: the data
+  table, and only where the data table cannot be read, a filtered export and
+  then the full one. Up to 2.4.0 a filtered export ran first, for every
+  request.
 - **What counts as the same value.** Stored values, trimmed, with letter case
   ignored (`SP-1` duplicates `sp-1`) unless the rule sets `"caseSensitive":true`.
   In a field that holds numbers (an integer or number Text field, or a slider)
@@ -770,8 +895,9 @@ enforcement:
   value typed just before Save) keeps the save back, with no dialog, for at
   most 1.5 seconds, and the save goes on by itself when the answer lands or the
   time is up. Nobody is asked to wait and save again. The system setting
-  **Live lookups: how long a save waits** changes the 1.5 seconds; 0 never
-  waits. From 2.3.0-rc.3 to 2.4.0 Save asked again about an answer 30 seconds
+  **Live lookups: how long a save waits** changes the 1.5 seconds (0 to
+  10,000 ms; 0 never waits), and after 300 ms the page shows "Checking a
+  value, then saving". From 2.3.0-rc.3 to 2.4.0 Save asked again about an answer 30 seconds
   old or more. On a live server one lookup takes a third of a second to a
   second, which every such save then paid, and 2.4.0 refused the first Save
   with "Cannot save yet".
@@ -793,17 +919,25 @@ enforcement:
   Up to 2.4.0 the audit read every value inside the save request: 33 to 39
   seconds at 400,000 records, on every save. The Validation scan still checks
   such a field.
-  Surveys never show *could not check* and are never held: there a failed
-  check lets the save through, and the audit is the net.
+  Surveys never show *could not check*, and a check that could not be made
+  never holds a survey save: the save goes through and the audit is the net.
+  A lookup still on its way delays a survey save as it does a form save, for
+  at most the hold time.
 - **Data Access Groups.** Under `project` and `event` scope a value is a
   duplicate whichever group holds it. REDCap may confine a group user's reads
   to their own group, so the module compares the records of other groups from
-  the data table: a user in a group is told *already used* for a value another
-  group holds, with no record named, and the post-save audit logs the
+  the data table: a user in a group is told *already recorded* for a value
+  another group holds, with no record named, and the post-save audit logs the
   duplicate. Up to 2.4.0 such a value was *not used before* wherever REDCap
   confined the read, and the audit logged nothing. When the data table cannot
   be read, a value the user's own group does not hold answers *could not
   check* for a user in a group, never *not used before*.
+- **`when` decides whether this record's value is checked**; the other records
+  are searched whatever their own `when` says. With event and instance
+  references on, a `when` may read another event or instance and use
+  `references` bindings. Branches chosen by such a `when` are checked live
+  only for a signed-in user who may read the forms it reads; on a survey the
+  audit and the scan check them.
 - Works on Text, Notes, dropdown, radio, yes/no, true/false, SQL and slider fields;
   composes with the other modes on the same field.
 
@@ -826,7 +960,7 @@ field instead of one near-duplicate field per country:
 
 - **JSON form only.** Exactly one of `show` (whitelist — every other code of
   the field hides) or `hide` (blacklist) per tag, plus optional `when`,
-  `message`, `blockSave`. Codes must exist in the field's own choice list — an
+  `message`, `blockSave`, `caseSensitive` and `references`. Codes must exist in the field's own choice list — an
   unknown code is a configuration error naming the real codes, and so is a
   `hide` of every code, which would leave nothing to pick (hide the question
   with branching logic instead). A `when` may read the field itself, such as
@@ -843,8 +977,12 @@ field instead of one near-duplicate field per country:
   a field with a fixed value reaches the page as its answer only, true or
   false. A comparison with a field on the form needs the saved value on the
   page to follow what is typed: a user with REDCap rights to the other
-  instrument gets that value, and on a survey or without those rights the page
-  gets the answer as of page load (the rule of 1.6.0). On a survey shown one
+  instrument gets that value. On a survey, or without those rights, the value
+  is withheld and the rule is deferred, every branch of the cascade with it:
+  the field shows all its choices, and a staff form says the rule is not being
+  checked. Up to 2.4.0 the page got the answer worked out from
+  the saved values when it opened, which let a user who chose the live value
+  find out the withheld one. On a survey shown one
   section per page, a condition over a field of an earlier page reads its saved
   answer in the same way.
 - **A hidden selection is never cleared.** If the stored/selected choice
@@ -2308,7 +2446,7 @@ for one project stops that project's run the same way. With
 `scan-system-enable-durable` off, a disable stops nothing, since no scan can
 run then.
 
-## Methods supported
+## Check-character methods (`@UVALIDATE`)
 
 ISO/IEC 7064 Mod 37,36 (default), Mod 11,10, Mod 97,10, Mod 11,2, Mod 37,2, two
 letters-only variants, plus Damm, Verhoeff, Luhn, four digit-only weighted-modulus
@@ -2325,8 +2463,8 @@ Mod 97,10 for longer numbers.
 
 ## How it works
 
-A REDCap admin installs the module once; each project enables it and adds rules
-on the settings screen. On every form and survey the module reads its settings,
+A REDCap admin installs the module once; each project enables it and writes
+rules as action tags, or for four tags in the Configure dialog. On every form and survey the module reads its settings,
 builds a config object, and injects `js/engine.min.js`, the minified build of
 `js/engine.js` (the verified engine), or the source itself while the minified
 copy was built from another version of it or the project's debug setting is on.
@@ -2335,10 +2473,15 @@ A bundled growth table the page may read whole travels as its own script under
 no third-party module is required.
 
 ```
-REDCap settings  ->  UniversalValidator.php  ->  window.INSPIRE_VALIDATOR_CONFIG
-                                              ->  js/engine.js (verified engine)
-                     redcap_save_record       ->  php/CheckCharacter.php (server guard)
+REDCap settings + action tags -> UniversalValidator.php -> config JSON node -> js/engine.min.js (or js/engine.js)
+                                                           js/growth/*.js (growth tables, cached)
+page lookups (unique-check, exists-check, lookup-batch) -> UniversalValidator.php (LiveLookups, value index)
+redcap_save_record -> audit of every rule (php/*), returned values, @UVCOUNTER numbers -> module log
+pages/scan.php + crons (uv_scan_reap_abandoned, uv_scan_expire_values, uv_lookup_index) -> Validation scan, value index
 ```
+
+The config JSON node is `<script type="application/json" id="inspire-validator-config">`;
+`window.INSPIRE_VALIDATOR_CONFIG` is only a fallback for the test suites.
 
 ### Keeping data entry fast
 
@@ -2348,10 +2491,12 @@ staff form:
 - **Save never asks the server.** A `@UVUNIQUE` or `@UVEXISTS` field is asked
   about when its value changes and once as the form opens. Save goes by the
   answer the page has. A lookup already on its way holds the save for at most
-  1.5 seconds with no dialog, and the save then goes on by itself.
+  1.5 seconds with no dialog, and the save then goes on by itself. The system
+  setting **Live lookups: how long a save waits** takes 0 to 10,000 ms; after
+  300 ms the page shows "Checking a value, then saving".
 - **One request as the form opens.** The lookups a page asks in one pass go out
-  as a single `lookup-batch` request, which the server answers item by item
-  through the same two endpoints. REDCap sends module requests one after
+  as a single `lookup-batch` request of at most 40 lookups (45 go out as two),
+  which the server answers item by item through the same two endpoints. REDCap sends module requests one after
   another, so six lookup fields used to mean six round trips before the last
   answer showed. A field that is left later asks alone.
 - **The limit counts new values only.** A value the session asked about in the
@@ -2368,13 +2513,19 @@ staff form:
   field in this setting and every data-entry form of the record may read it,
   whatever the person's form rights. Its value can be worked out from the
   messages on those forms, so list only fields every project user may know.
-  Surveys never read it.
+  Up to 50 field names. Only a signed-in user reads them, and surveys never
+  do. A reference to another event or instance (`[event][field]`) still needs
+  rights to its form.
 - **Notice after a save.** A lookup never keeps a save back, so the audit after
   the save can be the first to find a value already recorded elsewhere, or one
-  that was not found. The next page the person opens says so once, naming the
-  record and the field (never the value or the other record). The project
-  setting **Notice after a save** turns it off; the module log and the
-  Validation scan keep the finding either way.
+  that was not found, or was found only in an entry the field does not accept.
+  The next page the person opens says so once, naming the record and the field
+  (never the value or the other record). The same notice reports a locked
+  `@UVWRITEONCE` value that was changed or cleared, and, with the number
+  itself, the number a `@UVCOUNTER` wrote. It keeps at most 10 notes, for 10
+  minutes, and has none for a survey save, an import or API save, or a finding
+  saved with a reason. The project setting **Notice after a save** turns it
+  off; the module log and the Validation scan keep the finding either way.
 
 ### Lookups on large projects: the value index
 
@@ -2386,14 +2537,16 @@ whose database had 128 MB of memory for its tables, and 33 to 39 seconds at
 `uv_lookup_field`, `uv_lookup_sync`, `uv_lookup_record`, `uv_lookup_def`). They are created when
 the module is enabled or upgraded and when its system settings are saved,
 whether or not the Validation scan is on. With `uv_rate_bucket`, the counter
-of the survey throttle, that makes 6 module tables on every installation: the live
-lookups and the throttle they serve run without the scan, and a table made by
-the first lookup would be made inside a person's request.
+of the survey throttle, and the four tables of the `@UVCOUNTER` ledger
+(`uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit`), that
+makes 10 module tables on every installation, or 5 while the value index is
+turned off: the live lookups and the throttle they serve run without the scan,
+and a table made by the first lookup would be made inside a person's request.
 
 - **Built once per field.** A build reads all the field's rows once and
   stores one key per value and record: a keyed hash of the value as lookups
   compare it (trimmed, letter case folded, numbers by value), made with the
-  module's own secret and the project and field, so a stored key cannot be
+  module's own secret and the project id, so a stored key cannot be
   turned back into the value with a dictionary and the same value has a
   different key in another project. Without the secret the index answers
   nothing and the lookups read the data table. A field of up to 20,000
@@ -2410,8 +2563,8 @@ the first lookup would be made inside a person's request.
   no index answer they report *could not check* and *not checked*. A lookup
   reads at most 500,000 positions of REDCap's log to bring a project's index
   up to date; a project further behind (no lookup for days on a busy server)
-  gets no index answer until the cron has caught it up, which it does every
-  run for every project with indexed fields. The log is read by position
+  gets no index answer until the cron has caught it up, which it does for up
+  to 200 projects a run. The log is read by position
   through its primary key.
 - **Kept current from the log.** Every value REDCap saves writes a row to the
   project's log. Before it answers, a lookup reads the records the log names
@@ -2425,7 +2578,9 @@ the first lookup would be made inside a person's request.
 - **Rebuilt when it cannot be shown current:** after a log pruned into the
   last hour, a move to another log or data
   table, more than 20,000 changed records in one stretch of the log (or 5,000
-  to index again), and every 7 days. After a burst of changes the rebuild
+  to index again), more than 2,000 renamed records in one stretch, a change of
+  the field's validation that changes how its numbers are read, a new module
+  secret, and every 7 days. After a burst of changes the rebuild
   waits 7.5 minutes. While a field is not built, its lookups read the data
   table when the field has at most 50,000 saved values. The cron rebuilds each
   field a day before its 7 days are up, and the
@@ -2444,16 +2599,19 @@ the first lookup would be made inside a person's request.
   no log row (another module's direct SQL, for example), and a log row that
   becomes visible more than an hour after later rows. The 7-day rebuild picks
   both up. The Validation scan reads the data table and is not affected.
-- **Not used for** a lookup in another project (`@UVEXISTS` with `"project"`)
-  and a survey lookup with `where`; those read as before.
+- **Not used for a survey lookup with `where`**, which reads the whole searched
+  field once under the survey's read budget, so a found, a filtered and an
+  absent value take the same reads. A lookup in another project (`@UVEXISTS`
+  with `"project"`) uses that project's index and data table once its
+  agreement passes.
 - **Size.** One row of `uv_lookup_key` per saved value of a searched field,
   about 100 bytes with its indexes. The cron drops the keys of a field no
   lookup has asked for in 30 days.
 - **When the index cannot work** (its tables cannot be read, or the database
   refuses its lock), the cron's summary line says so and the module log gets
   one `uv-lookup-index-unavailable` row a day.
-- **Keys of several fields.** Groundwork for the `@UVUNIQUE` count cap of
-  2.5.0, which no tag uses yet. A value can be kept as one key together with
+- **Keys of several fields.** Groundwork for a planned `@UVUNIQUE` count cap.
+  No tag uses it in this release. A value can be kept as one key together with
   other fields of the same entry (an arm code at one site, say), and with the
   event or the Data Access Group, so a count reads the records of that stratum
   and no others. The entries keyed are the ones the Validation scan reads: an
@@ -2467,7 +2625,8 @@ the first lookup would be made inside a person's request.
   REDCap's record index where that reads less.
 - **Off switch.** The system setting *Live lookups — turn OFF the value index*
   makes every lookup read the data table again. A field of more than 50,000
-  saved values is then checked by the Validation scan only.
+  saved values is then checked by the Validation scan only. With it checked
+  the index tables are not created; tables already there are left as they are.
 
 ## Verification
 
@@ -2495,10 +2654,11 @@ check-character primitive, but the full runtime path the module actually uses:
   drives the browser gate itself: live dropdown/radio/checkbox flips, the
   server-folded constants, fail-open on an unparseable condition, and the
   guarantee that a gated-off rule never blocks a save. `tests/hook_php.php`
-  additionally asserts that no record value ever reaches the page (SEC-005),
-  on data-entry forms and survey pages alike.
+  additionally asserts that a condition over a field on another form is
+  settled on the server and that the field's value is not sent to a page whose
+  viewer may not read it (SEC-005), on data-entry forms and survey pages alike.
 - `tests/when_fuzz_php.php` — the cases nobody thought of: `gen_when_fuzz.cjs`
-  builds 4048 seeded conditions (valid ones from the grammar, plus mutated and
+  builds 6048 seeded conditions (valid ones from the grammar, plus mutated and
   hostile ones), freezes what the browser twin does with each, and the PHP
   engine must agree on every accept/reject, verdict and referenced-field list.
   This is what catches a numeric-vs-string comparison quietly drifting between
@@ -2601,15 +2761,58 @@ check-character primitive, but the full runtime path the module actually uses:
   marked with a missing data code is not judged by any mode, on the page, in
   the audit, in the scan or by the lookup endpoints; `@UVREQUIRED` counts it
   as an answer.
+- `tests/required_dom_js.cjs` and `tests/required_pages_php.php` —
+  `@UVREQUIRED`: the notice on a blank field, the gate and composition on the
+  page, branching logic in the audit and the scan, and conditions across the
+  pages of a survey.
+- `tests/unique_dom_js.cjs`, `tests/unique_scope_php.php` and
+  `tests/unique_also_scan_php.php` — `@UVUNIQUE`: the page check (transport,
+  fail-open, cache, the `also` message), scopes and `with` placement, the
+  survey budget, the data-table read and the bound on whole-field reads (again
+  through a fake value index), and the lookups in the durable scan.
+- `tests/choices_php.php` and `tests/choices_dom_js.cjs` — `@UVCHOICES`: the
+  parser and its branches, and the filter on dropdowns, radios and checkboxes,
+  a hidden selection kept and flagged, conflicts that never block.
+- `tests/writeonce_php.php`, `tests/writeonce_dom_js.cjs` and
+  `tests/writeonce_module_php.php` — `@UVWRITEONCE`: the verdict and the log
+  reader, the lock on the page, roles, the audit and the scan.
+  `tests/justify_php.php`, `tests/justify_js.cjs`, `tests/justify_dom_js.cjs`
+  and `tests/justify_module_php.php` do the same for `@UVJUSTIFY`.
+- `tests/counter_php.php`, `tests/counter_module_php.php`,
+  `tests/counter_history_php.php` and `tests/counter_dom_js.cjs` —
+  `@UVCOUNTER`: the grammar and the ledger against an in-memory store, the
+  module's hooks, deleted and re-used record ids read from REDCap's log, and
+  the read-only field on the page.
+- `tests/arith_php.php` / `tests/arith_js.cjs` — arithmetic in conditions:
+  every case of `tests/arith_fixture.json` in both runtimes, as a test and as a
+  gate. `tests/exact_rational_php.php` and `tests/exact_decimal_js.cjs` hold
+  the exact numbers behind it to the same results, `tests/arith_dom_js.cjs`
+  drives it on the page, `tests/arith_module_php.php` covers the project
+  setting and the module, and `tests/walkers_php.php` / `tests/walkers_js.cjs`
+  check that every function that reads a condition knows every kind of node.
+- `tests/mlm_dom_js.cjs`, `tests/mlm_messages_dom_js.cjs` and
+  `tests/message_i18n_php.php` — Multi-Language Management: translated choices
+  and dialog labels, and a `message` given as a map of languages.
+- `tests/docs_examples_php.php` / `tests/docs_examples_js.cjs` — every tag
+  printed in `docs/action_tag_validation_examples.md` is parsed, and every
+  `expect` line is judged by the server and replayed in the browser.
+  `tests/docs_claims_php.php` checks that the docs name only settings, tables,
+  crons, pages and actions that exist.
+- The `scan_*` suites cover the Validation scan, and `tests/counter_mutations.py`,
+  `tests/arith_mutations.py` and the other `*_mutations.py` runners fail when a
+  suite lets a broken copy of the code through.
 - `tests/a11y_dom_js.cjs` — the field-facing DOM contract: live-region status
   messages, `aria-describedby`/`aria-invalid`, label-based block dialogs,
   debounce, the read-only exemption, and survey muting of technical detail.
 
 CI (`.github/workflows/parity.yml`) runs the JS suite on Node 20, the PHP suite
-on PHP 7.4, 8.1 and 8.3 (the declared floor is exercised, not just stated),
+on PHP 7.4, 8.1, 8.3 and 8.4 (the declared floor is exercised, not just stated),
 `php -l`-lints the PHP, checks the pooled fixture is regenerated, and builds a
 release-shaped package to verify its layout. If either engine drifts, CI fails.
-See [`tests/README.md`](tests/README.md).
+`.github/workflows/scan-database.yml` runs the SQL suite `tests/mysql/run.php`
+on MySQL 5.7 and 8.0 and MariaDB 10.5 and 10.11, on every change to
+`php/Scan/` or `tests/mysql/`. The list above is a selection; see
+[`tests/README.md`](tests/README.md) for more of the suites.
 
 The suites are in the repository, not in the release archive. The archive holds
 only what a REDCap server needs, because REDCap serves every file of a module
@@ -2636,7 +2839,7 @@ php  tests/risky_php.php       # PHP ReDoS gate + server-behavior checks
 node tests/when_js.cjs        # JS "when" evaluator vs when_fixture.json
 php  tests/when_php.php        # PHP "when" evaluator vs the same fixture
 node tests/gen_when_fuzz.cjs  # regenerate the seeded when-fuzz fixture
-php  tests/when_fuzz_php.php   # PHP "when" engine vs the JS twin (4048 fuzz cases)
+php  tests/when_fuzz_php.php   # PHP "when" engine vs the JS twin (6048 fuzz cases)
 node tests/when_dom_js.cjs    # "when" gate DOM contract (live refs, folded consts, fail-open)
 php  tests/branching_php.php   # branch resolver (shared fields -> branch rules)
 php  tests/registry_php.php    # mode registry (php/modes.json): frozen maps, coverage, bad file
@@ -2702,6 +2905,24 @@ php  tests/missing_codes_php.php     # Missing Data Codes in the audit, scan, en
 php  tests/required_pages_php.php    # @UVREQUIRED: branching logic in the audit and scan, multi-page survey conditions
 php  tests/unique_scope_php.php      # @UVUNIQUE: "dag" scope with ungrouped records, "with" placement, throttle answer, one read per save
 php  tests/survey_shape_php.php      # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
+php  tests/choices_php.php           # @UVCHOICES parser and branches
+node tests/choices_dom_js.cjs        # @UVCHOICES filter on the page (dropdown, radio, checkbox, a hidden selection kept)
+php  tests/counter_php.php           # @UVCOUNTER grammar and ledger (in-memory)
+php  tests/counter_module_php.php    # @UVCOUNTER through the module: field and dictionary hooks, page, save, audit
+php  tests/counter_history_php.php   # @UVCOUNTER: deleted and re-used record ids read from REDCap's log
+node tests/counter_dom_js.cjs        # @UVCOUNTER field on the page (read-only, never holds the save)
+python3 tests/counter_mutations.py   # @UVCOUNTER: every mutation must make a named suite fail
+php  tests/arith_php.php             # arithmetic in conditions vs arith_fixture.json
+node tests/arith_js.cjs              # the same cases, browser twin
+node tests/arith_dom_js.cjs          # arithmetic on the page (constraint and required)
+php  tests/arith_module_php.php      # arithmetic: the project setting, the Configure dialog, the module
+php  tests/exact_rational_php.php    # the exact numbers behind arithmetic (ExactDecimal)
+node tests/exact_decimal_js.cjs      # the same, browser twin, against BigInt
+php  tests/walkers_php.php           # every function that reads a condition knows every kind of node
+node tests/walkers_js.cjs            # the same, browser twin
+python3 tests/arith_mutations.py     # arithmetic: every mutation must make a named suite fail
+php  tests/docs_examples_php.php     # every tag in the examples guide parses; expect lines judged
+node tests/docs_examples_js.cjs      # the guide's expect lines replayed in the browser engine
 node tests/pooled_dom_js.cjs  # pooled chip severity colors + marks
 php  tests/annotation_php.php  # @UVALIDATE parser + shared rule validator
 php  tests/hook_php.php        # redcap_save_record audit path (mocked framework)
@@ -2714,6 +2935,9 @@ node tests/package_contents_js.cjs  # the release archive holds no test, tool or
 php  tests/cli_guard_php.php        # every PHP script under tests/, tools/ and data/ refuses a web request
 ```
 
+The block lists a selection of the suites. Every suite is a file under
+`tests/`, and [`tests/README.md`](tests/README.md) describes many of them.
+
 `js/engine.js` is vendored from the `qrcode_generation` repo with a set of
 documented deviations (config source, UI-layer security hardening, and the
 `INSPIREUniversalValidator` namespace); see [`js/README.md`](js/README.md) for the
@@ -2725,9 +2949,16 @@ checklist in [`docs/TESTING.md`](docs/TESTING.md).
 
 The module is complete on its own. It makes no outbound call: every check runs
 in the browser or on the REDCap server, and nothing is sent anywhere else. It
-checks IDs and does not issue them, so it works with whatever issues yours
-(a label printer, a registry, a spreadsheet), as long as that uses one of the
-module's check-character algorithms or a pattern.
+does not issue IDs with check characters: it checks the ones your label
+printer, registry or spreadsheet issues, as long as they use one of the
+module's check-character algorithms or a pattern. The one number it gives is a
+`@UVCOUNTER` sequence number, kept in the module's own ledger on the REDCap
+server.
+
+[Action tag examples](docs/action_tag_validation_examples.md): every tag from
+its simplest form to its most complete, with tested values, a cookbook and a
+cheat sheet. For complete, copyable region/site dropdown rules, see
+[the region/site annotation](docs/region-site-choices-example.txt).
 
 ## License
 
@@ -2744,4 +2975,5 @@ commits are in [`data/references/who/README.md`](data/references/who/README.md).
 The module reads them as data. If you redistribute the module, keep those
 files, their README and that licence together.
 
-For complete, copyable region/site dropdown rules, see [the region/site annotation](docs/region-site-choices-example.txt). The [action-tag examples](docs/action_tag_validation_examples.md) cover single/pooled `alternates`, autocomplete choice filtering, cross-event references, and repeating-instrument matching.
+What else the module ships from elsewhere, and the licensing questions still
+open, are in [`data/NOTICE.md`](data/NOTICE.md).
