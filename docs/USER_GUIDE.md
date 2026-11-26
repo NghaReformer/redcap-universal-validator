@@ -167,13 +167,13 @@ Two limits to keep in mind from the start:
    available. Click **Enable**.
 
 **From the REDCap repository** (once published): Control Center → External
-Modules → **View modules available in the repository** → find *Universal Field
-Validator* → **Download** → **Enable**.
+Modules → **View modules available in the repository** → find *Universal REDCap
+Validation Toolkit* → **Download** → **Enable**.
 
 ### 2. Enable on a project (project administrator)
 
-Project **External Modules** page → **Enable a module** → *Universal Field
-Validator*.
+Project **External Modules** page → **Enable a module** → *Universal REDCap
+Validation Toolkit* (called Universal Field Validator up to 2.4.x).
 
 ### 3. Set the project-level privacy option
 

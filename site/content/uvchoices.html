@@ -1,14 +1,13 @@
-<p>REDCap's <code>@HIDECHOICE</code> hides options <strong>statically</strong>.
-<code>@UVCHOICES</code> shows or hides individual options of a <strong>radio, dropdown
-or checkbox</strong> field based on the live values of other fields — a country →
-region → site cascade in one field, instead of one near-duplicate field per
-country.</p>
+<p>REDCap's <code>@HIDECHOICE</code> hides options for good. <code>@UVCHOICES</code>
+shows or hides single options of a <strong>radio, dropdown or checkbox</strong> field
+while a condition on other fields holds, so a site list can follow the country chosen
+above it instead of one near-duplicate site field per country.</p>
 
 <h2>Syntax</h2>
 
-<p><strong>JSON form only.</strong> Exactly one of <code>show</code> (a whitelist —
-every other code of the field hides) or <code>hide</code> (a blacklist) per tag, plus
-optional <code>when</code>, <code>message</code> and <code>blockSave</code>.</p>
+<p><strong>JSON form only.</strong> The bare tag and a short form are refused. Each tag
+takes exactly one of <code>show</code> (only these codes are offered) or
+<code>hide</code> (every code but these is offered).</p>
 
 <pre><code>@UVCHOICES={"when":"[country]='1'","show":["101","102","103"]}
 @UVCHOICES={"when":"[country]='2'","show":["201","202"]}
@@ -19,46 +18,80 @@ optional <code>when</code>, <code>message</code> and <code>blockSave</code>.</p>
             "message":"Only pilot sites during the pilot phase.",
             "blockSave":"hard"}</code></pre>
 
-<p>Codes must exist in the field's own choice list. An unknown code is a configuration
-error that names the real codes.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>show</code></td><td>A list of choice codes: offer only these. Up to 10,000</td></tr>
+<tr><td><code>hide</code></td><td>A list of choice codes: offer every code but these</td></tr>
+<tr><td><code>when</code></td><td>The tag applies while this condition is true; a tag without
+    <code>when</code> is the fallback</td></tr>
+<tr><td><code>message</code></td><td>Shown when a saved or selected code is not offered; a
+    string, or a map of language id to text</td></tr>
+<tr><td><code>blockSave</code></td><td><code>off</code> (default), <code>confirm</code> or
+    <code>hard</code></td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>true</code> compares text in <code>when</code>
+    letter for letter (off by default)</td></tr>
+<tr><td><code>references</code></td><td>Named bindings that <code>when</code> reads as
+    <code>{alias}</code>; needs event and instance references</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Use the stored codes, not the labels. Each code must be in the field's own choice list,
+and an unknown code is a configuration error that names the real codes. So are an empty list,
+a code listed twice, <code>show</code> and <code>hide</code> in one tag, a <code>hide</code>
+of every code, and a list that leaves nothing to pick once <code>@HIDECHOICE</code> has
+taken its codes away. To take the question away, hide the field with branching logic.</p>
 
 <h2>Branching</h2>
 
-<p>Repeat the tag with different <code>when</code> conditions, plus at most one without
-as the fallback. Exactly one true condition filters; none — and no fallback — shows
-everything; more than one true is a visible conflict, in which case the filter is
-<strong>not</strong> applied and the save is never blocked on a configuration
-problem.</p>
+<p>Repeat the tag with a different <code>when</code> for each case, plus at most one tag
+without <code>when</code> as the fallback. Two tags without <code>when</code>, or two whose
+conditions say the same thing, are refused. While exactly one condition is true, its list
+filters the field. While none is true and there is no fallback, every choice shows. When two
+are true at once, the field shows a "Validation conflict" notice naming both, filters
+nothing, and never blocks the save. A three-level cascade is the same pattern on two
+fields. <code>region</code> branches on <code>[country]</code>, and <code>site</code> on
+<code>[country]</code> and <code>[region]</code> together.</p>
 
-<p>Conditions may reference fields on other instruments. Those are resolved server-side
-against saved values, so nothing off-page leaks into the browser.</p>
+<p>A condition may read a field on another form of the same event. The server reads its
+saved value when the page opens, and a rule whose condition reads another form never
+blocks the save, even with <code>"blockSave":"hard"</code>. A comparison of that field
+with a field on this form gets the saved value only for a user with rights to the other
+form, or when the field is listed in the project setting <strong>Shared reference
+fields</strong>. On a survey, or without those rights, the value is withheld. The rule is
+then not applied on the page, and every choice shows.</p>
 
 <h2>A hidden selection is never cleared</h2>
 
 <div class="note">
-<p>If the stored or selected choice becomes hidden — the user changes the country after
-picking a site — the module <strong>keeps it visible</strong> (dropdowns keep the option
-in place but disabled), flags the field invalid with your <code>message</code>, and
-applies <code>blockSave</code>. Silently erasing an entered value is the one thing this
-mode refuses to do. Fix it by picking one of the shown choices.</p>
+<p>If the saved or selected choice becomes hidden, say the country changes after a site
+was picked, the module <strong>keeps it on screen</strong>. A dropdown keeps the option in
+place, greyed and marked <code>data-uv-stale</code> but never disabled, so the answer on
+screen is the answer REDCap receives. The field is flagged with your <code>message</code>,
+and <code>blockSave</code> decides whether the save is challenged. The module never erases
+an entered value. Picking one of the choices on show clears the flag.</p>
 </div>
 
-<p><strong>Out-of-list values are out of scope.</strong> A value that is not in the
-field's choice list at all — a missing-data code such as <code>-99</code> — is never
-flagged.</p>
+<p><strong>Out-of-list values are out of scope.</strong> A value that is not in the field's
+choice list, and a project Missing Data Code even when it is also one of the field's codes,
+is never flagged. <code>@UVCHOICES</code> does not require an answer; add
+<code>@UVREQUIRED</code> for that.</p>
 
 <h2>Field types</h2>
 
-<p>Radio, dropdown and checkbox. <strong>Not</strong> yes/no, true/false, sql, or matrix
-fields — matrix rows render different markup, so the tag is refused there rather than
-half-working.</p>
+<p>Radio, dropdown (with or without auto-complete) and checkbox fields. Yes/no, true/false
+and SQL fields are refused, and so is a field in a matrix.</p>
 
-<p>Dropdown filtering physically removes and re-inserts <code>&lt;option&gt;</code>
-elements, because Safari ignores CSS hiding on options. Configure via field annotation
-only in this version.</p>
+<p>A dropdown's hidden options are taken out of the list and put back in their order when
+they show again, because Safari ignores CSS hiding on options. <code>@UVCHOICES</code> is an
+action tag only; the Configure dialog has no rule for it.</p>
 
 <h2>Audit</h2>
 
-<p>A save that lands a hidden choice — via the API, an import, or a race — is logged by
-the post-save audit as <code>type: choices</code>, <code>reason: hidden-choice</code>,
-and the Validation scan reports it retrospectively.</p>
+<p>The post-save audit logs a saved hidden choice, such as one written by the API or an
+import, as <code>type: choices</code>, <code>reason: hidden-choice</code>, and the
+Validation scan reports it as "No longer an allowed choice". With
+<a href="../uvjustify/"><code>@UVJUSTIFY</code></a> on the field, such a choice saves once
+the reason field holds a reason.</p>

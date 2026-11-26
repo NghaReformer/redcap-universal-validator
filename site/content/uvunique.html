@@ -1,12 +1,14 @@
-<p>REDCap has no native field-level uniqueness. <code>@UVUNIQUE</code> checks the value
-against every other record <strong>as it is typed</strong> — a CSRF-protected module
-AJAX call, no page reload — with the usual message / confirm / block enforcement.</p>
+<p>REDCap's own secondary unique field covers one field per project.
+<code>@UVUNIQUE</code> works on any number of fields. It checks the value
+against the other records when it is entered or changed (the field loses focus, or an
+option is picked) and once as the form opens, over a CSRF-protected module AJAX call
+with no page reload. Enforcement is the usual message, confirm or block.</p>
 
 <h2>Syntax</h2>
 
 <pre><code>@UVUNIQUE                       unique across the project
 
-@UVUNIQUE=event                 scope: project | dag | event
+@UVUNIQUE=event                 scope: project | dag | event | record
 
 @UVUNIQUE={"with":["site"],
            "message":"Specimen already registered",
@@ -14,24 +16,57 @@ AJAX call, no page reload — with the usual message / confirm / block enforceme
 
 @UVUNIQUE={"also":["typed_id"]}  also look in another field</code></pre>
 
-<h2>Scopes and composite keys</h2>
+<p>Any other short value is refused with the list of scopes. The same rule can also
+be set up in the module's Configure dialog, as <em>Unique</em>.</p>
+
+<h2>Settings</h2>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>scope</code></td><td><code>project</code></td><td>Where the value must be unique (<a href="#scopes">below</a>)</td></tr>
+<tr><td><code>with</code></td><td>none</td><td>Up to 5 fields that make the key composite</td></tr>
+<tr><td><code>also</code></td><td>none</td><td>Up to 5 other fields the value is looked for in</td></tr>
+<tr><td><code>surveys</code></td><td><code>false</code></td><td>Run the check on survey pages too (<a href="#surveys">below</a>)</td></tr>
+<tr><td><code>when</code></td><td>none</td><td>Check this record's value only while this condition is true</td></tr>
+<tr><td><code>message</code></td><td>a generic line</td><td>Your own wording; under Multi-Language Management, a map of language id to text</td></tr>
+<tr><td><code>blockSave</code></td><td><code>off</code></td><td><code>off</code>, <code>confirm</code> or <code>hard</code></td></tr>
+<tr><td><code>caseSensitive</code></td><td><code>false</code></td><td>Compare the values, and text in <code>when</code>, with their letter case</td></tr>
+<tr><td><code>references</code></td><td>none</td><td>Named bindings the <code>when</code> reads as <code>{alias}</code>; needs event and instance references</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Any other key, or a key written twice, is a configuration error shown under the
+field.</p>
+
+<h2 id="scopes">Scopes and composite keys</h2>
 
 <ul>
-<li><code>project</code> (the default) — unique across the whole project.</li>
-<li><code>dag</code> — unique within each Data Access Group.</li>
-<li><code>event</code> — unique within the same event of a longitudinal project.</li>
+<li><code>project</code> (the default): unique across the whole project.</li>
+<li><code>dag</code>: unique within each Data Access Group.</li>
+<li><code>event</code>: unique within the same event of a longitudinal project.</li>
+<li><code>record</code>: no duplicate among the events and instances of one record.
+It needs event and instance references, an opt-in project setting, and its page check
+is advice only.</li>
+<li>Under the other scopes a record is never compared with itself, so the same value
+in two instances or two events of one record is not a duplicate.</li>
 <li><code>with</code> makes the key <strong>composite</strong>: the value plus those
-fields together must be unique, such as a specimen ID within its site.</li>
+fields together must be unique, such as a specimen ID within its site. Each
+<code>with</code> field must be collected in an event that also collects the tagged
+field, and not sit on a repeating instrument the tagged field is not on.</li>
 <li><code>also</code> lists up to 5 more fields to look for the value in. On a
 scanned <code>scan_id</code>, <code>{"also":["typed_id"]}</code> refuses an ID that
 another record holds in <code>scan_id</code> or in <code>typed_id</code>. The search
 runs one way, so tag <code>typed_id</code> with <code>{"also":["scan_id"]}</code> as
-well to stop a typed ID that was scanned earlier. The record being saved is never
-compared with itself; use <code>@UVASSERT</code> to keep two fields of one record
-apart. Each field must store the same kind of value as the tagged field, and
-<code>also</code> cannot be combined with <code>"scope":"record"</code>. A placement
-that could never match is refused, such as an <code>also</code> field and a
-<code>with</code> field on two different repeating instruments.</li>
+well to stop a typed ID that was scanned earlier. Use <code>@UVASSERT</code> to keep
+two fields of one record apart. Each field must store the same kind of value as the
+tagged field, may not also be in <code>with</code>, and must be the same on every
+<code>@UVUNIQUE</code> tag of the field; <code>also</code> cannot be combined with
+<code>"scope":"record"</code>. A placement that could never match is refused, such as
+an <code>also</code> field and a <code>with</code> field on two different repeating
+instruments.</li>
 </ul>
 
 <p><code>when</code> decides whether this record's value is checked. Other records are
@@ -41,8 +76,8 @@ and in the Validation scan.</p>
 <div class="note">
 <p><strong>Under <code>dag</code> scope, records in no group form one group of their
 own.</strong> They are compared against each other, not exempted. "No DAG" is a scope
-like any other, and the alternative reading — that an ungrouped record has nothing to
-be compared with — would let the rule lapse exactly where records are hardest to
+like any other, and the alternative reading, that an ungrouped record has nothing to
+be compared with, would let the rule lapse exactly where records are hardest to
 attribute. Use <code>project</code> scope if you want them compared against
 everything.</p>
 </div>
@@ -50,9 +85,10 @@ everything.</p>
 <h2>Privacy posture</h2>
 
 <p>The endpoint answers only for fields that carry a unique rule, so it cannot be used
-to probe arbitrary fields for the existence of a value. Staff see the colliding record
-id, and the <code>also</code> field that holds the value, only when the record is inside
-their own Data Access Group.</p>
+to probe arbitrary fields for the existence of a value. Staff in a Data Access Group
+see the colliding record id, and the <code>also</code> field that holds the value, only
+for a record in their own group; for a record of another group they are told the value
+is already recorded, with no record named. Staff in no group see the record id.</p>
 
 <h2>What counts as the same value</h2>
 
@@ -61,48 +97,53 @@ their own Data Access Group.</p>
 values apart. In a field that holds numbers (an integer or number Text field, or a slider)
 values compare by value, so <code>007</code> and <code>7</code> are duplicates. On a plain
 Text field they stay text. <code>@UVEXISTS</code> compares the same way. A saved Missing
-Data Code is never a duplicate: ten records marked <code>UNK</code> share no value.</p>
+Data Code is never a duplicate, so ten records marked <code>UNK</code> share no
+value.</p>
 <p>Up to 2.1.0-rc.2 the comparison was exact. A project that already holds both spellings
 of a value gets duplicate findings after the upgrade.</p>
 
-<h2>Surveys: opt-in, and never on an identifier</h2>
+<h2 id="surveys">Surveys: opt-in, and never on an identifier</h2>
 
 <p>Survey respondents are not logged in, so an "already used" answer tells anyone
-holding the survey link that a specific value is in the study — one value at a time.
+holding the survey link that a specific value is in the study, one value at a time.
 <code>{"surveys":true}</code> is therefore:</p>
 
 <ul>
 <li><strong>Off by default.</strong></li>
-<li>Answered as a bare yes/no, never a record id.</li>
-<li>Rate-limited. A value the filtered read does not find is confirmed by a read of the
-whole field, which a survey makes only within a read budget it shares with <code>@UVEXISTS</code>
-(60 a minute per project). Past it the answer is "could not check", which does not block,
-except that an "already used" the page held before Save asked again still stands.</li>
-<li><strong>Refused outright on any field REDCap flags as an Identifier</strong> —
-there it would let a stranger test whether a named person is enrolled, so the module
+<li>Answered as "already recorded" or nothing, never a record id and never "could not
+check". A check that cannot be answered lets the save through.</li>
+<li>Rate-limited: 30 lookups a minute per browser session, and reads the value index
+cannot answer come from a budget of 60 a minute per project, shared with
+<code>@UVEXISTS</code>.</li>
+<li><strong>Refused outright on any field REDCap flags as an Identifier</strong>.
+There it would let a stranger test whether a named person is enrolled, so the module
 makes that a configuration error rather than trusting a warning to be read. The same
 holds for a <code>with</code> or <code>also</code> field.</li>
-<li>With <code>also</code>, limited to fields on the tagged field's own instrument, so a
+<li>Answered only on the survey that holds the tagged field, and with
+<code>also</code>, limited to fields on the tagged field's own instrument, so a
 respondent is only told about fields of the survey they are filling in.</li>
 </ul>
 
 <p>A reasonable use is a non-identifying response token, to stop the same person
-submitting twice. Leaving it off costs no data quality: survey submissions are still
-covered by the post-save audit and the Validation scan.</p>
+submitting twice. Leaving it off costs no data quality, because the post-save audit and the
+Validation scan still cover survey submissions.</p>
 
 <h2>The race is audited, not denied</h2>
 
 <p>Two near-simultaneous saves can both pass the live check. The post-save audit
 re-checks the saved value against every other record and logs a collision as
-<code>type: unique</code>, <code>reason: duplicate-value</code> — review the module log
-for races. A failed check fails <strong>open</strong>, so a network error on a first check
-never traps a save. Save never asks the server: it goes by the answer the page has, so an
-"already used" is enforced and a "not used before" lets the save through. Only a lookup
-already on its way holds the save, with no dialog, for at most 1.5 seconds; nobody is asked
-to wait and save again. When the check after the save finds the value in another record,
-the next page the person opens says so once.</p>
+<code>type: unique</code>, <code>reason: duplicate-value</code>; review the module log
+for races. A failed check fails <strong>open</strong> (staff see "could not check"), so
+a network error never traps a save. Save never asks the server. It goes by the answer
+the page has, so an "already recorded" is enforced and a "not used before" lets the
+save through. Only a lookup already on its way holds the save, with no dialog, for 1.5
+seconds at most by default (system setting <strong>Live lookups: how long a save
+waits</strong>); nobody is asked to wait and save again. When the check after the save
+finds the value in another record, the next page the person opens says so once.</p>
 
 <h2>Field types</h2>
 
-<p>Text, Notes, dropdown, radio, yes/no, true/false and slider. Composes with the other
-modes on the same field.</p>
+<p>Text, Notes, dropdown, radio, yes/no, true/false, SQL and slider; not calc, since
+the person entering data cannot fix a calc collision. Composes with the other modes on
+the same field. A reason given under <code>@UVJUSTIFY</code> never releases a
+duplicate.</p>

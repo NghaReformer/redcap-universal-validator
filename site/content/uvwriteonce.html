@@ -1,8 +1,9 @@
-<p>Some answers should be entered once and then left alone: a consent date, a
-randomisation arm, a baseline weight. REDCap can make a field read-only for everyone
+<p>Some answers should be entered once and then left alone, such as a consent date, a
+randomisation arm or a baseline weight. REDCap can make a field read-only for everyone
 with <code>@READONLY</code>, but then nobody can enter it in the first place.
 <code>@UVWRITEONCE</code> leaves the field open until its first save of a value and locks
-it from then on. Named user roles can still change it.</p>
+it from then on. Named user roles can still change it. It is an action tag only; the
+Configure dialog does not offer it.</p>
 
 <h2>Syntax</h2>
 
@@ -12,30 +13,39 @@ it from then on. Named user roles can still change it.</p>
 
 @UVWRITEONCE={"roles":["Data manager","PI"],"since":"2026-11-01","message":"Ask the data manager to correct this date."}</code></pre>
 
+<p>The bare tag locks the field for everyone. There is no short form: settings are
+written as JSON, and every key is optional.</p>
+
 <div class="scroll">
 <table>
 <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>roles</code></td><td>The user roles whose members may still change or clear
-    the value, by the name the User Rights page shows or by the unique role name. Letter
-    case does not matter ("STRASSE" matches "Stra&szlig;e", and "&#304;DARE" matches
-    "idare"), though the dotless "&#305;" stays a letter of its own. Invisible format
-    characters such as a zero-width space are ignored, and a run of spaces counts
-    as one. With PHP's intl extension a name typed with combining accents matches one typed
-    with composed letters; without intl they differ. Up to 20 roles</td></tr>
+    the value, by the name the User Rights page shows or by the unique role name: 1 to 20
+    names of 1 to 150 characters. Each must be a role of the project, or the field shows a
+    configuration error. Letter case does not matter ("STRASSE" matches
+    "Stra&szlig;e", and "&#304;DARE" matches "idare"), though the dotless "&#305;" stays a
+    letter of its own. Invisible format characters such as a zero-width space are ignored,
+    and a run of spaces counts as one. With PHP's intl extension a name typed with
+    combining accents matches one typed with composed letters; without intl they differ.
+    Without <code>roles</code> nobody may change the value</td></tr>
 <tr><td><code>since</code></td><td>A date written <code>YYYY-MM-DD</code>, which starts
-    at 00:00 in the project's time zone. Saves before then do not lock anything; the value
-    the field held at that moment is locked from then on. Use it when the tag is added to
-    a project that already holds data</td></tr>
-<tr><td><code>message</code></td><td>The text shown under a locked field and in the
-    scan. It may be a map of language ids to texts, as for the other tags</td></tr>
+    at 00:00 in the project's time zone. Saves before then lock nothing, and the page
+    locks nothing before that day; the value the field held at that moment is locked from
+    then on. Use it when the tag is added to a project that already holds data</td></tr>
+<tr><td><code>message</code></td><td>The note under a locked field, in place of "This
+    value was saved once and is locked. It cannot be changed here.", and the scan's "What
+    is wrong" text. It may be a map of language ids to texts, as for the other
+    tags</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>The tag takes no <code>when</code>, no <code>caseSensitive</code> and no
-<code>blockSave</code>. A value locked by its first save stays locked whatever else the
-form holds.</p>
+<p>The tag takes no <code>when</code>, <code>caseSensitive</code>, <code>blockSave</code>
+or <code>references</code>, so it never branches. A field takes it once; a second
+<code>@UVWRITEONCE</code> on the field is a configuration error. The module also refuses a
+value that is not JSON (<code>@UVWRITEONCE=yes</code>), an empty <code>roles</code> list,
+and a <code>since</code> that is not a real date.</p>
 
 <h2>Field types</h2>
 
@@ -43,39 +53,48 @@ form holds.</p>
 <strong>radio</strong>, <strong>yes/no</strong>, <strong>true/false</strong>,
 <strong>slider</strong> and <strong>SQL</strong> fields. Not a calc or a checkbox field,
 nor a field with <code>@CALCTEXT</code>, <code>@CALCDATE</code>, <code>@SETVALUE</code>,
-<code>@PREFILL</code> or <code>@DOWNLOAD-COUNT</code>, whose value REDCap writes again by itself, nor a field with
-<code>@RICHTEXT</code> or an ontology search (BioPortal, FHIR or any other service),
-whose widget keeps its own copy of the text and saves it over the field. A field that another
-rule returns a value to (<code>@UVEXISTS</code> or <code>@UVRANGE</code>
+<code>@PREFILL</code>, <code>@DOWNLOAD-COUNT</code>, <code>@LANGUAGE-CURRENT-FORM</code>
+or <code>@LANGUAGE-CURRENT-SURVEY</code>, whose value REDCap writes again by itself, nor a
+field with <code>@RICHTEXT</code> or an ontology search (BioPortal, FHIR or any other
+service), whose widget keeps its own copy of the text and saves it over the field. A
+field that another rule returns a value to (<code>@UVEXISTS</code> or <code>@UVRANGE</code>
 <code>"return"</code>) cannot be locked either, because that value is written again on
-every save.</p>
+every save. One of these tag names inside another tag's quoted text, as in
+<code>@PLACEHOLDER="see @SETVALUE note"</code>, is text and refuses nothing.</p>
 
 <h2>What is locked, and where</h2>
 
 <ul>
-<li>The first save of a value locks the field, whoever makes it. A
-    <strong>blank</strong> and a <strong>missing data code</strong> lock nothing, so a
-    field marked "unknown" can still be filled in later.</li>
-<li>A member of a named role may change the value. The lock then moves to the new
-    value. A member who clears it releases the lock, and the next value saved locks it
-    again. Roles are read when the audit or the scan runs, not as they were at the
-    save, because REDCap's log names who saved but not the role they held. A change
-    counts as the role's while its maker holds the role. Rights that have expired and a
-    suspended account hold no role, and an administrator who is not a user of the project
-    is locked out like everyone else outside the roles.</li>
+<li>The first save of a value locks the field, whoever makes it, also a save REDCap
+    accepts with a required field still missing. A <strong>blank</strong> and a
+    <strong>missing data code</strong> lock nothing, so a field marked "unknown" can still
+    be filled in later.</li>
+<li>A member of a named role sees the field open and may change the value. The lock then
+    moves to the new value. A member who clears it releases the lock, and the next value
+    saved locks it again. A survey respondent holds no role, so on a survey the field is
+    locked for everyone. Rights that have expired and a suspended account hold no role,
+    and an administrator who is not a user of the project is locked out like everyone
+    else outside the roles.</li>
+<li>REDCap's log names who saved but not the role they held. So the audit of a save
+    notes, for each save of a locked field it judges, whether its maker held one of the
+    roles then (a <code>uvalidate-writeonce-role</code> entry in the module log, which
+    holds no value), and later audits and scans read that note. A data manager's
+    correction stays theirs after they leave the role, and a role granted later excuses
+    nothing. A save with no note (an import, an API call, a save audited before 2.5.0, or
+    one made while the module's log is <code>off</code>) is judged by the roles its maker
+    holds when the audit or the scan runs.</li>
 <li>REDCap logs a field only when its value changes. A member of a named role who wants
     to keep a value that someone outside the roles saved saves the field twice: another
     value, then that one.</li>
 <li>On a form or a survey the locked field is read-only for everyone outside the roles,
-    with a short note under it. A text box is made read-only, the radio buttons are
-    disabled and their "reset" link hidden, the enhanced radio buttons take no clicks,
-    the slider is disabled, and the date picker is kept from opening, with its button and
-    REDCap's Today and Now buttons hidden. Nothing the form posts is disabled, since
-    REDCap would then save the field blank: a dropdown takes no clicks instead, and a
-    change made with the keyboard or a script is undone and the note says so. A dropdown
-    or SQL field whose saved code is no longer one of its choices gets that code back as
-    an option. The lock touches only the field's own controls: a field embedded in its
-    row keeps its own buttons.</li>
+    with the note under it. A text box is made read-only, the radio buttons are disabled
+    and their "reset" link hidden, the enhanced radio buttons take no clicks, the slider is
+    disabled, and the date picker is kept from opening, with its button and REDCap's Today
+    and Now buttons hidden. Nothing the form posts is disabled, since REDCap would then
+    save the field blank: a dropdown takes no clicks instead, and a change made with the
+    keyboard or a script is undone and the note says so. A dropdown or SQL field whose
+    saved code is no longer one of its choices gets that code back as an option. A locked
+    field that branching logic hides keeps its value.</li>
 <li>When the user roles cannot be read, the field is locked for everyone, and the note
     says the role could not be checked. When the saved value cannot be read, the field
     is not locked; staff see a note saying so, and the audit still checks a change.</li>
@@ -83,21 +102,18 @@ every save.</p>
     or Next on a multi-page survey, going back finds it locked.</li>
 <li>Another rule on a locked field still shows its note. It holds the save only when it
     also reads a field of this form that the person can change, and only once that field
-    has changed on the page, a checkbox option by option. A calc, or a field with
-    <code>@CALCTEXT</code> or <code>@CALCDATE</code>, stands for the fields it is worked out
-    from on this event and instance, through other calcs too. The value each field opened
-    with is read after REDCap's own start-up on the page, once its calcs, branching and
-    action tags have filled their fields. So a field REDCap fills as the page starts
-    (<code>@NOW</code>, <code>@TODAY</code>, <code>@DEFAULT</code>, <code>@SETVALUE</code>)
-    counts only once the person changes it, and so does a field with
-    <code>@READONLY</code> or <code>@HIDDEN</code>. A field with <code>@LATITUDE</code> or
-    <code>@LONGITUDE</code> never counts, since REDCap fills it later, once the browser
-    gives its position; the tag name inside another tag's quoted text is not read as the
-    tag. A violation already saved when the page opened, or one between two locked fields,
-    never holds it, on Save or on Enter.</li>
-<li>The lock lives in the browser only. A change made through the API, the Data Import
-    Tool or a script that bypasses the form is found afterwards, from REDCap's log, by
-    the audit of the next save of the form that holds the field and by the scan.</li>
+    has changed on the page; a calc stands for the fields it is worked out from. A field
+    REDCap fills as the page starts (<code>@NOW</code>, <code>@TODAY</code>,
+    <code>@DEFAULT</code>, <code>@SETVALUE</code>) counts only once the person changes it,
+    and a field with <code>@LATITUDE</code> or <code>@LONGITUDE</code> never counts. A
+    violation already saved when the page opened, or one between two locked fields, never
+    holds the save, on Save or on Enter.</li>
+<li>The lock lives in the browser only. It does not stop the Data Import Tool, the API,
+    the REDCap Mobile App, a page opened before the value was first saved (a second tab, or
+    a second person on the record) and saved after, a survey's Start Over, or a deletion of
+    a form's data, an event or an instance. Each is found afterwards, from REDCap's log, by
+    the audit of the next save of the form that holds the field and by the scan. The
+    locked value is not written back.</li>
 </ul>
 
 <h2>Audit</h2>
@@ -105,22 +121,33 @@ every save.</p>
 <p>The post-save audit reads the field's saves from REDCap's log and logs a value
 changed or cleared after the lock as <code>type: writeonce</code> with reason
 <code>changed</code> or <code>cleared</code>, plus <code>locked_at</code> (when the lock
-was set) and <code>changed_at</code> (when the current value was saved). The Validation
-scan reports it with the day it was locked. Each record and event is read on its own,
-back to the row REDCap writes when it makes the record. That row counts only when its
-record id line comes before every other Text or Notes value in it, since a Notes value
-could hold a typed copy of that line. A deletion of the whole record
-starts a new history, and so does an erase of all the project's records (Erase all data,
-or deleting every record when the project moves to production). A deletion of one form or
-one event at another event changes nothing.</p>
+was set), <code>changed_at</code> (when the current value was saved), and
+<code>locked_by</code> and <code>changed_by</code>, the users who saved the locked value
+and the one over it (keyed fingerprints of the names when the log mode keeps no record id;
+no <code>locked_by</code> when <code>since</code> locked the value). The Validation scan
+reports it with the day it was locked.</p>
+
+<p>Each record and event is read on its own, back to the row REDCap writes when it makes
+the record. That row counts only when its record id line comes before every other Text or
+Notes value in it, since a Notes value could hold a typed copy of that line. A deletion of
+the whole record starts a new history, and so does an erase of all the project's records
+(Erase all data, or deleting every record when the project moves to production). A
+deletion of one form or one event at another event changes nothing. A deletion of one
+form's data at this event, or of this event, reads as a clearing of the fields it removed
+on the instance it names, by the person who deleted, so a locked field among them is
+reported as cleared.</p>
 
 <p>These are reported as rule problems, never as a pass:</p>
 
 <ul>
-<li>a log that holds more rows of the record and event than the audit reads (5,000);</li>
-<li>a deletion of this event's data or of one arm, a deletion at another event the log
-    does not describe as one form or one event, and in a project of several arms every
-    deletion of the record, since the check cannot tell what it removed;</li>
+<li>a log that holds more rows than the audit reads (5,000 rows of this event, or 20,000
+    of the record in all);</li>
+<li>a deletion of one form at this event whose row names the instance but not the fields
+    (for that instance), a deletion of this event that names no instance or is described
+    in no way the check knows, and a deletion of one arm;</li>
+<li>a deletion at another event the log does not describe as one form or one event, and in
+    a project of several arms every deletion of the record, since the check cannot tell
+    what it removed;</li>
 <li>a record whose log does not show it being made: one renamed while its saves stay
     logged under the old name, or one that came with a copied project. Renaming the
     record id field after records exist does this to every record;</li>
@@ -132,10 +159,7 @@ one event at another event changes nothing.</p>
     Text or Notes value before that line. A save written before a field was moved breaks
     the order too: moving any field of a form after records exist, locked or not, can
     leave the Text and Notes values of the saves made before the move not checked, the
-    save that made the record included. In such a save, every value from its first Text
-    or Notes value on is not checked; a field of another type written before every Text
-    and Notes value is still read, and the record id field does not count as a Text
-    value here;</li>
+    save that made the record included;</li>
 <li>a value the log never shows saved;</li>
 <li>user roles that cannot be read when a change needs them.</li>
 </ul>

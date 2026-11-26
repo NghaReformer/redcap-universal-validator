@@ -45,13 +45,13 @@ entry or a report that names one of these versions means the tag beside it:
 | `universal_validator_v2.4.1` | v2.4.1 | an untagged build (4b55ce4) |
 
 **From the REDCap repository** (once published): Control Center → External
-Modules → **View modules available in the repository** → find *Universal Field
-Validator* → **Download** → **Enable**.
+Modules → **View modules available in the repository** → find *Universal REDCap
+Validation Toolkit* → **Download** → **Enable**.
 
 ## 2. Enable it on a project (project administrator)
 
-Project **External Modules** page → **Enable a module** → *Universal Field
-Validator*.
+Project **External Modules** page → **Enable a module** → *Universal REDCap
+Validation Toolkit* (called Universal Field Validator up to 2.4.x).
 
 ## 3. Add validation rules
 
@@ -213,7 +213,9 @@ save, the lookups read the data table, and lookups from surveys are refused.
   deleted unless the system setting *delete every table this module created
   ... when the module is disabled* (`scan-system-drop-tables-on-disable`) is
   checked. It is off by default, so that disabling and enabling again loses
-  no scan. With it checked, all the module's tables are dropped.
+  no scan. With it checked, every table the module created is dropped except
+  the four of the `@UVCOUNTER` ledger, which are kept so that a counter made
+  again does not give its numbers again.
 - **To remove the tables by hand** after disabling without that setting, drop
   every table whose name starts with `uv_` in the list above.
 - The module's project and system settings and its log entries are kept by

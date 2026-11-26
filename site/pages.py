@@ -78,9 +78,9 @@ PAGES = [
         title="@UVALIDATE — check-character and regex field validation in REDCap",
         heading="@UVALIDATE",
         description=(
-            "@UVALIDATE is a REDCap action tag that validates a field against a check "
-            "character (ISO/IEC 7064, Damm, Verhoeff, Luhn) or a regex format pattern, "
-            "live as the value is typed."
+            "@UVALIDATE is a REDCap action tag that checks an ID's check character (ISO/IEC 7064, "
+            "Damm, Verhoeff, Luhn, GS1 and others), its format pattern, or both, live as the value "
+            "is typed."
         ),
         nav_label="@UVALIDATE",
         keywords=("@UVALIDATE", "REDCap action tag", "check character", "check digit",
@@ -92,9 +92,9 @@ PAGES = [
         title="@UVASSERT — cross-field constraint validation in REDCap",
         heading="@UVASSERT",
         description=(
-            "@UVASSERT is a REDCap action tag that blocks a field unless a condition "
-            "across other fields holds — date ordering, dose ceilings, confirm-a-value "
-            "pairs — checked live and enforced at save."
+            "@UVASSERT is a REDCap action tag that marks a field invalid unless a condition across "
+            "fields holds, such as date order, a dose limit or a value typed twice. It is checked "
+            "live, and blockSave can hold the save."
         ),
         nav_label="@UVASSERT",
         keywords=("@UVASSERT", "REDCap action tag", "cross-field validation",
@@ -106,9 +106,9 @@ PAGES = [
         title="@UVREQUIRED — conditional required fields in REDCap",
         heading="@UVREQUIRED",
         description=(
-            "@UVREQUIRED is a REDCap action tag that makes a field required only while "
-            "a condition is true, and can actually block the save instead of only "
-            "warning like REDCap's native required flag."
+            "@UVREQUIRED is a REDCap action tag that makes a field required, always or only while "
+            "a condition is true, and can hold the save instead of only warning as REDCap's own "
+            "required flag does."
         ),
         nav_label="@UVREQUIRED",
         keywords=("@UVREQUIRED", "REDCap action tag", "conditional required",
@@ -120,9 +120,9 @@ PAGES = [
         title="@UVUNIQUE — enforce unique field values across REDCap records",
         heading="@UVUNIQUE",
         description=(
-            "@UVUNIQUE is a REDCap action tag that checks a value against every other "
-            "record as it is typed, with project, DAG or event scope and optional "
-            "composite keys. REDCap has no native field-level uniqueness."
+            "@UVUNIQUE is a REDCap action tag that checks a value against the other records when "
+            "it is entered or changed, with project, DAG, event or record scope, composite keys "
+            "and other fields to search."
         ),
         nav_label="@UVUNIQUE",
         keywords=("@UVUNIQUE", "REDCap action tag", "unique field", "duplicate check",
@@ -134,9 +134,9 @@ PAGES = [
         title="@UVCHOICES — dynamic choice filtering for REDCap radio, dropdown and checkbox fields",
         heading="@UVCHOICES",
         description=(
-            "@UVCHOICES is a REDCap action tag that shows or hides individual choices of "
-            "a radio, dropdown or checkbox field based on the live values of other "
-            "fields — cascading country to region to site in a single field."
+            "@UVCHOICES is a REDCap action tag that shows or hides single choices of a radio, "
+            "dropdown or checkbox field while a condition on other fields holds, such as a site "
+            "list that follows the country chosen above it."
         ),
         nav_label="@UVCHOICES",
         keywords=("@UVCHOICES", "REDCap action tag", "dynamic choices", "cascading dropdown",
@@ -148,8 +148,9 @@ PAGES = [
         title="@UVWINDOW — visit windows and no-future-date checks for REDCap date fields",
         heading="@UVWINDOW",
         description=(
-            "@UVWINDOW is a REDCap action tag that checks a date lies in a window around "
-            "another date, such as a visit 21 to 35 days after baseline, or is not in the future."
+            "@UVWINDOW is a REDCap action tag that checks a date lies in a window around another "
+            "date, today or a fixed date, such as a visit 21 to 35 days after baseline, falls in a "
+            "calendar period, or is not in the future or the past."
         ),
         nav_label="@UVWINDOW",
         keywords=("@UVWINDOW", "REDCap action tag", "visit window", "date validation",
@@ -174,8 +175,9 @@ PAGES = [
         title="@UVRANGE — plausible ranges for lab values and vital signs in REDCap",
         heading="@UVRANGE",
         description=(
-            "@UVRANGE is a REDCap action tag that checks a number against two ranges: a soft "
-            "range that asks before saving an unusual value, and a hard range that holds an implausible one."
+            "@UVRANGE is a REDCap action tag that checks a number against a soft range that asks "
+            "before saving an unusual value and a hard range that holds an implausible one, child "
+            "growth z-scores against the WHO references included."
         ),
         nav_label="@UVRANGE",
         keywords=("@UVRANGE", "REDCap action tag", "range check", "plausibility check",
@@ -236,11 +238,12 @@ PAGES = [
     ),
     Page(
         slug="install",
-        title="Install the Universal REDCap Validation Toolkit REDCap external module",
+        title="Install the Universal REDCap Validation Toolkit (REDCap external module)",
         heading="Installing the module",
         description=(
-            "How to install and enable the Universal REDCap Validation Toolkit external module on a "
-            "REDCap instance, and where the per-project rules are configured."
+            "How to install, upgrade and enable the Universal REDCap Validation Toolkit external module: "
+            "versions, the module folder, the tables and crons it creates, project settings and the "
+            "opt-in Validation scan."
         ),
         nav_label="Install",
         keywords=("REDCap module install", "external module", "REDCap administrator"),

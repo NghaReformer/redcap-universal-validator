@@ -7,8 +7,10 @@ checks both when the field is left and again when the form is saved. Outside the
 
 <h2>Syntax</h2>
 
-<p><strong>JSON form only.</strong> At least one of <code>soft</code> and
-<code>hard</code>.</p>
+<p><strong>JSON form only</strong>, as an action tag in the field annotation. At least
+one of <code>soft</code> and <code>hard</code>, except for a growth rule that only writes
+or shows values not made from a limit (below). A tag that names a setting twice is
+refused.</p>
 
 <pre><code>@UVRANGE={"soft":[12,17.5],"hard":[3,25],"unit":"g/dL"}
 
@@ -28,19 +30,24 @@ checks both when the field is left and again when the form is saved. Outside the
 <tr><td><code>softBlock</code></td><td><code>confirm</code> (default): the save asks first;
     <code>off</code>: the note only</td></tr>
 <tr><td><code>hardBlock</code></td><td><code>hard</code> (default): the save is held;
-    <code>confirm</code>: the save asks first</td></tr>
+    <code>confirm</code>: the save asks first. It also covers a value that is not a
+    number</td></tr>
 <tr><td><code>unit</code></td><td>A short label shown in the note, such as
     <code>g/dL</code> (up to 20 characters)</td></tr>
 <tr><td><code>message</code>, <code>when</code>, <code>caseSensitive</code></td>
-    <td>As for the other tags</td></tr>
+    <td>As for the other tags. <code>message</code> replaces the note for both ranges
+    and for a value that is not a number. <code>when</code> may use
+    <code>+ - * /</code> and <code>abs()</code> only where the project turns on "Enable
+    arithmetic in conditions"</td></tr>
 </tbody>
 </table>
 </div>
 
 <p>Limits and values are compared as exact decimals, so <code>17.50</code> equals
 <code>17.5</code>. A limit is kept exactly as written, quoted or not, so
-<code>0.12345678901234567890</code> keeps all twenty digits. <code>blockSave</code> is
-refused: use <code>softBlock</code> and <code>hardBlock</code>.</p>
+<code>0.12345678901234567890</code> keeps all twenty digits, up to 64 characters once
+any exponent is written out. <code>blockSave</code> is refused: use
+<code>softBlock</code> and <code>hardBlock</code>.</p>
 
 <h2>Field types</h2>
 
@@ -61,14 +68,16 @@ accepts anything, so a value that is not a number is reported as implausible.</p
     that need a second look.</li>
 <li>A <strong>calc</strong> field is noted but never holds the save, since nobody typed
     it. A read-only field is the same.</li>
-<li><strong>Different limits per group</strong>: one tag per group, each with its own
-    <code>when</code>. When no <code>when</code> is true the field is not checked; add one
+<li>For <strong>different limits per group</strong>, write one tag per group, each with
+    its own <code>when</code>. When no <code>when</code> is true the field is not checked; add one
     tag without <code>when</code> to cover everyone else. A selector on another form is
     read when the page opens, so that check is advisory and never blocks.</li>
 <li>With event and instance references turned on in the project settings,
     <code>when</code> may read another event or instance, such as
     <code>[baseline_arm_1][sex]</code>. Such a rule never blocks on the page; the audit
     and the scan check it. The <code>references</code> key is refused.</li>
+<li>With <code>@UVJUSTIFY</code> on the field, a value that breaks the rule saves once
+    its reason field holds a reason, and the audit and the scan report it apart.</li>
 <li>The exponent form REDCap's number validation accepts is a number:
     <code>1.5E1</code> is 15. Thousands separators (<code>1,200</code>) and a unit typed
     into the box are not numbers.</li>
@@ -93,25 +102,32 @@ software computes it.</p>
 <table>
 <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>reference</code></td><td>The reference: <code>who-wfa</code>,
-    <code>who-lhfa</code>, <code>who-bfa</code>, <code>who-hcfa</code>, <code>who-acfa</code>,
-    <code>who-ssfa</code>, <code>who-tsfa</code>, <code>who-wfl</code>, <code>who-wfh</code>
-    (WHO 2006, birth to 5 years) or <code>who2007-wfa</code>, <code>who2007-hfa</code>,
-    <code>who2007-bfa</code> (WHO 2007, 5 to 19 years)</td></tr>
+<tr><td><code>reference</code></td><td>The reference's id. The WHO 2006 ones are
+    <code>who-wfa</code>, <code>who-lhfa</code>, <code>who-bfa</code>, <code>who-hcfa</code>
+    (birth to 5 years), <code>who-acfa</code>, <code>who-ssfa</code>, <code>who-tsfa</code>
+    (3 months to 5 years), <code>who-wfl</code> (45 to 110 cm, lying) and
+    <code>who-wfh</code> (65 to 120 cm, standing); the WHO 2007 ones are
+    <code>who2007-wfa</code> (5 to 10 years), <code>who2007-hfa</code> and
+    <code>who2007-bfa</code> (5 to 19 years)</td></tr>
 <tr><td><code>sex</code>, <code>male</code>, <code>female</code></td><td>The field holding
     the sex, and the codes it stores for male and for female</td></tr>
 <tr><td><code>age</code></td><td><code>{"dob":"[dob]","at":"[visit_date]"}</code>,
     <code>{"days":"[age_days]"}</code> or <code>{"months":"[age_months]"}</code></td></tr>
-<tr><td><code>by</code></td><td>For weight-for-length or weight-for-height: the field
-    holding the length or height in cm</td></tr>
+<tr><td><code>by</code></td><td>For a reference by length or height, such as
+    weight-for-length or weight-for-height: the field holding the length or height in cm,
+    in place of <code>age</code></td></tr>
 <tr><td><code>measured</code></td><td><code>{"field":"[measured]","lying":"1","standing":"2"}</code>:
     the field that says how the child was measured, for WHO's 0.7 cm correction on
-    length/height-for-age, weight-for-length and weight-for-height</td></tr>
+    length/height-for-age, weight-for-length and weight-for-height. Other references
+    refuse it, unless their index entry has a <code>position</code></td></tr>
 <tr><td><code>soft</code>, <code>hard</code></td><td>z-score limits, from -20 to 20</td></tr>
 <tr><td><code>plausible</code></td><td><code>[low, high]</code> in the reference's unit,
     judged when no z-score can be worked out (a blank date of birth, say)</td></tr>
-<tr><td><code>measureScale</code></td><td>Multiplies the typed value before the z-score:
-    <code>0.001</code> for grams typed into a reference in kg</td></tr>
+<tr><td><code>measureScale</code></td><td>Multiplies the typed value before the z-score,
+    from 0.000001 to 1000000: <code>0.001</code> for grams typed into a reference in
+    kg</td></tr>
+<tr><td><code>unit</code></td><td>With a reference, refused unless
+    <code>measureScale</code> is set: it then names the unit the field holds</td></tr>
 </tbody>
 </table>
 </div>
@@ -125,22 +141,28 @@ for every moderately malnourished child unless <code>"softBlock":"off"</code>.</
 <ul>
 <li>A value that is not a number, or a measurement of 0 or below, is implausible
     whatever the inputs say.</li>
-<li>A blank input, a sex code that is neither male nor female, and an age or length
-    outside the reference check nothing, unless <code>plausible</code> judges the value.
-    On a data entry form a grey note says why, and the audit logs the value as not
-    evaluated. Sex codes match without regard to letter case unless
-    <code>caseSensitive</code> is true.</li>
+<li>A blank input (a missing data code counts as blank), a sex code that is neither
+    male nor female, an age or length outside the reference, a measurement dated before
+    the birth and a saved date the rule cannot read check nothing, unless
+    <code>plausible</code> judges the value. On a data entry form a grey note says why,
+    and the audit logs the value as not evaluated. Sex codes match without regard to
+    letter case unless <code>caseSensitive</code> is true.</li>
 <li>Tags that name different references on one field all apply (weight-for-age and
     weight-for-height on one weight, say). The worst result decides, and the note has
-    one line per reference.</li>
+    one line per reference. Tags that name the same reference branch, as tags with
+    fixed limits do: each needs its own <code>when</code>, and one may go without.</li>
 <li>A page carries at most four whole reference tables by default, a number an
     administrator can change. With the sex saved on another form, a table counts half.
-    A rule past the limit is checked when the record is saved.</li>
-<li>Inputs on another form, or in another event, are read when the page opens and the
-    z-score note does not block there. A survey, and a user without rights to that form,
-    are not sent the values of another form: the page checks only that the value is a
-    number above 0, and holds the save when it is not; the z-score is checked when the
-    record is saved. A rule with an input in another event never blocks, on a survey
+    A rule past the limit is checked when the record is saved; the page still checks
+    that the value is a number above 0.</li>
+<li>Inputs on another form, or in another event, are read when the page opens. With an
+    input on another form the z-score note does not block there, while a value that is
+    not a number above 0 still follows <code>hardBlock</code>. A survey, and a user
+    without rights to that form, are not sent the values of another form: the page
+    checks only that the value is a number above 0, and holds the save when it is not;
+    the z-score is checked when the record is saved. The project setting <strong>Shared reference fields</strong> lets
+    every data entry form read a listed input whatever the user's form rights (never a
+    survey). A rule with an input in another event never blocks, on a survey
     either.</li>
 <li>A limit the reference can never pass is a configuration error. Some references give
     no z-score below (or above) a point at some ages: at 5 years, WHO triceps
@@ -165,14 +187,11 @@ exports. <code>return</code> maps each value to a field.</p>
 
 <pre><code>@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2",
           "age":{"dob":"[dob]","at":"[visit_date]"},"soft":[-2,2],"hard":[-5,5],
-          "return":{"z":"[wfa_z]","lower":"[wfa_low]","upper":"[wfa_high]","range":"[wfa_range]"}}
-
-@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2",
-          "age":{"dob":"[dob]","at":"[visit_date]"},
-          "return":{"percentile":"[wfa_pct]","valueAtZ:-2":"[wfa_sd_m2]",
+          "return":{"z":"[wfa_z]","lower":"[wfa_low]","upper":"[wfa_high]","range":"[wfa_range]",
+                    "percentile":"[wfa_pct]","valueAtZ:-2":"[wfa_sd_m2]",
                     "valueAtPercentile:50":"[wfa_p50]","valueAtPercentile:97":"[wfa_p97]"}}</code></pre>
 
-<p>For a boy of exactly one year weighing 9.6 kg the two rules write these values.</p>
+<p>For a boy of exactly one year weighing 9.6 kg the rule writes these values.</p>
 
 <div class="scroll">
 <table>
@@ -197,10 +216,9 @@ exports. <code>return</code> maps each value to a field.</p>
 </table>
 </div>
 
-<p>The second rule has no <code>soft</code> or <code>hard</code>, since none of its four
-values is made from a limit. With the weight still blank, <code>wfa_z</code> and
-<code>wfa_pct</code> stay empty and the bounds and the three weights are still written, so
-the form shows them before anything is measured. For a girl of the same age the range is
+<p>With the weight still blank, <code>wfa_z</code> and <code>wfa_pct</code> stay empty and
+the bounds and the three weights are still written, so the form shows them before
+anything is measured. For a girl of the same age the range is
 <code>7.1 to 11.5 kg</code>.</p>
 
 <h3>The values and the keys that shape them</h3>
@@ -268,8 +286,9 @@ the form shows them before anything is measured. For a girl of the same age the 
     to <code>lower</code>, <code>upper</code> and <code>range</code>, <code>decimals</code>
     to those and to the values at a z-score or percentile, and
     <code>percentileDecimals</code> to <code>percentile</code>. A rule that sets one of
-    these keys and returns none of the values it applies to is refused, so
-    <code>"return":{"z":"[wfa_z]"},"decimals":3</code> is a configuration error.</li>
+    these keys, and neither returns nor shows in its page table any of the values it
+    applies to, is refused, so <code>"return":{"z":"[wfa_z]"},"decimals":3</code> is a
+    configuration error.</li>
 <li><strong>The ends of the percentile scale.</strong> The percentile stays one unit of its
     last decimal inside 0 and 100. At one decimal <code>0.1</code> stands for every
     percentile below 0.15 and <code>99.9</code> for every one from 99.85 up, so a boy of
@@ -310,9 +329,13 @@ the form shows them before anything is measured. For a girl of the same age the 
     measured field, or <code>"percentileDecimals":0</code>) may go into an integer field;
     <code>z</code> never does. A field with comma-decimal validation gets a comma, and a
     field without validation takes the decimal mark of the measured field.</li>
-<li>A field filled by <code>@CALCTEXT</code>, <code>@CALCDATE</code> or
-    <code>@SETVALUE</code>, or one that shows <code>@RICHTEXT</code> or a BioPortal
-    ontology search, is refused.</li>
+<li>A field filled by <code>@CALCTEXT</code>, <code>@CALCDATE</code>,
+    <code>@SETVALUE</code> or <code>@PREFILL</code>, or one that shows
+    <code>@RICHTEXT</code> or a BioPortal ontology search, is refused.</li>
+<li>Each field must be <code>@READONLY</code> or <code>@HIDDEN</code> on the data entry
+    form and on the survey page (the <code>-FORM</code> and <code>-SURVEY</code> forms
+    count for their own page), since a value typed there is overwritten at the next
+    check. A field that can be typed into is refused.</li>
 <li><strong>No chains.</strong> A rule that returns values cannot read a returned field,
     its own or another rule's, in its <code>when</code>, an input or its measurement. The
     save works out every returned value from the record as it was saved, so a chain would
@@ -328,26 +351,29 @@ the form shows them before anything is measured. For a girl of the same age the 
     z-score). The first fill does not mark the form as changed. After a change REDCap hears
     an input and a change event, so its calculations and branching logic that read the
     field run. When an input is on a form the page may not show, the page leaves the
-    fields as they are and the save writes them.</li>
-<li><strong>On save</strong>, for a form, a survey, an import and the API. The post-save
-    audit works out the same values from the saved record and writes those that differ.
-    The write appears in the record's log as an update by the user who saved, and is not
-    audited again. These values are written before any other rule is checked, so an
-    <code>@UVREQUIRED</code> on the z-score field checks the new value. An entry REDCap
-    refuses to write, such as a locked form, is logged, and the others are still
-    written.</li>
+    fields as they are and the save writes them. A locked form, a locked record and a
+    form the user may only read are not filled on the page.</li>
+<li><strong>On save</strong> of a form or a survey. The post-save audit works out the
+    same values from the saved record and writes those that differ. The write appears in
+    the record's log as an update by the user who saved, and is not audited again. These
+    values are written before any other rule is checked, so an <code>@UVREQUIRED</code>
+    on the z-score field checks the new value. An entry REDCap refuses to write, such as
+    a locked form, is logged, and the others are still written. The save writes only
+    into a form the person who saved may change.</li>
+<li>An <strong>import or an API write</strong> leaves the fields as they were, since
+    REDCap runs no save hook for it. The Validation scan reports such a field as
+    "Returned value out of date".</li>
 <li>A rule with an input in another event is checked in every visit it applies to, so
     saving the enrolment form after correcting the date of birth refills the fields of
     every visit.</li>
 <li><strong>The rule owns its fields.</strong> When there is nothing to report (a blank
     sex, an age or length outside the reference, a <code>when</code> that is false) the
-    fields are emptied. A field holding the same number spelled another way
-    (<code>7.80</code> for <code>7.8</code>) is not rewritten. Mark the fields
-    <code>@READONLY</code>, since a value typed there is overwritten at the next
-    check.</li>
+    fields are emptied. A branched rule owns the fields of every branch, so the branch
+    that applies fills its own and empties the others'. A field holding the same number
+    spelled another way (<code>7.80</code> for <code>7.8</code>) is not rewritten.</li>
 <li>The project setting "@UVRANGE returned values" (<code>range-return-no-save</code>)
-    keeps the page fill and writes nothing when a record is saved. The Validation scan
-    never writes.</li>
+    keeps the page fill and writes nothing when a record is saved; the scan then does
+    not compare the fields either. The Validation scan never writes.</li>
 </ul>
 
 <h2>Growth chart and table on the form</h2>
@@ -364,21 +390,24 @@ check is the same without them. A rule that only shows needs no limits.</p>
 <ul>
 <li>Up to 9 curves, at percentiles or z-scores (<code>{"z":[-2,0,2]}</code>); without
     <code>lines</code>, 0 and each of the rule's limits. <code>bands</code> shades the
-    <code>soft</code> range.</li>
+    <code>soft</code> range, so it needs a <code>soft</code> limit.</li>
 <li>The point sits at the child's age and the typed value, or as an arrow at the edge
     when it lies outside. On a table read by the nearest or the completed row, it sits at
     the row the check reads, so it falls on the side of a curve the verdict gives. The
     chart's description, for screen readers, gives the reference, the value, the z-score
     and the percentile. Only the point moves when the value changes.</li>
 <li>The chart fits the field's cell, 320 to 640 pixels wide. The x axis counts months
-    while the chart spans less than two years, years beyond, cm for weight-for-length,
-    or the <code>chartUnit</code> of the reference (weeks for gestational age). The y axis
-    spans at least the reference at z-scores -2 to 2, so a chart of the median alone has
-    room for every child in that range. <code>"y":"z"</code> draws z-scores instead of the measurement, and
-    <code>span</code> fixes the ages shown.</li>
+    while the chart spans less than two years, years beyond, cm for a reference by
+    length or height, or the <code>chartUnit</code> of the reference (weeks for
+    gestational age). The y axis is in the field's unit (grams with
+    <code>measureScale</code>) and spans at least the reference at z-scores -2 to 2, so a
+    chart of the median alone has room for every child in that range.
+    <code>"y":"z"</code> draws z-scores instead of the measurement, and <code>span</code>
+    fixes the ages shown.</li>
 <li><code>"table":true</code> shows this visit's age, value, z-score and percentile;
-    <code>columns</code> picks any value <code>return</code> writes. <code>"rows":"curve"</code>
-    with a <code>step</code> lists the reference's own values instead, at most 100 rows.</li>
+    <code>columns</code> picks up to 16 of the values <code>return</code> writes,
+    <code>age</code> and <code>value</code>. <code>"rows":"curve"</code> with a
+    <code>step</code> lists the reference's own values instead, at most 100 rows.</li>
 <li>Each label can be a text per Multi-Language Management language, and the x title
     can hold <code>{unit}</code> for the unit's word; the module's other words are
     English. The box is open on data entry and closed on surveys; <code>open</code>
@@ -397,6 +426,7 @@ with reason <code>soft-low</code>, <code>soft-high</code>, <code>hard-low</code>
 <code>not-positive</code>, <code>plausible-low</code> or <code>plausible-high</code>,
 whatever <code>softBlock</code> says, and the Validation scan counts it. A growth
 finding carries its reference, and its z-score only where values are kept raw (an audit
-log set to raw values, a scan that stores raw values). The scan's report, when it returns, labels each one
-an unusual value, an implausible value, not a number or (for a growth reference) not a
-positive measurement, with the expected or allowed range.</p>
+log set to raw values, a scan that stores raw values). The scan's report labels each
+finding an unusual value, an implausible value, not a number or (for a growth reference)
+not a positive measurement, with the expected or allowed range, and a returned field
+that no longer matches the record as "Returned value out of date".</p>

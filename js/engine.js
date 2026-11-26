@@ -8859,8 +8859,8 @@ function QRIDWriteOnceInit(QRID_CONFIG){
    field's other modes (QRID_setModeState) and REDCap's branching. A reason
    never adds a hold: a rule with blockSave "off" still only warns, a lookup
    still on its way still makes the save wait a short while, and a locked write-once field stays
-   locked. Without the reason field on this
-   page (another survey page) the tag does nothing here, and a reason field
+   locked. A reason field on another survey page never reaches here: the
+   server refuses that pair (justifyAcrossPages, JUS-5). A reason field
    the person cannot see gives no reason: its row hidden by branching logic,
    or, for a field embedded in another's label, the row it sits in now
    (QRID_fieldHidden, the guard's own test). Fields of every type are found
