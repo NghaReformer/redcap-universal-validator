@@ -897,13 +897,19 @@ that it is not after today or not before it:
 ```
 
 - **JSON form only.** `window` is `[earliest, latest]` in whole units from the
-  `from` date, both ends included; `null` leaves an end open and negative bounds
-  count back. `unit` is `days` (default), `weeks`, `months` or `years`, and also
-  `minutes` or `hours` on datetime fields. `from` is a field, `today`, `now` or a
+  `from` date, both ends included, up to 36,500 units either way; `null` leaves
+  an end open and negative bounds count back. `unit` is `days` (default),
+  `weeks`, `months` or `years`, and also `minutes` or `hours` on datetime
+  fields; it applies to a `window` only. `from` is a field, `today`, `now` or a
   Y-M-D date. `period` (`week`, `month`, `quarter`, `year`) is the period holding
-  today or the `from` date, moved by `offset`; weeks start on Monday unless the
+  today or the `from` date, moved by `offset`: a whole number of periods, or
+  `[first, last]` (`[-3,-1]` is the three periods before), up to 1,200 either
+  way. Weeks start on Monday unless the
   project setting "First day of the week for @UVWINDOW" or `weekStart` says
-  Sunday. Optional `when`, `message`, `blockSave`.
+  Sunday. Optional `when`, `message` (a text, or a map of language ids to
+  texts), `blockSave`, `caseSensitive` and `references` (with event and
+  instance references on). With "Enable arithmetic in conditions" on, `when`
+  may use `+ - * /` and `abs()`; `from` takes no arithmetic.
 - **Judged on the day it was saved.** A part counted from today or now, a period
   without `from`, and `notPast` are judged on the form only for a new or changed
   value, and after saving against the day REDCap's log shows the value was
@@ -924,13 +930,19 @@ that it is not after today or not before it:
   @UVWINDOW "notFuture"** sets the time zone, when it differs from the server's.
 - **Blank checks nothing.** A blank field is not checked, and a date still
   being typed shows no verdict. A blank `from` date leaves the window part
-  unchecked; `notFuture` and `notPast` still apply.
+  unchecked; `notFuture` and `notPast` still apply. A field or a `from` date
+  marked with a Missing Data Code counts as blank.
 - **Other forms and events.** A `from` date on another form is read when the page
   opens and the window part is advisory (it never blocks); `notFuture` and
-  `notPast` keep their `blockSave`. On a survey, or without rights to that form,
-  the value never reaches the page: the browser checks only `notFuture` and
-  `notPast`, and staff see a note
-  that the window is checked on save. With event and instance references
+  `notPast` keep their `blockSave`. On a survey, or for a user without rights
+  to that form, the value never reaches the page: the browser checks only
+  `notFuture` and `notPast`, and staff see a grey line saying the window is
+  not checked on this page and that a date outside it is logged after the
+  save (no line in quiet mode). To check the window live for every signed-in
+  user, list the `from` field in the project setting "Shared reference
+  fields" (see [Keeping data entry fast](#keeping-data-entry-fast)); a survey
+  never reads it, and a `from` written with an event still needs rights to
+  its form. With event and instance references
   enabled, `from` may name another event: `[baseline_arm_1][visit_date]`. Its
   window part is advisory on the page, and `notFuture` and `notPast` keep their
   `blockSave`. A
@@ -940,7 +952,9 @@ that it is not after today or not before it:
 - **Audited.** The post-save audit logs `type: window` with reason
   `window-early`, `window-late`, `future` or `past`, and saving the `from` date's form
   re-checks the windows counted from it. The Validation scan reports the same
-  findings. Configure via field annotation only.
+  findings. A reason given under `@UVJUSTIFY` on the field lets a date that
+  breaks this rule be saved; the audit and the scan report it as saved with a
+  reason. Configure via field annotation only.
 
 ## Values that must already exist — the `@UVEXISTS` tag
 
@@ -964,7 +978,11 @@ the specimen ID on the collection form.
   a field of this record, `{"target":"[field of this record]"}`, up to 5 pairs;
   the target values must sit in the same entry as the searched value (one event
   row, or one repeat instance with its event row). Optional `when`, `message`,
-  `blockSave`, `surveys`, `return` and `where` (below).
+  `blockSave`, `caseSensitive`, `surveys`, `project`, `return`, `where` and
+  `whereMessage` (below). `when` reads fields of this entry only, with no
+  event or instance references even where the project turns them on, and the
+  tag takes no `references`. With "Enable arithmetic in conditions" on, `when` and `where`
+  may use `+ - * /` and `abs()`.
 - **Comparison of stored values.** Trimmed, with A-Z letter case ignored
   (`sp-1` finds `SP-1`) unless the rule sets `"caseSensitive":true`. When the
   searched field holds numbers (an integer or number Text field, a calc or a
@@ -1020,8 +1038,9 @@ the specimen ID on the collection form.
   survey a misconfigured rule shows only a general notice, and the "no access"
   reason staff see does not name a form or field.
 - **Who gets an answer.** Signed-in users are answered only when they may open
-  every form the lookup reads (the searched field, the `match` fields and the
-  `where` fields; a record-ID lookup without `where` needs no extra form), and at most 120 values a minute that the
+  every form the lookup reads (the tagged field's own form, the searched
+  field, the `match` fields, the `where` fields and the fields `return` copies
+  from; a record-ID lookup without `where` needs no extra form), and at most 120 values a minute that the
   session has not asked about before, shared with `@UVUNIQUE`. A user in a Data Access Group may check
   only records of their own group; they learn whether a value is saved in
   another group, never which record holds it. Staff in no group see the record the value
@@ -1045,7 +1064,9 @@ the specimen ID on the collection form.
   throttle. It is refused when any field the lookup touches is an Identifier
   (the field, the `match` fields, the searched field, the `where` fields, or the
   record-ID field for a record-ID lookup), and when the Identifier flags cannot
-  be read. Where the value index cannot answer, an `@UVEXISTS` answer costs a
+  be read. The tagged field must be on the survey being filled in: a field of
+  another instrument that is sometimes a survey gets no answer from that
+  survey's link. Where the value index cannot answer, an `@UVEXISTS` answer costs a
   read of the searched field (from the data table, or through REDCap when
   that cannot be read, narrowed or not), so survey lookups may cause
   at most 60 such reads a minute per project; past that they answer *could not
@@ -1095,7 +1116,8 @@ the specimen ID on the collection form.
   keyed hash under its key. At most 30 lookups a minute per browser session
   into one project. One project answers at most 1,200 a minute for signed-in
   data entry, another 1,200 for post-save checks and scans, and 120 for survey
-  respondents (the first two are Control Center settings), so one kind of
+  respondents (one Control Center setting gives both 1,200 counts, and another
+  the 30 a minute per session; the 120 for surveys is fixed), so one kind of
   caller cannot use up another's. Over any of them the answer is *could not
   check*, and the searched project's log gets one "throttled" line a minute.
 - **Copy fields of the entry found (`return`).**
@@ -1105,7 +1127,9 @@ the specimen ID on the collection form.
   The rule owns them: found fills, *not found*, a blank value or a false
   `when` empties, *could not check* leaves them. Each must be `@READONLY` or
   `@HIDDEN` (or the `-FORM` form) on the data-entry form; a field a person
-  could type into is refused. Several entries with
+  could type into is refused. A *found* answer is asked again when the field
+  is judged 30 seconds or more after it, since the entry it copies from may
+  have changed; Save never asks and goes by the answer it has. Several entries with
   different values copy nothing and an amber line says so; a user in a Data
   Access Group gets values only from their own group. Fields left this way
   keep what they hold only while it goes with the value in the field: once
@@ -1171,8 +1195,11 @@ slip:
   `null` leaves an end open, and the soft limits must lie inside the hard ones.
   Outside `soft`, the note is amber and `softBlock` decides (`off` or `confirm`,
   default `confirm`). Outside `hard`, or not a number, the note is red and
-  `hardBlock` decides (`confirm` or `hard`, default `hard`). `blockSave` is
-  refused. Optional `unit`, `when`, `message`.
+  `hardBlock` decides (`confirm` or `hard`, default `hard`). `blockSave` and
+  `references` are refused. Optional `unit`, `when`, `message` (a text, or a
+  map of language ids to texts) and `caseSensitive`. With "Enable arithmetic
+  in conditions" on, `when` may use `+ - * /` and `abs()`; the input keys
+  (`sex`, `age`, `by`, `measured`) take no arithmetic.
 - **Number fields:** Text fields with no, integer or number validation
   (including comma decimals), calc fields and sliders. A calc field and a
   read-only field never block a save.
@@ -1195,7 +1222,9 @@ slip:
   values). The Validation scan
   counts the same findings; its report (see below) labels them "Unusual
   value", "Implausible value", "Not a number" or "Not a positive measurement",
-  with the limits in the detail line. Configure via field annotation only.
+  with the limits in the detail line. A reason given under `@UVJUSTIFY` on the
+  field lets a value that breaks this rule be saved; the audit and the scan
+  report it as saved with a reason. Configure via field annotation only.
 - **Growth references.** With `reference`, the limits apply to the value's
   z-score for the child's sex and age (or length or height), computed the way
   WHO's own software computes it:
@@ -1209,9 +1238,11 @@ slip:
   extreme value may be a real child, add `"hardBlock":"confirm"` so staff can
   save it after a second look.
 
-  The WHO 2006 standards (birth to 5 years: weight, length/height, BMI, head
-  and arm circumference, skinfolds, weight-for-length/height) and the WHO 2007
-  reference (5 to 19 years: weight, height, BMI) ship in `data/references`
+  The WHO 2006 standards (`who-wfa`, `who-lhfa`, `who-bfa` and `who-hcfa`
+  from birth to 5 years; `who-acfa`, `who-ssfa` and `who-tsfa` from 3 months
+  to 5 years; `who-wfl` 45 to 110 cm and `who-wfh` 65 to 120 cm) and the WHO
+  2007 reference (`who2007-wfa` 5 to 10 years, `who2007-hfa` and
+  `who2007-bfa` 5 to 19 years) ship in `data/references`
   under WHO's GPL-3 licence. An administrator adds others, such as CDC 2000, in
   a folder named in the module's system settings; `data/references/README.md`
   explains how, and `data/references/convert.php` turns a published LMS table
@@ -1230,7 +1261,12 @@ slip:
   (some rows give no z-score beyond a point: a CDC-style BMI row with L -2 and
   S 0.13 gives none above 3.85) is a configuration error that says which value
   to use. The inputs may sit on another form,
-  or in another event with event and instance references on.
+  or in another event with event and instance references on. A survey, and a
+  user without rights to that form, are not sent those values, and staff see
+  a note that the z-score is checked when the record is saved. An input
+  listed in the project setting "Shared reference fields" is sent to every
+  signed-in user's data-entry form (never a survey, and not an input written
+  with an event or instance).
 - **Returning the z-score, the percentile, the bounds or a reference value.** A growth rule can write
   what it worked out into Text fields of the same form, so the result is on
   the record and in exports:
@@ -1304,8 +1340,10 @@ slip:
   the check is unchanged. A `span` the reference does not cover, a table of
   more than 100 rows over a reference with no `span`, or a sex saved blank
   leaves that part off with a note to staff, never a configuration error.
-  Nothing shown is saved, and nothing is drawn with `innerHTML` or inline
-  styles.
+  Nothing shown is saved. The chart is built with DOM calls, never
+  `innerHTML`, and styled with SVG presentation attributes and each element's
+  `style` object, never a `style` attribute, so a strict `style-src` policy
+  does not block it.
 
 ## How far a number may change — the `@UVDELTA` tag
 
@@ -1328,8 +1366,11 @@ and flags a change larger than its limit:
   the field's unit and `maxPct` as a percent of the earlier value; give one or
   both. `direction` (`both`, `up` or `down`) says which changes the limits
   apply to. `previous` (`nearest`, the default, or `adjacent`) says which
-  entry a previous event or instance is. Optional `unit`, `when`, `message`,
-  `blockSave`.
+  entry a previous event or instance is. Optional `unit`, `when`, `message` (a
+  text, or a map of language ids to texts), `blockSave`, `caseSensitive` and
+  `references` (with event and instance references on). With "Enable
+  arithmetic in conditions" on, `when` may use `+ - * /` and `abs()`; `vs`
+  takes no arithmetic.
 - **Number fields:** Text fields with no, integer or number validation
   (including comma decimals), calc fields and sliders. The `vs` field must
   hold numbers too: a Text field with no, integer or number validation, a calc
@@ -1375,8 +1416,9 @@ and flags a change larger than its limit:
   instances are those that exist. When the value comes from further back than
   the entry right before, the note names the event or instance it compared
   with, the log entry carries it as `vs_found`, and the scan's detail line
-  says "Compared with event 41" or "Compared with instance 1" (the event by
-  its id). A survey page is told neither. A value that is there but is not a
+  says "Compared with event 41, the nearest earlier entry that holds a
+  value." (or "instance 1"; the event by its id). A survey page is told
+  neither. A value that is there but is not a
   number stops the walk and is reported, never stepped over. With an instance
   as well, as in `[previous-event-name][weight][last-instance]`, the walk goes
   over the events and reads that instance at each. `"previous":"adjacent"`
@@ -1453,7 +1495,11 @@ and flags a change larger than its limit:
   the rule blocks as `blockSave` says (default `off`). The note waits while
   the person is still typing in a field the rule reads. An earlier value from
   another form, event or instance is read when the page opens, so that check
-  shows a red note but never blocks. A calc never blocks. A survey gets only a
+  shows a red note but never blocks. A user without rights to that form is
+  not sent the value, and the note says the change is checked when the
+  record is saved, unless the project setting "Shared reference fields"
+  lists the `vs` field (not one written with an event or instance).
+  A calc never blocks. A survey gets only a
   `vs` on its own page, which the page reads by name. Of a `vs` on another
   form, event or instance, a survey's page source names neither the field nor
   the event, not even in a configuration error.
@@ -1467,7 +1513,9 @@ and flags a change larger than its limit:
   a validated field; an earlier value that is not a number is a rule problem.
   The Validation scan counts the findings as "Rose more than allowed", "Fell
   more than allowed", "Not a number" or "Too long to compare", with the limits
-  in the detail line.
+  in the detail line. A reason given under `@UVJUSTIFY` on the field lets a
+  value that breaks this rule be saved; the audit and the scan report it as
+  saved with a reason.
   Configure via field annotation only.
 
 ## Values entered once — the `@UVWRITEONCE` tag
@@ -1501,7 +1549,8 @@ first save of a value and locks it from then on:
   are ignored, and a run of spaces counts as one. With PHP's intl extension a
   name typed with combining accents also matches one typed with composed
   letters; without intl the two spellings differ. Each must be a role of the
-  project.
+  project, named in 1 to 150 characters with no control characters; two
+  spellings of one role count once.
   A member's change moves the lock to the new value, and clearing it releases
   the lock. A user whose rights in the project have expired, or whose account
   is suspended, holds no role. An administrator who is not a user of the
@@ -1510,9 +1559,13 @@ first save of a value and locks it from then on:
   save writes down, for each save of a locked field it judges, whether its
   maker held one of the roles then, and every later audit and scan reads that
   note: a correction a data manager made stays theirs after they leave the
-  role, and a role granted later excuses nothing. The note is a keyed
-  fingerprint in the module's log, with no value and no user name in it. A
-  save no audit judged (an import, an API call, a save made before this
+  role, and a role granted later excuses nothing. The note is a
+  `uvalidate-writeonce-role` entry in the module's log: the field, the event
+  and instance, the log time of the save, whether its maker held one of the
+  roles (`held` 1 or 0) and a keyed fingerprint of all of it. It names who
+  saved (`saved_by`) as the audit names users: the user name under
+  `log-values` `raw` and `hashed`, a keyed hash under `none`. It holds no
+  value. A save no audit judged (an import, an API call, a save made before this
   version, or any save while the module's log is off) has no note, and is
   judged by the roles its maker holds when the audit or the scan runs. The
   scan reads the notes and writes none. REDCap logs a field only when its value
@@ -1522,6 +1575,10 @@ first save of a value and locks it from then on:
   project's time zone. Saves before then lock nothing, the value held at that
   moment is locked from then on, and the page locks nothing before that day.
   Use it when the tag is added to a project that already holds data.
+- **`message`** replaces the note under a locked field and the scan's What is
+  wrong sentence. It may be a map of language ids to texts. Without it the
+  note reads "This value was saved once and is locked. It cannot be changed
+  here."
 - **Field types.** Text and Notes fields (dates included), dropdown, radio,
   yes/no, true/false, slider and SQL fields. Not a calc or a checkbox field,
   nor a field with `@CALCTEXT`, `@CALCDATE`, `@SETVALUE`, `@PREFILL` or
@@ -1605,7 +1662,8 @@ first save of a value and locks it from then on:
   The Data Access Group line REDCap writes among a save's values is read
   past. The check reports a rule problem, never a pass, for each of the
   following. A log that holds more rows
-  of the record and event than are read (5,000); a deletion of one form at
+  of the record and event than are read (5,000 rows of the event, or 20,000
+  of the record in all); a deletion of one form at
   this event whose row names the instance but not the fields (for that
   instance only); a deletion of this event whose row names no instance, a
   deletion of this event's data the log describes in no way the check knows,
@@ -1648,7 +1706,8 @@ first save of a value and locks it from then on:
   name. An import or API change made after the rename, before any save of the
   field is logged under the new name, is read as the field's first save and
   is not caught. The tag takes no `when`,
-  `caseSensitive` or `blockSave`. Configure via field annotation only.
+  `caseSensitive`, `blockSave` or `references`, and a field takes it once.
+  Configure via field annotation only.
 
 ## Values saved with a reason — the `@UVJUSTIFY` tag
 
@@ -1684,6 +1743,7 @@ reason text to any log. A project may use both:
   `@HIDDEN-SURVEY`, which hide it where the reason is written (`@HIDDEN-APP`
   and `@HIDDEN-PDF` are allowed), a field that carries `@UVJUSTIFY` itself, which would let two fields stand for each
   other, a field with `@UVWRITEONCE`, whose reason could never be cleared,
+  a field with `@UVCOUNTER`, which the module writes a number into,
   a field with `@RICHTEXT` or an ontology search (BioPortal, FHIR), whose
   widget writes its own text into the field after the save was judged and
   saves markup for an empty box, and a field another rule's `"return"`
@@ -1698,7 +1758,8 @@ reason text to any log. A project may use both:
 - **`message`** is the note under the field that asks for the reason (a map of
   language ids to texts is accepted, as for the other tags). Without it the
   note reads "Fix this value, or say why it is right in" the reason field's
-  label.
+  label. When the saved reason was given for an earlier value, the note says
+  so instead (see below).
 - **Which rules.** A reason stands for every rule of `@UVALIDATE`,
   `@UVASSERT`, `@UVREQUIRED`, `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`,
   `@UVDELTA` and `@UVEXISTS` on the field, from annotations and from the
@@ -1706,7 +1767,9 @@ reason text to any log. A project may use both:
   `when` and `blockSave`. Never `@UVUNIQUE`, since a reason does not make a
   duplicate identifier safe, and never `@UVWRITEONCE`, since a reason gives
   no role. A `@UVJUSTIFY` on a field none of those rules checks, a bare
-  `@UVJUSTIFY` and a second one on the field are configuration errors.
+  `@UVJUSTIFY` and a second one on the field are configuration errors. The
+  tag takes its settings as JSON only, and only `reason` and `message`: no
+  `when`, `caseSensitive`, `blockSave` or `references`.
 - **What counts as a reason.** Any value that is not blank by the test
   `@UVREQUIRED` uses: spaces, tabs, line breaks, no-break and other Unicode
   spaces, zero-width characters, byte-order marks, soft hyphens and other
@@ -1781,10 +1844,19 @@ saved.
 @UVCOUNTER={"when":"[eligible]='1'","scope":["dag","user"],"with":["clinic"],"from":1}
 ```
 
-- **`when`**: who is counted, in REDCap logic. Without it every entry counts.
-  It may not read the counter's own field.
+- **`when`**: who is counted, in the condition language of `when`, read on
+  the saved values of the entry being saved. Without it every entry counts.
+  It reads plain `[field]` and `[field(code)]` references only, with no event
+  or instance, and with "Enable arithmetic in conditions" on it may use
+  `+ - * /` and `abs()`. It may not read the counter's own field. A `when`
+  that cannot be worked out (a number past the digit limit, or the record's
+  arithmetic budget spent) gives no number and is a rule problem, never "not
+  counted".
 - **`scope`**: a separate count for each `dag`, `event`, `arm` or `user` (the
-  REDCap username of the person who saved), one value or a list. A survey
+  REDCap username of the person who saved), one value or a list. `project`
+  (the default) is one count and is not combined with the others. Records in
+  no Data Access Group form one group of their own, and a record moved to
+  another group keeps the number it was given. A survey
   respondent has no username, so a counter with `user` gives a survey save no
   number. `event` needs `each` `event` or `instance`, since a record has a
   number in each event it is counted in.
@@ -1799,20 +1871,32 @@ saved.
   `stratum` once in each count that `scope` and `with` make. With `key`, a
   count per group and `distinct` `counter`, set `distinct` `stratum` or
   `repeat` `none`: a person counted in another group has no number of this
-  group to repeat. Values compare trimmed and without case unless
-  `caseSensitive` is `true`. A Missing Data Code in a `key` or `with` field
-  counts nobody, and the audit says why.
+  group to repeat. Values compare as `@UVUNIQUE` compares them: trimmed, the
+  letters A to Z without case, and a field that holds numbers by value (`007`
+  is `7`); `caseSensitive` `true` makes `key`, `with` and `when` match case.
+  A Missing Data Code in a `key` or `with` field counts nobody, and the audit
+  says why. An entry whose `key` or `with` value is blank is not counted yet;
+  it is numbered on the save that fills it in. Each `key` and `with` field
+  must be a field of the project that holds one value (not a file,
+  descriptive or checkbox field), not the counter's own field, and not in
+  both lists. `distinct` and `repeat` need `key`.
 - **`from`**: the first number of each count, 0 to 1,000,000,000 (default 1).
-- **`format`**: the text written, with `{seq}`, `{seq:N}` (padded to N
-  digits, at most 12) and `{dag}`, at most 100 characters. Its text, with the
+  Raising `from` later moves every count up to it; lowering it does not go
+  back.
+- **`format`**: the text written, with `{seq}` or `{seq:N}` exactly once
+  (padded to at least N digits, N from 1 to 12; a longer number is written in
+  full) and `{dag}` at most once, which writes the record's unique group
+  name, or nothing for a record in no group. No other `{...}`, and at most
+  100 characters. Its text, with the
   longest number and group name, must fit in 400 bytes, and it may hold no
   control or invisible characters (right-to-left override, zero-width space).
 
 The number is given on the server after the save, from a ledger in the
 module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
 `uv_counter_unit`, schema version 10). The next number is taken with one
-atomic `INSERT ... ON DUPLICATE KEY UPDATE next_seq = LAST_INSERT_ID(next_seq) + 1`,
-and a unique key on (counter, stratum, number) refuses a second holder, so
+atomic `INSERT ... ON DUPLICATE KEY UPDATE` that reads it back with
+`LAST_INSERT_ID()`, and a unique key on (counter, stratum, number) refuses
+a second holder, so
 parallel saves never share a number. A number once given is never given
 again: numbers can have gaps, never repeats. When REDCap's log shows that a
 record was deleted, or its id made again for another record, since it was
@@ -1820,21 +1904,32 @@ numbered, the number stays with the deleted record and the record that has
 the id now is counted as new (with `key`, a person keeps their number). The
 log is read only when the field is found blank; when it cannot say, the
 number is not written back and the audit says why. A renamed record keeps its
-number.
+number. With `each` `instance`, deleting the instance (its form or its
+event) also retires its number. Erasing all records, also when the project
+moves to production, does not start the numbers again: the next record gets
+the next number after the last one given. To start from 1, number a new
+field.
 
 The `scope`, `with` and `key` values are kept only as 16-byte keyed hashes
 made with the module's hashing key (system setting `log-hmac-key`, which the
-module makes on first use). The ledger keeps in clear the record id, the
+module makes when it is enabled or upgraded, or when it first needs it).
+The ledger keeps in clear the record id, the
 username of the person who saved, and the text written into the field, which
 names the group with `{dag}`. A counter started under one key gives no number
 under another and logs why, so back up `log-hmac-key` with the database.
 Changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` after
 a counter gave numbers pauses it until they are put back; to count another
-way, number a new field. Disabling the module keeps the ledger, also with
+way, number a new field. While it is paused, each save logs a rule problem
+that names those six settings. A new `when`, `format`, `from` or `repeat`
+does not pause it: numbers already given stay, and new numbers follow the
+new settings. Disabling the module keeps the ledger, also with
 `scan-system-drop-tables-on-disable` on.
 
 The counter runs when the saved form holds its field or a field its `when`,
-`key` or `with` reads, in an event that holds its form. A Data Import Tool
+`key` or `with` reads, in an event that holds its form. A save that names no
+form runs every counter of the event. When the counter's form repeats on its
+own, a save of another form numbers nothing, since that save's instance is
+not the field's. A Data Import Tool
 import runs no save hook on REDCap 17.0.6, and an API write may not, so an
 imported record is numbered on its next save of a form; until then the scan
 reports it as `not-numbered`. A survey response is numbered once it is
@@ -1847,8 +1942,14 @@ another counter's field numbers after it in the same save; counters that
 read each other are refused.
 
 The field is read-only on the form, with "Assigned when the record is saved"
-in a blank box; after a form save the next page says which number the module
-wrote. A number given stays with its entry when `when` stops holding (the
+in a blank box (a `@PLACEHOLDER` of its own wins). Every other rule on the
+field reads it as a box the person cannot change, so such a rule shows its
+note and never holds the save. After a form save the next page says which
+number the module wrote: "Saved. The module wrote: Record 12, Screening
+number (screen_seq): was given the number 7." There is no such note after a
+survey save or an import, and the project setting "Notice after a save"
+(`after-save-notice-off`) turns it off.
+A number given stays with its entry when `when` stops holding (the
 audit reports `no-longer-counted`), and is written back when the field is
 found blank (a page opened before the number was written saves it blank). A
 field that already holds text is never written over: a number it held before
@@ -1856,23 +1957,39 @@ the counter was made is adopted, and the counter starts past the largest of
 them; any other text is reported as `differs`.
 
 The field must be a Text field with no validation, `integer` or `number`
-(none with `format`), with no action tag that writes it (`@DEFAULT`,
-`@CALCTEXT`, `@SETVALUE`, `@NOW`, `@TODAY`, `@RICHTEXT` and others). It may
-not be the record ID field, the reason field of a `@UVJUSTIFY`, or a field
-that a rule returning values (`@UVRANGE`, `@UVEXISTS` `return`) reads. On a
+(none with `format`), with no action tag that writes it: `@CALCTEXT`,
+`@CALCDATE`, `@DEFAULT`, `@SETVALUE`, `@PREFILL`, `@NOW`, `@TODAY` and their
+`-SERVER` and `-UTC` forms, `@USERNAME`, `@APPUSERNAME-APP`, `@LATITUDE`,
+`@LONGITUDE`, `@DOWNLOAD-COUNT`, `@LANGUAGE-CURRENT-FORM`,
+`@LANGUAGE-CURRENT-SURVEY`, MyCap's `@MC-PARTICIPANT-*` and `@MC-TASK-*`
+tags, and `@RICHTEXT`. Such a tag name counts also inside another tag's
+value, where REDCap may still read it. The field may not be the record ID
+field, a field that searches an ontology, or a field another rule returns a
+value to. Two more cases are refused on the other tag: a `@UVJUSTIFY` whose
+reason field carries the counter, and a rule returning values (`@UVRANGE`,
+`@UVEXISTS` `return`) that reads the counter's field. On a
 repeating form or event it needs `each` `instance`. A `key` field that is an
-Identifier is refused when the counter's form is a survey. The tag takes no
-`blockSave`, `message` or event references and never holds a save.
+Identifier is refused when the counter's form is a survey. The tag takes
+only the keys above (no `blockSave`, `message` or `references`), a field
+takes it once, and it never holds a save. Configure via field annotation
+only.
 
 Each number is logged as `uvalidate-counter` (field, outcome `numbered`,
 `repeat`, `moved`, `adopted` or `retired`), with no `key` or `with` value:
 the number and text in clear under log mode `raw`, as a keyed hash under
-`hashed`, and neither under `none`, where the record is a keyed hash too. The
+`hashed`, and neither under `none`, where the record is a keyed hash too;
+nothing is logged under `off`. The
 audit and the Validation scan report a field that does not hold the ledger's
-number (`differs`, or `unwritten` when blank), an entry that counts but has no
-number (`not-numbered`), and a numbered entry that `when` no longer holds for
-(`no-longer-counted`). A paused counter, or a ledger that cannot be read, is
-a rule problem, not a finding. Every 5th eligible person of each site:
+number (`differs`, "Not the number the counter gave", a Missing Data Code in
+the field included; or `unwritten`, "Numbered, but the number is not in the
+field", when blank), an entry that counts but has no number
+(`not-numbered`, "Counted, but given no number"), and a numbered entry that
+`when` no longer holds for (`no-longer-counted`, "Numbered, but no longer
+counted"). A paused counter, or a ledger that cannot be read, is
+a rule problem, not a finding.
+
+The tag only numbers. To pick every 5th eligible person of each site, test
+the number in a calc:
 
 ```text
 screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
@@ -1886,7 +2003,8 @@ consent_date  @UVREQUIRED={"when":"[enrol_pick]='1'"}
 > runs only while the system setting `scan-system-enable-durable` and the
 > project setting `scan-enable-durable` are both on. Both are off by default.
 > Until then the page shows a notice and reads no record. Live form validation,
-> the save-time audit and the live uniqueness check run either way.
+> the save-time audit, `@UVCOUNTER` numbering and the live uniqueness check
+> run either way.
 
 Live validation guards the form. It cannot reach values that arrived through
 the Data Import Tool or the API (the save-hook audit did not run for a Data
@@ -1894,7 +2012,8 @@ Import Tool import on REDCap 17.0.6, and may not run for the API), or records
 entered before a rule existed. The Validation
 scan project page closes that gap. It runs every configured rule, of every tag
 and every settings rule kind, over every saved record and lists each
-violation, with a CSV export.
+violation, with a CSV export. It gives no `@UVCOUNTER` numbers; it lists the
+entries that lack theirs.
 
 Operators: [`docs/INSTALL.md`](docs/INSTALL.md) covers the tables, the upgrade,
 the crons and switching the module off.
@@ -1936,7 +2055,10 @@ the last batch saved. The page names each phase.
    project.
 2. *Checking records*. Every rule runs over every listed record, through the
    same dispatch the save-time audit uses (`ruleFindings`), so the two agree on
-   what a violation is.
+   what a violation is. A record that cannot be read, or cannot be held still
+   while it is read, is tried up to `scan-system-record-attempts` times (3 by
+   default, at most 254) before the run records it as not checked and
+   reports itself incomplete.
 3. *Checking what changed while it ran*. Records created, edited or deleted
    during the scan are found in REDCap's log, up to a fixed point, and read
    again. An edited record is judged on its new values, and a deleted record
@@ -2102,10 +2224,13 @@ file is always the whole report: the filters narrow the table on the page,
 never the file.
 
 The columns are Issue, Record, Data Access Group, Event, Instrument, Instance,
-Field, Field label, Value, Check, Reason code, Rule, Rule name, What is wrong
-and Wording from. A column that does not apply to the project's shape is
-absent. A classic project has no Event column, and a project without groups
-has no Data Access Group column. When the event map cannot be read the Event
+Field, Field label, Value, Check, Reason code, Rule, Rule name, What is wrong,
+Saved with a reason and Wording from. A column that does not apply to the
+project's shape is absent. A classic project has no Event column, a project
+without groups has no Data Access Group column, and a project where no rule
+can take a reason (`@UVJUSTIFY`) has no Saved with a reason column. Field
+label is left out when the field labels cannot be read.
+When the event map cannot be read the Event
 column stays, with raw event ids, and the report says why. The What is wrong
 sentence comes from `php/messages/catalog.json`, which only the server reads.
 The form words its own messages in `js/engine.js`, often with live values, so
@@ -2144,7 +2269,8 @@ in force when the report is read decides what is shown, so a tighter setting
 hides values at once. Redaction fails closed. A data dictionary that cannot be
 read withholds every value, and a field flagged as an Identifier when the run
 was planned, or flagged since, is withheld. A stored value keeps at most its
-first 255 bytes, marked when cut, for at most `scan-value-retention-days` days
+first 120 characters, followed by "… (truncated)" when cut, and at most 255
+bytes, for at most `scan-value-retention-days` days
 (30 by default, never more than `scan-system-max-value-retention-days`). A
 finding with no value to show, such as a blank required field, shows an empty
 cell.
@@ -2173,9 +2299,11 @@ writes a `scan-cron` entry to the module log when it changed something.
 Disabling the module on the server stops every scan in progress and frees
 every worker place. Each stopped run finishes as cancelled, says the module was
 disabled, and keeps what it had examined. Nothing is deleted unless
-`scan-system-drop-tables-on-disable` is on; with it on, every `uv_` table is
-dropped, with every stored scan, finding and audit row and the value index of
-the live lookups. Disabling the module
+`scan-system-drop-tables-on-disable` is on; with it on, every `uv_` table but
+the four of the `@UVCOUNTER` ledger is dropped, with every stored scan,
+finding and audit row and the value index of the live lookups. The ledger is
+kept, since a counter made again from nothing would give its numbers again.
+Disabling the module
 for one project stops that project's run the same way. With
 `scan-system-enable-durable` off, a disable stops nothing, since no scan can
 run then.
