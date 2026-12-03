@@ -1,0 +1,543 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ODM xmlns="http://www.cdisc.org/ns/odm/v1.3" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:redcap="https://projectredcap.org" xsi:schemaLocation="http://www.cdisc.org/ns/odm/v1.3 schema/odm/ODM1-3-1.xsd" ODMVersion="1.3.1" FileOID="000-00-0000" FileType="Snapshot" Description="UV WARGAME COUNTER 2.5.0" AsOfDateTime="2026-12-03T12:00:00" CreationDateTime="2026-12-03T12:00:00" SourceSystem="REDCap" SourceSystemVersion="17.0.6">
+<Study OID="Project.UVWARGAMECOUNTER">
+<GlobalVariables>
+	<StudyName>UV WARGAME COUNTER 2.5.0</StudyName>
+	<StudyDescription>Wargame test project for the Universal REDCap Validation Toolkit 2.5.0. Delete after the run.</StudyDescription>
+	<ProtocolName>UV WARGAME COUNTER 2.5.0</ProtocolName>
+	<redcap:RecordAutonumberingEnabled>0</redcap:RecordAutonumberingEnabled>
+	<redcap:CustomRecordLabel></redcap:CustomRecordLabel>
+	<redcap:SecondaryUniqueField></redcap:SecondaryUniqueField>
+	<redcap:SecondaryUniqueFieldDisplayValue>0</redcap:SecondaryUniqueFieldDisplayValue>
+	<redcap:SecondaryUniqueFieldDisplayLabel>0</redcap:SecondaryUniqueFieldDisplayLabel>
+	<redcap:SchedulingEnabled>0</redcap:SchedulingEnabled>
+	<redcap:SurveysEnabled>1</redcap:SurveysEnabled>
+	<redcap:SurveyInvitationEmailField></redcap:SurveyInvitationEmailField>
+	<redcap:SurveyParticipantIdentifiers>0</redcap:SurveyParticipantIdentifiers>
+	<redcap:RandomizationEnabled>0</redcap:RandomizationEnabled>
+	<redcap:DisplayTodayNowButton>1</redcap:DisplayTodayNowButton>
+	<redcap:PreventBranchingEraseValues>0</redcap:PreventBranchingEraseValues>
+	<redcap:RequireChangeReason>0</redcap:RequireChangeReason>
+	<redcap:DataHistoryPopup>1</redcap:DataHistoryPopup>
+	<redcap:OrderRecordsByField></redcap:OrderRecordsByField>
+	<redcap:taskCompleteStatus>2</redcap:taskCompleteStatus>
+	<redcap:DataResolutionWorkflowEnabled>0</redcap:DataResolutionWorkflowEnabled>
+	<redcap:FieldCommentLogOptionEditDelete>1</redcap:FieldCommentLogOptionEditDelete>
+	<redcap:DataResolutionWorkflowHideClosedQueries>0</redcap:DataResolutionWorkflowHideClosedQueries>
+	<redcap:MyCapEnabled>0</redcap:MyCapEnabled>
+	<redcap:Purpose>0</redcap:Purpose>
+	<redcap:PurposeOther></redcap:PurposeOther>
+	<redcap:ProjectNotes></redcap:ProjectNotes>
+	<redcap:MissingDataCodes>UNK, Unknown</redcap:MissingDataCodes>
+	<redcap:RepeatingInstrumentsAndEvents>
+		<redcap:RepeatingEvent redcap:UniqueEventName="unsched_arm_1"/>
+		<redcap:RepeatingInstruments>
+			<redcap:RepeatingInstrument redcap:UniqueEventName="visit_1_arm_1" redcap:RepeatInstrument="wc_kit" redcap:CustomLabel=""/>
+		</redcap:RepeatingInstruments>
+	</redcap:RepeatingInstrumentsAndEvents>
+	<redcap:SurveysGroup>
+		<redcap:Surveys form_name="wc_svy" title="Wc Svy" instructions="" offline_instructions="" acknowledgement="" stop_action_acknowledgement="" stop_action_delete_response="0" question_by_section="1" display_page_number="0" question_auto_numbering="0" survey_enabled="1" save_and_return="1" save_and_return_code_bypass="0" logo="" hide_title="0" view_results="0" min_responses_view_results="10" check_diversity_view_results="0" end_survey_redirect_url="" survey_expiration="" promis_skip_question="0" survey_auth_enabled_single="0" edit_completed_response="0" hide_back_button="0" show_required_field_text="1" confirmation_email_subject="" confirmation_email_content="" confirmation_email_from="" confirmation_email_from_display="" confirmation_email_attach_pdf="0" confirmation_email_attachment="" text_to_speech="0" text_to_speech_language="en" end_survey_redirect_next_survey="0" end_survey_redirect_redcap_share_before_next_survey="0" end_survey_redirect_next_survey_logic="" theme="" text_size="1" font_family="16" custom_css="" theme_text_buttons="" theme_bg_page="" theme_text_title="" theme_bg_title="" theme_text_sectionheader="" theme_bg_sectionheader="" theme_text_question="" theme_bg_question="" enhanced_choices="0" repeat_survey_enabled="0" repeat_survey_btn_text="" repeat_survey_btn_location="BEFORE_SUBMIT" response_limit="" response_limit_include_partials="1" response_limit_custom_text="" survey_time_limit_days="" survey_time_limit_hours="" survey_time_limit_minutes="" email_participant_field="" end_of_survey_pdf_download="0" pdf_save_to_field="" pdf_save_to_event_id="" pdf_save_translated="0" pdf_auto_archive="0" pdf_econsent_version="" pdf_econsent_type="" pdf_econsent_firstname_field="" pdf_econsent_firstname_event_id="" pdf_econsent_lastname_field="" pdf_econsent_lastname_event_id="" pdf_econsent_dob_field="" pdf_econsent_dob_event_id="" pdf_econsent_allow_edit="0" pdf_econsent_signature_field1="" pdf_econsent_signature_field2="" pdf_econsent_signature_field3="" pdf_econsent_signature_field4="" pdf_econsent_signature_field5="" survey_width_percent="" survey_show_font_resize="1" survey_btn_text_prev_page="" survey_btn_text_next_page="" survey_btn_text_submit="" survey_btn_hide_submit="0" survey_btn_hide_submit_logic=""/>
+	</redcap:SurveysGroup>
+</GlobalVariables>
+<MetaDataVersion OID="Metadata.UVWARGAMECOUNTER_2026-12-03_1200" Name="UV WARGAME COUNTER 2.5.0" redcap:RecordIdField="record_id">
+	<Protocol>
+		<StudyEventRef StudyEventOID="Event.screen_arm_1" OrderNumber="1" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.visit_1_arm_1" OrderNumber="2" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.visit_2_arm_1" OrderNumber="3" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.unsched_arm_1" OrderNumber="4" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.screen_arm_2" OrderNumber="5" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.visit_1_arm_2" OrderNumber="6" Mandatory="No"/>
+	</Protocol>
+	<StudyEventDef OID="Event.screen_arm_1" Name="Screen (Arm 1)" Type="Common" Repeating="No" redcap:EventName="Screen" redcap:CustomEventLabel="" redcap:UniqueEventName="screen_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="1" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_screen" OrderNumber="1" Mandatory="No" redcap:FormName="wc_screen"/>
+		<FormRef FormOID="Form.wc_consent" OrderNumber="2" Mandatory="No" redcap:FormName="wc_consent"/>
+		<FormRef FormOID="Form.wc_svy" OrderNumber="3" Mandatory="No" redcap:FormName="wc_svy"/>
+		<FormRef FormOID="Form.wc_bad" OrderNumber="4" Mandatory="No" redcap:FormName="wc_bad"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.visit_1_arm_1" Name="Visit 1 (Arm 1)" Type="Common" Repeating="No" redcap:EventName="Visit 1" redcap:CustomEventLabel="" redcap:UniqueEventName="visit_1_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="2" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_visit" OrderNumber="1" Mandatory="No" redcap:FormName="wc_visit"/>
+		<FormRef FormOID="Form.wc_kit" OrderNumber="2" Mandatory="No" redcap:FormName="wc_kit"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.visit_2_arm_1" Name="Visit 2 (Arm 1)" Type="Common" Repeating="No" redcap:EventName="Visit 2" redcap:CustomEventLabel="" redcap:UniqueEventName="visit_2_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="3" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_visit" OrderNumber="1" Mandatory="No" redcap:FormName="wc_visit"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.unsched_arm_1" Name="Unsched (Arm 1)" Type="Common" Repeating="Yes" redcap:EventName="Unsched" redcap:CustomEventLabel="" redcap:UniqueEventName="unsched_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="4" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_unsched" OrderNumber="1" Mandatory="No" redcap:FormName="wc_unsched"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.screen_arm_2" Name="Screen (Arm 2)" Type="Common" Repeating="No" redcap:EventName="Screen" redcap:CustomEventLabel="" redcap:UniqueEventName="screen_arm_2" redcap:ArmNum="2" redcap:ArmName="Arm 2" redcap:DayOffset="5" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_screen" OrderNumber="1" Mandatory="No" redcap:FormName="wc_screen"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.visit_1_arm_2" Name="Visit 1 (Arm 2)" Type="Common" Repeating="No" redcap:EventName="Visit 1" redcap:CustomEventLabel="" redcap:UniqueEventName="visit_1_arm_2" redcap:ArmNum="2" redcap:ArmName="Arm 2" redcap:DayOffset="6" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wc_visit" OrderNumber="1" Mandatory="No" redcap:FormName="wc_visit"/>
+	</StudyEventDef>
+	<FormDef OID="Form.wc_screen" Name="Wc Screen" Repeating="No" redcap:FormName="wc_screen">
+		<ItemGroupRef ItemGroupOID="wc_screen.record_id" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_screen.eligible" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_screen.c_all" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_screen.wc_screen_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_consent" Name="Wc Consent" Repeating="No" redcap:FormName="wc_consent">
+		<ItemGroupRef ItemGroupOID="wc_consent.samp_pick" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_consent.wc_consent_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_visit" Name="Wc Visit" Repeating="No" redcap:FormName="wc_visit">
+		<ItemGroupRef ItemGroupOID="wc_visit.attended" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_visit.wc_visit_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_kit" Name="Wc Kit" Repeating="Yes" redcap:FormName="wc_kit">
+		<ItemGroupRef ItemGroupOID="wc_kit.kit_lot" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_kit.wc_kit_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_unsched" Name="Wc Unsched" Repeating="No" redcap:FormName="wc_unsched">
+		<ItemGroupRef ItemGroupOID="wc_unsched.u_reason" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_unsched.wc_unsched_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_svy" Name="Wc Svy" Repeating="No" redcap:FormName="wc_svy">
+		<ItemGroupRef ItemGroupOID="wc_svy.sv_elig" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_svy.sv_no" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_svy.wc_svy_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wc_bad" Name="Wc Bad" Repeating="No" redcap:FormName="wc_bad">
+		<ItemGroupRef ItemGroupOID="wc_bad.kb_short" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wc_bad.wc_bad_complete" Mandatory="No"/>
+	</FormDef>
+	<ItemGroupDef OID="wc_screen.record_id" Name="Wc Screen" Repeating="No">
+		<ItemRef ItemOID="record_id" Mandatory="No" redcap:Variable="record_id"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_screen.eligible" Name="Wc Screen" Repeating="No">
+		<ItemRef ItemOID="eligible" Mandatory="No" redcap:Variable="eligible"/>
+		<ItemRef ItemOID="consent" Mandatory="No" redcap:Variable="consent"/>
+		<ItemRef ItemOID="sex" Mandatory="No" redcap:Variable="sex"/>
+		<ItemRef ItemOID="age_group" Mandatory="No" redcap:Variable="age_group"/>
+		<ItemRef ItemOID="national_id" Mandatory="No" redcap:Variable="national_id"/>
+		<ItemRef ItemOID="nid_num" Mandatory="No" redcap:Variable="nid_num"/>
+		<ItemRef ItemOID="clinic" Mandatory="No" redcap:Variable="clinic"/>
+		<ItemRef ItemOID="score_a" Mandatory="No" redcap:Variable="score_a"/>
+		<ItemRef ItemOID="score_b" Mandatory="No" redcap:Variable="score_b"/>
+		<ItemRef ItemOID="score_c" Mandatory="No" redcap:Variable="score_c"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_screen.c_all" Name="Wc Screen" Repeating="No">
+		<ItemRef ItemOID="c_all" Mandatory="No" redcap:Variable="c_all"/>
+		<ItemRef ItemOID="c_elig" Mandatory="No" redcap:Variable="c_elig"/>
+		<ItemRef ItemOID="c_dag" Mandatory="No" redcap:Variable="c_dag"/>
+		<ItemRef ItemOID="c_user" Mandatory="No" redcap:Variable="c_user"/>
+		<ItemRef ItemOID="c_with" Mandatory="No" redcap:Variable="c_with"/>
+		<ItemRef ItemOID="c_key" Mandatory="No" redcap:Variable="c_key"/>
+		<ItemRef ItemOID="c_key_num" Mandatory="No" redcap:Variable="c_key_num"/>
+		<ItemRef ItemOID="c_key_none" Mandatory="No" redcap:Variable="c_key_none"/>
+		<ItemRef ItemOID="c_key_strat" Mandatory="No" redcap:Variable="c_key_strat"/>
+		<ItemRef ItemOID="c_case" Mandatory="No" redcap:Variable="c_case"/>
+		<ItemRef ItemOID="c_arith" Mandatory="No" redcap:Variable="c_arith"/>
+		<ItemRef ItemOID="c_from" Mandatory="No" redcap:Variable="c_from"/>
+		<ItemRef ItemOID="c_wide" Mandatory="No" redcap:Variable="c_wide"/>
+		<ItemRef ItemOID="c_arm" Mandatory="No" redcap:Variable="c_arm"/>
+		<ItemRef ItemOID="c_samp" Mandatory="No" redcap:Variable="c_samp"/>
+		<ItemRef ItemOID="c_chain" Mandatory="No" redcap:Variable="c_chain"/>
+		<ItemRef ItemOID="c_rng" Mandatory="No" redcap:Variable="c_rng"/>
+		<ItemRef ItemOID="c_pre" Mandatory="No" redcap:Variable="c_pre"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_screen.wc_screen_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_screen_complete" Mandatory="No" redcap:Variable="wc_screen_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_consent.samp_pick" Name="Wc Consent" Repeating="No">
+		<ItemRef ItemOID="samp_pick" Mandatory="No" redcap:Variable="samp_pick"/>
+		<ItemRef ItemOID="samp_consent" Mandatory="No" redcap:Variable="samp_consent"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_consent.wc_consent_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_consent_complete" Mandatory="No" redcap:Variable="wc_consent_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_visit.attended" Name="Wc Visit" Repeating="No">
+		<ItemRef ItemOID="attended" Mandatory="No" redcap:Variable="attended"/>
+		<ItemRef ItemOID="v_each" Mandatory="No" redcap:Variable="v_each"/>
+		<ItemRef ItemOID="v_each_scope" Mandatory="No" redcap:Variable="v_each_scope"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_visit.wc_visit_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_visit_complete" Mandatory="No" redcap:Variable="wc_visit_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_kit.kit_lot" Name="Wc Kit" Repeating="No">
+		<ItemRef ItemOID="kit_lot" Mandatory="No" redcap:Variable="kit_lot"/>
+		<ItemRef ItemOID="k_no" Mandatory="No" redcap:Variable="k_no"/>
+		<ItemRef ItemOID="k_bad" Mandatory="No" redcap:Variable="k_bad"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_kit.wc_kit_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_kit_complete" Mandatory="No" redcap:Variable="wc_kit_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_unsched.u_reason" Name="Wc Unsched" Repeating="No">
+		<ItemRef ItemOID="u_reason" Mandatory="No" redcap:Variable="u_reason"/>
+		<ItemRef ItemOID="u_inst" Mandatory="No" redcap:Variable="u_inst"/>
+		<ItemRef ItemOID="u_bad" Mandatory="No" redcap:Variable="u_bad"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_unsched.wc_unsched_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_unsched_complete" Mandatory="No" redcap:Variable="wc_unsched_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_svy.sv_elig" Name="Wc Svy" Repeating="No">
+		<ItemRef ItemOID="sv_elig" Mandatory="No" redcap:Variable="sv_elig"/>
+		<ItemRef ItemOID="sv_nid" Mandatory="No" redcap:Variable="sv_nid"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_svy.sv_no" Name="Wc Svy" Repeating="No">
+		<ItemRef ItemOID="sv_no" Mandatory="No" redcap:Variable="sv_no"/>
+		<ItemRef ItemOID="sv_user" Mandatory="No" redcap:Variable="sv_user"/>
+		<ItemRef ItemOID="sv_key" Mandatory="No" redcap:Variable="sv_key"/>
+		<ItemRef ItemOID="sv_note" Mandatory="No" redcap:Variable="sv_note"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_svy.wc_svy_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_svy_complete" Mandatory="No" redcap:Variable="wc_svy_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_bad.kb_short" Name="Wc Bad" Repeating="No">
+		<ItemRef ItemOID="kb_short" Mandatory="No" redcap:Variable="kb_short"/>
+		<ItemRef ItemOID="kb_select" Mandatory="No" redcap:Variable="kb_select"/>
+		<ItemRef ItemOID="kb_bs" Mandatory="No" redcap:Variable="kb_bs"/>
+		<ItemRef ItemOID="kb_twice" Mandatory="No" redcap:Variable="kb_twice"/>
+		<ItemRef ItemOID="kb_ev" Mandatory="No" redcap:Variable="kb_ev"/>
+		<ItemRef ItemOID="kb_amp" Mandatory="No" redcap:Variable="kb_amp"/>
+		<ItemRef ItemOID="kb_scope" Mandatory="No" redcap:Variable="kb_scope"/>
+		<ItemRef ItemOID="kb_projdag" Mandatory="No" redcap:Variable="kb_projdag"/>
+		<ItemRef ItemOID="kb_scev" Mandatory="No" redcap:Variable="kb_scev"/>
+		<ItemRef ItemOID="kb_keystr" Mandatory="No" redcap:Variable="kb_keystr"/>
+		<ItemRef ItemOID="kb_keydag" Mandatory="No" redcap:Variable="kb_keydag"/>
+		<ItemRef ItemOID="kb_from" Mandatory="No" redcap:Variable="kb_from"/>
+		<ItemRef ItemOID="kb_fmt" Mandatory="No" redcap:Variable="kb_fmt"/>
+		<ItemRef ItemOID="kb_fmt13" Mandatory="No" redcap:Variable="kb_fmt13"/>
+		<ItemRef ItemOID="kb_fmt2" Mandatory="No" redcap:Variable="kb_fmt2"/>
+		<ItemRef ItemOID="kb_date" Mandatory="No" redcap:Variable="kb_date"/>
+		<ItemRef ItemOID="kb_notes" Mandatory="No" redcap:Variable="kb_notes"/>
+		<ItemRef ItemOID="kb_own" Mandatory="No" redcap:Variable="kb_own"/>
+		<ItemRef ItemOID="kb_cbwith" Mandatory="No" redcap:Variable="kb_cbwith"/>
+		<ItemRef ItemOID="kb_loop_a" Mandatory="No" redcap:Variable="kb_loop_a"/>
+		<ItemRef ItemOID="kb_loop_b" Mandatory="No" redcap:Variable="kb_loop_b"/>
+		<ItemRef ItemOID="kb_cnt" Mandatory="No" redcap:Variable="kb_cnt"/>
+		<ItemRef ItemOID="kb_cb___1" Mandatory="No" redcap:Variable="kb_cb"/>
+		<ItemRef ItemOID="kb_cb___2" Mandatory="No" redcap:Variable="kb_cb"/>
+		<ItemRef ItemOID="kb_radio" Mandatory="No" redcap:Variable="kb_radio"/>
+		<ItemRef ItemOID="kb_jus" Mandatory="No" redcap:Variable="kb_jus"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wc_bad.wc_bad_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wc_bad_complete" Mandatory="No" redcap:Variable="wc_bad_complete"/>
+	</ItemGroupDef>
+	<ItemDef OID="record_id" Name="record_id" DataType="text" Length="999" redcap:Variable="record_id" redcap:FieldType="text">
+		<Question><TranslatedText>Record ID</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="eligible" Name="eligible" DataType="text" Length="1" redcap:Variable="eligible" redcap:FieldType="radio" redcap:SectionHeader="Screening">
+		<Question><TranslatedText>Eligible?</TranslatedText></Question>
+		<CodeListRef CodeListOID="eligible.choices"/>
+	</ItemDef>
+	<ItemDef OID="consent" Name="consent" DataType="text" Length="1" redcap:Variable="consent" redcap:FieldType="radio">
+		<Question><TranslatedText>Consented?</TranslatedText></Question>
+		<CodeListRef CodeListOID="consent.choices"/>
+	</ItemDef>
+	<ItemDef OID="sex" Name="sex" DataType="text" Length="1" redcap:Variable="sex" redcap:FieldType="radio">
+		<Question><TranslatedText>Sex</TranslatedText></Question>
+		<CodeListRef CodeListOID="sex.choices"/>
+	</ItemDef>
+	<ItemDef OID="age_group" Name="age_group" DataType="text" Length="1" redcap:Variable="age_group" redcap:FieldType="select">
+		<Question><TranslatedText>Age group</TranslatedText></Question>
+		<CodeListRef CodeListOID="age_group.choices"/>
+	</ItemDef>
+	<ItemDef OID="national_id" Name="national_id" DataType="text" Length="999" redcap:Variable="national_id" redcap:FieldType="text">
+		<Question><TranslatedText>National ID (text)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="nid_num" Name="nid_num" DataType="integer" Length="999" redcap:Variable="nid_num" redcap:FieldType="text" redcap:TextValidationType="int">
+		<Question><TranslatedText>National number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="clinic" Name="clinic" DataType="text" Length="999" redcap:Variable="clinic" redcap:FieldType="text">
+		<Question><TranslatedText>Clinic</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="score_a" Name="score_a" DataType="integer" Length="999" redcap:Variable="score_a" redcap:FieldType="text" redcap:TextValidationType="int">
+		<Question><TranslatedText>Score A</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="score_b" Name="score_b" DataType="integer" Length="999" redcap:Variable="score_b" redcap:FieldType="text" redcap:TextValidationType="int">
+		<Question><TranslatedText>Score B</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="score_c" Name="score_c" DataType="integer" Length="999" redcap:Variable="score_c" redcap:FieldType="text" redcap:TextValidationType="int">
+		<Question><TranslatedText>Score C</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_all" Name="c_all" DataType="text" Length="999" redcap:Variable="c_all" redcap:FieldType="text" redcap:SectionHeader="Counters" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Screening number (every record)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_elig" Name="c_elig" DataType="text" Length="999" redcap:Variable="c_elig" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1' and [consent]='1'&quot;}">
+		<Question><TranslatedText>Enrolment number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_dag" Name="c_dag" DataType="text" Length="999" redcap:Variable="c_dag" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;scope&quot;:&quot;dag&quot;,&quot;format&quot;:&quot;{dag}-{seq:4}&quot;}">
+		<Question><TranslatedText>Site enrolment ID</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_user" Name="c_user" DataType="text" Length="999" redcap:Variable="c_user" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;scope&quot;:&quot;user&quot;}">
+		<Question><TranslatedText>Number per user</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_with" Name="c_with" DataType="text" Length="999" redcap:Variable="c_with" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;with&quot;:[&quot;sex&quot;,&quot;age_group&quot;]}">
+		<Question><TranslatedText>Number per sex and age group</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_key" Name="c_key" DataType="text" Length="999" redcap:Variable="c_key" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;national_id&quot;]}">
+		<Question><TranslatedText>Person number (repeat same)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_key_num" Name="c_key_num" DataType="text" Length="999" redcap:Variable="c_key_num" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;nid_num&quot;]}">
+		<Question><TranslatedText>Person number by national number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_key_none" Name="c_key_none" DataType="text" Length="999" redcap:Variable="c_key_none" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;national_id&quot;],&quot;repeat&quot;:&quot;none&quot;}">
+		<Question><TranslatedText>Person number (repeat none)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_key_strat" Name="c_key_strat" DataType="text" Length="999" redcap:Variable="c_key_strat" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;national_id&quot;],&quot;scope&quot;:&quot;dag&quot;,&quot;distinct&quot;:&quot;stratum&quot;}">
+		<Question><TranslatedText>Person number per site</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_case" Name="c_case" DataType="text" Length="999" redcap:Variable="c_case" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;national_id&quot;],&quot;caseSensitive&quot;:true}">
+		<Question><TranslatedText>Person number, case counts</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_arith" Name="c_arith" DataType="text" Length="999" redcap:Variable="c_arith" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"when":"[score_a] + [score_b] + [score_c] &gt;= 12","scope":"dag"}'>
+		<Question><TranslatedText>Number when scores add to 12</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_from" Name="c_from" DataType="text" Length="999" redcap:Variable="c_from" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;from&quot;:501,&quot;format&quot;:&quot;S-{seq:4}&quot;}">
+		<Question><TranslatedText>Register number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_wide" Name="c_wide" DataType="text" Length="999" redcap:Variable="c_wide" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"from":998,"format":"X{seq:3}"}'>
+		<Question><TranslatedText>Wide number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_arm" Name="c_arm" DataType="text" Length="999" redcap:Variable="c_arm" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;scope&quot;:&quot;arm&quot;}">
+		<Question><TranslatedText>Number per arm</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_samp" Name="c_samp" DataType="integer" Length="999" redcap:Variable="c_samp" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;scope&quot;:&quot;dag&quot;}">
+		<Question><TranslatedText>Sampling order per site</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_chain" Name="c_chain" DataType="text" Length="999" redcap:Variable="c_chain" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[c_samp] &lt;&gt; ''&quot;}">
+		<Question><TranslatedText>Number after the sampling order</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_rng" Name="c_rng" DataType="integer" Length="999" redcap:Variable="c_rng" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVCOUNTER @UVRANGE={"hard":[1,3]}'>
+		<Question><TranslatedText>Counter with a range</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="c_pre" Name="c_pre" DataType="text" Length="999" redcap:Variable="c_pre" redcap:FieldType="text">
+		<Question><TranslatedText>Field that gets a counter later</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_screen_complete" Name="wc_screen_complete" DataType="text" Length="1" redcap:Variable="wc_screen_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_screen_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="samp_pick" Name="samp_pick" DataType="float" Length="999" redcap:Variable="samp_pick" redcap:FieldType="calc" redcap:Calculation="if(mod([c_samp],5)=0,1,0)">
+		<Question><TranslatedText>Picked for consent (every 5th)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="samp_consent" Name="samp_consent" DataType="date" Length="999" redcap:Variable="samp_consent" redcap:FieldType="text" redcap:TextValidationType="date_ymd" redcap:FieldAnnotation="@UVREQUIRED={&quot;when&quot;:&quot;[samp_pick]='1'&quot;,&quot;blockSave&quot;:&quot;hard&quot;}">
+		<Question><TranslatedText>Consent date</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_consent_complete" Name="wc_consent_complete" DataType="text" Length="1" redcap:Variable="wc_consent_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_consent_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="attended" Name="attended" DataType="text" Length="1" redcap:Variable="attended" redcap:FieldType="radio">
+		<Question><TranslatedText>Attended?</TranslatedText></Question>
+		<CodeListRef CodeListOID="attended.choices"/>
+	</ItemDef>
+	<ItemDef OID="v_each" Name="v_each" DataType="text" Length="999" redcap:Variable="v_each" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[attended]='1'&quot;,&quot;each&quot;:&quot;event&quot;}">
+		<Question><TranslatedText>Visit number (one count)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="v_each_scope" Name="v_each_scope" DataType="text" Length="999" redcap:Variable="v_each_scope" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[attended]='1'&quot;,&quot;each&quot;:&quot;event&quot;,&quot;scope&quot;:&quot;event&quot;}">
+		<Question><TranslatedText>Visit number (count per event)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_visit_complete" Name="wc_visit_complete" DataType="text" Length="1" redcap:Variable="wc_visit_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_visit_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="kit_lot" Name="kit_lot" DataType="text" Length="999" redcap:Variable="kit_lot" redcap:FieldType="text">
+		<Question><TranslatedText>Kit lot</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="k_no" Name="k_no" DataType="text" Length="999" redcap:Variable="k_no" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"each":"instance","format":"K{seq:5}"}'>
+		<Question><TranslatedText>Kit number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="k_bad" Name="k_bad" DataType="text" Length="999" redcap:Variable="k_bad" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Kit counter with the default each (refused)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_kit_complete" Name="wc_kit_complete" DataType="text" Length="1" redcap:Variable="wc_kit_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_kit_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="u_reason" Name="u_reason" DataType="text" Length="999" redcap:Variable="u_reason" redcap:FieldType="text">
+		<Question><TranslatedText>Reason for the unscheduled visit</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="u_inst" Name="u_inst" DataType="text" Length="999" redcap:Variable="u_inst" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"each":"instance"}'>
+		<Question><TranslatedText>Unscheduled visit number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="u_bad" Name="u_bad" DataType="text" Length="999" redcap:Variable="u_bad" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"each":"event"}'>
+		<Question><TranslatedText>Unscheduled counter per event (refused)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_unsched_complete" Name="wc_unsched_complete" DataType="text" Length="1" redcap:Variable="wc_unsched_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_unsched_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="sv_elig" Name="sv_elig" DataType="text" Length="1" redcap:Variable="sv_elig" redcap:FieldType="radio" redcap:SectionHeader="Page one">
+		<Question><TranslatedText>Are you eligible?</TranslatedText></Question>
+		<CodeListRef CodeListOID="sv_elig.choices"/>
+	</ItemDef>
+	<ItemDef OID="sv_nid" Name="sv_nid" DataType="text" Length="999" redcap:Variable="sv_nid" redcap:FieldType="text" redcap:Identifier="y">
+		<Question><TranslatedText>Your national ID</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="sv_no" Name="sv_no" DataType="text" Length="999" redcap:Variable="sv_no" redcap:FieldType="text" redcap:SectionHeader="Page two" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[sv_elig]='1'&quot;}">
+		<Question><TranslatedText>Survey number</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="sv_user" Name="sv_user" DataType="text" Length="999" redcap:Variable="sv_user" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[sv_elig]='1'&quot;,&quot;scope&quot;:&quot;user&quot;}">
+		<Question><TranslatedText>Survey number per user</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="sv_key" Name="sv_key" DataType="text" Length="999" redcap:Variable="sv_key" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"key":["sv_nid"]}'>
+		<Question><TranslatedText>Survey number by ID (refused)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="sv_note" Name="sv_note" DataType="text" Length="999" redcap:Variable="sv_note" redcap:FieldType="text">
+		<Question><TranslatedText>Anything else?</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_svy_complete" Name="wc_svy_complete" DataType="text" Length="1" redcap:Variable="wc_svy_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_svy_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="kb_short" Name="kb_short" DataType="text" Length="999" redcap:Variable="kb_short" redcap:FieldType="text" redcap:SectionHeader="Refused counters (every field shows an error except kb_cnt)" redcap:FieldAnnotation="@UVCOUNTER=dag">
+		<Question><TranslatedText>Counter short</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_select" Name="kb_select" DataType="text" Length="999" redcap:Variable="kb_select" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;select&quot;:{&quot;every&quot;:5}}">
+		<Question><TranslatedText>Counter select</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_bs" Name="kb_bs" DataType="text" Length="999" redcap:Variable="kb_bs" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"blockSave":"hard"}'>
+		<Question><TranslatedText>Counter bs</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_twice" Name="kb_twice" DataType="text" Length="999" redcap:Variable="kb_twice" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;when&quot;:&quot;[consent]='1'&quot;}">
+		<Question><TranslatedText>Counter twice</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_ev" Name="kb_ev" DataType="text" Length="999" redcap:Variable="kb_ev" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[screen_arm_1][eligible]='1'&quot;}">
+		<Question><TranslatedText>Counter ev</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_amp" Name="kb_amp" DataType="text" Length="999" redcap:Variable="kb_amp" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1' &amp;&amp; [consent]='1'&quot;}">
+		<Question><TranslatedText>Counter amp</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_scope" Name="kb_scope" DataType="text" Length="999" redcap:Variable="kb_scope" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"scope":"site"}'>
+		<Question><TranslatedText>Counter scope</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_projdag" Name="kb_projdag" DataType="text" Length="999" redcap:Variable="kb_projdag" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"scope":["project","dag"]}'>
+		<Question><TranslatedText>Counter projdag</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_scev" Name="kb_scev" DataType="text" Length="999" redcap:Variable="kb_scev" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;scope&quot;:&quot;event&quot;}">
+		<Question><TranslatedText>Counter scev</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_keystr" Name="kb_keystr" DataType="text" Length="999" redcap:Variable="kb_keystr" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"key":"national_id"}'>
+		<Question><TranslatedText>Counter keystr</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_keydag" Name="kb_keydag" DataType="text" Length="999" redcap:Variable="kb_keydag" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[eligible]='1'&quot;,&quot;key&quot;:[&quot;national_id&quot;],&quot;scope&quot;:&quot;dag&quot;}">
+		<Question><TranslatedText>Counter keydag</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_from" Name="kb_from" DataType="text" Length="999" redcap:Variable="kb_from" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"from":"501"}'>
+		<Question><TranslatedText>Counter from</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_fmt" Name="kb_fmt" DataType="text" Length="999" redcap:Variable="kb_fmt" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"format":"S-{n:04}"}'>
+		<Question><TranslatedText>Counter fmt</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_fmt13" Name="kb_fmt13" DataType="text" Length="999" redcap:Variable="kb_fmt13" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"format":"S{seq:13}"}'>
+		<Question><TranslatedText>Counter fmt13</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_fmt2" Name="kb_fmt2" DataType="text" Length="999" redcap:Variable="kb_fmt2" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"format":"S{seq}-{seq}"}'>
+		<Question><TranslatedText>Counter fmt2</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_date" Name="kb_date" DataType="date" Length="999" redcap:Variable="kb_date" redcap:FieldType="text" redcap:TextValidationType="date_ymd" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Counter date</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_notes" Name="kb_notes" DataType="text" Length="999" redcap:Variable="kb_notes" redcap:FieldType="textarea" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Counter notes</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_own" Name="kb_own" DataType="text" Length="999" redcap:Variable="kb_own" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[kb_own]&lt;&gt;''&quot;}">
+		<Question><TranslatedText>Counter own</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_cbwith" Name="kb_cbwith" DataType="text" Length="999" redcap:Variable="kb_cbwith" redcap:FieldType="text" redcap:FieldAnnotation='@UVCOUNTER={"with":["kb_cb"]}'>
+		<Question><TranslatedText>Counter cbwith</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_loop_a" Name="kb_loop_a" DataType="text" Length="999" redcap:Variable="kb_loop_a" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[kb_loop_b]&lt;&gt;''&quot;}">
+		<Question><TranslatedText>Counter loop_a</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_loop_b" Name="kb_loop_b" DataType="text" Length="999" redcap:Variable="kb_loop_b" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER={&quot;when&quot;:&quot;[kb_loop_a]&lt;&gt;''&quot;}">
+		<Question><TranslatedText>Counter loop_b</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_cnt" Name="kb_cnt" DataType="text" Length="999" redcap:Variable="kb_cnt" redcap:FieldType="text" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Counter cnt</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="kb_cb___1" Name="kb_cb___1" DataType="boolean" Length="1" redcap:Variable="kb_cb" redcap:FieldType="checkbox">
+		<Question><TranslatedText>A checkbox</TranslatedText></Question>
+		<CodeListRef CodeListOID="kb_cb___1.choices"/>
+	</ItemDef>
+	<ItemDef OID="kb_cb___2" Name="kb_cb___2" DataType="boolean" Length="1" redcap:Variable="kb_cb" redcap:FieldType="checkbox">
+		<Question><TranslatedText>A checkbox</TranslatedText></Question>
+		<CodeListRef CodeListOID="kb_cb___2.choices"/>
+	</ItemDef>
+	<ItemDef OID="kb_radio" Name="kb_radio" DataType="text" Length="1" redcap:Variable="kb_radio" redcap:FieldType="radio" redcap:FieldAnnotation="@UVCOUNTER">
+		<Question><TranslatedText>Counter on a radio</TranslatedText></Question>
+		<CodeListRef CodeListOID="kb_radio.choices"/>
+	</ItemDef>
+	<ItemDef OID="kb_jus" Name="kb_jus" DataType="integer" Length="999" redcap:Variable="kb_jus" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,1]} @UVJUSTIFY={"reason":"[kb_cnt]"}'>
+		<Question><TranslatedText>A reason naming a counter (refused)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wc_bad_complete" Name="wc_bad_complete" DataType="text" Length="1" redcap:Variable="wc_bad_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wc_bad_complete.choices"/>
+	</ItemDef>
+	<CodeList OID="eligible.choices" Name="eligible" DataType="text" redcap:Variable="eligible">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="consent.choices" Name="consent" DataType="text" redcap:Variable="consent">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="sex.choices" Name="sex" DataType="text" redcap:Variable="sex">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Male</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Female</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="age_group.choices" Name="age_group" DataType="text" redcap:Variable="age_group">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Child</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Adult</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_screen_complete.choices" Name="wc_screen_complete" DataType="text" redcap:Variable="wc_screen_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_consent_complete.choices" Name="wc_consent_complete" DataType="text" redcap:Variable="wc_consent_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="attended.choices" Name="attended" DataType="text" redcap:Variable="attended">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_visit_complete.choices" Name="wc_visit_complete" DataType="text" redcap:Variable="wc_visit_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_kit_complete.choices" Name="wc_kit_complete" DataType="text" redcap:Variable="wc_kit_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_unsched_complete.choices" Name="wc_unsched_complete" DataType="text" redcap:Variable="wc_unsched_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="sv_elig.choices" Name="sv_elig" DataType="text" redcap:Variable="sv_elig">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_svy_complete.choices" Name="wc_svy_complete" DataType="text" redcap:Variable="wc_svy_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="kb_cb___1.choices" Name="kb_cb___1" DataType="boolean" redcap:Variable="kb_cb" redcap:CheckboxChoices="1, A | 2, B">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Checked</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Unchecked</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="kb_cb___2.choices" Name="kb_cb___2" DataType="boolean" redcap:Variable="kb_cb" redcap:CheckboxChoices="1, A | 2, B">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Checked</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Unchecked</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="kb_radio.choices" Name="kb_radio" DataType="text" redcap:Variable="kb_radio">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wc_bad_complete.choices" Name="wc_bad_complete" DataType="text" redcap:Variable="wc_bad_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+</MetaDataVersion>
+</Study>
+</ODM>

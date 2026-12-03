@@ -42,7 +42,7 @@ new values a minute* (`lookup-new-values-per-minute`) and *Live lookups — turn
 OFF the value index* (`lookup-index-system-off`). They act on every project
 of the server for the minutes the row runs.
 
-Removing it all afterwards: delete the three projects (Other Functionality,
+To remove it all afterwards, delete the three projects (Other Functionality,
 "Delete the project"; an administrator can then purge them at once in Control
 Center). Disabling the module in a project deletes that project's value index
 rows. The `@UVCOUNTER` ledger rows of WC stay in `uv_counter_*` (the module
@@ -78,7 +78,7 @@ can still release.
 | WJ-2 | Reason = one space; then a tab; then a line break (notes field `jm_dose_why` for `jm_dose`) | Each: still held, reason note stays | ex:5367 |
 | WJ-3 | Reason = U+00A0, U+2007, U+202F, U+3000, U+200B, U+200C, U+200D, U+2060, U+FEFF, U+00AD, U+180E, U+115F, U+3164, typed one at a time by script | Each alone: still held. U+180E, U+115F and U+3164 are the edge of the blank set (White_Space plus Default_Ignorable); record each | ex:5367, J3A-3 |
 | WJ-4 | Reason = "." (one visible character) | Released, saves | ex:5376 |
-| WJ-5 | Reason = an emoji, then right-to-left text "سبب", then combining mark alone U+0301 | Emoji and Arabic release. A combining mark alone: record what happens (it is not in the blank set, so expect released) | ex:5367 |
+| WJ-5 | Reason = an emoji, then right-to-left text "سبب", then combining mark alone U+0301 | Emoji and Arabic release. Record what a combining mark alone does (it is not in the blank set, so expect released) | ex:5367 |
 | WJ-6 | Reason = `<script>alert(1)</script>` and `"><img src=x onerror=alert(1)>`, save; reopen | No alert at any time. Module log entry has no reason text | ex:5404 |
 | WJ-7 | Reason = 10,000 characters in the notes field `jm_dose_why` | Saves; no slowdown over 1 s on typing; log has no reason text | ex:5404 |
 | WJ-8 | Reason = `UNK` with the "M" button | Held: a Missing Data Code is no reason | ex:5371 |
@@ -90,13 +90,13 @@ can still release.
 
 | # | Action | Expect | Cite |
 |---|---|---|---|
-| WJ-12 | `jm_bw` = 5.0 (soft 2.5 to 4.5, hard 0.5 to 6, confirm) | Save asks "Save anyway?" with line "(or give a reason in …)". Give reason: no dialog | ex:5394 |
+| WJ-12 | `jm_bw` = 5.0 (soft 2.5 to 4.5, hard 0.5 to 6, confirm) | Save asks "Save anyway?" with line "(or give a reason in …)". With a reason given, no dialog | ex:5394 |
 | WJ-13 | `jm_dose` = 600, `jm_max` = 500 (`@UVASSERT` hard) | Held; reason in notes releases | ex:5357 |
 | WJ-14 | `jm_score_a` = 15, `jm_score_b` = 9 (`@UVASSERT` arithmetic `[jm_score_a] + [jm_score_b] <= 20`, hard) | Held; radio reason releases; log `uvalidate-justified`, type `constraint` | ex:5357, ex:Level 7 |
 | WJ-15 | `jm_wt0` = 60, `jm_wt1` = 70 (`@UVDELTA` max 5, confirm) | "Save anyway?"; reason releases with no dialog | ex:5357 |
 | WJ-16 | `jm_wt_prev` on `visit_b_arm_1` = 90 after 60 on `visit_a_arm_1` (`@UVDELTA` vs previous-event) | Warns only, no reason note; save goes through; reason only labels the finding in the log | ex:5397, ex:7196 |
-| WJ-17 | `jm_mother` = WJ-99 (no such record, `@UVEXISTS`) | Held "not saved where it should be"; reason releases | ex:5357 |
-| WJ-18 | `jm_uid` = `WG-12` (format fails) then `WG-001` while WJ-2 already holds `WG-001` (`@UVUNIQUE` hard) | Format: reason releases. Duplicate: held, line offers no reason, no reason note, even with the reason given | ex:5364 |
+| WJ-17 | `jm_mother` = WJ-99 (no such record, `@UVEXISTS` with `"blockSave":"hard"`; the default only warns) | Held "not saved where it should be"; reason releases | ex:5357 |
+| WJ-18 | `jm_uid` = `WG-12` (format fails) then `WG-001` while WJ-2 already holds `WG-001` (`@UVUNIQUE` hard) | A format break is released by the reason. A duplicate stays held, with no reason offered in the line or the note, even with the reason given | ex:5364 |
 | WJ-19 | `jm_wo` (`@UVWRITEONCE` + `@UVRANGE`): save 300 with reason; reopen | Locked, range note, no reason note; clearing the reason still saves (locked field never holds) | ex:5365, JLA F5 |
 | WJ-20 | `jm_off` = 999 (`@UVRANGE` blockSave off) | Warning only, no reason note, saves; log `invalid-id-saved`; with reason, `uvalidate-justified` | ex:5397 |
 | WJ-21 | `jm_temp` reason field has its own `@UVALIDATE` pattern `.{10,}`; `jm_temp` = 45; reason "x" | `jm_temp` released, but `jm_temp_why` holds on its own pattern; a 10-character reason saves | ex:5376 |
@@ -199,9 +199,9 @@ number is read back from the field and from the notice on the next page.
 
 | # | Action | Expect | Cite |
 |---|---|---|---|
-| WC-25 | 20 new records saved in parallel (`fetch`, one page) | `c_all` holds 20 distinct numbers; no repeats; gaps allowed; log has 20 `numbered` | ex:5471 |
+| WC-25 | 20 new records saved in parallel (`fetch`, one page) | `c_all` holds 20 distinct numbers; no repeats; gaps allowed; log has 20 `numbered`. From one login REDCap kills some parallel posts as duplicates ("MySQL server has gone away"): save each cut record again and record whether it is numbered | ex:5471 |
 | WC-26 | Two tabs on one record; tab A saves (number written); tab B, opened before, saves | Number written back after tab B blanks it | ex:5665 |
-| WC-27 | Remove `readonly` with the console; type a number another record holds; save | Field text kept (never written over); audit `differs` "Not the number the counter gave". Duplicate number visible: record it | ex:5665, ex:5728 |
+| WC-27 | Remove `readonly` with the console; type a number another record holds; save | Field text kept (never written over); audit `differs` "Not the number the counter gave". Record whether the duplicate number shows | ex:5665, ex:5728 |
 | WC-28 | Clear the field with the console; save | Number written back | ex:5665 |
 | WC-29 | Import `c_all` = 999 for a new record (counter field set by import) | No number by import; on next form save the field holds text: `differs` | ex:5657, ex:5728 |
 | WC-30 | Import a new eligible record without counter values; open and save | Numbered on that save; before it, scan lists `not-numbered` | ex:5657 |
@@ -238,7 +238,7 @@ number is read back from the field and from the notice on the next page.
 | WC-46 | Field `c_pre` already holds `7` and `abc` on two records before its tag is added; add `@UVCOUNTER`; save another record | New numbers start at 8; record with 7 adopts it on its next save; `abc` reported `differs` | ex:5681 |
 | WC-47 | `c_loop_a` and `c_loop_b` read each other in `when` | Both refused | ex:5662 |
 | WC-48 | `c_chain` `when` reads `c_samp`; one save | `c_chain` numbered after `c_samp` in the same save | ex:5662 |
-| WC-49 | Systematic sampling: 10 eligible in `north`; open `wc_consent` for each | `samp_pick` = 1 on the 5th and 10th; `samp_consent` required only there | ex:5630 |
+| WC-49 | Systematic sampling: 10 eligible in `north`; open `wc_consent` for each (`samp_consent` carries `"blockSave":"hard"`) | `samp_pick` = 1 on the 5th and 10th; `samp_consent` required only there | ex:5630 |
 | WC-50 | `c_rng` (`@UVCOUNTER` + `@UVRANGE` hard 1..3) at number 4 | Range note shows; save never held | ex:5701 |
 | WC-51 | `wc_bad` | Config errors for each invalid option set of ex:5731-5800 that the dictionary can hold, plus `format` with date validation, a checkbox `with`, `when` reading the counter's own field, `@UVJUSTIFY` naming a counter field | ex:5731 |
 | WC-52 | Log mode `hashed`, then `none`, then `off` (project setting); save a record each | `uvalidate-counter` with hash; without number; nothing | ex:5705 |
@@ -252,7 +252,7 @@ number is read back from the field and from the notice on the next page.
 | WX-1 | WJ: `jm_mother` (`@UVEXISTS` + reason) with a lookup held 5 s by the ajax wrapper; reason already given; Save | Save waits up to the hold time, then goes on by itself; reason does not skip the wait | ex:5395, RM:2511 |
 | WX-2 | WJ: `jm_uid` duplicate while lookup is slow: answer arrives after the hold | Save goes through (no verdict yet); next page notice names the record and field; log `invalid-id-saved` | RM:2537 |
 | WX-3 | WC: `c_elig` `when` reads a calc field fed by a counter | Counter numbers after the one it reads; calc value on next open | ex:5662 |
-| WX-4 | WC: a rule that returns values (`@UVRANGE` `"return"`) naming a counter field | Refused | ex:5703 |
+| WX-4 | WC: a rule that returns values (`@UVRANGE` `"return"`) naming a counter field. No fixture in gen_wargame.py yet: add one before running | Refused | ex:5703 |
 
 ---
 
@@ -268,15 +268,15 @@ runs each, median and maximum.
 | WL-1 | Read the three system settings; write them down | Defaults blank (1500 ms, 120 a minute, index on) or what the server has | config.json:117 |
 | WL-2 | Open a new record; watch network | One `lookup-batch` request for the lookups of the page open (or none for blank fields) | RM:2515 |
 | WL-3 | Type a value, leave, wait for the answer, Save; watch network after the click | No module request after the click | RM:2509 |
-| WL-4 | Wrap ajax to answer after 5 s; type a value, Save at once | Save goes on by itself at 1.5 s (±0.2); "Checking a value, then saving" shows after 300 ms; no dialog | RM:2511, eng:4830 |
+| WL-4 | Wrap ajax to answer after 5 s; type a value in `wl_code`, Save at once. Only a lookup whose answer can block holds the save, so a field on the page default (`blockSave` off) never waits | Save goes on by itself at 1.5 s (±0.2); "Checking a value, then saving" shows after 300 ms; no dialog | RM:2511, eng:4830 |
 | WL-5 | Same with the answer after 0.5 s | Save goes as soon as the answer lands (~0.5 s) | eng:4891 |
 | WL-6 | Answer never comes (ajax wrapper drops it) | Save at 1.5 s; post-save audit checks the value | RM:2511 |
 | WL-7 | [system setting change] hold = 0, then 3000, then 10000, then 10001 | 0: no wait; 3000: 3 s; 10000: 10 s; 10001 refused (page keeps 1500) | UV:3088 |
-| WL-8 | 130 new values in under a minute (script dispatches change events) | First 120 answered; the rest "could not check" ("too many checks in the last minute"); save goes through | RM:2520, LiveLookups.php:420 |
+| WL-8 | 130 new values in under a minute (script dispatches change events). The module framework sends one request at a time, so one page may not reach 120 a minute: record the rate reached | First 120 answered; the rest "could not check" ("too many checks in the last minute"); save goes through | RM:2520, LiveLookups.php:420 |
 | WL-9 | Repeat 10 values asked in the last ten minutes after the throttle | Answered from the not-counted path | RM:2520 |
-| WL-10 | Before the cron has built `wl_code` (55,000 values): look up an existing and a new value | "could not check" at once, never a wait; save goes through | RM:2573 |
+| WL-10 | Before the cron has built `wl_code` (55,000 values): look up an existing and a new value. The cron builds the index of a field only after a page has asked about it | "could not check" at once, never a wait; save goes through | RM:2573 |
 | WL-11 | Same for `wl_half` (30,000 values) | Read from the data table: record the time | RM:2573 |
-| WL-12 | After the cron run (`uv_lookup_index`, up to 5 min): look up existing, new, and `c000001` (case) and ` C000001 ` (spaces) | Existing: "already recorded (record …)"; new: "Not used before."; case and spaces fold to the same key. Time per answer: request time only (well under 1 s) | RM:2564 |
+| WL-12 | After the cron run (`uv_lookup_index`, up to 5 min): look up existing, new, and `c000001` (case) and ` C000001 ` (spaces) | Existing: "already recorded (record …)"; new: "Not used before."; case and spaces fold to the same key. Each answer takes the request time only (well under 1 s) | RM:2564 |
 | WL-13 | `wl_ref` (`@UVEXISTS`) with `C054999` and `C099999` | Found / not found, same speed as WL-12 | RM:2548 |
 | WL-14 | Import 10 new records with new codes; look one up at once | Found: index catches up from the log | RM:2587 |
 | WL-15 | Rename a record; look up its code | Answer names the new id | RM:2613 |
@@ -291,6 +291,6 @@ runs each, median and maximum.
 ## Recording the run
 
 For each row: PASS, FAIL or BLOCKED, what was seen, and for timing rows the
-five times. A FAIL gets: steps, expected (with the cite), seen, and the code
+five times. A FAIL also gets its steps, the expected result (with the cite), what was seen, and the code
 location. The module is not changed during this run; fixes go to a separate
 session.
