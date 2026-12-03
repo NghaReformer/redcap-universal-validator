@@ -164,7 +164,8 @@ text, it follows the language on screen
 - [ ] Project-level enable works and the Configure dialog opens.
 - [ ] Configure dialog: add one **Single** rule and one **Pooled** rule. All
       sub-settings render and save correctly in both (the pooled-only settings are
-      labeled "Pooled only:" and are shown for every rule — confirm the labels are
+      labeled "Pooled only:", the characters to keep "Pooled, or several ID
+      formats:", and all are shown for every rule — confirm the labels are
       clear enough, since `branchingLogic` is deliberately not used inside the
       repeatable sub-settings).
 
@@ -464,9 +465,9 @@ unmeasured pilot is an opinion.
 ## Validation scan and its report
 
 The report and download checks below (*The report*, the `_INCOMPLETE` file, the
-export header) were written for the synchronous scan of 1.8.8. The durable scan
-stores its findings but has no report page or download yet (`pages/export.php`
-answers 503), so skip those checks until its exporter ships.
+export header) were first written for the synchronous scan of 1.8.8, and since
+2.4.0 they apply to the durable scan: a finished run's findings open on the scan
+page, and `pages/export.php` downloads them as a CSV.
 
 No mock can prove this section. The suite stands up a fake `REDCap` class, so it
 proves the module's logic and nothing about whether the real one behaves the way

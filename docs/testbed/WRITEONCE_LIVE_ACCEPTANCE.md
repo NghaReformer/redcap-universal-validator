@@ -61,10 +61,17 @@ php tests/writeonce_live_twin_php.php && node tests/writeonce_live_twin_js.cjs
 - The lock is the browser's only. A value written by the Data Import Tool or
   the API is found afterwards, by the post-save audit of the next save of this
   form and by the Validation scan, from REDCap's own log.
-- Roles are read when the audit or the scan runs, not as they were at the
-  save. REDCap's log names the user who saved but not that user's role at the
-  time. So a change counts as the role's while its maker holds the role, and
-  as a violation once they leave it. Section D shows both.
+- REDCap's log names the user who saved but not that user's role at the
+  time. So the audit of a save writes down, for each save of a locked field it
+  judges, whether its maker held one of the roles then (a
+  `uvalidate-writeonce-role` entry in the module's log), and every later audit
+  and scan reads that note. A change made in the role stays approved after its
+  maker leaves the role, and a role granted later excuses nothing. A save no
+  audit has judged yet (an import or an API call before the next form save,
+  or any save while the module's log is off) has no note, and is judged by
+  the roles its maker holds when the audit or the scan runs. Section D shows
+  both: the site imported in section C was judged by C3's save, made out of
+  the role.
 - Each record and event (and instance) has its own history. A deletion of the
   whole record starts a new one, and an erase of all the project's records
   starts every history again (section I). A deletion of this event's data, or
@@ -92,8 +99,7 @@ php tests/writeonce_live_twin_php.php && node tests/writeonce_live_twin_js.cjs
 4. Do not create the role yet. Section A starts without it.
 5. The tester's account needs edit rights to `uv_writeonce_test`, the Data
    Import Tool, User Rights, and Project Design and Setup with read access to
-   every form (the Validation scan of C1b, D3, D4, E2, H3, I1, I1b and I2 asks
-   for both).
+   every form (the Validation scan, which many steps run, asks for both).
    Note the role the tester holds now, if any, because section D moves the
    tester into another role and back.
 6. Form URL, record XE-3:
@@ -165,9 +171,9 @@ Section I's steps each run on their own copy of the log in the twin, from
 | # | Action | Expect |
 |---|---|---|
 | D1 | User Rights: assign the tester to "UV Data manager". Reopen the form | `uw_arm`, `uw_site` and `uw_yn` are open, with no note. `uw_consent` and `uw_pain` stay locked: their rules name no role |
-| D2 | `uw_arm` = Arm B. Save | The record saves with no `type: writeonce` entry. The audit finds `uw_consent` `changed` and `uw_notes` `cleared` again, with the values and times C3 logged, so it writes nothing for them. No finding for `uw_arm`, changed by the role. None for `uw_site` either, because the tester who imported it holds the role now. D3's scan shows the two findings left |
-| D3 | Run the scan | Two findings: `uw_consent` and `uw_notes` |
-| D4 | User Rights: take the tester out of the role (back to the role noted in Setup 5, if any). Reopen the form, then run the scan | `uw_arm` is locked at Arm B, and `uw_site` and `uw_yn` are locked again. The scan has four findings: `uw_arm` "Changed after it was locked" (locked at B1, changed at D2), `uw_consent`, `uw_notes` and `uw_site`. The arm and the site count as changes again because the scan reads the roles as they are now (see "How the lock works") |
+| D2 | `uw_arm` = Arm B. Save | The record saves with no `type: writeonce` entry. The audit finds `uw_consent` `changed`, `uw_notes` `cleared` and `uw_site` `changed` again, with the values and times C3 logged, so it writes nothing for them. The import of the site stays a finding: C3's save judged it out of the role, and the role given since does not excuse it. No finding for `uw_arm`, changed by the role |
+| D3 | Run the scan | Three findings: `uw_consent`, `uw_notes` and `uw_site` |
+| D4 | User Rights: take the tester out of the role (back to the role noted in Setup 5, if any). Reopen the form, then run the scan | `uw_arm` is locked at Arm B, and `uw_site` and `uw_yn` are locked again. The scan has the same three findings as D3. The arm, changed at D2 while the tester held the role, stays approved after they leave it, because D2's save wrote down that its maker held the role (see "How the lock works") |
 
 ## Section E: a whole repeating event (the tester holds no role)
 
@@ -247,7 +253,7 @@ holds no role, as after D4.
 | I4 | Only an administrator can add an SQL field; skip this step otherwise. In the Online Designer, add a field `uw_sql` of type "Dynamic Query (SQL)" with the query `select 1, 'One' union all select 2, 'Two'` and the annotation `@UVWRITEONCE`. Open XE-1, `uw_sql` = Two. Save. Change the query to `select 1, 'One'`. Reopen XE-1, then Save | Reopened, `uw_sql` shows the saved code 2 as its own choice, locked, with the lock note. The record saves with 2 and no `type: writeonce` entry; a `cleared` entry means the form posted the field blank. Then delete `uw_sql` |
 | I5 | An erase of all records, on a copy of the project only, never on pid 149. Copy pid 149 without its records (Other Functionality, "Copy the project"), enable the module in the copy, and give the tester the rights of Setup 5. In the copy, add record XE-1, `uw_consent` = 2026-10-07 at `visit_1_arm_1`. Save. Other Functionality, "Erase all data". Read the rows the erase wrote on the Logging page. Add record XE-1 again, `uw_consent` = 2026-10-08. Save. Reopen. Data Import Tool, CSV `record_id,redcap_event_name,uw_consent` with the row `XE-1,visit_1_arm_1,2026-10-09`. Import, then save the form | The erase writes one row for the project, with no record named. The save after the erase writes no `type: writeonce` entry, because the save of 2026-10-07 no longer counts. Reopened, `uw_consent` is locked at 2026-10-08. The last save writes one entry, `uw_consent` reason `changed`, `locked_at` the second save's time. If the erase writes one row per record instead, or the save after it writes a `changed` entry, record the rows. Keep the copy for I5b |
 | I5b | The production move's deletion of all records, on I5's copy only, never on pid 149. Skip this step if an administrator has to approve the move and cannot. In the copy, add record XE-2, `uw_consent` = 2026-10-07 at `visit_1_arm_1`. Save. Project Setup, "Move project to production", and choose to delete all records. Read the rows the move wrote on the Logging page. Add record XE-2 again, `uw_consent` = 2026-10-08. Save. Reopen. Data Import Tool, CSV `record_id,redcap_event_name,uw_consent` with the row `XE-2,visit_1_arm_1,2026-10-09`. Import, then save the form | The move writes one row for the project with no event and no record named, as I5, or one "Delete record" row per record; either starts every history again. The save after the move writes no `type: writeonce` entry. Reopened, `uw_consent` is locked at 2026-10-08. The last save writes one entry, `uw_consent` reason `changed`, `locked_at` the second save's time. If the move writes its rows another way (a project row naming an event, or one whose description starts "Delete record" or "Delete all record data for single"), or the save after it writes a `changed` entry, record the rows. Then delete the copy |
-| I6 | One repeating instance deleted at another event. Open XE-3 at `unscheduled_arm_1` instance 2 (made in E2) and delete its data ("Delete data for THIS FORM only"). Confirm. On the Logging page, read the row the deletion wrote. Run the scan | The description is one of H4's three wordings. The scan keeps XE-3's four findings at visit 1 (those of D4: `uw_arm`, `uw_consent`, `uw_notes` and `uw_site`). XE-3's `uw_consent` at `unscheduled_arm_1` is listed as not checked, "the project log holds a deletion this check cannot place", because the deletion is of that event's own data; E2's finding there is no longer listed. If the description adds more, such as the instance number, every event of XE-3 is listed as not checked, the four findings at visit 1 included: record the description, since the wordings that are passed over then have to change |
+| I6 | One repeating instance deleted at another event. Open XE-3 at `unscheduled_arm_1` instance 2 (made in E2) and delete its data ("Delete data for THIS FORM only"). Confirm. On the Logging page, read the row the deletion wrote. Run the scan | The description is one of H4's three wordings. The scan keeps XE-3's three findings at visit 1 (those of D4: `uw_consent`, `uw_notes` and `uw_site`). XE-3's `uw_consent` at `unscheduled_arm_1` is listed as not checked, "the project log holds a deletion this check cannot place", because the deletion is of that event's own data; E2's finding there is no longer listed. If the description adds more, such as the instance number, every event of XE-3 is listed as not checked, the four findings at visit 1 included: record the description, since the wordings that are passed over then have to change |
 | I7 | A renamed field. In the Online Designer, add a Text field `uw_ren` with the annotation `@UVWRITEONCE` to `uv_writeonce_test`. Open XE-1 at `visit_1_arm_1`, `uw_ren` = a. Save. Rename the field to `uw_ren2` (in production, through draft mode). On the Logging page, read what the rename wrote, and filter on XE-1 to see whether the earlier save now shows `uw_ren2`. Open XE-1's form and save it without changing anything. Data Import Tool, CSV `record_id,redcap_event_name,uw_ren2` with the row `XE-1,visit_1_arm_1,b`. Import, then run the scan. Then delete `uw_ren2` | `uw_ren2` opens locked at "a" (if it opens blank, REDCap did not carry the value to the new name: record that and skip the rest). Then one of two. (a) The log keeps the earlier save under `uw_ren`: the save writes no `type: writeonce` entry for `uw_ren2` and a rule-problem entry for it, "the project log does not show the save of the value it holds — field not checked". After the import the scan has no finding and no reason for `uw_ren2`: the import is read as its first save, the limit the README states. (b) The log shows the earlier save as `uw_ren2`: no rule-problem entry for it, and the scan has one finding for `uw_ren2`, "Changed after it was locked". Record which, with the rows the rename wrote |
 
 ---

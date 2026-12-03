@@ -937,8 +937,9 @@ entries that omit theirs), `source`, `strip`, `keepChars`, `expectedIds`,
 the entries. A rule holds at most 8 entries. The pooled work limits and ambiguity
 checks apply as for any pooled rule.
 
-One rule using every rule-level key. The `Lab` entry has no `algorithm`, so it uses
-the rule's Damm check over the digits only; `Legacy` overrides it with `none`:
+One pooled rule using every rule-level key but `suggestFix`, which a pooled rule
+refuses (it names one ID's check character). The `Lab` entry has no `algorithm`, so
+it uses the rule's Damm check over the digits only; `Legacy` overrides it with `none`:
 
 ```text
 @UVALIDATE={"type":"pooled","algorithm":"damm","source":"digits_only","strip":"-","keepChars":"#","expectedIds":2,"blockSave":"confirm","when":"[sample_type]='2'","caseSensitive":true,"note":"Pooled sputum pair","alternates":[
@@ -1460,8 +1461,9 @@ value: "This value is already recorded in field **study_id_scan** (record **12**
 - **Save never asks the server.** Save goes by the answer the page has,
   however old: "already recorded" blocks as the rule says, "not used before" lets
   the save through. A value typed just before Save is asked as Save re-judges
-  the field; the save then waits with no dialog, for at most 1.5 seconds, and
-  goes on by itself when the answer lands or the time is up. To ask again
+  the field; the save then waits with no dialog, for at most 1.5 seconds by
+  default (system setting *Live lookups: how long a save waits*), and goes on
+  by itself when the answer lands or the time is up. To ask again
   about a value, change it or reload the form.
 - **Missing Data Codes are never duplicates in the tagged field or an `also` field.**
   Ten records marked `UNK` share no value, and `unk` typed in one record is no duplicate
@@ -2633,7 +2635,8 @@ this record.
   old: *not found* blocks as the rule says, *found* lets the save through. A
   value typed and saved at once is asked as Save re-judges the field, and the
   save waits with no dialog while that answer is on its way, then goes on by
-  itself. After 1.5 seconds without one, the value counts as *could not check*
+  itself. After 1.5 seconds without one (the default of the system setting
+  *Live lookups: how long a save waits*), the value counts as *could not check*
   and the save goes through.
 - **Three answers.** *Found* (green), *not found* (red; enforced per `blockSave`),
   and *could not check* (amber; never blocks). A rule with `where` adds a fourth
@@ -4452,9 +4455,10 @@ bundled reference.
   `UNK` or `-99`. REDCap does not validate it and neither does `@UVRANGE`: the
   field is treated as blank, on the page, in the post-save audit and in the
   scan. Every other tag does the same, except `@UVREQUIRED`, which counts a
-  missing data code as an answer, and `@UVWRITEONCE` and `@UVCOUNTER`, which
-  read the code as the value saved (a code saved over a locked value is a
-  change). In a `when` condition `=` and `<>` read the
+  missing data code as an answer, and `@UVCOUNTER`, which reads a code in its
+  own field as a value it did not give (`differs`). Under `@UVWRITEONCE` a
+  code locks nothing, and one saved over a locked value is logged as
+  `cleared`. In a `when` condition `=` and `<>` read the
   code as written, as REDCap's branching logic does, and `<`, `>`, `<=` and `>=`
   get no answer from it, as from a blank field.
 - **Comma decimals.** On a field with comma-decimal validation
@@ -7610,6 +7614,7 @@ only the last one would be read. The same holds for every tag.
 | `message`       | string or map | generic line | Your own wording                                        |
 | `blockSave`     | string  | `off`      | `off`, `confirm`, `hard`                          |
 | `caseSensitive` | boolean | `false`    | Exact-case text in`when`                              |
+| `references`    | object          | *(none)*     | Named bindings used as `{alias}` in `when`; needs event and instance references |
 
 ### `@UVUNIQUE`
 
@@ -7623,6 +7628,7 @@ only the last one would be read. The same holds for every tag.
 | `message`       | string or map   | generic line | Your own wording                                               |
 | `blockSave`     | string          | `off`      | `off`, `confirm`, `hard`                                 |
 | `caseSensitive` | boolean         | `false`    | Exact-case text in`when` and the duplicate check             |
+| `references`    | object          | *(none)*     | Named bindings used as `{alias}` in `when`; needs event and instance references |
 
 ### `@UVCHOICES`
 
@@ -7634,6 +7640,7 @@ only the last one would be read. The same holds for every tag.
 | `message`       | string or map   | generic line   | Shown when a saved or selected code is not offered                     |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`                                         |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
+| `references`    | object          | *(none)*     | Named bindings used as `{alias}` in `when`; needs event and instance references |
 
 ### `@UVWINDOW`
 
@@ -7651,6 +7658,7 @@ only the last one would be read. The same holds for every tag.
 | `message`       | string or map   | generic line   | Replaces the line that names the allowed dates                         |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; the window part counted from a date on another form or event never blocks, while `notFuture` and `notPast` keep it; a `when` that reads another form or event makes the whole rule advisory |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
+| `references`    | object          | *(none)*     | Named bindings used as `{alias}` in `when`; needs event and instance references |
 
 ### `@UVEXISTS`
 
@@ -7713,6 +7721,7 @@ number keeps. `blockSave` is refused.
 | `message`       | string or map   | generic line   | Replaces the line that names the change and the limit                  |
 | `blockSave`     | string          | `off`        | `off`, `confirm`, `hard`; a `vs` saved elsewhere and a calc never block |
 | `caseSensitive` | boolean         | `false`      | Exact-case text in `when`                                            |
+| `references`    | object          | *(none)*     | Named bindings used as `{alias}` in `when`; needs event and instance references |
 
 A limit is a JSON number, or a decimal in quotes, up to 64 characters written out.
 

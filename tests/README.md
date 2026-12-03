@@ -63,6 +63,18 @@ node tests/justify_dom_js.cjs     # @UVJUSTIFY page (a reason releases the modes
 php  tests/justify_module_php.php # @UVJUSTIFY hooks, applyJustify, page config, audit, legacy and durable scan
 php  tests/justify_live_twin_php.php  # @UVJUSTIFY live run sheet: every answer, from the module
 node tests/justify_live_twin_js.cjs   # @UVJUSTIFY live run sheet: every note, hold and dialog line, from the engine
+php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger
+php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
+php  tests/counter_history_php.php  # @UVCOUNTER: was the record deleted or its id made again since its number
+node tests/counter_dom_js.cjs     # @UVCOUNTER page: read-only field, never holds the save, survey row hidden
+php  tests/arith_php.php          # arithmetic in conditions vs arith_fixture.json, digit limit, budget, parse option, fold
+node tests/arith_js.cjs           # arithmetic in conditions, browser twin, same fixture
+php  tests/arith_superset_php.php # arithmetic on changes no condition written without it
+node tests/arith_superset_js.cjs  # the same, browser twin
+php  tests/arith_module_php.php   # arithmetic: the project setting, page, audit, scan
+php  tests/arith_aggregate_php.php  # an aggregate or a binding inside arithmetic, through the module
+node tests/arith_dom_js.cjs       # arithmetic on the page: flags, holds, a live "when"
+php  tests/arith_redteam_php.php  # the arithmetic red-team findings of 2026-11-25, held as fixed
 node tests/growth_js.cjs         # growth references: fixture, 2,880 WHO points, R pnorm/qnorm, 720 mpmath output points, two parity hashes
 php  tests/growth_php.php         # growth references, PHP twin: same cases and goldens, table SHA-256, extra folder, limits, port constants
 php  tests/growth_outputs_php.php # @UVRANGE "return" catalog: outputs, key grammar and wording, engine copy, bad file
@@ -537,6 +549,10 @@ and the scan read.
 held per `blockSave`; the cached answer; languages under Multi-Language
 Management; the plain wording on a survey; and `return` fields emptied.
 
+`exists_where_mutations.py` applies 41 mutations of `"where"` and of reading a
+condition whole to a copy of the code, one at a time, and fails if the named
+suite still passes on any of them.
+
 `repeat_metadata_php.php` covers where the module reads which forms and
 events repeat. REDCap 17.0.6 has the map only as `\Project::getRepeatingFormsEvents()`,
 with no static `\REDCap::getRepeatingFormsEvents`, and every other suite stubs
@@ -731,7 +747,7 @@ inner spaces.
   the sheet saved before them (`sheet_b1`, `sheet_c2`, `sheet_d1` and their
   `_values`), so the "save anyway?" dialogs of B2 and C3 are checked word for
   word, and section F checks each configuration error under its own field.
-- `delta_mutations.py` applies 265 mutations to a copy of the code, one at a
+- `delta_mutations.py` applies 305 mutations to a copy of the code, one at a
   time, and fails if the named suite still passes on any of them. The copy
   holds every folder and file the named suites read (`site/` and `README.md`
   among them), and every suite must pass in it before the first mutation, so
@@ -891,7 +907,7 @@ inner spaces.
   error under the field. B7, and a second run of B6, load the engine above
   the form while the page is still loading, as REDCap prints it, with
   jQuery's ready callbacks run in a timer.
-- `writeonce_mutations.py` applies 257 mutations to a copy of the code, one at a
+- `writeonce_mutations.py` applies 296 mutations to a copy of the code, one at a
   time, and fails if the named suite still passes on any of them. Twelve mutate
   the SQL (three the role book's, six the erase search, three the search for
   the record's start) and are killed only by
@@ -977,12 +993,114 @@ to a finding saved with a reason.
   that is no reason: blank, spaces, a Missing Data Code, a hidden row, a
   read-only field, and a reason on another survey page. A reason typed in
   the embedded box releases the field (C8).
-- `justify_mutations.py` applies 162 mutations to a copy of the code, one at a
+- `justify_mutations.py` applies 186 mutations to a copy of the code, one at a
   time, and fails if the named suite still passes on any of them. Twenty-two mutate
   the stores, the rollup, the kept counts and the status poll of the durable
   scan and are killed only by `tests/mysql/run.php`; they run
   when `UV_DB_HOST` and the other `UV_DB_*` variables name a server, and are
   reported as skipped otherwise.
+
+## `counter_*` — numbering the records that qualify (`@UVCOUNTER`)
+
+`counter_php.php` checks the tag's parser and checker, the ledger's keys, and
+`CounterAssigner` against an in-memory ledger (`support/counter_fake_ledger.php`).
+That ledger answers only the statements `CounterStore` sends. A statement it
+does not know fails the test, an INSERT on a key already there throws, as
+InnoDB does, and `LAST_INSERT_ID(expr)` means what MySQL makes it mean. It
+cannot show two requests at once; `tests/mysql/cases/counter.php` runs those
+against real servers and checks one number per holder under many saves at once.
+
+`counter_module_php.php` checks the REDCap glue around them:
+
+- the field hook refuses a field REDCap writes itself, an ontology search and
+  validation the number would not pass;
+- the dictionary hook checks that `key` and `with` name fields of the project
+  that hold one value, and that nothing reads the counter's own field;
+- the rule reaches the page with its field and none of its keys;
+- the save writes the number as the module, only into a blank field, after
+  `when` holds. A second save keeps it. A page that saved the field blank gets
+  it back, and a record deleted since gets a new one. A typed value is
+  reported, not replaced. It covers `scope` `dag` and `user`, `format` and
+  `key` repeats; a survey response waits for Complete and has no user. A
+  transaction, a Missing Data Code key and changed settings give no number and
+  say why, and so does a missing hashing key. The module's own write is not
+  audited again;
+- the audit logs `uvalidate-counter` with no key or with a value under each
+  log mode, the note on the next page, and the findings `differs` and
+  `no-longer-counted`. A fresh claim and a paused counter are no finding.
+
+`counter_history_php.php` checks `ValueHistory::endedSince`, the question the
+save asks REDCap's log: was this record deleted, or its id made again for
+another record, since its number was given? Its log answers the two statements
+`endedSince` sends and nothing else.
+
+`counter_dom_js.cjs` drives the page: the field is read-only and says so to
+assistive technology; a blank box shows until the number comes, and a box that
+holds a number keeps it; the counter never holds the save; another mode reads
+the field as one this person cannot change, as it reads `@READONLY`; a
+configuration error shows under the field; on a survey page the counter's row
+is hidden.
+
+`counter_mutations.py` applies 60 mutations to a copy of the code, one at a
+time, and fails if the named suite still passes on any of them. Two mutate the
+SQL and are killed only by `tests/mysql/run.php` (case `counter`); they run
+when `UV_DB_HOST` and the other `UV_DB_*` variables name a server, and are
+reported as skipped otherwise. `--check` checks the anchors only.
+
+## `arith_*` — arithmetic in conditions
+
+`arith_php.php` runs every case of `arith_fixture.json` through
+`Logic::evaluate` in both roles (a test, where no answer passes, and a gate,
+where it stays off) and under `not`; `arith_js.cjs` runs the same cases through
+the browser twin, so the two runtimes cannot disagree about a sum. The compiled
+cases go through `TemporalLogic::evaluate` and `QRID_temporalEvaluate`. The PHP
+suite also checks what the fixture cannot carry: a number past the digit limit
+and a budget charge that is refused give no answer and say so, and the charge
+is asked before the work and only for long numbers; the parse memo keeps the
+readings with and without arithmetic apart, and only the condition keys
+`php/modes.json` names take arithmetic; `requiredValues`, `canonicalKey`,
+`referencedFields`, `operandRef` and the annotation grammar; and fold, where
+every field inside arithmetic counts and an off-page field is baked one at a
+time, only for a viewer entitled to it.
+
+`arith_superset_php.php` and `arith_superset_js.cjs` parse every case of
+`when_fixture.json` and `when_fuzz.json` again with arithmetic on. A condition
+that parses without it parses to the same tree with it, gives the same verdicts
+in both roles and both letter-case modes, and names the same fields. One
+refused without it is refused with it too, unless it holds an arithmetic token
+outside quotes. Neither fixture changes.
+
+`arith_module_php.php` checks the REDCap glue. With the project setting
+`enable-condition-arithmetic` off, a rule that uses arithmetic is refused on
+its form and in the Configure dialog, with how to turn it on; turned on in the
+same save, the rule is saved; turned off later, stored rules are kept; a field
+that can hold text is refused. On the page the rule's tree carries the
+arithmetic, an off-page field is baked for an entitled viewer and the sum never
+is, and a viewer without rights to the other form, or a survey respondent, gets
+no value of it and the rule is deferred. The audit logs a sum that does not
+hold with the rule text, never a computed value; a blank item or a Missing Data
+Code gives no answer; a number past the digit limit and a spent budget are rule
+problems, never a silent pass, and each save has its own budget. The scan gives
+the same findings and rule problems.
+
+`arith_aggregate_php.php` runs an aggregate or a binding inside arithmetic
+through the module: the page, the audit and the scan read a Missing Data Code in
+an aggregated entry as not entered and a decimal comma with its comma, and a
+binding is held to the field kinds a `[field]` is.
+
+`arith_dom_js.cjs` drives the page: a sum that does not hold flags the field and
+a hard rule holds the save, and correcting an item clears it live; a blank item
+gives no answer; a number past the digit limit fails the test and a hard rule
+holds the save; a `when` with arithmetic switches its rule on and off live; a
+condition with arithmetic that reaches the page without its tree is not read by
+the page's own parser.
+
+`arith_redteam_php.php` holds each finding of the four red teams of 2026-11-25
+on arithmetic as the behaviour the fix gives: RT-P* for the parser, RT-S* for
+privacy and security, RT-E* for the evaluator.
+
+`arith_mutations.py` applies 158 mutations to a copy of the code, one at a time,
+and fails if the named suite still passes on any of them.
 
 ## `growth_*` — growth references (z-scores)
 
@@ -1309,8 +1427,9 @@ builds a release-shaped `universal_validator_vX.Y.Z.zip` to verify the package
 layout (required files present, development-only trees excluded, namespace
 matching). On each PHP version it also runs the mutation runners,
 `tests/temporal_mutations.py`, `tests/exists_where_mutations.py`,
-`tests/delta_mutations.py`, `tests/writeonce_mutations.py`,
-`tests/justify_mutations.py` and `tests/lookup_index_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/arith_mutations.py`, `tests/delta_mutations.py`,
+`tests/writeonce_mutations.py`, `tests/justify_mutations.py`,
+`tests/counter_mutations.py` and `tests/lookup_index_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

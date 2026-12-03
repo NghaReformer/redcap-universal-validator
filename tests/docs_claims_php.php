@@ -548,6 +548,37 @@ namespace INSPIRE\UniversalValidator\Scan {
         && is_file($root . '/data/references/who/LICENSE')
         && strpos((string) file_get_contents($root . '/data/references/who/LICENSE'), 'GNU GENERAL PUBLIC LICENSE') !== false);
 
+    // A mutation count tests/README.md states is the length of that runner's
+    // MUTATIONS list, and the CI section names every runner. The counts went
+    // stale three times in 2.5.0. The list is counted by its entries, each of
+    // which starts a line with four spaces and "(" in every runner; a runner
+    // written otherwise counts 0 and fails here rather than passing.
+    $testsReadme = (string) $docs['tests/README.md'];
+    $runners = glob($root . '/tests/*_mutations.py');
+    foreach ($runners as $f) {
+        $name = basename($f);
+        $src = (string) file_get_contents($f);
+        $start = strpos($src, "\nMUTATIONS = [");
+        $list = '';
+        if ($start !== false && preg_match('/^\]/m', $src, $em, PREG_OFFSET_CAPTURE, $start + 1)) {
+            $list = substr($src, $start, $em[0][1] - $start);
+        }
+        $count = preg_match_all('/^    \(/m', $list);
+        if (preg_match_all('/`(?:tests\/)?' . preg_quote($name, '/') . '` applies (\d+) mutations/', $testsReadme, $sm)) {
+            foreach ($sm[1] as $said) {
+                check('tests/README.md: ' . $name . ' applies ' . $said . ' mutations, as its MUTATIONS list holds (' . $count . ')',
+                    $count > 0 && (int) $said === $count);
+            }
+        }
+    }
+    $ciSection = substr($testsReadme, (int) strpos($testsReadme, "\n## CI"));
+    $unnamedRunners = [];
+    foreach ($runners as $f) {
+        if (strpos($ciSection, 'tests/' . basename($f)) === false) $unnamedRunners[] = basename($f);
+    }
+    check('tests/README.md: the CI section names every mutation runner (not: ' . json_encode($unnamedRunners) . ')',
+        $runners !== [] && $unnamedRunners === []);
+
     echo "docs_claims_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);
 }
