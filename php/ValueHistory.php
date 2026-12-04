@@ -78,8 +78,23 @@ use INSPIRE\UniversalValidator\Scan\SourceFence;
  * made, or a Notes value later in the row, does not hide it. A typed value
  * only adds lines after its own field's line, so the record id line counts
  * when it comes before every line of a Text or Notes field other than the
- * record id field itself; a row whose only record id line comes after one
- * may hold a typed copy of it, and its history is "unknown" ("startrow").
+ * record id field itself.
+ *
+ * REDCAP 17 WRITES IT LAST. A data-entry or survey save that makes a record
+ * on REDCap 17.0.6 writes the record id line after every field of the form
+ * and after the form's status line ("..., wj_main_complete = '0', record_id
+ * = 'WJ-1'"); an import writes it first. So the record id line also counts
+ * when it is the row's last line (REDCap's own lines, SYSTEM_LINES, may
+ * follow it), the row's description says REDCap made the record with it
+ * ("Create record ...", "Create survey response ..."; MADE_DESCRIPTIONS), and
+ * the value written just before it is a whole value of a field that is no
+ * Text or Notes field, or a checkbox line (lastLineStart). A typed value
+ * cannot write the description, and a line typed at the end of a Notes value
+ * follows that Notes field's own line, never a status line. Any other row
+ * whose only record id line comes after a Text or Notes line may hold a
+ * typed copy of it, and its history is "unknown" ("startrow"). That last
+ * line takes no part in the order check of parseRow either: it is where
+ * REDCap writes it, not a line out of order.
  *
  * A ROW WITH NO EVENT that names a kept field makes the history of that
  * field "unknown" ("noevent"): it may hold the first save, and it cannot be
@@ -116,6 +131,14 @@ final class ValueHistory
     const RECORDS_KEPT = 16;
     /** REDCap's own lines in data_values that are no field of the project (REDCAP'S OWN LINES). Add a name here to read past it. */
     const SYSTEM_LINES = ['__GROUPID__'];
+    /**
+     * How the description of an INSERT row that made the record begins, as
+     * REDCap writes it in English whatever the project's language (REDCAP 17
+     * WRITES IT LAST): a save of a form, an import or the API ("Create record",
+     * "Create record (API)"), and a survey's first page. Add a pattern here for
+     * another way REDCap makes a record.
+     */
+    const MADE_DESCRIPTIONS = ['/^create record/i', '/^create survey response/i'];
 
     /** @var ScanDb */
     private $db;
@@ -285,7 +308,8 @@ final class ValueHistory
             $verb = isset($row[6]) ? strtoupper((string) $row[6]) : '';
             if ($verb === 'INSERT') {
                 if ((string) $row[1] <= $ts) continue;
-                $start = $this->idField === null ? true : $this->startOf(isset($row[3]) ? $row[3] : null);
+                $start = $this->idField === null || $this->madeLast(isset($row[3]) ? $row[3] : null, isset($row[7]) ? $row[7] : null)
+                    ? true : $this->startOf(isset($row[3]) ? $row[3] : null);
                 if ($start === true) return 'yes';
                 if ($start === false) $unknown = true;
                 continue;
@@ -425,7 +449,8 @@ final class ValueHistory
      * row with no event that names a kept field makes that field "unknown"
      * (noevent) and the read goes on. $started turns true at the
      * record's start, and false at an INSERT whose record id line may have
-     * been typed, unless a start was met (THE START OF A RECORD).
+     * been typed, unless a start was met (THE START OF A RECORD, REDCAP 17
+     * WRITES IT LAST).
      */
     private function take($key, $record, $eventId, array $row, &$started)
     {
@@ -441,11 +466,17 @@ final class ValueHistory
             if ($event === $eventId && !$whole && self::partDelete($row) && $this->takePartDelete($key, $eventId, $row)) return null;
             return !$this->multiArm && $whole ? 'read' : 'delete';
         }
-        if ($verb === 'INSERT' && $this->idField !== null && $started !== true) {
-            $start = $this->startOf(isset($row[3]) ? $row[3] : '');
-            if ($start !== null) $started = $start;
+        $text = isset($row[3]) ? $row[3] : '';
+        $last = false;
+        if ($verb === 'INSERT' && $this->idField !== null) {
+            // REDCap 17's creating row, with the record id line last (REDCAP 17 WRITES IT LAST)
+            $last = $this->madeLast($text, isset($row[7]) ? $row[7] : null);
+            if ($started !== true) {
+                $start = $last ? true : $this->startOf($text);
+                if ($start !== null) $started = $start;
+            }
         }
-        $parsed = self::parseRow(isset($row[3]) ? $row[3] : '', $this->order, $this->freeText, $this->idField);
+        $parsed = self::parseRow($text, $this->order, $this->freeText, $this->idField, $last);
         if ($event === null) {
             foreach ($parsed as $values) foreach ($values as $f => $v) if (isset($this->fields[$f])) $this->voidField[$key][$f] = 'noevent';
             return null;
@@ -593,6 +624,7 @@ final class ValueHistory
      * of other fields that end their value may come before it. False when the row's only record id line
      * comes after such a line, a line of no known shape or a value that runs
      * on, where a typed value may have written it; null when it has none.
+     * The order REDCap 17 writes is madeLast's.
      */
     private function startOf($text)
     {
@@ -618,6 +650,31 @@ final class ValueHistory
             $plain = false;
         }
         return $seen ? false : null;
+    }
+
+    /**
+     * Whether an INSERT row is the one REDCap 17 writes when a save makes the
+     * record (REDCAP 17 WRITES IT LAST): its description is one of
+     * MADE_DESCRIPTIONS, its last value (REDCap's own lines may follow) is
+     * one whole line "<record id field> = '<value>'", and the value before
+     * it, if any, is one line of a field that is no Text or Notes field
+     * ($freeText; none counts when none was given), or a checkbox line. The
+     * row is read as parseRow reads it, so a value of several lines is one.
+     */
+    private function madeLast($text, $description)
+    {
+        if (!is_string($text) || !is_string($description)) return false;
+        $made = false;
+        foreach (self::MADE_DESCRIPTIONS as $re) $made = $made || preg_match($re, trim($description)) === 1;
+        if (!$made) return false;
+        list(, $blocks, $stray) = self::blocks($text);
+        $n = count($blocks);
+        if ($stray || $n === 0) return false;
+        $id = $blocks[$n - 1];
+        if ($id[0] !== $this->idField || count($id[1]) !== 1 || !preg_match("/ = '.+',?$/D", $id[1][0])) return false;
+        if ($n === 1) return true;   // the record id line alone (startOf says so too)
+        $before = $blocks[$n - 2];
+        return $before[2] || (count($before[1]) === 1 && $this->freeText && !isset($this->freeText[$before[0]]));
     }
 
     /** Read the log of one record and event, newest first, into $saves. Returns its state. */
@@ -706,17 +763,57 @@ final class ValueHistory
      *    changed since the row was written, or the save wrote its fields in
      *    another order). With no $freeText given, every field counts. The
      *    record id field ($idField) never counts: a record name holds no line
-     *    break, so its value cannot look like more lines.
+     *    break, so its value cannot look like more lines. With $last (the
+     *    row is REDCap 17's creating row, madeLast) its last value, the
+     *    record id line, takes no part in that check: REDCap writes it there.
      * Each line is looked at once, so a long value costs one pass.
      */
-    public static function parseRow($text, array $order = [], array $freeText = [], $idField = null)
+    public static function parseRow($text, array $order = [], array $freeText = [], $idField = null, $last = false)
     {
         $out = [];
         if (!is_string($text) || $text === '') return $out;
+        list($instance, $blocks, $stray, $doubt) = self::blocks($text);
+        $place = -1;
+        $prev = null;
+        $firstFree = null;   // the first block a person may have typed
+        $cut = null;         // the first block the order check does not trust
+        $skip = $last ? count($blocks) - 1 : -1;
+        foreach ($blocks as $k => $b) {
+            if ($k === $skip) continue;
+            if ($cut === null && isset($order[$b[0]])) {
+                $p = (int) $order[$b[0]];
+                // a checkbox writes one line per option, so its own lines may follow it
+                if (($p < $place || ($p === $place && !($b[2] && $prev === $b[0]))) && $firstFree !== null) $cut = $firstFree;
+                $place = $p;
+            }
+            if ($firstFree === null && !$b[2] && $b[0] !== $idField && (!$freeText || isset($freeText[$b[0]]))) $firstFree = $k;
+            $prev = $b[0];
+        }
+        foreach ($blocks as $k => $b) {
+            if ($b[2]) continue;
+            $v = ($stray || ($cut !== null && $k >= $cut)) ? null
+               : (preg_match("/^[a-z][a-z0-9_]* = '(.*)',?$/sD", implode("\n", $b[1]), $m) ? $m[1] : null);
+            if (isset($doubt[$k]) && !($b[0] === $idField || ($freeText && !isset($freeText[$b[0]])))) $v = null;
+            $out[$instance][$b[0]] = (isset($out[$instance]) && array_key_exists($b[0], $out[$instance])) ? null : $v;
+        }
+        return $out;
+    }
+
+    /**
+     * One row's data_values as REDCap wrote it: [instance, blocks, stray,
+     * doubt]. A block is [field, its lines, whether it is a checkbox line,
+     * whether its last line ends the value with "',"]: a value runs on until
+     * a line that ends it. stray is true when a line has no known shape;
+     * doubt holds the blocks written just before one of REDCap's own lines
+     * (SYSTEM_LINES), which are read past. The instance is the "[instance =
+     * N]" first line, or 1.
+     */
+    private static function blocks($text)
+    {
         $instance = 1;
-        $blocks = [];   // [field, lines, is a checkbox line, whether the last line ends the value]
+        $blocks = [];
         $stray = false;
-        $doubt = [];    // blocks written just before one of REDCap's own lines
+        $doubt = [];
         foreach (preg_split('/\r?\n/', $text) as $i => $line) {
             if ($i === 0 && preg_match('/^\[instance = (\d+)\],?$/D', $line, $m)) {
                 $instance = max(1, (int) $m[1]);
@@ -738,28 +835,7 @@ final class ValueHistory
                 $stray = true;
             }
         }
-        $place = -1;
-        $prev = null;
-        $firstFree = null;   // the first block a person may have typed
-        $cut = null;         // the first block the order check does not trust
-        foreach ($blocks as $k => $b) {
-            if ($cut === null && isset($order[$b[0]])) {
-                $p = (int) $order[$b[0]];
-                // a checkbox writes one line per option, so its own lines may follow it
-                if (($p < $place || ($p === $place && !($b[2] && $prev === $b[0]))) && $firstFree !== null) $cut = $firstFree;
-                $place = $p;
-            }
-            if ($firstFree === null && !$b[2] && $b[0] !== $idField && (!$freeText || isset($freeText[$b[0]]))) $firstFree = $k;
-            $prev = $b[0];
-        }
-        foreach ($blocks as $k => $b) {
-            if ($b[2]) continue;
-            $v = ($stray || ($cut !== null && $k >= $cut)) ? null
-               : (preg_match("/^[a-z][a-z0-9_]* = '(.*)',?$/sD", implode("\n", $b[1]), $m) ? $m[1] : null);
-            if (isset($doubt[$k]) && !($b[0] === $idField || ($freeText && !isset($freeText[$b[0]])))) $v = null;
-            $out[$instance][$b[0]] = (isset($out[$instance]) && array_key_exists($b[0], $out[$instance])) ? null : $v;
-        }
-        return $out;
+        return [$instance, $blocks, $stray, $doubt];
     }
 
     /** A log ts (YYYYMMDDHHMMSS, log zone) as 'Y-m-d H:i:s' in the clock zone, or null. */

@@ -773,7 +773,17 @@ inner spaces.
   types, checkbox lines and an instance line before the record id line leave
   the start trusted, while a record id line after a Text, Notes or stray line, one that
   runs on, or one with no value is "startrow", and a newer untrusted row does
-  not outrank an older start; a save with no event that names a kept
+  not outrank an older start; REDCap 17's creating row (the record id line
+  last, after the form's status line or a checkbox line, REDCap's group line
+  after it or before it, on a row described "Create record", "Create record
+  (API)" or "Create survey response" in any letter case) starts the record and
+  its values are plain, while the same row with another description or none,
+  a record id line straight after a Text or Notes value, after a value of
+  several lines, not last, running on or empty, a row with a stray line, or a
+  reader told no free-text fields stays "startrow" (no record id line at all:
+  "start"), though a checkbox line before it still starts the record for that
+  reader; a record id line typed into the middle of such a row leaves it
+  started with its values not plain; a save with no event that names a kept
   field, on any instance; another record of the same name in a loose
   collation, also past the cap; the cap counted per event over that event's
   rows, deletes and rows with no event (each counted, another event's rows

@@ -3,6 +3,22 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+Fixes for defects found in the live wargame of 2.5.0 on chpr-redcap.org (REDCap 17.0.6, 2026-12-03; report `reports/deploy/LIVE_TEST_v2.5.0_justify_counter_wargame.md` on branch `claude/test-justify-counter-live-a54549`). Nothing in the database changes.
+
+### Fixed
+
+- **D2 (High): on REDCap 17 the log reader never found the start of a record made by a form save.** REDCap 17.0.6 writes the record id line of that "Create record" row last, after the form's status line (`jm_wt = '300', ..., wj_main_complete = '0', record_id = 'WJ-1'`); an import writes it first. `ValueHistory` trusted the line only before every Text or Notes value, so every record a person added from a form read as `startrow`: a reason saved for an older value was never caught on the server (no `justifyStale`, no `reason_stale`), `@UVWRITEONCE` audits listed every locked field as not checked, and a counter could not tell a record made again under the same id. The reader now also takes the record id line when it is the row's last value, the row's description says REDCap made the record ("Create record ...", "Create survey response ..."; `ValueHistory::MADE_DESCRIPTIONS`) and the value before it is one line of a field that is not Text or Notes, or a checkbox line (`ValueHistory::madeLast`). A typed Notes value cannot write the description, and a copy typed at its end follows the Notes line itself, so the hole review W4-1 closed stays closed. That last line is also left out of the dictionary-order check (`parseRow`), so the row's values read plainly.
+
+### Changed
+
+- The `@UVWRITEONCE` live sheet (`docs/testbed/WRITEONCE_LIVE_ACCEPTANCE.md`, I0 and I0b) expects the record id line last on a row a form save made on REDCap 17, first on an import's.
+
+### Tests
+
+- D2: `tests/writeonce_php.php` covers REDCap 17's creating row and the shapes around it (descriptions, the value before the record id line, a checkbox line before it, a group line, a record id line typed into the middle). In `tests/writeonce_module_php.php` and `tests/writeonce_live_twin_php.php` (I0b) the audit reads such a record; in `tests/justify_module_php.php` the page, the audit and the scan catch an old reason on it; `tests/counter_history_php.php` finds a record made again by a form save. `tests/writeonce_mutations.py` has a mutant for each new branch.
+
 ## 2.5.0 — 2026-11-26
 
 **A new tag, and arithmetic in conditions.** `@UVCOUNTER` numbers the records that meet a condition, for consecutive enrolment and systematic sampling, and a condition may add, subtract, multiply and divide once a project turns on *Enable arithmetic in conditions*. The release also holds the live-lookup changes that keep data entry fast (Save never waits on a lookup, one request as a form opens, quiet mode, shared reference fields, the notice after a save), the fixes from the live acceptance of 2.4.0, and composite entries in the value index. Install it as the folder `universal_validator_v2.5.0`. Upgrading from 2.4.x applies schema versions 9 (`uv_lookup_def`) and 10 (the four `@UVCOUNTER` ledger tables). The scan engine revision stays `engine-9`. Deploy every file of the release together. On chpr-redcap.org the folder `universal_validator_v2.4.1` holds an untagged build of 4b55ce4, whose changes are in this release (see "Folder numbers already in use" in `docs/INSTALL.md`). Live acceptance of 2.5.0 is still to be done.

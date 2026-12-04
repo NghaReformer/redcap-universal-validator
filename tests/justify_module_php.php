@@ -753,7 +753,10 @@ namespace {
         $m = mod($JD, $data, $FULL);
         $call = function ($name) use ($m) { $r = new \ReflectionMethod(get_class($m), $name); $r->setAccessible(true); return $r->invoke($m, PID); };
         $db = new \FakeHistoryLog();
-        foreach ($rows as $r) $db->rows[] = [$r[0], PID, '2', 351, $r[1], $r[2], 'redcap_data', isset($r[3]) ? $r[3] : 'UPDATE', 'nurse'];
+        foreach ($rows as $r) {
+            $db->rows[] = [$r[0], PID, '2', 351, $r[1], $r[2], 'redcap_data', isset($r[3]) ? $r[3] : 'UPDATE', 'nurse'];
+            if (isset($r[4])) $db->rows[count($db->rows) - 1][9] = $r[4];   // the row's description
+        }
         $utc = new \DateTimeZone('UTC');
         $p = new \ReflectionProperty(get_class($m), 'valueHistoryOverride');
         $p->setAccessible(true);
@@ -809,6 +812,18 @@ namespace {
         $stale($withLog($jrow('20', ''), [$A, $B])) === null && $stale($withLog($jrow('20', 'UNK'), [$A, $B])) === null);
     $pn = page($withLog($jrow('20', 'child, not adult'), [$A, $B]), null, 'visit_form');
     check('JUS-1: ... and none on a new record', ($j = justifyOn($pn, 'wt')) !== null && !isset($j['justifyStale']));
+    // REDCap 17.0.6 writes the record id line last when a form save makes the record (wargame 2026-12-03, D2:
+    // WJ-1 and WJ-2 never got justifyStale). The same steps on such a record now catch the old reason.
+    $A17 = [1, '20261001090000', "wt = '30',\nwt_why = 'child, not adult',\nvisit_form_complete = '0',\nrecord_id = '2'", 'INSERT', 'Create record'];
+    check('JUS-1 (REDCap 17): a record made by a form save, record id line last: the page gets justifyStale (got '
+        . json_encode($stale($withLog($jrow('20', 'child, not adult'), [$A17, $B]))) . ')', $stale($withLog($jrow('20', 'child, not adult'), [$A17, $B])) === ['wt']);
+    $m = $jsave($withLog($jrow('20', 'child, not adult'), [$A17, $B]));
+    $e = logged($m, 'invalid-id-saved');
+    check('JUS-1 (REDCap 17): ... the audit leaves the finding open, naming the reason field as reason_stale (got ' . json_encode($e) . ')',
+        audit($m, 'wt') === ['invalid-id-saved:range:hard-low'] && count($e) === 1 && ($e[0]['reason_stale'] ?? null) === 'wt_why');
+    $sv = [];
+    foreach ($withLog($jrow('20', 'child, not adult'), [$A17, $B])->scanProject(PID)['violations'] as $v) $sv[] = $v['field'] . ':' . (empty($v['justified']) ? 'open' : 'justified');
+    check('JUS-1 (REDCap 17): ... and the scan counts it open (got ' . json_encode($sv) . ')', $sv === ['wt:open']);
 
     // ---- a reason field on another page of a survey (JUS-5) ---------------------------------
     // A survey that shows one section per page draws only the current page's

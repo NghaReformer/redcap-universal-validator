@@ -622,7 +622,10 @@ namespace {
     // value is read, so the row's values are judged.
     $asModule = function ($m, array $rows) use ($FIELDS) {
         $db = new FakeHistoryLog();
-        foreach ($rows as $r) $db->rows[] = [$r[0], PID, $r[1], $r[2], $r[3], $r[4], 'redcap_data', isset($r[6]) ? $r[6] : 'UPDATE', $r[5]];
+        foreach ($rows as $r) {
+            $db->rows[] = [$r[0], PID, $r[1], $r[2], $r[3], $r[4], 'redcap_data', isset($r[6]) ? $r[6] : 'UPDATE', $r[5]];
+            if (isset($r[7])) $db->rows[count($db->rows) - 1][9] = $r[7];   // the row's description
+        }
         $o = new \ReflectionMethod(get_class($m), 'valueHistoryOptions');
         $o->setAccessible(true);
         $utc = new \DateTimeZone('UTC');
@@ -665,6 +668,25 @@ namespace {
     check('audit (module options): a creating row whose record id line follows a Text value: every field not checked, saying so (got ' . json_encode(problems($m, 'consent_date')) . ')',
         !woBy($m) && strpos(implode(' ', problems($m, 'consent_date')), 'the row of the project log that made the record could not be read plainly') !== false
         && strpos(implode(' ', problems($m, 'pain')), 'could not be read plainly') !== false);
+    // REDCap 17.0.6 writes the record id line last when a form save makes the record (wargame 2026-12-03, D2):
+    // after the form's status line, on a row described "Create record". The record is started, and the row's
+    // values are judged in the dictionary's order with that last line left out.
+    $R17 = [
+        [1, '2', 351, '20261001090000', "consent_date = '2026-03-01',\narm = '1',\nnotes_w = 'a note',\npain = '40',\nenrol_form_complete = '0',\nrecord_id = '2'", 'nurse', 'INSERT', 'Create record'],
+        [2, '2', 351, '20261003090000', "consent_date = '2026-04-01',\nnotes_w = ''", 'nurse'],
+    ];
+    $m = $asModule(mod($DICT, $NOWM), $R17);
+    $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
+    $all = [];
+    foreach (findings($m, 'uvalidate-unconfigurable') as $e) $all[] = (string) $e['why'];
+    check('audit (REDCap 17): a record made by a form save, its record id line last, is read and judged (D2) (got ' . json_encode(woBy($m)) . ' / ' . json_encode($all) . ')',
+        (woBy($m)['consent_date']['reason'] ?? null) === 'changed' && (woBy($m)['notes_w']['reason'] ?? null) === 'cleared'
+        && !preg_grep('/record being made|could not be read plainly|does not say plainly/', $all));
+    $R17[0][7] = 'Update record';
+    $m = $asModule(mod($DICT, $NOWM), $R17);
+    $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
+    check('... while the same row not described as making the record stays "could not be read plainly"',
+        !woBy($m) && strpos(implode(' ', problems($m, 'consent_date')), 'could not be read plainly') !== false);
 
     // ============================================================================
     // The scan

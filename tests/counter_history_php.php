@@ -119,6 +119,14 @@ list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01'", '
 check('an INSERT with no record id line is no new record: no', $h->endedSince('R1', $since) === 'no');
 list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01',\nrecord_id = 'R1'", 'INSERT', 'Create record')]);
 check('an INSERT whose record id line follows a typed value: unknown', $h->endedSince('R1', $since) === 'unknown');
+// REDCap 17.0.6 writes the record id line last when a form save makes the record (wargame 2026-12-03, D2).
+$free = ['recordIdField' => 'record_id', 'freeText' => ['record_id' => true, 'notes' => true]];
+list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "notes = 'x',\nvisit_complete = '0',\nrecord_id = 'R1'", 'INSERT', 'Create record')], $free);
+check('REDCap 17: the record made again since by a form save, its record id line last: yes', $h->endedSince('R1', $since) === 'yes');
+list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01',\nnotes = 'x',\nrecord_id = 'R1'", 'INSERT', 'Create record')], $free);
+check('REDCap 17: ... a record id line after a Notes value: unknown', $h->endedSince('R1', $since) === 'unknown');
+list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "notes = 'x',\nvisit_complete = '0',\nrecord_id = 'R1'", 'INSERT', 'Update record')], $free);
+check('REDCap 17: ... a row not described as making the record: unknown', $h->endedSince('R1', $since) === 'unknown');
 list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01'", 'INSERT', 'Create record')], []);
 check('with no record id field named, any INSERT since is a new record: yes', $h->endedSince('R1', $since) === 'yes');
 
