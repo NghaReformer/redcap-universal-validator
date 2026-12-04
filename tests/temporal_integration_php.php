@@ -476,6 +476,22 @@ namespace {
     $pre=$m->validateSettings($on);
     check('QUA-4: ...and events it cannot read stop it with that reason (got '.json_encode($pre).')',
         is_string($pre)&&strpos($pre,'could not read')!==false);
+    // Wargame 2026-12-03, D1: the preflight judges the rules as the form groups them (AnnotationRules::groupMulti).
+    // Two copies of one @UVALIDATE, byte for byte, are one rule on the form: the preflight lets the settings save.
+    // Two copies of one @UVJUSTIFY are refused on the form as given twice, and the preflight says the same.
+    $pre1=function($annotation)use($on){
+        $m=temporal('[a_val]<[baseline_arm_1][b_open][2]');$m->projectSettings['enable-event-instance-refs']=false;
+        REDCap::$dictionary['unrelated']['field_annotation']=$annotation;
+        return $m->validateSettings($on);
+    };
+    $pre=$pre1('@UVALIDATE=luhn @UVALIDATE=luhn');
+    check('D1: two identical @UVALIDATE tags, one rule on the form, pass the preflight (got '.json_encode($pre).')',$pre===null);
+    $pre=$pre1('@UVALIDATE=luhn @UVALIDATE=damm');
+    check('D1: ... two different ones with no "when" stop it, as the form refuses them (got '.json_encode($pre).')',
+        is_string($pre)&&strpos($pre,'field "unrelated" is covered by 2 rules with no "when" condition')!==false);
+    $pre=$pre1('@UVRANGE={"hard":[0,9]} @UVJUSTIFY={"reason":"[a_val]"} @UVJUSTIFY={"reason":"[a_val]"}');
+    check('D1: two identical @UVJUSTIFY tags stop it, as the form refuses them (got '.json_encode($pre).')',
+        is_string($pre)&&strpos($pre,'field "unrelated" is given @UVJUSTIFY 2 times')!==false);
     $m=temporal('[a_val]>0');$m->projectSettings['enable-event-instance-refs']=false;$before=render($m,'fa')['raw'];
     $m->projectSettings['enable-event-instance-refs']=true;$after=render($m,'fa')['raw'];
     check('enabled legacy-only browser payload identical',$before===$after);

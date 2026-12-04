@@ -10,6 +10,7 @@ Fixes for defects found in the live wargame of 2.5.0 on chpr-redcap.org (REDCap 
 ### Fixed
 
 - **D2 (High): on REDCap 17 the log reader never found the start of a record made by a form save.** REDCap 17.0.6 writes the record id line of that "Create record" row last, after the form's status line (`jm_wt = '300', ..., wj_main_complete = '0', record_id = 'WJ-1'`); an import writes it first. `ValueHistory` trusted the line only before every Text or Notes value, so every record a person added from a form read as `startrow`: a reason saved for an older value was never caught on the server (no `justifyStale`, no `reason_stale`), `@UVWRITEONCE` audits listed every locked field as not checked, and a counter could not tell a record made again under the same id. The reader now also takes the record id line when it is the row's last value, the row's description says REDCap made the record ("Create record ...", "Create survey response ..."; `ValueHistory::MADE_DESCRIPTIONS`) and the value before it is one line of a field that is not Text or Notes, or a checkbox line (`ValueHistory::madeLast`). A typed Notes value cannot write the description, and a copy typed at its end follows the Notes line itself, so the hole review W4-1 closed stays closed. That last line is also left out of the dictionary-order check (`parseRow`), so the row's values read plainly.
+- **D1 (Low): two identical `@UVJUSTIFY` tags passed on the form and blocked the project settings.** `AnnotationRules::groupMulti` merged two byte-identical copies into one claim, while the event/instance preflight judged the raw tags and refused the settings save ("given @UVJUSTIFY 2 times"). `groupMulti` now keeps a second copy of a tag that takes no `when` (`@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER`) as a claim of its own, so the form refuses the field as the guide says, and the preflight groups its rules through `groupMulti`, so both judge one list. Two identical copies of a tag that takes `when` still count once in both. A field that carries one of the three tags twice shows a configuration error after the upgrade; keep one.
 
 ### Changed
 
@@ -18,6 +19,7 @@ Fixes for defects found in the live wargame of 2.5.0 on chpr-redcap.org (REDCap 
 ### Tests
 
 - D2: `tests/writeonce_php.php` covers REDCap 17's creating row and the shapes around it (descriptions, the value before the record id line, a checkbox line before it, a group line, a record id line typed into the middle). In `tests/writeonce_module_php.php` and `tests/writeonce_live_twin_php.php` (I0b) the audit reads such a record; in `tests/justify_module_php.php` the page, the audit and the scan catch an old reason on it; `tests/counter_history_php.php` finds a record made again by a form save. `tests/writeonce_mutations.py` has a mutant for each new branch.
+- D1: `tests/annotation_php.php`, `tests/temporal_integration_php.php`, `tests/writeonce_module_php.php` and `tests/justify_module_php.php` check identical tags on the form and in the preflight; `tests/justify_mutations.py` has a mutant for each new branch.
 
 ## 2.5.0 — 2026-11-26
 

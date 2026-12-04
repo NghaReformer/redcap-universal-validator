@@ -169,7 +169,10 @@ the text of the language on screen. A plain string works as before. See
 
 **Identical tags group.** Fifty fields whose tags give the same settings become one
 rule with fifty fields, not fifty rules. The order of the keys in the JSON does not
-matter.
+matter. Two copies of one tag on the same field count once, except for the three
+tags a field takes once (`@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER`): a field
+given one of them twice is refused, even when the two copies are the same, on the
+form and when event and instance references are switched on.
 
 ---
 

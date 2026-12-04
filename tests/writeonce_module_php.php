@@ -1019,6 +1019,10 @@ namespace {
     check('a field given @UVWRITEONCE twice: refused, saying the tag takes no condition (got ' . json_encode($pdup['cfg']['rules'] ?? null) . ')',
         errOf($pdup, 'dup') !== '' && strpos(errOf($pdup, 'dup'), '@UVWRITEONCE 2 times — this tag takes no "when" condition, so keep one.') !== false
         && lockedOn($pdup) === []);
+    $pdup = page(mod(['record_id' => f('enrol_form'), 'dup' => f('enrol_form', '@UVWRITEONCE @UVWRITEONCE')],
+        ['2' => [351 => ['record_id' => '2', 'dup' => 'v']]]), 'form', '2', 'enrol_form');
+    check('... and so is one given the same @UVWRITEONCE twice, byte for byte (wargame 2026-12-03, D1) (got ' . errOf($pdup, 'dup') . ')',
+        strpos(errOf($pdup, 'dup'), '@UVWRITEONCE 2 times') !== false && lockedOn($pdup) === []);
     check('@RICHTEXT refused (got ' . errOf($p, 'rich') . ')', strpos(errOf($p, 'rich'), 'cannot lock a field with @RICHTEXT') !== false);
     check('@DOWNLOAD-COUNT refused (review W3-10) (got ' . errOf($p, 'dlc') . ')', strpos(errOf($p, 'dlc'), 'cannot lock a field with @DOWNLOAD-COUNT') !== false
         && !in_array('dlc', lockedOn($p), true));
