@@ -4575,7 +4575,13 @@ class AnnotationRules
      * message shows exactly on the mis-tagged field. A field carrying several
      * DIFFERENT tags contributes to several rules — Branching::resolve() then
      * turns that sharing into a branch rule (or a config error when illegal).
-     * Two byte-identical tags on one field collapse into a single claim.
+     * Two byte-identical tags on one field collapse into a single claim, but
+     * for a mode that takes no "when" (@UVWRITEONCE, @UVJUSTIFY, @UVCOUNTER:
+     * ModeRegistry::takesWhen), where a field takes the tag once: the second
+     * copy is a claim of its own, so Branching refuses the field as given the
+     * tag twice. The event/instance preflight groups its rules here too
+     * (TemporalIntegration::temporalActivationProblems), so both judge one
+     * list (wargame 2026-12-03, D1).
      */
     public static function groupMulti(array $perField)
     {
@@ -4610,6 +4616,10 @@ class AnnotationRules
                 }
                 if (!in_array($field, $rules[$byKey[$key]]['fields'], true)) {
                     $rules[$byKey[$key]]['fields'][] = $field;
+                } elseif (!ModeRegistry::takesWhen(ModeRegistry::modeOfType($rules[$byKey[$key]]['type']))) {
+                    $copy = $rules[$byKey[$key]];
+                    $copy['fields'] = [$field];
+                    $rules[] = $copy;
                 }
             }
         }

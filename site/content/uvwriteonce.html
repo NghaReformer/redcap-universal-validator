@@ -128,8 +128,12 @@ no <code>locked_by</code> when <code>since</code> locked the value). The Validat
 reports it with the day it was locked.</p>
 
 <p>Each record and event is read on its own, back to the row REDCap writes when it makes
-the record. That row counts only when its record id line comes before every other Text or
-Notes value in it, since a Notes value could hold a typed copy of that line. A deletion of
+the record. An import writes its record id line first; REDCap 17 writes it last when a save
+of a form or survey makes the record, after the form's status line. The row counts when its
+record id line comes before every other Text or Notes value in it, or when that line is the
+row's last value, the row's description says it made the record ("Create record", "Create
+survey response") and the value just before it belongs to a field that is not Text or Notes.
+A Notes value could hold a typed copy of the line; it cannot change the description. A deletion of
 the whole record starts a new history, and so does an erase of all the project's records
 (Erase all data, or deleting every record when the project moves to production). A
 deletion of one form or one event at another event changes nothing. A deletion of one
@@ -151,7 +155,8 @@ reported as cleared.</p>
 <li>a record whose log does not show it being made: one renamed while its saves stay
     logged under the old name, or one that came with a copied project. Renaming the
     record id field after records exist does this to every record;</li>
-<li>a record whose creating row has its record id line after a Text or Notes value;</li>
+<li>a record whose creating row has its record id line after a Text or Notes value, other
+    than the last line REDCap 17 writes;</li>
 <li>a save the log names no event for;</li>
 <li>a save the log does not spell out. The log lists a save's fields in the data
     dictionary's order, and a line out of that order is how a Notes value typed to look

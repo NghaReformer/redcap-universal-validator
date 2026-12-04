@@ -691,6 +691,102 @@ namespace {
     check('arith counter: the audit and the scan report it for a numbered entry too (got ' . json_encode($out) . ')', $n3 !== '' && !$out['invalid']
         && count(array_filter($out['unconfigurable'], function ($e) { return strpos((string) $e['why'], 'not worked out') !== false; })) === 1);
 
+    // ============================================================================
+    // A record whose first save REDCap cut off (live wargame 2026-12-03, D3: pid 160 record 106)
+    // ============================================================================
+    $D3 = [
+        'record_id' => f('screen_form'),
+        'eligible'  => f('screen_form', '', '', 'yesno'),
+        'c_all'     => f('screen_form', '@UVCOUNTER', 'integer'),
+        'c_elig'    => f('screen_form', '@UVCOUNTER={"when":"[eligible]=\'1\'"}', 'integer'),
+        'c_rng'     => f('screen_form', '@UVCOUNTER @UVRANGE={"hard":[1,3]}', 'integer'),
+    ];
+    $r3 = function ($id, array $vals) { return [351 => array_merge(['record_id' => (string) $id, 'eligible' => '1', 'c_all' => '', 'c_elig' => '', 'c_rng' => ''], $vals)]; };
+    $audits = function ($m) { return logged($m, 'uvalidate-audit-error'); };
+    // The cut request took its numbers and died before it wrote them. The log of the record holds no
+    // "Create record" row, so REDCap's log says nothing ended it (tests/counter_history_php.php): the next
+    // save writes the numbers back and audits the record as any other.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D3, ['106' => $r3(106, [])], 'nurse', $ledger);
+    save($m, '106');
+    $taken = [val('106', 'c_all'), val('106', 'c_elig'), val('106', 'c_rng')];
+    \REDCap::$data['106'] = $r3(106, ['c_rng' => '9']);
+    \REDCap::$saves = [];
+    $m->logCalls = [];
+    save($m, '106');
+    $hard = array_values(array_filter(logged($m, 'invalid-id-saved'), function ($e) { return ($e['field'] ?? '') === 'c_rng' && ($e['type'] ?? '') === 'range'; }));
+    check('D3: numbers taken by a cut save come back on the next save (got ' . json_encode([$taken, val('106', 'c_all'), val('106', 'c_elig')]) . ')',
+        $taken[0] !== '' && val('106', 'c_all') === $taken[0] && val('106', 'c_elig') === $taken[1]);
+    check('D3: ... and the save is audited: a range break is logged (got ' . json_encode($hard) . ')', count($hard) === 1);
+    // REDCap returns nothing for the record, not even its record ID, though the hook runs for it. Every read
+    // came back empty and read as a record with every field blank: no number, no finding, no entry. One
+    // entry now says so, with a fixed reason that shows whatever the debug setting.
+    $m = mod($D3, ['107' => $r3(107, [])], 'nurse', $ledger);
+    save($m, '107');
+    $ghost = \REDCap::$data['107'];
+    \REDCap::$data = [];
+    \REDCap::$saves = [];
+    $m->logCalls = [];
+    save($m, '107');
+    $e = $audits($m);
+    check('D3: a saved record REDCap returns nothing for is said, once, with reason record-unseen (got ' . json_encode($m->logCalls) . ')',
+        count($e) === 1 && ($e[0]['reason'] ?? null) === 'record-unseen' && ($e[0]['record'] ?? null) === '107' && ($e[0]['stage'] ?? null) === 'audit');
+    check('D3: ... nothing is written, no number logged, no other entry', \REDCap::$saves === [] && !logged($m, 'uvalidate-counter')
+        && !logged($m, 'invalid-id-saved') && count($m->logCalls) === 1);
+    $m->projectSettings['debug-log'] = true;
+    $m->logCalls = [];
+    save($m, '107');
+    $e = $audits($m);
+    check('D3: ... with the debug setting on, the entry says why in words (got ' . json_encode($e) . ')',
+        count($e) === 1 && strpos((string) ($e[0]['detail'] ?? ''), 'REDCap returns no data for this record, not even its record ID') !== false
+        && strpos((string) $e[0]['detail'], 'no rule was checked and no counter gave a number') !== false);
+    $m->projectSettings['debug-log'] = false;
+    // a record that is not being saved (a page of a new record) still reads empty as blank: no entry
+    $m->logCalls = [];
+    $p = page($m, '108', 'screen_form');
+    check('D3: a page of a record not made yet reads it as blank and logs nothing', ruleFor($p, 'c_rng') !== null && $audits($m) === []);
+    // the module's own write runs the hook again inside the audit: the outer save keeps its own state
+    \REDCap::$data = ['109' => $r3(109, [])];
+    $m = mod($D3, \REDCap::$data, 'nurse', new \CounterTest\CounterFakeDb());
+    save($m, '109');
+    check('D3: a save that writes its own numbers is audited whole, with no record-unseen entry',
+        val('109', 'c_all') !== '' && $audits($m) === []);
+    // the numbers' own read finds no record: said, never dropped
+    \REDCap::$data = ['110' => $r3(110, [])];
+    $m = mod($D3, \REDCap::$data, 'nurse', new \CounterTest\CounterFakeDb());
+    $real = \REDCap::$data;
+    $flush = new \ReflectionMethod(get_class($m), 'flushCounterWrites');
+    $flush->setAccessible(true);
+    $queue = ['c_all' => ['form' => 'screen_form', 'text' => '5']];
+    \REDCap::$data = [];
+    $args = ['raw', PID, '110', 'screen_form', 351, 1, &$queue];
+    $flush->invokeArgs($m, $args);
+    $e = $audits($m);
+    check('D3: numbers whose record REDCap returns nothing for are not dropped in silence (got ' . json_encode($e) . ')',
+        count($e) === 1 && ($e[0]['stage'] ?? null) === 'counter' && \REDCap::$saves === []);
+    \REDCap::$data = $real;
+    // the record id read finds the record (a first read at one event can come back empty while the
+    // record holds data at another): the record is seen, and the empty read stays a blank one
+    $unseen = new \ReflectionMethod(get_class($m), 'savedRecordUnseen');
+    $unseen->setAccessible(true);
+    $saving = new \ReflectionProperty(get_class($m), 'savingRecord');
+    $saving->setAccessible(true);
+    $saving->setValue($m, PID . "\x1F" . '110');
+    check('D3: a record REDCap returns is not taken for one it returns nothing for', $unseen->invoke($m, PID, '110') === false);
+    // only the record the save audit is checking is asked about: a record REDCap holds nothing for
+    // and no save is writing (a new record's page, another record) is a blank one
+    $asked = new \ReflectionProperty(get_class($m), 'savedUnseen');
+    $asked->setAccessible(true);
+    $asked->setValue($m, null);
+    check('D3: a record no save is writing is never taken for one REDCap lost', $unseen->invoke($m, PID, '111') === false);
+    $saving->setValue($m, null);
+    $asked->setValue($m, null);
+    check('D3: ... nor is any record outside a save audit', $unseen->invoke($m, PID, '111') === false);
+    $asked->setValue($m, null);
+    // a save leaves no record marked as being saved, so a later read of it is not taken for the save's
+    save($m, '110');
+    check('D3: a save leaves no record marked as being saved', $saving->getValue($m) === null);
+
     echo "counter_module_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);
 }

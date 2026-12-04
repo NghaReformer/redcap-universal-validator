@@ -155,7 +155,9 @@ here, in Excel, and in the browser (same verified engine).
   it on your own instance (the step is in [`docs/TESTING.md`](docs/TESTING.md)).
   A rule the server cannot evaluate leaves a `uvalidate-unconfigurable` entry
   and a hook failure leaves a `uvalidate-audit-error` entry, so neither can pass
-  silently. Each problem is logged once. A save of a value the log already
+  silently. So does a save of a record REDCap returns no data for, not even its
+  record ID (reason `record-unseen`): the audit then checks nothing rather than
+  read every field as blank. Each problem is logged once. A save of a value the log already
   reports for that record and field writes no new entry (see the user guide,
   Part 7). Raw identifiers are not stored in the log by default — a keyed,
   project-scoped hash is (HMAC-SHA-256 with a module-held secret), configurable
@@ -1805,9 +1807,15 @@ first save of a value and locks it from then on:
   as "Changed after it was locked" or "Cleared after it was locked" and names
   when the value was locked. Each record and event is read on its own, back to
   the row REDCap writes when it makes the record, which names the record id
-  field. That row is read as REDCap wrote it, and it counts only when its
-  record id line comes before every other Text or Notes value in it, since a
-  Notes value could hold a typed copy of that line. A deletion of the whole record starts a new history, and so does an
+  field. That row is read as REDCap wrote it. An import writes the record id
+  line first; REDCap 17 writes it last when a save of a form or survey makes
+  the record, after the form's status line. The row counts when its record id
+  line comes before every other Text or Notes value in it, or when that line is
+  the row's last value, the row's description says it made the record
+  ("Create record", "Create survey response"), and the value just before it
+  belongs to a field that is not Text or Notes (the form status, say). A Notes
+  value could hold a typed copy of the line; it cannot change the description,
+  and a copy typed at its end follows the Notes line itself. A deletion of the whole record starts a new history, and so does an
   erase of all the project's records (Erase all data, or deleting every record
   when the project moves to production): every history starts after the
   newest one. A deletion of one form or one event at another event changes
@@ -1831,7 +1839,7 @@ first save of a value and locks it from then on:
   renaming the record id field after records exist does this to every record,
   since the rows that made them name the field by its old name); a
   record whose creating row has its record id line after a Text or Notes
-  value; a save the log names no event for (for the fields it names); a save the log
+  value, other than REDCap 17's last line above; a save the log names no event for (for the fields it names); a save the log
   does not spell out; a value the log never shows saved; and roles that cannot
   be read when a change needs them. The log lists a save's fields in the data
   dictionary's order. A Notes value typed to look like the log line of another

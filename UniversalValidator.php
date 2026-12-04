@@ -378,8 +378,69 @@ class UniversalValidator extends AbstractExternalModule
         }
     }
 
+    /** The "reason" of the uvalidate-audit-error entry for a saved record REDCap returns nothing for (savedRecordUnseen). */
+    const RECORD_UNSEEN = 'record-unseen';
+    /** The project and record the save audit is checking ("pid\x1Frecord"), while it runs; null otherwise. */
+    private $savingRecord = null;
+    /** Whether REDCap returns nothing for that record (savedRecordUnseen), once asked; null until then. */
+    private $savedUnseen = null;
+
+    /**
+     * Whether $record, which this save just wrote, is one REDCap's getData
+     * returns nothing for, not even its record ID (wargame 2026-12-03, D3):
+     * a save cut off part way can leave a record so. readValues reads an empty
+     * answer as a record with every field blank, which holds for a record not
+     * made yet but never for one being saved: every rule and counter then
+     * passed in silence. Asked only during the save audit of this record,
+     * after a read came back empty, with one read of the record ID at every
+     * event, kept for the rest of the save. False when that cannot be told.
+     */
+    private function savedRecordUnseen($pid, $record)
+    {
+        if ($this->savingRecord !== (string) $pid . "\x1F" . (string) $record) return false;
+        if ($this->savedUnseen !== null) return $this->savedUnseen;
+        $this->savedUnseen = false;
+        $pk = $this->recordIdFieldOf($pid);
+        if ($pk === '') return false;
+        try {
+            $d = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => [(string) $record], 'fields' => [$pk]]);
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::savedRecordUnseen');
+            return false;
+        }
+        return $this->savedUnseen = is_array($d) && !isset($d[(string) $record]);
+    }
+
+    /** Why nothing was checked for a record REDCap returns nothing for (savedRecordUnseen), ending in $what. */
+    private static function savedUnseenWhy($what)
+    {
+        return 'REDCap returns no data for this record, not even its record ID, though this save wrote to it'
+            . ' (a save that REDCap stopped part way can leave a record so), so ' . $what;
+    }
+
     /** The body of redcap_save_record(); see there. */
     private function auditSave($project_id, $record, $instrument, $event_id, $group_id, $survey_hash, $response_id, $repeat_instance)
+    {
+        // The module's own write of a counter number or a returned value runs
+        // this hook again inside the audit: the outer audit's state comes back.
+        $was = [$this->savingRecord, $this->savedUnseen];
+        $this->savingRecord = (string) $project_id . "\x1F" . (string) $record;
+        $this->savedUnseen = null;
+        try {
+            $this->auditSaveBody($project_id, $record, $instrument, $event_id, $group_id, $survey_hash, $response_id, $repeat_instance);
+            // One entry for the whole save: the rules and the counters stopped at their first read.
+            if ($this->savedUnseen === true) {
+                $this->logAuditError($this->logMode($project_id), $project_id, $record, $instrument,
+                    new \RuntimeException(self::savedUnseenWhy('no rule was checked and no counter gave a number for this save')),
+                    'audit', self::RECORD_UNSEEN);
+            }
+        } finally {
+            list($this->savingRecord, $this->savedUnseen) = $was;
+        }
+    }
+
+    /** auditSave() without the record it marks as being saved. */
+    private function auditSaveBody($project_id, $record, $instrument, $event_id, $group_id, $survey_hash, $response_id, $repeat_instance)
     {
         // Resolve the log-privacy mode FIRST, outside the try, so the error
         // path below can honor it too — an exception must never leak a record
@@ -668,6 +729,8 @@ class UniversalValidator extends AbstractExternalModule
         // data we do not have (H-04).
         foreach ($auditResolution as $rstate) {
             if ($rstate === 'unreadable') {
+                // a record REDCap returns nothing for: auditSave says so once for the save
+                if ($this->savedUnseen === true) return;
                 $this->logAuditError($logMode, $project_id, $record, $instrument,
                     new \RuntimeException('the saved values could not be read, so no rule was checked for this save'),
                     'audit');
@@ -5888,7 +5951,11 @@ class UniversalValidator extends AbstractExternalModule
             $pk = $this->recordIdFieldOf($pid);
             if ($pk !== '') $read[$pk] = true;
             $whole = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => [$record], 'fields' => array_keys($read)]);
-            if (!is_array($whole) || !isset($whole[$record]) || !is_array($whole[$record])) return;
+            if (!is_array($whole) || !isset($whole[$record]) || !is_array($whole[$record])) {
+                // a number given and never written: said, never dropped in silence (wargame 2026-12-03, D3)
+                throw new \RuntimeException('the counter numbers could not be written into "' . implode('", "', array_keys($writes))
+                    . '": REDCap returned no data for the record');
+            }
             $contexts = self::recordContexts($whole[$record]);
             $data = [];
             foreach ($writes as $field => $w) {
@@ -7340,7 +7407,7 @@ class UniversalValidator extends AbstractExternalModule
      * can embed data values, so the message text is only included when the
      * project's debug setting is on; class + file:line are always safe.
      */
-    private function logAuditError($mode, $pid, $record, $instrument, \Throwable $e, $stage)
+    private function logAuditError($mode, $pid, $record, $instrument, \Throwable $e, $stage, $reason = null)
     {
         try {
             $entry = [
@@ -7349,6 +7416,8 @@ class UniversalValidator extends AbstractExternalModule
                 'error'      => get_class($e),
                 'where'      => basename($e->getFile()) . ':' . $e->getLine(),
             ];
+            // a fixed code the module chose (RECORD_UNSEEN), never data: shown whatever the debug setting
+            if ($reason !== null) $entry['reason'] = (string) $reason;
             if ($mode === 'none') {
                 $h = $this->hashedIdentifier($pid, (string) $record);
                 if ($h !== null) $entry['record_hmac'] = $h;
@@ -14013,12 +14082,14 @@ class UniversalValidator extends AbstractExternalModule
      * whether this request has said that the counter tables are missing or
      * that a save ran inside a transaction (counterTablesMissing,
      * counterInTransactionLogged), with the counters' log reader a test pins
-     * (counterLogOverride).
+     * (counterLogOverride), and the record the save audit is checking with
+     * whether REDCap returns nothing for it (savingRecord, savedUnseen),
+     * which auditSave() sets and puts back around that one save.
      */
     const SCAN_NOT_MEMOS = ['existsIndexCap', 'clockOverride', 'valueStampsOverride', 'returnQueue', 'surveySave', 'pageHookFailed',
         'returnBarred', 'valueHistoryOverride', 'roleBookOverride', 'auditPid', 'uniqueAuditPlan', 'uniqueAuditReads',
         'scanJustified', 'missingLogged', 'judgedClock', 'judgedSettled', 'liveReadSkipped', 'parseCacheMinMs', 'pageRead',
-        'counterTablesMissing', 'counterInTransactionLogged', 'counterLogOverride'];
+        'counterTablesMissing', 'counterInTransactionLogged', 'counterLogOverride', 'savingRecord', 'savedUnseen'];
 
     /** Every SCAN_MEMOS property back to its declared default. */
     private function resetScanMemos()
@@ -15260,7 +15331,9 @@ class UniversalValidator extends AbstractExternalModule
         // failed, and silently demoting a blockSave:"hard" rule to advisory on
         // exactly the pass where the field is first filled in.
         if (!isset($data[$record])) {
-            if (!$data) return [];      // nothing stored for this record: all blank, all 'ok'
+            // nothing stored for this record: all blank, all 'ok' -- unless the save
+            // audit is checking it, when REDCap has just written it (savedRecordUnseen)
+            if (!$data && !$this->savedRecordUnseen($project_id, $record)) return [];
             foreach ($fields as $f) $resolution[$f] = 'unreadable';
             return [];
         }
