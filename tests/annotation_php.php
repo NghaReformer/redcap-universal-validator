@@ -283,6 +283,12 @@ foreach (['justify' => ['justifyReason' => 'why'], 'writeonce' => [], 'counter' 
         && $rules[0]['fields'] === ['sid', 'other'] && $rules[1]['fields'] === ['sid'] && $rules[1]['type'] === $type);
     $conf = \INSPIRE\UniversalValidator\Branching::fieldConflicts($rules);
     check('... refused as given twice', isset($conf['sid']) && $conf['sid']['kind'] === 'twice' && !isset($conf['other']));
+    // the second claim is the twice-tagged field's alone, also when another field took the tag first
+    $rules = AnnotationRules::groupMulti(['other' => [$frag], 'sid' => [$frag, $frag]]);
+    $conf = \INSPIRE\UniversalValidator\Branching::fieldConflicts($rules);
+    check('... and only that field, when another field with the same ' . $type . ' tag comes first (got ' . json_encode($rules) . ')',
+        count($rules) === 2 && $rules[0]['fields'] === ['other', 'sid'] && $rules[1]['fields'] === ['sid']
+        && isset($conf['sid']) && !isset($conf['other']));
 }
 // error fragments still become per-field configError rules
 $rules = AnnotationRules::groupMulti(['sid' => [['error' => 'boom'], ['algorithm' => 'damm']]]);
