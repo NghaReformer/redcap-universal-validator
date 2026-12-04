@@ -127,6 +127,11 @@ list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01',\nn
 check('REDCap 17: ... a record id line after a Notes value: unknown', $h->endedSince('R1', $since) === 'unknown');
 list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "notes = 'x',\nvisit_complete = '0',\nrecord_id = 'R1'", 'INSERT', 'Update record')], $free);
 check('REDCap 17: ... a row not described as making the record: unknown', $h->endedSince('R1', $since) === 'unknown');
+// A record whose first save REDCap cut off after the data and before its "Create record" row (wargame
+// 2026-12-03, D3, pid 160 record 106): the log holds later saves of it and no INSERT. Nothing ended it.
+list($h) = $reader([$row(4, 'R1', 380, '20261003090000', "dob = '2000-01-01'", 'UPDATE', 'Update record'),
+    $row(5, 'R1', 380, '20261004090000', "dob = '2000-01-02'", 'UPDATE', 'Update record')], $free);
+check('a record with saves logged and no INSERT row (a first save cut off): no', $h->endedSince('R1', $since) === 'no');
 list($h) = $reader([$row(3, 'R1', 380, '20261003090000', "dob = '2000-01-01'", 'INSERT', 'Create record')], []);
 check('with no record id field named, any INSERT since is a new record: yes', $h->endedSince('R1', $since) === 'yes');
 

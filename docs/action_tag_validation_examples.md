@@ -5667,7 +5667,11 @@ number in a calc, and require what the picked people need:
   REDCap 17.0.6, and an API write may not, so an imported record is numbered on
   its next save of a form. The Validation scan never gives a number; it lists the
   entries that should have one. A save that runs inside a database transaction
-  its caller opened gives no number, and the module log says so.
+  its caller opened gives no number, and the module log says so. So does a save
+  of a record REDCap returns no data for, not even its record ID, as a save that
+  REDCap stopped part way can leave it: no counter gives a number and no rule is
+  checked, and one `uvalidate-audit-error` entry with reason `record-unseen`
+  names the record.
 - **Counters that read each other's numbers.** A counter whose `when`, `key` or
   `with` reads another counter's field, also through a calc, numbers after it in
   the same save. Counters that read each other are refused.

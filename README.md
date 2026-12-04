@@ -155,7 +155,9 @@ here, in Excel, and in the browser (same verified engine).
   it on your own instance (the step is in [`docs/TESTING.md`](docs/TESTING.md)).
   A rule the server cannot evaluate leaves a `uvalidate-unconfigurable` entry
   and a hook failure leaves a `uvalidate-audit-error` entry, so neither can pass
-  silently. Each problem is logged once. A save of a value the log already
+  silently. So does a save of a record REDCap returns no data for, not even its
+  record ID (reason `record-unseen`): the audit then checks nothing rather than
+  read every field as blank. Each problem is logged once. A save of a value the log already
   reports for that record and field writes no new entry (see the user guide,
   Part 7). Raw identifiers are not stored in the log by default — a keyed,
   project-scoped hash is (HMAC-SHA-256 with a module-held secret), configurable
