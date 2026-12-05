@@ -122,21 +122,28 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
 {
     /** Why emit() wrote nothing: nobody said which run the findings belong to. */
     const NO_SEQ = 'the duplicate check was not told which scan it is writing for, so it '
-                 . 'wrote no duplicate findings rather than date them to the wrong scan';
+                 . 'wrote no findings for shared values rather than date them to the wrong scan';
 
     /** Why emit() wrote nothing: the records' Data Access Groups could not be read. */
-    const NO_DAGS = 'the data access groups of the records in a duplicate group could not be '
-                  . 'read, so its duplicate findings were not written; the scan can be resumed';
+    const NO_DAGS = 'the data access groups of the records in a group sharing a value could not be '
+                  . 'read, so its findings were not written; the scan can be resumed';
 
     /**
      * Why emit() or publish() wrote nothing: they can be fenced on the run
      * only with both a store and a run, and one of the two is missing.
      */
     const NO_FENCE = 'the duplicate check could not confirm that its scan is still running, so '
-                   . 'it wrote no duplicate findings';
+                   . 'it wrote no findings for shared values';
 
     /** The reason a duplicate carries, as the live check and the audit write it (W7-R4). */
     const REASON = 'duplicate-value';
+
+    /**
+     * The reason of a value more records hold than its rule's "max" allows
+     * (uv_unique_candidate.cap above 1), as the live check and the audit
+     * write it.
+     */
+    const REASON_OVER = 'over-limit';
 
     /** Group phases. Ordered: a group moves forward through these and never back. */
     const G_NEW       = 'new';
@@ -411,7 +418,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         }
         // A phase this build does not recognise. Refusing to guess is the same
         // decision the phase machine makes about a run.
-        $out['why'] = 'a duplicate group is in a state this version does not recognise';
+        $out['why'] = 'a group of records sharing a value is in a state this version does not recognise';
         return $out;
     }
 
@@ -449,7 +456,9 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         // MIN(lookup) is 0 when the group holds a value a rule checks. A group
         // of lookups only (Schema::statementsV4) reports nothing whatever its
         // records, so it is settled here rather than re-read and verified.
-        $sql = 'SELECT group_hmac, COUNT(DISTINCT record_hash), MIN(candidate_id), MIN(lookup)
+        // MAX(cap) is how many records may share its value, the same for each
+        // of its candidates (Schema::statementsV11).
+        $sql = 'SELECT group_hmac, COUNT(DISTINCT record_hash), MIN(candidate_id), MIN(lookup), MAX(cap)
                 FROM ' . Schema::table('unique_candidate')
                 . ' WHERE project_id = ? AND generation_id = ?';
         $params = [$this->pid, $generationId];
@@ -486,8 +495,9 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
                 // becomes one, and neither is a group of lookups only, which
                 // holds no value a rule checks. It is still WRITTEN, so discovery has a cursor
                 // past it and so "we looked and there was nothing" is a stored
-                // fact rather than an absence.
-                $phase = ($records > 1 && (int) $r[3] === 0) ? self::G_NEW : self::G_SINGLETON;
+                // fact rather than an absence. Under "max" a group of no more
+                // records than its cap is settled the same way.
+                $phase = ($records > self::capOf(isset($r[4]) ? $r[4] : null) && (int) $r[3] === 0) ? self::G_NEW : self::G_SINGLETON;
                 $marks[] = '(?,?,?,1,0,0,?,?,0)';
                 $flat[] = $this->pid;
                 $flat[] = $generationId;
@@ -611,8 +621,8 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
                     // finding and said why, which the worker otherwise takes
                     // as a step that could not proceed, and stopped on.
                     return ['checked' => 0, 'collision' => false, 'read' => 0, 'dropped' => count($drop),
-                            'why' => 'a record in this duplicate group left the group this scan '
-                                   . 'covers, so the group is being checked again without it'];
+                            'why' => 'a record sharing this value left the group this scan '
+                                   . 'covers, so the value is checked again without it'];
                 }
             }
         }
@@ -645,7 +655,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
             // Without a way to re-read the values there is no verification, and
             // an unverified duplicate verdict about people is not one this
             // module will emit.
-            $this->block($g, 'the values behind this duplicate group could not be re-read, so it '
+            $this->block($g, 'the records sharing this value could not be re-read, so it '
                 . 'was not decided');
             return ['checked' => 0, 'collision' => true, 'read' => 0,
                     'why' => 'no reader was configured'];
@@ -655,7 +665,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         $n = count($records);
         $got = $read($locs);
         if (empty($got['ok'])) {
-            $this->block($g, 'the values behind this duplicate group could not be re-read, so it '
+            $this->block($g, 'the records sharing this value could not be re-read, so it '
                 . 'was not decided');
             return ['checked' => 0, 'collision' => true, 'read' => $n,
                     'why' => isset($got['why']) ? $got['why'] : 'the values could not be re-read'];
@@ -693,14 +703,14 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
             }
             if ($changed || $unhashed) {
                 if ((int) $g['candidate_epoch'] > self::MAX_RESTARTS || $unhashed) {
-                    $this->block($g, 'records in this duplicate group kept changing while it was being '
+                    $this->block($g, 'records sharing this value kept changing while it was being '
                         . 'checked, so it was not decided');
                     return ['checked' => 0, 'collision' => true, 'read' => $n, 'revisited' => 0, 'why' => null];
                 }
                 $this->restart($generationId, $g, $changed);
                 return ['checked' => 0, 'collision' => false, 'read' => $n, 'revisited' => 0,
-                        'why' => 'a record in this duplicate group changed while it was being '
-                               . 'checked, so the group is being checked again'];
+                        'why' => 'a record sharing this value changed while it was being '
+                               . 'checked, so the value is checked again'];
             }
         }
         // GROUND AN EARLIER EPOCH ALREADY COVERED (review rv10b2-1). While a
@@ -721,7 +731,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
                 // duplicate. Blocking rather than dropping: dropping it would
                 // shrink the group and could turn a real duplicate into a
                 // singleton with nothing said.
-                $this->block($g, 'part of this duplicate group could not be re-read, so it was '
+                $this->block($g, 'some of the records sharing this value could not be re-read, so it was '
                     . 'not decided');
                 return ['checked' => $checked, 'collision' => true, 'read' => $n, 'revisited' => $revisited,
                         'why' => null];
@@ -794,7 +804,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         $page = max(1, (int) $limit);
         if ($dags !== null && $readLimit !== null) $page = max(1, min($page, (int) $readLimit));
         $rows = $this->db->select('SELECT candidate_id, record_hash, record_id_bin, event_id,
-            instance, host_form, field, rule_source_id, rule_revision, branch
+            instance, host_form, field, rule_source_id, rule_revision, branch, cap
             FROM ' . Schema::table('unique_candidate') . '
             WHERE project_id = ? AND generation_id = ? AND group_hmac = ? AND candidate_id > ?
               AND lookup = 0
@@ -837,9 +847,12 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
             // different identity space from every other finding about the same
             // location - and superseding matches on identity.
             $event = self::eventOrNull($r[3]);
+            // Every record of a group over its cap is reported, as both
+            // records of a duplicate are: no order picks "the extra one".
+            $reason = self::capOf(isset($r[10]) ? $r[10] : null) > 1 ? self::REASON_OVER : self::REASON;
             $loc = ['record' => $r[2], 'event_id' => $event, 'instance' => (int) $r[4],
                     'host_form' => $r[5], 'field' => $r[6], 'rule_source_id' => $r[7],
-                    'reason_code' => self::REASON];
+                    'reason_code' => $reason];
             $ord = isset($ordinals[(string) $r[7]]) ? max(0, (int) $ordinals[(string) $r[7]]) : 0;
             $dag = (isset($groupOf[(string) $r[2]]) && is_string($groupOf[(string) $r[2]])
                     && $groupOf[(string) $r[2]] !== '') ? $groupOf[(string) $r[2]] : null;
@@ -847,12 +860,12 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
             // every other writer stores it (ReasonCode::bits(): branch + 1).
             // This was a literal 0, so a branched rule's duplicate read with
             // the rule's top-level wording instead of its branch's message.
-            $bits = ReasonCode::bits(ReasonCode::split(self::REASON),
+            $bits = ReasonCode::bits(ReasonCode::split($reason),
                 (isset($r[9]) && $r[9] !== null) ? (int) $r[9] : null);
             $marks[] = '(?,?,?,?,NULL,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)';
             foreach ([$this->pid, $generationId, Hmac::findingIdentity($this->pid, $loc, $key),
                       $this->seq, $r[1], $r[2], $event, (int) $r[4], $r[5], $r[6],
-                      $r[7], $r[8], $ord, 'unique', self::REASON, $bits, $dag, $g['group_hmac'],
+                      $r[7], $r[8], $ord, 'unique', $reason, $bits, $dag, $g['group_hmac'],
                       $g['candidate_epoch']] as $v) {
                 $flat[] = $v;
             }
@@ -1062,18 +1075,24 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         $this->db->execNoCount('DELETE FROM ' . Schema::table('unique_candidate')
             . ' WHERE project_id = ? AND candidate_id IN (' . $marks . ')',
             array_merge([$this->pid], $candidateIds));
-        $c = $this->db->select('SELECT COUNT(DISTINCT record_hash), MIN(lookup) FROM '
+        $c = $this->db->select('SELECT COUNT(DISTINCT record_hash), MIN(lookup), MAX(cap) FROM '
             . Schema::table('unique_candidate')
             . ' WHERE project_id = ? AND generation_id = ? AND group_hmac = ?',
             [$this->pid, $generationId, $g['group_hmac']]);
         $records = isset($c[0][0]) ? (int) $c[0][0] : 0;
-        $phase = ($records > 1 && isset($c[0][1]) && (int) $c[0][1] === 0)
+        $phase = ($records > self::capOf(isset($c[0][2]) ? $c[0][2] : null) && isset($c[0][1]) && (int) $c[0][1] === 0)
                ? self::G_NEW : self::G_SINGLETON;
         $this->db->execNoCount('UPDATE ' . Schema::table('unique_group') . '
             SET verify_cursor = 0, emit_cursor = 0,
                 representative = NULL, phase = ?, distinct_records = ?
             WHERE project_id = ? AND group_id = ? AND candidate_epoch = ?',
             [$phase, $records, $this->pid, $g['group_id'], $g['candidate_epoch']]);
+    }
+
+    /** A group's cap as read back: how many records may share its value, 1 or more. */
+    private static function capOf($v)
+    {
+        return ($v === null || (int) $v < 1) ? 1 : (int) $v;
     }
 
     /**

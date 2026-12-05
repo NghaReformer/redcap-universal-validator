@@ -111,6 +111,13 @@ module makes its hashing key when it is enabled or upgraded and keeps it in the 
 setting <code>log-hmac-key</code>; back that setting up with the database, since a
 <code>@UVCOUNTER</code> started under one key gives no number under another.</p>
 
+<p>The release after 2.5.0 brings the schema to version 11: one <code>ALTER TABLE</code> adds
+<code>uv_unique_candidate.cap</code>, how many records may share a value of a
+<code>@UVUNIQUE</code> rule with <code>"max"</code>. On MySQL 5.7, and on 8.0 before 8.0.12,
+its time grows with the rows of that table. The statement is skipped when the column is
+there. The scan engine revision becomes <code>engine-10</code>, so a scan in progress at the
+upgrade ends at its next work request and has to be started again.</p>
+
 <p>Disabling the module deletes nothing unless the system setting that deletes the
 module's tables on disable (<code>scan-system-drop-tables-on-disable</code>, off by
 default) is checked; even then the <code>@UVCOUNTER</code> ledger stays.</p>

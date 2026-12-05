@@ -39,7 +39,7 @@ final class Schema
      * case untouched. An installation reports the version it is AT; migrate()
      * applies each missing version in order.
      */
-    const VERSION = 10;
+    const VERSION = 11;
 
     // VERSION 1 IS FROZEN, BYTE FOR BYTE, FOREVER.
     //
@@ -169,6 +169,7 @@ final class Schema
      */
     public static function statements($version)
     {
+        if ((int) $version === 11) return self::statementsV11();
         if ((int) $version === 10) return self::statementsV10();
         if ((int) $version === 9) return self::statementsV9();
         if ((int) $version === 8) return self::statementsV8();
@@ -932,8 +933,10 @@ final class Schema
      * EXISTS, which ensureLookupIndex() runs too, on an installation that
      * never turns the scan on.
      *
-     * VERSION 9 STAYS OPEN until the release that ships it (2.5.0), then
-     * freezes as the earlier versions did.
+     * FROZEN as 2.5.0 shipped it. A change added to a version after some
+     * installation recorded it never reaches that installation: migrate()
+     * trusts the number, and health() reads tables, not columns (review of
+     * 2026-10-31). So the next change is the next version.
      *
      * @return array[] each ['sql' => string, 'skipIf' => ?array]
      */
@@ -977,9 +980,7 @@ final class Schema
      * NOT EXISTS, which ensureCounterTables() runs too, on an installation
      * that never turns the scan on.
      *
-     * VERSION 10 STAYS OPEN until the release that ships it. Branch
-     * feat/unique-max also wrote a version 10 (uv_unique_candidate.cap); the
-     * branch that merges second renumbers its version to the next free one.
+     * FROZEN as 2.5.0 shipped it, as version 9 is.
      *
      * @return array[] each ['sql' => string, 'skipIf' => ?array]
      */
@@ -988,6 +989,28 @@ final class Schema
         $out = [];
         foreach (self::counterDdl() as $sql) $out[] = ['sql' => $sql, 'skipIf' => null];
         return $out;
+    }
+
+    /**
+     * Version 11: uv_unique_candidate.cap, how many records may share the
+     * candidate's value (@UVUNIQUE "max"). UniqueFinalizer settles a group
+     * of no more records than that without reading it, and reports the rest
+     * as "over-limit". Every candidate of a group has the same cap, since
+     * "max" is part of the group key (ScanRuns::uniqueShape). DEFAULT 1, so
+     * every row written before it keeps meaning what it meant. One ALTER,
+     * skipped when the column is there (an installation that ran a test build
+     * of @UVUNIQUE "max", which wrote it as version 9 or 10).
+     *
+     * VERSION 11 STAYS OPEN until the release that ships it, then freezes as
+     * the earlier versions did.
+     *
+     * @return array[] each ['sql' => string, 'skipIf' => ?array]
+     */
+    private static function statementsV11()
+    {
+        $uc = self::table('unique_candidate');
+        return [['sql' => 'ALTER TABLE ' . $uc . ' ADD COLUMN cap SMALLINT UNSIGNED NOT NULL DEFAULT 1',
+                 'skipIf' => ['column', $uc, 'cap']]];
     }
 
     /**
@@ -1481,6 +1504,11 @@ final class Schema
                             'why' => 'schema version 7 did not verify after it was applied: ' . $c[1]
                                    . ' has no ' . $c[2] . ' column. The version is NOT recorded and the scan stays disabled.'];
                 }
+            }
+            if ($v === 11 && !self::alreadyApplied($module, ['column', self::table('unique_candidate'), 'cap'])) {
+                return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => $applied,
+                        'why' => 'schema version 11 did not verify after it was applied: the unique candidate table '
+                               . 'has no cap column. The version is NOT recorded and the scan stays disabled.'];
             }
             if ($v === 8) {
                 // The data step first, as version 2's: it reads catchup_dirty,

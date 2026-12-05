@@ -1806,10 +1806,10 @@ final class SqlScanStore implements ScanStore
     {
         $this->db->execNoCount('INSERT INTO ' . Schema::table('unique_candidate') . '
             (project_id, generation_id, rule_source_id, rule_revision, group_hmac, scope_key,
-             record_hash, record_id_bin, event_id, instance, host_form, field, version_scanned, lookup, branch)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+             record_hash, record_id_bin, event_id, instance, host_form, field, version_scanned, lookup, branch, cap)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON DUPLICATE KEY UPDATE version_scanned = VALUES(version_scanned), lookup = VALUES(lookup),
-                                    branch = VALUES(branch)', [
+                                    branch = VALUES(branch), cap = VALUES(cap)', [
             self::mustProject($c),
             $c['generation_id'], $c['rule_source_id'], $c['rule_revision'], $c['group_hmac'],
             isset($c['scope_key']) ? $c['scope_key'] : '',
@@ -1828,6 +1828,8 @@ final class SqlScanStore implements ScanStore
             // (review rv11a2-2). NULL for none, and for a number the column
             // or ReasonCode::bits() cannot hold, which bits() reads as none.
             self::candidateBranch($c),
+            // How many records may share the value (Schema::statementsV11).
+            isset($c['cap']) ? max(1, min(65535, (int) $c['cap'])) : 1,
         ]);
     }
 

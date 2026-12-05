@@ -1445,6 +1445,40 @@ value: "This value is already recorded in field **study_id_scan** (record **12**
 - The post-save audit and the Validation scan look in the `also` fields too. The scan
   reports the tagged field whose value was found elsewhere, never the `also` field.
 
+### Level 8 — let a few records share a value (`max`)
+
+```text
+# on: kit_id — a test kit may be issued to at most two participants
+@UVUNIQUE={"max":2,"message":"This kit is already issued to {max} participants","blockSave":"hard"}
+# on: arm — at most 40 participants per arm at each site
+@UVUNIQUE={"with":["site"],"max":40,"message":"All {max} places in this arm are taken at this site"}
+```
+
+`max` is how many records may share the value. The rule is broken once `max` other
+records hold it, so with `"max":40` a record joins when 39 or fewer others hold the
+value and is refused when 40 do. `{max}` in the message shows the number.
+
+- A whole number from 1 to 10000, unquoted. `"max":1` is the rule without `max`.
+- `with`, `also` and the scope count the way they match: with `with`, each
+  combination has its own `max`; a record counts once however many of its fields or
+  instances hold the value; under `"scope":"record"` the other entries of the record
+  are counted.
+- The page never names a record and never shows a count: it says the places are all
+  taken, or that fewer than `max` other records hold the value. Surveys get the same
+  yes or no.
+- Once the module's value index has the field, the check reads about `max` records,
+  however many records hold the value. Before the index is built (a field of more
+  than 20,000 values waits for the cron), or with it turned off, the check reads the
+  field's values in the data table. A `max` above 500 (an administrator can change this limit)
+  is not counted while typing: the page says it could not check, and the Validation
+  scan checks it.
+- The scan reports every record of a value held by more than `max` records, as
+  `over-limit`: no order says which record was "the extra one". Under
+  `"blockSave":"hard"` every such record then holds its next save until the extra
+  records are fixed, as both records of a duplicate do without `max`.
+- Two saves at the same moment can both pass the live check. The post-save audit
+  counts again after each save and logs `over-limit` with `max`.
+
 ### Semantics worth knowing
 
 - Sits on Text, Notes, dropdown, radio, yes/no, true/false, SQL and slider fields — not calc
@@ -1505,7 +1539,7 @@ value: "This value is already recorded in field **study_id_scan** (record **12**
 
 ### `@UVUNIQUE` JSON keys
 
-`with`, `also`, `scope`, `when`, `message`, `blockSave`, `surveys`, `caseSensitive`, and
+`with`, `also`, `scope`, `max`, `when`, `message`, `blockSave`, `surveys`, `caseSensitive`, and
 `references` (named bindings that `when` reads as `{alias}`; needs event and instance
 references). Any other key, or a key given twice, is a configuration error.
 `caseSensitive` governs the `when` and the duplicate check alike, in the tagged field
@@ -6889,6 +6923,19 @@ each item `@UVREQUIRED`. Every field in the arithmetic must hold numbers.
 
 # on: screening_id — also not a legacy ID, nor an ID from the old paper form
 @UVUNIQUE={"also":["legacy_id","paper_id"],"message":"This ID is already in use"}
+```
+
+#### A value shared a set number of times (`max`)
+
+```text
+# on: kit_id — one kit per household of up to four people
+@UVUNIQUE={"max":4,"message":"This kit already covers {max} people"}
+
+# on: arm — 40 places per arm at each site
+@UVUNIQUE={"with":["site"],"max":40,"message":"All {max} places in this arm are taken at this site","blockSave":"hard"}
+
+# on: voucher_code — a voucher redeemed at most twice in each Data Access Group
+@UVUNIQUE={"scope":"dag","max":2,"message":"This voucher was already used {max} times at your site"}
 ```
 
 #### Site-scoped (a composite key, or DAG scope)

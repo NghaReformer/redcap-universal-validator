@@ -371,6 +371,51 @@ final class LookupIndex
     }
 
     /**
+     * candidates() for one field a page at a time: the records of $pid whose
+     * value of $field (number mark $mark) may have $value's key, in byte
+     * order, those after $after only, at most $limit of them (0: all). A
+     * count that stops at a limit reads that many keys, however many records
+     * hold the value. Null when the index cannot answer (lastProblem() says
+     * why), or $field is a composite entry's name.
+     *
+     * @return string[]|null
+     */
+    public function fieldCandidates($pid, $field, $mark, $value, $after = '', $limit = 0)
+    {
+        $pid = (int) $pid;
+        $field = (string) $field;
+        $this->why = null;
+        if ($pid <= 0 || $field === '' || self::isComposite($field) || !$this->usable()) {
+            $this->why = 'error';
+            return null;
+        }
+        try {
+            $src = $this->sources($pid);
+            if ($src === null) {
+                $this->why = 'tables';
+                return null;
+            }
+            if (!$this->lock($pid, self::LOCK_WAIT)) {
+                $this->why = 'lock';
+                return null;
+            }
+            try {
+                if (!$this->prepare($pid, $src, [$field => $this->plainEntry($mark)], false)) {
+                    if ($this->why === null) $this->why = 'building';
+                    return null;
+                }
+                return $this->recordsOf($pid, $field, $this->keyHex($pid, $value, $mark), (string) $after, (int) $limit);
+            } finally {
+                $this->unlock($pid);
+            }
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'LookupIndex::fieldCandidates');
+            $this->why = 'error';
+            return null;
+        }
+    }
+
+    /**
      * The cron's work, until the Unix time $until: build the fields lookups
      * wanted and could not build, rebuild a field REFRESH_BEFORE short of
      * REBUILD_AFTER, start again a build that died, and drop the keys of a
@@ -1694,11 +1739,19 @@ final class LookupIndex
      * order, at most $limit (0: all). One range of uv_lookup_key's primary
      * key: rows read equal rows returned.
      *
+     * THE PRIMARY KEY IS FORCED. ix_record (project_id, record, field_name)
+     * yields record order too, and MySQL 8.0 takes it for ORDER BY record
+     * LIMIT n when the project has many keys: the first page of a value held
+     * by every record after the first quarter read 300,169 index rows to
+     * return 57 on 1,200,000 keys (tests/mysql/cases/perf.php). MySQL 5.7 and
+     * MariaDB pick the primary key by themselves.
+     *
      * @return string[]
      */
     private function recordsOf($pid, $name, $keyHex, $after, $limit)
     {
-        $sql = 'SELECT HEX(record) FROM ' . Schema::table('lookup_key') . ' WHERE project_id = ? AND field_name = ? AND key_hash = UNHEX(?)';
+        $sql = 'SELECT HEX(record) FROM ' . Schema::table('lookup_key') . ' FORCE INDEX (PRIMARY)'
+            . ' WHERE project_id = ? AND field_name = ? AND key_hash = UNHEX(?)';
         $params = [$pid, $name, $keyHex];
         if ($after !== '') {
             $sql .= ' AND record > UNHEX(?)';

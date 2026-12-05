@@ -153,7 +153,8 @@ trait LiveLookups
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
             $limitedBranch = false;
-            $rule = $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, $isAuthenticated && !$isSurvey, $live, $limitedBranch);
+            $rule = $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, $isAuthenticated && !$isSurvey, $live, $limitedBranch,
+                ($isAuthenticated && !$isSurvey) ? 'form' : 'survey');
             // Staff are told the check was not done; a survey gets the one wording (UNQ-9).
             if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];
             if (!$isAuthenticated) {
@@ -198,7 +199,7 @@ trait LiveLookups
                 // ...nor about a tagged field of another instrument (UNQ-5):
                 // the link to a public screening survey must not test the
                 // tokens of an invitation-only one.
-                if (!self::onSurveyInstrument($this->dataDictionary($project_id), $field, $instrument)) {
+                if (!self::onCallerInstrument($this->dataDictionary($project_id), $field, $instrument)) {
                     return ['error' => 'not enabled on surveys'];
                 }
                 // ...and never faster than the throttle allows (asked above,
@@ -212,6 +213,12 @@ trait LiveLookups
                 if ($this->signedInRateLimited($project_id, 'q', $field, $values)) {
                     return ['unknown' => true, 'record' => null, 'throttled' => true,
                             'why' => 'too many checks in the last minute'];
+                }
+                // Only about a field of the form they have open, as a survey:
+                // the branch is chosen in that page's event and instance, which
+                // a form not shown there has told the caller nothing about.
+                if (!self::onCallerInstrument($this->dataDictionary($project_id), $field, $instrument)) {
+                    return ['error' => 'not a checkable field'];
                 }
                 // An "also" field is searched too, so the caller must be able
                 // to open its form as well.
@@ -293,6 +300,17 @@ trait LiveLookups
             // it since. A forged flag only widens the comparison.
             $nr = isset($payload['newRecord']) ? $payload['newRecord'] : null;
             $exclude = ($nr === true || $nr === 1 || $nr === '1' || $nr === 'true') ? null : $record;
+            // "max": the other holders are counted up to max. The answer is
+            // full or not, never a record or a count. It carries no max
+            // either: the page has every branch's max already.
+            $max = isset($rule['uniqueMax']) ? (int) $rule['uniqueMax'] : 1;
+            if ($max > 1) {
+                $held = $this->countHolders($project_id, $field, $with, $scope, $values, $exclude, $event_id, $group_id, $max,
+                                            empty($rule['caseSensitive']), $mayFullRead, $also);
+                if (!is_int($held)) return ['unknown' => true, 'record' => null]
+                    + ($isAuthenticated && !$isSurvey ? ['why' => self::holderProblem($held)] : []);
+                return ['used' => $held >= $max, 'record' => null];
+            }
             $col = $this->findCollision($project_id, $field, $with, $scope, $values, $exclude, $event_id, $group_id, true,
                                         empty($rule['caseSensitive']), $mayFullRead, $also);
             // Not settled (the read budget refused the read it needed, or the
@@ -338,8 +356,9 @@ trait LiveLookups
      *   2. an unauthenticated caller (a survey) is answered only for a rule that
      *      opted in, never when any field the lookup touches is an Identifier
      *      (unreadable flags refuse), and never faster than the survey throttle;
-     *   3. a signed-in caller is throttled per session and answered only when
-     *      they may open every form the lookup reads;
+     *   3. a signed-in caller is throttled per session and answered only about
+     *      a field of the form they have open, when they may open every form
+     *      the lookup reads;
      *   4. "match" fields the page did not send are read from the saved record;
      *   5. a rule that searches another project then meets crossLookup(): that
      *      project's agreement, the caller's standing there, its budget;
@@ -349,9 +368,9 @@ trait LiveLookups
      *      is never returned. A "not found" whose value is saved, but only in
      *      entries that fail the rule's "where", carries filtered: true for
      *      staff; a survey gets the plain "not found".
-     * The branch of a branched rule is the one the page is enforcing: chosen
-     * from the values the page sent for its "when" fields ("cond"), and from
-     * saved values for every other field (activeRuleFor).
+     * The branch of a branched rule is the one the page is enforcing: its
+     * "when" conditions folded as the page folds them, then read with the
+     * values the page sent for its own fields ("cond") (activeRuleFor).
      * Every failure answers unknown or an error, which the browser shows as
      * "could not check". It blocks only where Save asked again about a "not
      * found" the page already held: that answer stands (QRID keepPrior).
@@ -391,7 +410,7 @@ trait LiveLookups
             if ($live === null) return ['error' => 'malformed request'];
             $limitedBranch = false;
             $rule = $this->activeRuleFor($this->getRules($project_id, [$field]), 'exists', $field, $project_id, $record,
-                $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch);
+                $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch, ($isAuthenticated && !$isSurvey) ? 'form' : 'survey');
             if ($rule === null) return ['error' => $limitedBranch && $isAuthenticated && !$isSurvey ? self::LIVE_BRANCH_LIMIT : $refused];
             $locals = (isset($rule['existsLocal']) && is_array($rule['existsLocal'])) ? $rule['existsLocal'] : [];
             $targets = (isset($rule['existsTargets']) && is_array($rule['existsTargets'])) ? $rule['existsTargets'] : [];
@@ -410,7 +429,7 @@ trait LiveLookups
                 // UNQ-5 for unique-check): "surveys" on a staff form that is
                 // sometimes a survey must not open the lookup to the link of
                 // every other survey in the project.
-                if (!self::onSurveyInstrument($this->dataDictionary($project_id), $field, $instrument)) {
+                if (!self::onCallerInstrument($this->dataDictionary($project_id), $field, $instrument)) {
                     return ['error' => 'not enabled on surveys'];
                 }
             } else {
@@ -418,6 +437,11 @@ trait LiveLookups
                 // lets the save through.
                 if ($this->signedInRateLimited($project_id, 'x', $field, $values)) {
                     return $unknown('too many checks in the last minute') + ['throttled' => true];
+                }
+                // Only about a field of the form they have open, as for
+                // unique-check.
+                if (!self::onCallerInstrument($this->dataDictionary($project_id), $field, $instrument)) {
+                    return ['error' => $refused];
                 }
                 // Generic on purpose: naming the field would tell the page where
                 // the rule looks. The fields a rule copies ("return") are read
@@ -1119,16 +1143,14 @@ trait LiveLookups
     }
 
     /**
-     * The live unique rule covering one field, flattened to its active branch.
-     * Branch selection mirrors auditRule: conditions are evaluated against the
-     * record's SAVED values (the client gates itself on live values before
-     * calling). Returns null when no unique rule covers the field, or the
+     * The live unique rule covering one field, flattened to its active branch
+     * (activeRuleFor). Returns null when no unique rule covers the field, or the
      * branch situation is unresolvable (conflict / unparseable) — the client
      * then fails open and the audit logs the config problem on save.
      */
-    private function uniqueRuleFor(array $rules, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false)
+    private function uniqueRuleFor(array $rules, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false, $context = 'survey')
     {
-        return $this->activeRuleFor($rules, 'unique', $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead, $live, $limited);
+        return $this->activeRuleFor($rules, 'unique', $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead, $live, $limited, $context);
     }
 
     /**
@@ -1136,17 +1158,19 @@ trait LiveLookups
      * branch (see uniqueRuleFor), or null. Shared by the two live lookups.
      *
      * $live: values the page sent for the fields its "when" conditions read,
-     * already limited to the rendered instrument (liveCondValues). They win
-     * over the saved values, because the page picked its branch from them: a
-     * selector just changed and not saved yet, or a record not saved at all,
-     * must not be judged by another branch than the one the page enforces.
+     * already limited to the rendered instrument (liveCondValues). They count
+     * where the page read them live, because the page picked its branch from
+     * them: a selector just changed and not saved yet, or a record not saved
+     * at all, must not be judged by another branch than the one the page
+     * enforces. $context is the page's (disclosableFields): 'form' for a
+     * signed-in caller on a data entry form, else 'survey'.
      *
      * $limited is set when null comes from a branch "when" whose arithmetic
      * was not worked out, so the answer can say the check was not done
      * rather than that the field is not checkable (red team 2026-11-25,
      * integration 7).
      */
-    private function activeRuleFor(array $rules, $mode, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false)
+    private function activeRuleFor(array $rules, $mode, $field, $pid, $record, $event_id, $instrument, $repeat_instance, $allowTemporalRead = false, array $live = [], &$limited = false, $context = 'survey')
     {
         $limited = false;
         foreach ($rules as $r) {
@@ -1180,16 +1204,42 @@ trait LiveLookups
                 $asts[$bi] = $p['ast'];
                 foreach (Logic::referencedFields($p['ast']) as $ref) $refs[$ref[0]] = true;
             }
+            $resolution = [];
             $values = ($record !== null && $record !== '')
-                ? $this->readValues($pid, $record, array_keys($refs), $event_id, $instrument, $repeat_instance, true)
+                ? $this->readValues($pid, $record, array_keys($refs), $event_id, $instrument, $repeat_instance, true, $resolution)
                 : [];
-            foreach ($live as $lf => $lv) {
-                if (isset($refs[$lf])) $values[$lf] = $lv;
+            // Each condition is folded as the page folded it
+            // (foldRuleConditions): a comparison that reads only fields of
+            // the rendered instrument takes the values the page sent; one
+            // that also reads another form's field takes them only when the
+            // caller may read that field (its saved value baked in), and is
+            // otherwise settled from the saved values. Taking the sent value
+            // there let a caller choose the on-page side of a comparison with
+            // a field they cannot read, and test value after value against it.
+            $onPage = $this->fieldsOnInstrument($pid, $instrument) ?: [];
+            $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+            foreach ($resolution as $f => $state) {
+                if ($state !== 'ok') unset($disclosable[$f]);
             }
+            $sent = $values;
+            foreach ($live as $lf => $lv) {
+                if (isset($refs[$lf])) $sent[$lf] = $lv;
+            }
+            $numbers = $this->conditionNumbers($pid);
+            $codes = $this->missingDataCodes($pid);
+            // Arithmetic pays out of the record's evaluation budget, settled
+            // or live, as on the page (foldRuleConditions).
+            $charge = $this->evaluationCharge($pid);
+            $arithMemo = [];
             $active = [];
             foreach ($asts as $bi => $ast) {
-                $on = Logic::evaluate($ast, $values, Logic::BLANK_INERT, !empty($r['branches'][$bi]['caseSensitive']), $this->conditionNumbers($pid), $this->missingDataCodes($pid),
-                    false, $this->evaluationCharge($pid), $limited);
+                $cs = !empty($r['branches'][$bi]['caseSensitive']);
+                $frozen = false;
+                $blocked = [];
+                $snapshot = [];
+                $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, [], $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
+                    false, $charge, $arithMemo);
+                $on = Logic::evaluate($folded, $sent, Logic::BLANK_INERT, $cs, $numbers, $codes, false, $charge, $limited);
                 // arithmetic not worked out: no branch can be chosen, as for a conflict
                 if ($limited) return null;
                 if ($on) $active[] = $bi;
@@ -1199,6 +1249,10 @@ trait LiveLookups
             else return null;
             $b = $r['branches'][$pick];
             unset($b['when']);
+            // The answer can tell which branch applies (branches differ in
+            // what they search, how they count and whom they answer). It
+            // tells no more than the page: the branch is chosen from what the
+            // page shows or settled, folded as above.
             return array_merge(['type' => $r['type'], 'fields' => $r['fields']], $b);
         }
         return null;

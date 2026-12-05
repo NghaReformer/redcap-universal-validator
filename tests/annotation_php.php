@@ -787,6 +787,24 @@ check('checkFragment: unique also reaches the checker',
     AnnotationRules::checkFragment(['type' => 'unique', 'uniqueAlso' => 'x']) !== []
     && AnnotationRules::checkFragment(['type' => 'unique', 'uniqueAlso' => ['x']]) === []);
 
+// @UVUNIQUE "max": how many records may share the value (tests/unique_max_php.php has the rest)
+$f = AnnotationRules::parseAllTags('@UVUNIQUE={"max":40,"with":["site"]}');
+check('unique max -> uniqueMax, a whole number', !isset($f[0]['error']) && $f[0]['uniqueMax'] === 40 && $f[0]['uniqueWith'] === ['site']);
+check('unique max 1 is the rule without it',
+    AnnotationRules::parseAllTags('@UVUNIQUE={"max":1,"scope":"dag"}') === AnnotationRules::parseAllTags('@UVUNIQUE={"scope":"dag"}'));
+$f = AnnotationRules::parseAllTags('@UVUNIQUE={"max":"40"}');
+check('unique max must be unquoted', isset($f[0]['error']) && strpos($f[0]['error'], '"max" must be a whole number from 1 to 10000') !== false);
+$f = AnnotationRules::parseAllTags('@UVUNIQUE={"max":10001}');
+check('unique max capped at 10000', isset($f[0]['error']) && strpos($f[0]['error'], 'from 1 to 10000') !== false);
+$f = AnnotationRules::parseAllTags('@UVUNIQUE={"max":0}');
+check('unique max of 0 -> error', isset($f[0]['error']));
+$f = AnnotationRules::parseAllTags('@UVUNIQUE={"max":5,"message":"At most {max} per site"}');
+check('unique max fills {max} in the message', !isset($f[0]['error']) && $f[0]['message'] === 'At most 5 per site');
+check('checkFragment: unique max reaches the checker',
+    AnnotationRules::checkFragment(['type' => 'unique', 'uniqueMax' => 3]) === []
+    && AnnotationRules::checkFragment(['type' => 'unique', 'uniqueMax' => '3']) !== []
+    && AnnotationRules::checkFragment(['type' => 'unique', 'uniqueMax' => 1]) !== []);
+
 // ---- multi-format rules ("alternates") ------------------------------------
 // The sample-transportation case: four ID families in one field, three of them
 // carrying ISO 7064 Mod 37,36 and one (GHIT) carrying no check character.

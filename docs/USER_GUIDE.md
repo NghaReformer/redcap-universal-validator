@@ -1235,6 +1235,23 @@ look for the value in"). The post-save audit and the
 Validation scan look in the `also` fields as well; the scan reports the field
 whose rule found the value, never the `also` field itself.
 
+**Can a value be used a set number of times, such as 40 places per site?**
+Yes, with `max`: `@UVUNIQUE={"with":["site"],"max":40}` lets 40 records share
+each arm at each site and refuses a 41st. The rule is broken once `max` other
+records hold the value, and `{max}` in the message shows the number. The page
+says the places are all taken, or that fewer than `max` other records hold the
+value; it never names a record or shows a count, on staff forms or surveys. Once
+the module's value index has the field (within minutes of its first check on a
+large project), the check reads about `max` records, so it takes about the same
+time at 1,000 records as at 400,000. Until then, or with the index turned off,
+it reads the field's values in the data table, which takes longer on a large
+project. A `max` above 500 is checked by
+the Validation scan only (an administrator can raise that limit in the module's
+system settings). The scan reports every record of a value held by more than
+`max` records as `over-limit`, because no order says which record was the
+extra one. In the Configure dialog a Unique rule has the same option ("the most
+records that may share one value").
+
 **Can a visit date be checked against the protocol window?**
 Yes. The `@UVWINDOW` tag checks a date against a window counted from another
 date. `@UVWINDOW={"from":"[visit_date_bl]","window":[21,35]}` accepts a visit
@@ -1270,7 +1287,7 @@ check. Save never asks the server: it goes by the answer the page has, and
 waits at most 1.5 seconds for an answer still on its way. "Could not check"
 never blocks a save. The post-save audit checks the
 value again unless a `match` field is still blank. Users are answered only
-about forms they may open. A user in a Data Access Group may check only
+about a field of the form they have open, and only about forms they may open. A user in a Data Access Group may check only
 records of their own group, and learns whether a value is saved in another
 group, never which record holds it. A value saved nowhere is "not found" for a user in a group
 too: the module reads which records hold the value from the data table, which

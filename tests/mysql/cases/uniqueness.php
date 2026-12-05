@@ -1357,3 +1357,240 @@ $NEIGHBOUR = uv_neighbour($PID);
         $A->query('DELETE FROM ' . Schema::table($t));
     }
 }
+
+// -- @UVUNIQUE "max": a group of no more records than its cap is settled -----
+//
+// uv_unique_candidate.cap, schema version 10. A rule with "max":N lets N
+// records share a value; the scan keys "max" into the group, so every
+// candidate of a group carries the same cap. discover() settles a group of
+// cap records or fewer as a singleton, unread. A larger one is verified as a
+// duplicate group is, and every checked candidate of it is reported as
+// over-limit (its lookups are not); a group of cap 1 keeps duplicate-value.
+// Written through commitBatch(), so the store's clamp to 1..65535 is in the
+// path, and finished through step(), as a run finishes it.
+{
+    $KEY = 'cap-key';
+    $CPID = 1500;
+    $cst = new \INSPIRE\UniversalValidator\Scan\SqlScanStore($dbA);
+    $crun = $cst->startRun($CPID, array('created_by' => 'alice'))['run'];
+    $crid = (int) $crun['run_id'];
+    $cgen = (int) $crun['generation_id'];
+    $cep = (int) $crun['lease_epoch'];
+    $cHash = function ($r) use ($CPID, $KEY) {
+        return \INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_RECORD, $CPID, $r, $KEY);
+    };
+    $cGroup = function ($v) use ($CPID, $KEY) {
+        return \INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_UNIQUE, $CPID, $v, $KEY);
+    };
+    // record => [value, cap (null: none given), lookup, branch]
+    $cOf = array(
+        'T1' => array('THREE', 3, 0, null), 'T2' => array('THREE', 3, 0, null), 'T3' => array('THREE', 3, 0, null),
+        'F1' => array('FOUR', 3, 0, null), 'F2' => array('FOUR', 3, 0, 1), 'F3' => array('FOUR', 3, 0, null),
+        'F4' => array('FOUR', 3, 0, null),
+        'M1' => array('MIXED', 3, 0, null), 'M2' => array('MIXED', 3, 0, null), 'M3' => array('MIXED', 3, 0, null),
+        'M4' => array('MIXED', 3, 1, null),
+        'P1' => array('PAIR', null, 0, null), 'P2' => array('PAIR', null, 0, null),
+        'Q1' => array('ONE', 1, 0, null), 'Q2' => array('ONE', 1, 0, null),
+        'W1' => array('WIDE', 70000, 0, null), 'W2' => array('WIDE', 70000, 0, null),
+        'Z1' => array('ZERO', 0, 0, null), 'Z2' => array('ZERO', -5, 0, null),
+    );
+    $cst->writeManifest($crid, array_map(function ($r) use ($cHash) {
+        return array('id_bin' => $r, 'hash' => $cHash($r), 'dag' => null);
+    }, array_keys($cOf)));
+    $cb2 = array('bytes' => 0, 'records' => array(), 'findings' => array(), 'candidates' => array());
+    foreach ($cst->claim($crid, 'w1', $cep, count($cOf)) as $c) {
+        $o = $cOf[$c['id_bin']];
+        $cb2['records'][] = array('ordinal' => $c['ordinal'], 'record_hash' => $c['hash'], 'version' => '100',
+            'state' => \INSPIRE\UniversalValidator\Scan\ScanStore::REC_DONE, 'claim' => $c['claim']);
+        $cb2['candidates'][] = array('ordinal' => $c['ordinal'], 'project_id' => $CPID, 'generation_id' => $cgen,
+            'rule_source_id' => 'r1', 'rule_revision' => str_repeat('c', 64), 'group_hmac' => $cGroup($o[0]),
+            'scope_key' => 'project', 'record_hash' => $c['hash'], 'record_id_bin' => $c['id_bin'],
+            'event_id' => 1, 'instance' => 1, 'host_form' => 'f', 'field' => $o[2] ? 'alt_code' : 'code',
+            'version' => '100', 'lookup' => $o[2])
+            + ($o[1] === null ? array() : array('cap' => $o[1]))
+            + ($o[3] === null ? array() : array('branch' => $o[3]));
+    }
+    $okC = count($cb2['candidates']) === count($cOf) && $cst->commitBatch($crid, 'w1', $cep, $cb2) === true;
+    $cCaps = array();
+    foreach ($dbA->select('SELECT record_id_bin, cap FROM ' . Schema::table('unique_candidate')
+            . ' WHERE project_id = ? AND generation_id = ?', array($CPID, $cgen)) as $r) {
+        $cCaps[(string) $r[0]] = (int) $r[1];
+    }
+    ksort($cCaps);
+    $wantCaps = array();
+    foreach ($cOf as $r => $o) $wantCaps[$r] = $o[1] === null ? 1 : max(1, min(65535, $o[1]));
+    ksort($wantCaps);
+    check('cap: commitBatch() stores each candidate\'s cap: 1 when none is given, 0 and below as 1, above 65535 as 65535 (got '
+        . json_encode($cCaps) . ')', $okC && $cCaps === $wantCaps);
+
+    $cRead = array();
+    $cVer = new MovingVersions();
+    foreach (array_keys($cOf) as $r) $cVer->v[$r] = '100';
+    $cFin = new \INSPIRE\UniversalValidator\Scan\UniqueFinalizer($dbA, array('pid' => $CPID,
+        'seq' => (int) $crun['run_seq'], 'hmacKey' => $KEY, 'versions' => $cVer,
+        'read' => function ($locs) use (&$cRead, $cOf) {
+            $out = array();
+            foreach ($locs as $l) {
+                $cRead[] = $l['record'];
+                $out[\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::locKey($l)] = array($cOf[$l['record']][0]);
+            }
+            return array('ok' => true, 'values' => $out, 'why' => null);
+        }));
+    check('cap: every group is discovered', $cFin->discover($cgen, 100) === 7);
+    $cGroups = function () use ($dbA, $CPID, $cgen, $cGroup) {
+        $out = array();
+        foreach (array('THREE', 'FOUR', 'MIXED', 'PAIR', 'ONE', 'WIDE', 'ZERO') as $v) {
+            $g = $dbA->select('SELECT phase, distinct_records FROM ' . Schema::table('unique_group')
+                . ' WHERE project_id = ? AND generation_id = ? AND group_hmac = ?', array($CPID, $cgen, $cGroup($v)));
+            $out[$v] = isset($g[0]) ? array((string) $g[0][0], (int) $g[0][1]) : null;
+        }
+        return $out;
+    };
+    $SING = \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_SINGLETON;
+    $NEW = \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_NEW;
+    $g0 = $cGroups();
+    check('cap: three records under a cap of 3 are settled at discovery, as a singleton (got ' . json_encode($g0['THREE']) . ')',
+        $g0['THREE'] === array($SING, 3));
+    check('cap: four records under a cap of 3 are work, and so are three checked values and a lookup (got '
+        . json_encode(array($g0['FOUR'], $g0['MIXED'])) . ')',
+        $g0['FOUR'] === array($NEW, 4) && $g0['MIXED'] === array($NEW, 4));
+    check('cap: two records with no cap given, or a cap of 1, 0 or below, are a duplicate group as before (got '
+        . json_encode(array($g0['PAIR'], $g0['ONE'], $g0['ZERO'])) . ')',
+        $g0['PAIR'] === array($NEW, 2) && $g0['ONE'] === array($NEW, 2) && $g0['ZERO'] === array($NEW, 2));
+    check('cap: two records under the clamped cap of 65535 are settled (got ' . json_encode($g0['WIDE']) . ')',
+        $g0['WIDE'] === array($SING, 2));
+    $cs = null;
+    for ($i = 0; $i < 60; $i++) {
+        $cs = $cFin->step($cgen, 10, 10);
+        if ($cs['done']) break;
+    }
+    $cStatus = $cFin->status($cgen);
+    check('cap: the duplicate check finishes, with five groups published and nothing blocking (got ' . json_encode($cStatus) . ')',
+        $cs !== null && $cs['done'] === true && $cStatus['done'] === true && $cStatus['published'] === 5
+        && $cStatus['blocking'] === 0);
+    $cReadU = array_values(array_unique($cRead));
+    sort($cReadU);
+    check('cap: the groups over their cap were re-read, the lookup included; the settled ones never were (got '
+        . json_encode($cReadU) . ')',
+        $cReadU === array('F1', 'F2', 'F3', 'F4', 'M1', 'M2', 'M3', 'M4', 'P1', 'P2', 'Q1', 'Q2', 'Z1', 'Z2'));
+    $cRows = array();
+    foreach ($dbA->select('SELECT record_id_bin, reason_code, reason_bits, field FROM ' . Schema::table('finding')
+            . ' WHERE project_id = ? AND generation_id = ? AND active_slot = 1 ORDER BY record_id_bin',
+            array($CPID, $cgen)) as $r) {
+        $cRows[(string) $r[0]] = array((string) $r[1], (int) $r[2], (string) $r[3]);
+    }
+    $OVER = \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON_OVER;
+    $DUP = \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON;
+    $overBits = \INSPIRE\UniversalValidator\Scan\ReasonCode::bits(\INSPIRE\UniversalValidator\Scan\ReasonCode::split($OVER), null);
+    $overBits1 = \INSPIRE\UniversalValidator\Scan\ReasonCode::bits(\INSPIRE\UniversalValidator\Scan\ReasonCode::split($OVER), 1);
+    check('cap: every record of the group of four is reported as over-limit, the branched one with its branch (got '
+        . json_encode(array_intersect_key($cRows, array_flip(array('F1', 'F2', 'F3', 'F4')))) . ')',
+        $OVER === 'over-limit' && isset($cRows['F1'], $cRows['F2'], $cRows['F3'], $cRows['F4'])
+        && $cRows['F1'] === array($OVER, $overBits, 'code') && $cRows['F2'] === array($OVER, $overBits1, 'code')
+        && $cRows['F3'] === array($OVER, $overBits, 'code') && $cRows['F4'] === array($OVER, $overBits, 'code')
+        && $overBits1 === 2);
+    check('cap: the three checked values of the mixed group are over-limit, and its lookup is not reported',
+        isset($cRows['M1'], $cRows['M2'], $cRows['M3']) && !isset($cRows['M4'])
+        && $cRows['M1'][0] === $OVER && $cRows['M2'][0] === $OVER && $cRows['M3'][0] === $OVER);
+    check('cap: a group of cap 1 keeps duplicate-value',
+        isset($cRows['P1'], $cRows['P2'], $cRows['Q1'], $cRows['Q2'], $cRows['Z1'], $cRows['Z2'])
+        && $cRows['P1'][0] === $DUP && $cRows['P2'][0] === $DUP && $cRows['Q1'][0] === $DUP && $cRows['Q2'][0] === $DUP
+        && $cRows['Z1'][0] === $DUP && $cRows['Z2'][0] === $DUP);
+    check('cap: and nothing is reported for a group within its cap (got ' . json_encode(array_keys($cRows)) . ')',
+        array_keys($cRows) === array('F1', 'F2', 'F3', 'F4', 'M1', 'M2', 'M3', 'P1', 'P2', 'Q1', 'Q2', 'Z1', 'Z2'));
+    $g1 = $cGroups();
+    check('cap: the two settled groups stay singletons with their counts (got ' . json_encode(array($g1['THREE'], $g1['WIDE'])) . ')',
+        $g1['THREE'] === array($SING, 3) && $g1['WIDE'] === array($SING, 2));
+    foreach (array('finding', 'unique_candidate', 'unique_group') as $t) {
+        $A->query('DELETE FROM ' . Schema::table($t));
+    }
+}
+
+// -- a recount after a departure settles a group at its cap ------------------
+//
+// dropCandidates() deletes a departed record's candidates and counts the group
+// again, the way discover() counts it: under a cap of 3, a group of four that
+// loses one is settled, unread and unreported; a group of five that loses one
+// still holds four, and all four are over-limit.
+{
+    $KEY = 'cap-drop-key';
+    $XPID = 1510;
+    $GENX = uv_generation('cap-departures');
+    $xHash = function ($r) use ($XPID, $KEY) {
+        return \INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_RECORD, $XPID, $r, $KEY);
+    };
+    $xGroup = function ($v) use ($XPID, $KEY) {
+        return \INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_UNIQUE, $XPID, $v, $KEY);
+    };
+    $xOf = array('D1' => 'TOCAP', 'D2' => 'TOCAP', 'D3' => 'TOCAP', 'D4' => 'TOCAP',
+                 'E1' => 'OVER', 'E2' => 'OVER', 'E3' => 'OVER', 'E4' => 'OVER', 'E5' => 'OVER');
+    foreach ($xOf as $r => $v) {
+        $A->query('INSERT INTO ' . Schema::table('unique_candidate') . "
+            (project_id, generation_id, rule_source_id, rule_revision, group_hmac, scope_key,
+             record_hash, record_id_bin, event_id, instance, host_form, field, version_scanned, cap)
+            VALUES (" . $XPID . ", " . $GENX . ", 'r1', '" . str_repeat('c', 64) . "', UNHEX('" . bin2hex($xGroup($v)) . "'),
+                    'project', UNHEX('" . bin2hex($xHash($r)) . "'), '" . $r . "', 1, 1, 'f', 'code', '100', 3)");
+    }
+    $xGone = array($xHash('D4') => true, $xHash('E5') => true);
+    $xRead = array();
+    $xFin = new \INSPIRE\UniversalValidator\Scan\UniqueFinalizer($dbA, array('pid' => $XPID, 'seq' => 5, 'hmacKey' => $KEY,
+        'departed' => function (array $hashes) use (&$xGone) {
+            $out = array();
+            foreach ($hashes as $h) {
+                if (isset($xGone[$h])) { unset($xGone[$h]); $out[$h] = true; }
+            }
+            return $out;
+        },
+        'read' => function ($locs) use (&$xRead, $xOf) {
+            $out = array();
+            foreach ($locs as $l) {
+                $xRead[] = $l['record'];
+                $out[\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::locKey($l)] = array($xOf[$l['record']]);
+            }
+            return array('ok' => true, 'values' => $out, 'why' => null);
+        }));
+    $xGroups = function () use ($dbA, $XPID, $GENX, $xGroup) {
+        $out = array();
+        foreach (array('TOCAP', 'OVER') as $v) {
+            $g = $dbA->select('SELECT phase, distinct_records FROM ' . Schema::table('unique_group')
+                . ' WHERE project_id = ? AND generation_id = ? AND group_hmac = ?', array($XPID, $GENX, $xGroup($v)));
+            $out[$v] = isset($g[0]) ? array((string) $g[0][0], (int) $g[0][1]) : null;
+        }
+        return $out;
+    };
+    $xFin->discover($GENX, 100);
+    $x0 = $xGroups();
+    check('cap drop: four and five records under a cap of 3 are both work (got ' . json_encode($x0) . ')',
+        $x0['TOCAP'] === array(\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_NEW, 4)
+        && $x0['OVER'] === array(\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_NEW, 5));
+    $xDrops = 0;
+    $xs = null;
+    for ($i = 0; $i < 60; $i++) {
+        $xs = $xFin->step($GENX, 10, 10);
+        if (isset($xs['why']) && $xs['why'] !== null && strpos($xs['why'], 'left the group') !== false) $xDrops++;
+        if ($xs['done']) break;
+    }
+    $x1 = $xGroups();
+    check('cap drop: one departure from each, and the check finishes with nothing blocking (got ' . json_encode(array($xDrops, $xs)) . ')',
+        $xDrops === 2 && $xs !== null && $xs['done'] === true && $xFin->status($GENX)['blocking'] === 0);
+    check('cap drop: the group left with as many records as its cap is settled as a singleton (got ' . json_encode($x1['TOCAP']) . ')',
+        $x1['TOCAP'] === array(\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_SINGLETON, 3));
+    check('cap drop: the group left with one more than its cap is published (got ' . json_encode($x1['OVER']) . ')',
+        $x1['OVER'] === array(\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::G_PUBLISHED, 4));
+    $xRows = array();
+    foreach ($dbA->select('SELECT record_id_bin, reason_code FROM ' . Schema::table('finding')
+            . ' WHERE project_id = ? AND generation_id = ? AND active_slot = 1 ORDER BY record_id_bin',
+            array($XPID, $GENX)) as $r) {
+        $xRows[(string) $r[0]] = (string) $r[1];
+    }
+    $OVER = \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON_OVER;
+    check('cap drop: its four records are over-limit, and the settled group\'s are not reported (got ' . json_encode($xRows) . ')',
+        $xRows === array('E1' => $OVER, 'E2' => $OVER, 'E3' => $OVER, 'E4' => $OVER));
+    $xReadU = array_values(array_unique($xRead));
+    sort($xReadU);
+    check('cap drop: the settled group was not read after its recount (got ' . json_encode($xReadU) . ')',
+        !in_array('D1', $xReadU, true) && !in_array('D2', $xReadU, true) && !in_array('D3', $xReadU, true));
+    foreach (array('finding', 'unique_candidate', 'unique_group') as $t) {
+        $A->query('DELETE FROM ' . Schema::table($t));
+    }
+}
