@@ -461,3 +461,171 @@ $RECORDS = 6;
         check('perf: ' . $what . ' sends no more statements than it was measured at', $b[0] <= $b[1]);
     }
 }
+
+/* ---------------------------------------------------------------------------
+ * A @UVUNIQUE "max" COUNT ON A VALUE MOST OF THE PROJECT HOLDS.
+ *
+ * countHolders() asks the value index for max + HOLDER_PAGE_SLACK (16) + 1
+ * records a page (LookupIndex::fieldCandidates), so "max":40 sends LIMIT 57.
+ * The index's promise is that a page reads that many keys however many
+ * records hold the value: one range of uv_lookup_key's primary key, in its
+ * own order. A plan that took ix_record (project_id, record, field_name),
+ * which also yields record order, or that sorted, would read every holder.
+ *
+ * 20,000 records, the scale planning.php's paging case uses and the most a
+ * lookup builds itself (LookupIndex::LIVE_BUILD_ROWS); this file's own
+ * fixture above is six records. Three in four hold YES, and a second field
+ * of the project is indexed beside it. Asserted as a plan and as the rows the
+ * server read (its Handler_read counters, around the statement alone), never
+ * as a time.
+ * ------------------------------------------------------------------------ */
+{
+    $VPID = 1400;
+    $VN = 20000;
+    $LIMIT = 40 + 16 + 1;
+    $VKEY = str_repeat('c3', 32);
+    $A->query('ALTER TABLE redcap_log_event ADD COLUMN ts BIGINT NULL, ADD COLUMN object_type VARCHAR(128) NULL, ADD KEY ts (ts)');
+    uv_redcap_project($A, $VPID);
+    $vRec = function ($i) { return sprintf('V%06d', $i); };
+    $vals = array();
+    for ($i = 1; $i <= $VN; $i++) {
+        $vals[] = '(' . $VPID . ", 1, '" . $vRec($i) . "', 'shared', '" . ($i % 4 === 0 ? 'NO' : 'YES') . "', NULL)";
+        $vals[] = '(' . $VPID . ", 1, '" . $vRec($i) . "', 'tok', 'T-" . $i . "', NULL)";
+        if (count($vals) >= 2000) {
+            $A->query('INSERT INTO redcap_data (project_id, event_id, record, field_name, `value`, instance) VALUES ' . implode(',', $vals));
+            $vals = array();
+        }
+    }
+    if ($vals) $A->query('INSERT INTO redcap_data (project_id, event_id, record, field_name, `value`, instance) VALUES ' . implode(',', $vals));
+    $A->query('INSERT INTO redcap_log_event (log_event_id, project_id, pk, event, ts, object_type) VALUES (900000, '
+        . $VPID . ", 'V000001', 'INSERT', " . date('YmdHis', time() - 2 * 86400) . ", 'redcap_data')");
+    $A->query('ANALYZE TABLE redcap_data');
+    $yes = array();
+    for ($i = 1; $i <= $VN; $i++) if ($i % 4 !== 0) $yes[] = $vRec($i);
+
+    $vMod = new class($A) {
+        public $log = array();
+        private $inner;
+        public function __construct($c) { $this->inner = new UvFlakyModule($c); }
+        public function query($sql, $params = array()) {
+            $this->log[] = array($sql, $params);
+            return $this->inner->query($sql, $params);
+        }
+    };
+    $vIx = function () use ($vMod, $VKEY) { return new \INSPIRE\UniversalValidator\Scan\LookupIndex($vMod, array('keySecret' => $VKEY)); };
+    $first = $vIx()->fieldCandidates($VPID, 'shared', null, 'YES', '', $LIMIT);
+    $vIx()->fieldCandidates($VPID, 'tok', null, 'T-1', '', 1);
+    $vKeys = (int) $A->query('SELECT COUNT(*) FROM ' . Schema::table('lookup_key') . ' WHERE project_id = ' . $VPID)->fetch_row()[0];
+    check('max page: a lookup builds both fields of ' . $VN . ' records itself, and the first page answers (got '
+        . $vKeys . ' keys, ' . count((array) $first) . ' records)',
+        $vKeys === 2 * $VN && $first === array_slice($yes, 0, $LIMIT));
+    $A->query('ANALYZE TABLE ' . Schema::table('lookup_key'));
+
+    $vExplain = function ($sql, array $params) use ($A) {
+        $r = $A->query('EXPLAIN ' . uv_inline_params($A, $sql, $params));
+        $rows = array();
+        while ($row = $r->fetch_assoc()) $rows[] = $row;
+        $r->free();
+        return $rows;
+    };
+    $vReads = function () use ($A) {
+        $out = array();
+        $r = $A->query("SHOW SESSION STATUS LIKE 'Handler_read%'");
+        while ($row = $r->fetch_row()) $out[(string) $row[0]] = (int) $row[1];
+        $r->free();
+        return $out;
+    };
+    $vDelta = function (array $a, array $b) {
+        $out = array();
+        foreach ($b as $k => $v) $out[$k] = $v - (isset($a[$k]) ? $a[$k] : 0);
+        return $out;
+    };
+    // What one status read adds to the counters by itself, taken off below.
+    $idle = array_sum($vDelta($vReads(), $vReads()));
+
+    // A first page, and a page from the middle of the holders.
+    foreach (array('the first page' => '', 'a page after 7,500 holders' => $yes[7499]) as $what => $after) {
+        $vMod->log = array();
+        $got = $vIx()->fieldCandidates($VPID, 'shared', null, 'YES', $after, $LIMIT);
+        $from = $after === '' ? 0 : 7500;
+        $page = array_values(array_filter($vMod->log, function ($q) { return strpos($q[0], 'SELECT HEX(record) FROM') === 0; }));
+        check('max page: ' . $what . ' is the next ' . $LIMIT . ' holders, from one statement with LIMIT ' . $LIMIT,
+            $got === array_slice($yes, $from, $LIMIT) && count($page) === 1
+            && strpos($page[0][0], 'ORDER BY record LIMIT ' . $LIMIT) !== false);
+        if (count($page) !== 1) continue;
+        list($sql, $params) = $page[0];
+        if ($after === '') $vFirstSql = $sql;
+        $plan = $vExplain($sql, $params);
+        $desc = json_encode(array_map(function ($p) {
+            return array('key' => $p['key'], 'type' => $p['type'], 'rows' => $p['rows'], 'Extra' => $p['Extra']);
+        }, $plan));
+        check('max page: ' . $what . ' reads uv_lookup_key by its primary key (plan ' . $desc . ')',
+            count($plan) === 1 && (string) $plan[0]['key'] === 'PRIMARY');
+        check('max page: ' . $what . ' sorts nothing (plan ' . $desc . ')',
+            count($plan) === 1 && stripos((string) $plan[0]['Extra'], 'filesort') === false);
+        $before = $vReads();
+        $rows = $ca->query($sql, $params);
+        $d = $vDelta($before, $vReads());
+        $read = array_sum($d) - $idle;
+        echo '  perf: max page, ' . str_pad($what, 27) . ' plan=' . $desc . ' read=' . $read
+            . ' ' . json_encode(array_filter($d)) . ' status_alone=' . $idle . "\n";
+        check('max page: ' . $what . ' reads no more than its ' . $LIMIT . ' keys of the ' . count($yes)
+            . ' that hold the value (read ' . $read . ': ' . json_encode(array_filter($d)) . ', status alone ' . $idle . ')',
+            count($rows) === $LIMIT && $read <= $LIMIT);
+    }
+
+    /* -----------------------------------------------------------------------
+     * THE SAME FIRST PAGE ON 1,200,000 KEYS.
+     *
+     * At 20,000 records every server picks the primary key by itself. On
+     * 400,000 records with three indexed fields, MySQL 8.0 took ix_record for
+     * the first page of a value held by every record after the first
+     * quarter: 300,169 index rows read for 57 (review of 2026-10-31). The
+     * statement the page sent above is run here on keys written straight into
+     * uv_lookup_key for another project, the layout that review measured:
+     * "shared" (three in four records hold one key, 30 a rare one), "tok" (a
+     * key per record) and "late" (the last three quarters hold one key).
+     * ------------------------------------------------------------------- */
+    if (isset($vFirstSql)) {
+        $BPID = 1401;
+        $BN = 400000;
+        $T = Schema::table('lookup_key');
+        $A->query('CREATE TABLE uv_perf_nums (n INT PRIMARY KEY)');
+        $nums = array();
+        for ($i = 0; $i < 1000; $i++) $nums[] = '(' . $i . ')';
+        $A->query('INSERT INTO uv_perf_nums VALUES ' . implode(',', $nums));
+        $YES = str_repeat('a1', 16); $NO = str_repeat('b2', 16); $RARE = str_repeat('c3', 16);
+        $LATE = str_repeat('d4', 16); $EARLY = str_repeat('e5', 16);
+        $id = 'a.n * 1000 + b.n';
+        $from = ' FROM uv_perf_nums a CROSS JOIN uv_perf_nums b WHERE a.n < ' . ($BN / 1000);
+        $rec = "CONCAT('R', LPAD($id, 7, '0'))";
+        $A->query("INSERT INTO $T (project_id, field_name, key_hash, record, gen) SELECT $BPID, 'shared',
+            IF(MOD($id, 4) = 0, UNHEX('$NO'), UNHEX('$YES')), $rec, 1" . $from);
+        $A->query("INSERT INTO $T (project_id, field_name, key_hash, record, gen) SELECT $BPID, 'tok', UNHEX(MD5($id)), $rec, 1" . $from);
+        $A->query("INSERT INTO $T (project_id, field_name, key_hash, record, gen) SELECT $BPID, 'late',
+            IF($id >= " . ($BN / 4) . ", UNHEX('$LATE'), UNHEX('$EARLY')), $rec, 1" . $from);
+        $A->query("UPDATE $T SET key_hash = UNHEX('$RARE') WHERE project_id = $BPID AND field_name = 'shared'
+            AND record IN (SELECT r FROM (SELECT CONCAT('R', LPAD(n * 13331, 7, '0')) r FROM uv_perf_nums WHERE n < 30) x)");
+        $A->query('DROP TABLE uv_perf_nums');
+        $A->query("ANALYZE TABLE $T");
+        $bKeys = (int) $A->query("SELECT COUNT(*) FROM $T WHERE project_id = $BPID")->fetch_row()[0];
+        $bParams = array($BPID, 'late', $LATE);
+        $bPlan = $vExplain($vFirstSql, $bParams);
+        $bDesc = json_encode(array_map(function ($p) {
+            return array('key' => $p['key'], 'type' => $p['type'], 'rows' => $p['rows'], 'Extra' => $p['Extra']);
+        }, $bPlan));
+        // The plan without the hint, for the record: 8.0 takes ix_record here.
+        $loose = $vExplain(str_replace(' FORCE INDEX (PRIMARY)', '', $vFirstSql), $bParams);
+        $before = $vReads();
+        $rows = $ca->query($vFirstSql, $bParams);
+        $d = $vDelta($before, $vReads());
+        $read = array_sum($d) - $idle;
+        echo '  perf: max page on ' . $bKeys . ' keys, plan=' . $bDesc . ' read=' . $read
+            . ' (without the hint: key=' . (isset($loose[0]['key']) ? $loose[0]['key'] : '?') . ")\n";
+        check('max page on ' . $bKeys . ' keys: the first page of a value held from the second quarter on reads the primary key (plan '
+            . $bDesc . ')', $bKeys === 3 * $BN && count($bPlan) === 1 && (string) $bPlan[0]['key'] === 'PRIMARY');
+        check('max page on ' . $bKeys . ' keys: ...and reads no more than its ' . $LIMIT . ' keys (read ' . $read . ': '
+            . json_encode(array_filter($d)) . ')', count($rows) === $LIMIT && $read <= $LIMIT);
+        $A->query("DELETE FROM $T WHERE project_id = $BPID");
+    }
+}

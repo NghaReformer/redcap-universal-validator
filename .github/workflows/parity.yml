@@ -374,6 +374,12 @@ jobs:
         run: php tests/required_pages_php.php
       - name: PHP @UVUNIQUE scope and reads (group records, "with" placement, throttle answer, one read per save)
         run: php tests/unique_scope_php.php
+      - name: PHP @UVUNIQUE "max" (parse, settings, live count, value index pages, save audit; with and without the data table)
+        run: php tests/unique_max_php.php
+      - name: PHP @UVUNIQUE "max" in the scan (groups over the cap, shapes, durable candidates, finalizer, store)
+        run: php tests/unique_max_scan_php.php
+      - name: '@UVUNIQUE "max" mutations (the count, its limits, what it says, record scope, the scan cap)'
+        run: PHP_BIN=php python3 tests/unique_max_mutations.py
       - name: PHP @UVEXISTS data-table reads, rights on returned fields, read-only pages, the record being edited
         run: php tests/exists_table_php.php
       - name: PHP survey page config (no rule detail, only this page's configuration errors)

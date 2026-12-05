@@ -1405,3 +1405,159 @@ $KEY = uv_lix_secret();
     check('lookup index: a new spec a lookup cannot build raises the generation and ends the old build (got ' . json_encode(array($gen9, $f9)) . ')',
         (int) $f9[0] === $gen9 + 1 && (int) $f9[1] === 0 && $f9[2] !== $pointSpec && (int) $f9[3] > 0);
 }
+
+/* ---- one field, a page at a time (@UVUNIQUE "max") ------------------------------------
+ * fieldCandidates() is candidates() for one field, in byte order, after a record id,
+ * at most a limit. A count of "max" holders pages through it and stops at the limit,
+ * so a page that skips or repeats a record miscounts. Every page size below walks the
+ * whole list, over ids the data table's collation ties (letter case, accents, ß and
+ * ss) and ids of two, three and four bytes a character, which byte order keeps apart.
+ * compositeCandidates() pages through the same statement, and is walked the same way.
+ */
+{
+    $P13 = 1300;
+    uv_redcap_project($A, $P13);
+    $bytes = function (array $ids) { usort($ids, 'strcmp'); return $ids; };
+    // The ids that hold MAX-1 in [code], written as a person might type it.
+    $holders = array('a1', 'A1', 'Ab', 'aB', 'e1', 'é1', 'É1', 'ü-2', 'Ü-2', 'z', 'Z', 'ß', 'ss',
+        '日本', '日本-1', 'Ω', '😀', '😀1', 'R10', 'R9', 'R100', 'R1');
+    // And as many interleaved with them that hold another value.
+    $others = array('a2', 'A2', 'é2', 'Ü-3', 'zz', '日本-2', '😀2', 'R11', 'R2', 'b');
+    $spell = array('MAX-1', 'max-1', '  Max-1 ', 'MAX-1');
+    $rows = array();
+    foreach ($holders as $i => $rec) {
+        $e = $A->real_escape_string($rec);
+        $rows[] = "($P13, 1, '$e', 'code', '" . $spell[$i % 4] . "', NULL)";
+        $rows[] = "($P13, 1, '$e', 'site', 'S', NULL)";
+        // Every third one holds it in a second event too: still one record.
+        if ($i % 3 === 0) {
+            $rows[] = "($P13, 2, '$e', 'code', 'MAX-1', NULL)";
+            $rows[] = "($P13, 2, '$e', 'site', 'S', NULL)";
+        }
+    }
+    foreach ($others as $rec) {
+        $e = $A->real_escape_string($rec);
+        $rows[] = "($P13, 1, '$e', 'code', 'MAX-2', NULL)";
+        $rows[] = "($P13, 1, '$e', 'site', 'S', NULL)";
+    }
+    // [num]: 7 three ways, and two numbers that are not 7.
+    foreach (array('N1' => '7', 'N2' => '007', 'N3' => '7.0', 'N4' => '70', 'N5' => '0.7') as $rec => $v) {
+        $rows[] = "($P13, 1, '$rec', 'num', '$v', NULL)";
+    }
+    $A->query('INSERT INTO redcap_data (project_id, event_id, record, field_name, `value`, instance) VALUES ' . implode(', ', $rows));
+    $A->query("INSERT INTO redcap_log_event (log_event_id, project_id, pk, event, ts, object_type) VALUES (800000, $P13, 'a1', 'INSERT', $old, 'redcap_data')");
+    $logId = 800000;
+    $stored = (int) $A->query("SELECT COUNT(DISTINCT CAST(record AS BINARY)) FROM redcap_data WHERE project_id = $P13 AND field_name = 'code'")->fetch_row()[0];
+    // The twins only test something where the data table's collation ties them.
+    $ties = array();
+    foreach (array('a1', 'e1', 'ss') as $rec) {
+        $ties[$rec] = (int) $A->query("SELECT COUNT(*) FROM redcap_data WHERE project_id = $P13 AND event_id = 1
+            AND field_name = 'code' AND record = '$rec'")->fetch_row()[0];
+    }
+    check('fieldCandidates: the fixture stores every id apart, and the data table ties a1 with A1, e1 with é1 and É1, ss with ß (got '
+        . json_encode(array($stored, $ties)) . ')',
+        $stored === count($holders) + count($others) && $ties === array('a1' => 2, 'e1' => 3, 'ss' => 2));
+
+    $want = $bytes($holders);
+    $fc = function ($ix, $field, $mark, $value, $after = '', $limit = 0) use ($P13) {
+        return $ix->fieldCandidates($P13, $field, $mark, $value, $after, $limit);
+    };
+    $ix = new LookupIndex($mod, array('keySecret' => $KEY));
+    $all = $fc($ix, 'code', null, 'max-1');
+    check('fieldCandidates: the first call builds [code] and answers with every holder, in byte order (got ' . json_encode($all) . ')',
+        $all === $want);
+    $same = (new LookupIndex($mod, array('keySecret' => $KEY)))->candidates($P13, array('code' => null), 'MAX-1');
+    check('fieldCandidates: the same records candidates() names for the field (got ' . json_encode($same) . ')',
+        is_array($same) && $bytes($same) === $all);
+    check('fieldCandidates: a value no record holds has no candidate', $fc($ix, 'code', null, 'MAX-9') === array());
+
+    // Page sizes that end a page on a twin, inside a multi-byte run, on the
+    // last record, and past it.
+    foreach (array(1, 2, 3, 7, count($want), count($want) + 5) as $size) {
+        $pix = new LookupIndex($mod, array('keySecret' => $KEY));
+        $after = '';
+        $seen = array();
+        $pages = 0;
+        $over = false;
+        while ($pages++ < 100) {
+            $page = $fc($pix, 'code', null, 'MAX-1', $after, $size);
+            if (!is_array($page)) { $seen = null; break; }
+            if (count($page) > $size) $over = true;
+            foreach ($page as $r) $seen[] = $r;
+            if (count($page) < $size) break;
+            $after = (string) end($page);
+        }
+        check('fieldCandidates: pages of ' . $size . ' walk every holder once, in byte order, none longer than ' . $size
+            . ' (got ' . json_encode($seen) . ', ' . $pages . ' pages)',
+            $seen === $want && !$over && count(array_unique($seen)) === count($want));
+    }
+    $at = function ($rec) use ($want) { return array_slice($want, array_search($rec, $want, true) + 1); };
+    check('fieldCandidates: after an id, its letter-case twin that sorts later is still read (A1, then a1)',
+        $fc($ix, 'code', null, 'MAX-1', 'A1') === $at('A1') && in_array('a1', $at('A1'), true));
+    check('fieldCandidates: after an accented id, the twin with the other case of the accent (É1, then é1)',
+        $fc($ix, 'code', null, 'MAX-1', 'É1') === $at('É1') && in_array('é1', $at('É1'), true));
+    check('fieldCandidates: after ss, ß, which the data table calls equal and byte order sorts later',
+        $fc($ix, 'code', null, 'MAX-1', 'ss') === $at('ss') && in_array('ß', $at('ss'), true));
+    check('fieldCandidates: after a three-byte id, the four-byte ones', $fc($ix, 'code', null, 'MAX-1', '日本-1') === array('😀', '😀1'));
+    check('fieldCandidates: after an id no record holds, the holders above it in byte order',
+        $fc($ix, 'code', null, 'MAX-1', 'b', 3) === array_slice(array_values(array_filter($want, function ($r) { return strcmp($r, 'b') > 0; })), 0, 3));
+    check('fieldCandidates: after the last holder, nothing', $fc($ix, 'code', null, 'MAX-1', end($want)) === array());
+    $mod->log = array();
+    $fc($ix, 'code', null, 'MAX-1', 'R1', 4);
+    $read = $statements('SELECT HEX(record) FROM');
+    check('fieldCandidates: a page is one statement, with the LIMIT in it and nothing read from the data table (got '
+        . json_encode(array_map(function ($q) { return preg_replace('/\s+/', ' ', $q[0]); }, $read)) . ')',
+        count($read) === 1 && strpos($read[0][0], 'ORDER BY record LIMIT 4') !== false
+        && strpos($read[0][0], 'record > UNHEX(?)') !== false && $statements('FROM redcap_data') === array());
+
+    // A number mark: 7, 007 and 7.0 are one number; as text they are three values.
+    $num = $fc(new LookupIndex($mod, array('keySecret' => $KEY)), 'num', 'point', '7');
+    check('fieldCandidates: under the mark point, 7 matches 7, 007 and 7.0 (got ' . json_encode($num) . ')',
+        $num === array('N1', 'N2', 'N3'));
+    $pix = new LookupIndex($mod, array('keySecret' => $KEY));
+    check('fieldCandidates: ...asked as 007, the same records, and a page of 2 then the one after',
+        $fc($pix, 'num', 'point', '007') === array('N1', 'N2', 'N3')
+        && $fc($pix, 'num', 'point', '7.00', '', 2) === array('N1', 'N2')
+        && $fc($pix, 'num', 'point', '7', 'N2', 2) === array('N3'));
+    $text = $fc(new LookupIndex($mod, array('keySecret' => $KEY)), 'num', null, '7');
+    check('fieldCandidates: as text, 7 matches only 7 (got ' . json_encode($text) . ')', $text === array('N1'));
+
+    // No answer, never a wrong one.
+    $mod->log = array();
+    check('fieldCandidates: with no secret the index does not answer, and reads nothing',
+        (new LookupIndex($mod, array()))->fieldCandidates($P13, 'code', null, 'MAX-1') === null
+        && (new LookupIndex($mod, array('keySecret' => '')))->fieldCandidates($P13, 'code', null, 'MAX-1', '', 5) === null
+        && $mod->log === array());
+    check('fieldCandidates: nor for a composite entry\'s name, a blank field or no project',
+        $fc($ix, '#' . md5('x'), null, 'MAX-1') === null && $fc($ix, '', null, 'MAX-1') === null
+        && $ix->fieldCandidates(0, 'code', null, 'MAX-1') === null);
+
+    // The composite entry of [code] with [site]: every holder is at site S, so
+    // its key holds the same records, paged by the same statement.
+    $defC = array('slot' => 'code', 'with' => array('site'), 'scope' => 'project');
+    $cc = function ($ix, $after = '', $limit = 0) use ($P13, $defC) {
+        return $ix->compositeCandidates($P13, $defC, array('value' => 'max-1', 'with' => array('site' => 's')), $after, $limit);
+    };
+    $call = $cc(new LookupIndex($mod, array('keySecret' => $KEY)));
+    check('composite pages: the entry holds every holder once, in byte order (got ' . json_encode($call) . ')', $call === $want);
+    foreach (array(1, 3, 5) as $size) {
+        $pix = new LookupIndex($mod, array('keySecret' => $KEY));
+        $after = '';
+        $seen = array();
+        $pages = 0;
+        $over = false;
+        while ($pages++ < 100) {
+            $page = $cc($pix, $after, $size);
+            if (!is_array($page)) { $seen = null; break; }
+            if (count($page) > $size) $over = true;
+            foreach ($page as $r) $seen[] = $r;
+            if (count($page) < $size) break;
+            $after = (string) end($page);
+        }
+        check('composite pages: pages of ' . $size . ' walk every holder once, in byte order (got ' . json_encode($seen) . ')',
+            $seen === $want && !$over);
+    }
+    $cix = new LookupIndex($mod, array('keySecret' => $KEY));
+    check('composite pages: after A1, a1; after ss, ß; after 日本-1, the four-byte ids',
+        $cc($cix, 'A1') === $at('A1') && $cc($cix, 'ss') === $at('ss') && $cc($cix, '日本-1') === array('😀', '😀1'));
+}

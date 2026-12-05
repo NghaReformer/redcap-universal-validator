@@ -304,6 +304,46 @@ namespace {
     check('D-M-Y record uniqueness: this entry\'s own saved date passes',$eval($r,['a_val'=>'2026-01-05'])===true);
     $res=$m->scanProject(PID);check('D-M-Y record uniqueness: the scan finds no duplicate',!$res['violations']);
 
+    // @UVUNIQUE "max" under "scope":"record": an entry is refused once max OTHER
+    // entries of the record hold its value. The page gets a clause only for a
+    // value held that often; the audit and the scan count the saved entries.
+    // The entries: event 1 instance 1 (this one, 10), event 1 instance 3, event 2 instance 1.
+    $maxRec=function($e1i3,$e2i1){
+        $m=temporal('',null,'UVUNIQUE');
+        REDCap::$dictionary['a_val']['field_annotation']='@UVUNIQUE={"scope":"record","max":2}';
+        REDCap::$data[1]['repeat_instances'][1]['fa'][3]['a_val']=$e1i3;
+        REDCap::$data[1]['repeat_instances'][2]['fa'][1]['a_val']=$e2i1;
+        return $m;
+    };
+    $r=ruleOf(render($maxRec('12','12'),'fa'),'a_val');
+    check('record max: configured, and the page gets the number',$r&&empty($r['configError'])&&($r['uniqueMax']??null)===2);
+    check('record max: a value two other entries hold is refused',$eval($r,['a_val'=>'12'])===false);
+    check('record max: any other value passes',$eval($r,['a_val'=>'10'])===true&&$eval($r,['a_val'=>'8'])===true);
+    check('record max: the default message names the number (got '.json_encode($r['message']??null).')',
+        ($r['message']??null)==='This value is already held by 2 other events or repeats in this record.');
+    $r=ruleOf(render($maxRec('12','8'),'fa'),'a_val');
+    check('record max: a value one other entry holds passes, and the page is sent no clause for it (got '.json_encode($r['uniqueRecordAsts']['a_val']??null).')',
+        $eval($r,['a_val'=>'12'])===true&&strpos(json_encode($r['uniqueRecordAsts']['a_val']??null),'"12"')===false);
+    $m=$maxRec('12','12');REDCap::$data[1]['repeat_instances'][1]['fa'][1]['a_val']='12';
+    $res=$m->scanProject(PID);
+    check('record max: three entries holding one value are each over the limit (got '.json_encode($res['violations']).')',
+        count($res['violations'])===3&&array_values(array_unique(array_column($res['violations'],'reason')))===['over-limit']);
+    $m=$maxRec('12','8');REDCap::$data[1]['repeat_instances'][1]['fa'][1]['a_val']='12';
+    check('record max: two entries holding it are within a max of 2',!$m->scanProject(PID)['violations']);
+    $m=$maxRec('12','12');REDCap::$data[1]['repeat_instances'][1]['fa'][1]['a_val']='12';
+    $m->redcap_save_record(PID,'1','fa',1,null,null,null,1);$bad=array_column(invalid($m),1);
+    // A save audits every entry of the record a record-scope rule covers.
+    check('record max: the audit logs each of the three entries as over the limit, with the max (got '.json_encode($bad).')',
+        count($bad)===3&&array_values(array_unique(array_column($bad,'reason')))===['over-limit']
+        &&array_values(array_unique(array_column($bad,'max')))===['2']);
+    $m=$maxRec('12','8');REDCap::$data[1]['repeat_instances'][1]['fa'][1]['a_val']='12';
+    $m->redcap_save_record(PID,'1','fa',1,null,null,null,1);
+    check('record max: and nothing within it',!invalid($m));
+    $m=temporal('',null,'UVUNIQUE');REDCap::$data[1]['repeat_instances'][1]['fa'][3]['a_val']='10';
+    $m->redcap_save_record(PID,'1','fa',1,null,null,null,1);$bad=array_column(invalid($m),1);
+    check('record scope without "max": the two entries holding 10 are duplicates, with no max, as before (got '.json_encode($bad).')',
+        count($bad)===2&&array_values(array_unique(array_column($bad,'reason')))===['duplicate-value']&&array_column($bad,'max')===[]);
+
     // A field an extended @UVUNIQUE rule only searches ("also", refKeys role
     // "lookup") does not re-check the rule when its form is saved: that save
     // cannot change whether the rule's own value is a duplicate of another

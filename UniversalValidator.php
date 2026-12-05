@@ -1276,6 +1276,7 @@ class UniversalValidator extends AbstractExternalModule
         $with  = (isset($rule['uniqueWith']) && is_array($rule['uniqueWith'])) ? $rule['uniqueWith'] : [];
         $also  = (isset($rule['uniqueAlso']) && is_array($rule['uniqueAlso'])) ? $rule['uniqueAlso'] : [];
         $scope = isset($rule['uniqueScope']) ? $rule['uniqueScope'] : 'project';
+        $max = isset($rule['uniqueMax']) ? (int) $rule['uniqueMax'] : 1;
         foreach ($rule['fields'] as $field) {
             if (isset($dupes[$field])) continue;
             if ($onForm !== null && !isset($onForm[$field])) continue;
@@ -1285,7 +1286,8 @@ class UniversalValidator extends AbstractExternalModule
                 if (!array_key_exists($field,$rule['uniqueRecordResults']) || $rule['uniqueRecordResults'][$field] === null) {
                     $out['unconfigurable'][]=['fields'=>[$field],'why'=>'Record uniqueness could not be resolved.'];
                 } elseif ($rule['uniqueRecordResults'][$field] === false) {
-                    $out['invalid'][]=['field'=>$field,'value'=>$value,'algo'=>'unique','type'=>'unique','reason'=>'duplicate-value'];
+                    $out['invalid'][]=['field'=>$field,'value'=>$value,'algo'=>'unique','type'=>'unique']
+                        + ($max > 1 ? ['reason'=>'over-limit','max'=>$max] : ['reason'=>'duplicate-value']);
                 }
                 continue;
             }
@@ -1303,6 +1305,19 @@ class UniversalValidator extends AbstractExternalModule
             $cand = [$field => (string) $value];
             foreach ($with as $w) {
                 $cand[$w] = (isset($values[$w]) && !is_array($values[$w])) ? (string) $values[$w] : '';
+            }
+            // "max": the other holders are counted, up to max, and never named.
+            if ($max > 1) {
+                $held = $this->countHolders($project_id, $field, $with, $scope, $cand, $record, $event_id, null, $max,
+                                            empty($rule['caseSensitive']), null, $also);
+                if (!is_int($held)) {
+                    $out['unconfigurable'][] = ['fields' => [$field], 'why' => $held === 'skipped' ? $this->auditReadSkippedWhy()
+                        : 'the records sharing the value were not counted: ' . self::holderProblem($held)];
+                } elseif ($held >= $max) {
+                    $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'unique', 'type' => 'unique',
+                                         'reason' => 'over-limit', 'max' => $max];
+                }
+                continue;
             }
             $col = $this->findCollision($project_id, $field, $with, $scope, $cand, $record, $event_id, null, false,
                                         empty($rule['caseSensitive']), null, $also);
@@ -9698,6 +9713,8 @@ class UniversalValidator extends AbstractExternalModule
         if (isset($s['message']) && trim((string) $s['message']) !== '') {
             $rule['message'] = trim((string) $s['message']);
         }
+        // "{max}" in a @UVUNIQUE row's message, filled in as the tag fills it.
+        AnnotationRules::fillUniqueMax($rule);
         if (isset($s['rule-note']) && trim((string) $s['rule-note']) !== '') {
             $rule['note'] = trim((string) $s['rule-note']);
         }
@@ -9721,7 +9738,7 @@ class UniversalValidator extends AbstractExternalModule
         // edits; for these keys only scalars are meaningful — discard anything
         // else instead of warning or letting it reach the engine.
         foreach (['rule-type', 'fields-csv', 'when', 'case-sensitive', 'assert', 'assert-exact', 'message',
-                  'unique-with', 'unique-also', 'unique-scope', 'unique-surveys', 'algorithm', 'source',
+                  'unique-with', 'unique-also', 'unique-scope', 'unique-surveys', 'unique-max', 'algorithm', 'source',
                   'suggest-fix', 'pattern', 'alternates-json', 'strip',
                   'keep-chars', 'id-lengths', 'id-min-len', 'id-max-len',
                   'expected-count', 'block-save'] as $k) {
@@ -9837,6 +9854,12 @@ class UniversalValidator extends AbstractExternalModule
                 if (!empty($s['unique-scope'])) $rule['uniqueScope'] = strtolower((string) $s['unique-scope']);
                 if (isset($s['unique-surveys']) && in_array($s['unique-surveys'], [true, 'true', '1', 1], true)) {
                     $rule['uniqueSurveys'] = true;
+                }
+                // Blank and 1 are the rule without a limit; anything but a
+                // whole number is kept as written for checkUnique to refuse.
+                $max = isset($s['unique-max']) ? trim((string) $s['unique-max']) : '';
+                if ($max !== '' && !(ctype_digit($max) && (int) $max === 1)) {
+                    $rule['uniqueMax'] = (ctype_digit($max) && strlen($max) <= 6) ? (int) $max : $max;
                 }
             }
 
@@ -10450,6 +10473,18 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * Whether $field is on $instrument, the form or survey the caller of a
+     * live lookup has open. A field the dictionary cannot place, or a request
+     * with no instrument, is not (fail closed).
+     */
+    private static function onCallerInstrument($dd, $field, $instrument)
+    {
+        if ($instrument === null || $instrument === '') return false;
+        $home = (is_array($dd) && isset($dd[$field]['form_name'])) ? (string) $dd[$field]['form_name'] : '';
+        return $home !== '' && $home === (string) $instrument;
+    }
+
+    /**
      * Why the survey opt-in cannot go with these "also" fields, or null.
      *
      * A respondent's "already used" says the value is saved in one of the
@@ -10459,18 +10494,6 @@ class UniversalValidator extends AbstractExternalModule
      * so the opt-in is refused for them. A dictionary that cannot place the
      * fields refuses too.
      */
-    /**
-     * Whether $field is on $instrument, the survey an unauthenticated caller is
-     * taking. A field the dictionary cannot place, or a request with no
-     * instrument, is not (fail closed).
-     */
-    private static function onSurveyInstrument($dd, $field, $instrument)
-    {
-        if ($instrument === null || $instrument === '') return false;
-        $home = (is_array($dd) && isset($dd[$field]['form_name'])) ? (string) $dd[$field]['form_name'] : '';
-        return $home !== '' && $home === (string) $instrument;
-    }
-
     private static function surveyAlsoProblem($dd, $field, array $also)
     {
         if (!$also) return null;
@@ -14063,7 +14086,7 @@ class UniversalValidator extends AbstractExternalModule
         'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
         'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
-        'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
+        'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
     ];
 
@@ -14699,11 +14722,33 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function collisionBeyondReach($pid, array $records, array $need, array $also, array $target, array $keys, array $marks, $fold, $currentDag, array $codes, $eventId)
     {
+        $nodes = $this->beyondReachNodes($pid, $records, $need, $also, $currentDag, $eventId);
+        if ($nodes === false) return false;
+        if (!$nodes) return null;
+        $hit = self::collisionIn($nodes, $target, $keys, $marks, $fold, $currentDag, null, $codes, $also);
+        return $hit === null ? null : $hit + ['beyond' => true];
+    }
+
+    /**
+     * The records of $records as getData would build them for findCollision
+     * (collisionBeyondReach), from their rows of $need and $also in the data
+     * table (in event $eventId when not null), each with its group from its
+     * "__GROUPID__" row: record => node, a record with no such row left
+     * out. False when the rows, a group's name under "dag" ($currentDag not
+     * null), or for a composite key ($need has "with" fields) the repeating
+     * layout or the dictionary cannot be read.
+     *
+     * @return array|false
+     */
+    private function beyondReachNodes($pid, array $records, array $need, array $also, $currentDag, $eventId)
+    {
         $fv = $this->fieldValues();
         $rows = $fv->rowsOf($pid, array_merge($need, $also), $records, $eventId);
-        $groups = $rows === null ? null : $fv->rowsOf($pid, ['__GROUPID__'], $records);
-        if ($rows === null || $groups === null) return false;
-        if (!$rows) return null;
+        if ($rows === null) return false;
+        // A record with no row of the fields holds nothing: no group to read.
+        if (!$rows) return [];
+        $groups = $fv->rowsOf($pid, ['__GROUPID__'], $records);
+        if ($groups === null) return false;
         // "record IN (...)" goes by the table's collation: only the records named count.
         $want = array_flip(array_map('strval', $records));
         $dagOf = [];
@@ -14715,6 +14760,9 @@ class UniversalValidator extends AbstractExternalModule
         }
         $composite = count($need) > 1;
         $rep = $composite ? $this->repeatingMap($pid) : null;
+        // false is REDCap's answer for a project where nothing repeats:
+        // every row is then its event's own row. Null is a read that failed.
+        if ($rep === false) $rep = [];
         $dd = $composite ? $this->dataDictionary($pid) : null;
         if ($composite && (!is_array($rep) || !is_array($dd))) return false;
         $nodes = [];
@@ -14733,8 +14781,7 @@ class UniversalValidator extends AbstractExternalModule
             if ($bucket === null) $nodes[$rec][$evt][$f] = $v;
             else $nodes[$rec]['repeat_instances'][$evt][$bucket][$inst][$f] = $v;
         }
-        $hit = self::collisionIn($nodes, $target, $keys, $marks, $fold, $currentDag, null, $codes, $also);
-        return $hit === null ? null : $hit + ['beyond' => true];
+        return $nodes;
     }
 
     /**
@@ -14757,9 +14804,370 @@ class UniversalValidator extends AbstractExternalModule
         return isset($node[$form]) ? $form : null;
     }
 
+    /** Candidates a @UVUNIQUE "max" count asks for beyond the holders it still needs (countHolders). */
+    const HOLDER_PAGE_SLACK = 16;
+    /** Pages of one searched field a "max" count reads before it gives up (countHolders). */
+    const HOLDER_PAGES = 10;
+    /** Candidates, in multiples of unique-max-table-limit, a "max" count narrows to the stratum in the data table (countHolders). */
+    const HOLDER_STRATUM_TIMES = 10;
+    /** Default of the system setting unique-max-live-limit. */
+    const UNIQUE_MAX_LIVE_LIMIT = 500;
+    /** Default of the system setting unique-max-table-limit. */
+    const UNIQUE_MAX_TABLE_LIMIT = 5000;
+
+    /**
+     * How many other records hold the value of a @UVUNIQUE rule with "max",
+     * counted up to $max: that number, or a word for why it could not be
+     * counted:
+     *   'limit'  $max is above the live counting limit (unique-max-live-limit);
+     *   'many'   no index could answer, and the count turned down
+     *            unique-max-table-limit records of the data table without
+     *            reaching $max, or the stratum had to be told among more
+     *            than HOLDER_STRATUM_TIMES times that many;
+     *   'budget'  a survey's read budget refused the data table read;
+     *   'skipped' no index could answer, and the searched fields hold more
+     *            than LIVE_WHOLE_READ_ROWS rows, which no request reads
+     *            (wholeFieldRecords, UNQ-3);
+     *   'unread'  a read failed (the rows of a record getData left out
+     *            count only when fewer than $max holders were found), or the
+     *            group could not be told.
+     * The Validation scan counts every holder, so it decides what these leave.
+     *
+     * A holder is compared as findCollision compares a record (collisionIn,
+     * one record at a time): the value in $field or one of $also, the "with"
+     * values in the same entry, in scope, never the record being checked and
+     * never by a Missing Data Code. A record counts once however many of its
+     * entries or fields hold the value. A record getData leaves out (another
+     * Data Access Group than the caller's, UNQ-2) is built from its rows in
+     * the data table and compared the same way (beyondReachNodes), and is
+     * never named.
+     *
+     * COST. The candidates come from the value index a page at a time, in
+     * byte order: the field's own entry for a rule with no "with" and scope
+     * project, else a composite entry keyed by the "with" values and the
+     * event or group (LookupIndex::compositeCandidates), so the records of
+     * another stratum are never read. A page asks for the holders still
+     * needed plus HOLDER_PAGE_SLACK, and one getData of its records confirms
+     * it. Only a stale key, a hash collision, a Missing Data Code or letter
+     * case under caseSensitive (the index ignores case) turns a candidate
+     * down, so a count usually reads about $max keys and $max records,
+     * however many records hold the value. The pages past each searched
+     * field's first share HOLDER_PAGES: when candidates that are turned down
+     * fill them, the data table finishes the count.
+     *
+     * Without an index (turned off, not built yet, or a repeat setup that
+     * cannot be read, which the composite entry needs) the records come from
+     * the data table as findCollision reads them (collisionCandidates),
+     * narrowed to the stratum there (holderStratum), and are confirmed in
+     * chunks that double, so a count makes a few getData calls; a survey pays
+     * for that read from its budget. That read costs what the field's rows
+     * cost, which is why the index is there. Telling the stratum costs a read
+     * of each candidate's "with" and group rows, so more than
+     * HOLDER_STRATUM_TIMES times unique-max-table-limit candidates answer
+     * 'many' before it.
+     */
+    private function countHolders($pid, $field, array $with, $scope, array $values, $excludeRecord, $event_id, $groupId, $max, $fold = true, ?callable $mayFullRead = null, array $also = [])
+    {
+        $max = (int) $max;
+        if ($max > $this->uniqueMaxLimit('unique-max-live-limit', self::UNIQUE_MAX_LIVE_LIMIT)) return 'limit';
+        $need = array_merge([$field], $with);
+        $also = array_values(array_diff(array_unique($also), $need));
+        $slots = array_merge([$field], $also);
+        $marks = $this->lookupMarks($pid, array_merge($need, $also));
+        $codes = $this->missingDataCodes($pid);
+        $target = [];
+        $keys = [];
+        foreach ($need as $f) {
+            $target[$f] = isset($values[$f]) ? Logic::lookupTrim($values[$f]) : '';
+            $keys[$f] = $target[$f] === '' ? '' : Logic::lookupKey($target[$f], $fold, $marks[$f]);
+        }
+        if ($target[$field] === '') return 0;
+        // With no event to stay in, "event" reads the project, as in findCollision.
+        if ($scope === 'event' && !$event_id) $scope = 'project';
+
+        // The group to stay in, as findCollision tells it, and its id, which
+        // the composite entry is keyed by ('' for records in no group).
+        $currentDag = null;
+        $dagId = '';
+        if ($scope === 'dag') {
+            $rd = $this->recordDagOf($pid, $excludeRecord);
+            if ($rd === false) return 'unread';
+            if ($rd['found']) {
+                $currentDag = (string) $rd['dag'];
+            } elseif ($groupId !== null && $groupId !== '') {
+                $currentDag = ScanPageView::dagNameOf($groupId);
+                if ($currentDag === null) return 'unread';
+            } else {
+                $currentDag = '';
+            }
+            if ($currentDag !== '') {
+                $dagId = $this->dagIdOf($currentDag);
+                if ($dagId === null) return 'unread';
+            }
+        }
+
+        $params = [
+            'project_id'    => $pid,
+            'return_format' => 'array',
+            'fields'        => array_merge($need, $also),
+            'exportDataAccessGroups' => true,
+        ];
+        if ($scope === 'event') $params['events'] = [$event_id];
+        $skip = ($excludeRecord === null || $excludeRecord === '') ? null : (string) $excludeRecord;
+        $eventId = $scope === 'event' ? $event_id : null;
+        $held = [];
+        $failed = false;
+        // Confirm the records $recs, adding the ones that hold the value to
+        // $held: null when done, else the word countHolders answers. A record
+        // getData leaves out is built from the data table (beyondReachNodes);
+        // a read of those rows that fails sets $failed, which matters only if
+        // the records that could be read do not reach $max ($answer).
+        $confirm = function (array $recs) use (&$held, &$failed, $pid, $params, $need, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $eventId) {
+            $ask = [];
+            foreach ($recs as $r) {
+                if ($r !== $skip && !isset($held[$r])) $ask[] = $r;
+            }
+            if (!$ask) return null;
+            $data = \REDCap::getData($params + ['records' => $ask]);
+            if (!is_array($data)) return 'unread';
+            $seen = [];
+            foreach ($data as $rec => $node) {
+                if (!is_array($node)) continue;
+                $seen[(string) $rec] = true;
+                if (self::collisionIn([$rec => $node], $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also) !== null) {
+                    $held[(string) $rec] = true;
+                }
+            }
+            $unseen = [];
+            foreach ($ask as $r) {
+                if (!isset($seen[(string) $r])) $unseen[] = (string) $r;
+            }
+            if (!$unseen) return null;
+            $nodes = $this->beyondReachNodes($pid, $unseen, $need, $also, $currentDag, $eventId);
+            if ($nodes === false) {
+                $failed = true;
+                return null;
+            }
+            foreach ($nodes as $rec => $node) {
+                if (self::collisionIn([$rec => $node], $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also) !== null) {
+                    $held[(string) $rec] = true;
+                }
+            }
+            return null;
+        };
+        $answer = function () use (&$held, &$failed, $max) {
+            $n = count($held);
+            if ($n >= $max) return $max;
+            return $failed ? 'unread' : $n;
+        };
+
+        $idx = $this->lookupIndex();
+        $composite = $with || $scope !== 'project';
+        $rep = ($idx !== null && $composite) ? $this->compositeRepOf($pid, array_merge($slots, $with)) : null;
+        if ($idx !== null && (!$composite || $rep !== null)) {
+            $wv = [];
+            foreach ($with as $w) $wv[$w] = $target[$w];
+            $page = function ($s, $after, $limit) use ($idx, $pid, $composite, $rep, $with, $wv, $scope, $marks, $target, $field, $event_id, $dagId) {
+                if (!$composite) return $idx->fieldCandidates($pid, $s, $marks[$s], $target[$field], $after, $limit);
+                $parts = array_flip(array_merge([$s], $with));
+                return $idx->compositeCandidates($pid,
+                    ['slot' => $s, 'with' => $with, 'scope' => $scope,
+                     'marks' => array_intersect_key($marks, $parts), 'rep' => array_intersect_key($rep, $parts)],
+                    ['value' => $target[$field], 'with' => $wv, 'event' => (string) $event_id, 'dag' => $dagId],
+                    $after, $limit);
+            };
+            $answered = true;
+            $more = 0;
+            foreach ($slots as $s) {
+                $after = '';
+                for ($n = 0; ; $n++) {
+                    $want = $max - count($held);
+                    if ($want <= 0) return $max;
+                    // Past each field's first page, the pages share HOLDER_PAGES.
+                    if ($n > 0 && ++$more > self::HOLDER_PAGES) { $answered = false; break 2; }
+                    $limit = $want + self::HOLDER_PAGE_SLACK + ($skip === null ? 0 : 1);
+                    $recs = $page($s, $after, $limit);
+                    if ($recs === null) { $answered = false; break 2; }
+                    if (($w = $confirm($recs)) !== null) return $w;
+                    if (count($recs) < $limit) break;
+                    $after = (string) end($recs);
+                }
+            }
+            if ($answered) return $answer();
+            // The index stopped answering part way, or its pages filled with
+            // candidates that were turned down: the data table finishes the
+            // count. The holders confirmed so far stay counted.
+        }
+
+        if ($mayFullRead !== null && !call_user_func($mayFullRead)) return 'budget';
+        $cand = $this->collisionCandidates($pid, $target[$field], $slots, $marks, $fold, $skip, $eventId, 'table', $codes);
+        if ($cand === null) return $this->liveReadSkipped ? 'skipped' : 'unread';
+        $limit = $this->uniqueMaxLimit('unique-max-table-limit', self::UNIQUE_MAX_TABLE_LIMIT);
+        // The stratum is told by a read of each candidate's rows, so it is
+        // told among HOLDER_STRATUM_TIMES times the table limit at most.
+        $narrows = $scope === 'dag';
+        foreach ($with as $w) {
+            if ($target[$w] !== '') $narrows = true;
+        }
+        if ($narrows && count($cand) > self::HOLDER_STRATUM_TIMES * $limit) return 'many';
+        $cand = $this->holderStratum($pid, $cand, $with, $target, $marks, $fold, $scope, $dagId, $eventId);
+        if ($cand === null) return 'unread';
+        // Every candidate not counted yet is confirmed again below, and a
+        // record the data table does not name holds nothing, so what the
+        // index pages could not read is read here afresh.
+        $failed = false;
+        // Chunks that double: a few getData calls whatever the candidates,
+        // and the count stops once $max hold the value.
+        $size = $max + self::HOLDER_PAGE_SLACK;
+        for ($at = 0, $all = count($cand); $at < $all; $size *= 2) {
+            if ($at >= $limit) return 'many';
+            $chunk = array_slice($cand, $at, min($size, $limit - $at));
+            if (($w = $confirm($chunk)) !== null) return $w;
+            if (count($held) >= $max) return $max;
+            $at += count($chunk);
+        }
+        return $answer();
+    }
+
+    /**
+     * The records of $recs with a row of $fields (in event $eventId when not
+     * null) that $accept takes (Scan\FieldValues::recordsAmong), or null when
+     * the table cannot be read. The table matches record names by its
+     * collation, so a record it hands back is kept only when it was asked
+     * for under that name: one in another letter case is another record.
+     *
+     * @return string[]|null
+     */
+    private function tableRecordsAmong($pid, array $fields, $eventId, array $recs, callable $accept)
+    {
+        $got = $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $recs, $accept);
+        if ($got === null) return null;
+        $asked = array_flip($recs);
+        return array_values(array_filter(array_map('strval', $got), function ($r) use ($asked) { return isset($asked[$r]); }));
+    }
+
+    /**
+     * The records of $cand that can be in the checked record's stratum,
+     * read from the data table: for each "with" field with a value, those
+     * with a row of it that has the value's key (in event $eventId when not
+     * null); under scope dag, those whose __GROUPID__ row is group $dagId, or
+     * that have none when $dagId is '' (records in no group). A superset of
+     * the records collisionIn counts, so a count with no index confirms the
+     * records of its stratum, not every record that holds the value. Null
+     * when the table cannot be read.
+     *
+     * @return string[]|null
+     */
+    private function holderStratum($pid, array $cand, array $with, array $target, array $marks, $fold, $scope, $dagId, $eventId)
+    {
+        foreach ($with as $w) {
+            if (!$cand) return [];
+            // A blank part matches a blank: a record with no row of it too.
+            if ($target[$w] === '') continue;
+            $mark = isset($marks[$w]) ? $marks[$w] : null;
+            $key = Logic::lookupKey($target[$w], $fold, $mark);
+            $cand = $this->tableRecordsAmong($pid, [$w], $eventId, $cand, function ($f, $v) use ($key, $fold, $mark) {
+                return Logic::lookupKey(Logic::lookupTrim($v), $fold, $mark) === $key;
+            });
+            if ($cand === null) return null;
+        }
+        if ($scope !== 'dag' || !$cand) return $cand;
+        $dagId = (string) $dagId;
+        $grouped = $this->tableRecordsAmong($pid, ['__GROUPID__'], null, $cand, function ($f, $v) use ($dagId) {
+            return $dagId === '' ? trim((string) $v) !== '' : trim((string) $v) === $dagId;
+        });
+        if ($grouped === null) return null;
+        return $dagId === '' ? array_values(array_diff($cand, $grouped)) : $grouped;
+    }
+
+    /** What a countHolders() word means, for the person checking. */
+    private static function holderProblem($why)
+    {
+        switch ($why) {
+            case 'limit': return 'this limit is higher than the module counts while you type; the Validation scan checks it';
+            case 'many':  return 'the saved values could not be counted here; the Validation scan checks them';
+            case 'budget': return 'too many checks in the last minute';
+            case 'skipped': return self::LIVE_READ_SKIPPED_WHY;
+            default:      return 'the saved values could not be counted just now';
+        }
+    }
+
+    /** @var array system setting => its whole-number value, once read */
+    private $uniqueMaxLimits = [];
+
+    /** A @UVUNIQUE "max" limit from the system setting $key: a whole number of 1 or more, else $default. */
+    private function uniqueMaxLimit($key, $default)
+    {
+        if (!array_key_exists($key, $this->uniqueMaxLimits)) {
+            $v = null;
+            try {
+                $v = $this->getSystemSetting($key);
+            } catch (\Throwable $e) {
+                Faults::swallow($e, 'UniversalValidator::uniqueMaxLimit');
+            }
+            $v = is_scalar($v) ? trim((string) $v) : '';
+            $this->uniqueMaxLimits[$key] = (ctype_digit($v) && strlen($v) <= 9 && (int) $v >= 1) ? (int) $v : (int) $default;
+        }
+        return $this->uniqueMaxLimits[$key];
+    }
+
+    /** The id of the Data Access Group named $name (its unique name), or null when it cannot be read. */
+    private function dagIdOf($name)
+    {
+        try {
+            $g = is_callable(['\REDCap', 'getGroupNames']) ? \REDCap::getGroupNames(true) : null;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::dagIdOf');
+            return null;
+        }
+        if (!is_array($g)) return null;
+        foreach ($g as $id => $n) {
+            if ((string) $n === (string) $name) return (string) $id;
+        }
+        return null;
+    }
+
+    /**
+     * LookupIndex::compositeCandidates()'s 'rep' for $fields: field =>
+     * [event id => bucket] for each event where the field repeats, its form
+     * when the form repeats there, '' when the whole event does. The repeat
+     * setup is read as repeatingLayout() reads it (repeatingMap): false,
+     * REDCap's answer for a project where nothing repeats, gives no bucket.
+     * Null when the repeat setup (a read that failed) or a field's form
+     * cannot be read: the index keys an entry the way it is told, so it is
+     * not asked then.
+     */
+    private function compositeRepOf($pid, array $fields)
+    {
+        $rep = $this->repeatingMap($pid);
+        $dd = $this->dataDictionary($pid);
+        if ($rep === null || !is_array($dd)) return null;
+        $out = [];
+        foreach ($fields as $f) {
+            if (!isset($dd[$f]['form_name']) || (string) $dd[$f]['form_name'] === '') return null;
+            $out[$f] = [];
+        }
+        foreach (is_array($rep) ? $rep : [] as $ev => $node) {
+            $whole = !is_array($node);
+            if (!$whole) {
+                foreach ($node as $form => $_) {
+                    if (!is_string($form) || $form === '') { $whole = true; break; }
+                }
+            }
+            foreach ($fields as $f) {
+                $form = (string) $dd[$f]['form_name'];
+                if ($whole) $out[$f][(string) $ev] = '';
+                elseif (isset($node[$form])) $out[$f][(string) $ev] = $form;
+            }
+        }
+        return $out;
+    }
+
     /**
      * The records other than $excludeRecord with a row of $fields whose value
-     * has the lookup key of $value under that field's number mark; or null
+     * has the lookup key of $value under that field's number mark, and is
+     * not one of the Missing Data Codes $codes (a value with the key of a
+     * code under letter case, since $value itself is never a code); or null
      * when it cannot be read. A superset of the records collisionIn can
      * match: a context takes its values from these rows only.
      *
@@ -15131,6 +15539,9 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($rules as $r) {
             if (!empty($r['configError']) || ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'unique') continue;
             foreach (self::uniqueVariants($r) as $v) {
+                // A "max" rule counts its holders from the index (countHolders),
+                // never from the shared read.
+                if (isset($v['uniqueMax']) && (int) $v['uniqueMax'] > 1) continue;
                 $scope = isset($v['uniqueScope']) ? $v['uniqueScope'] : (isset($r['uniqueScope']) ? $r['uniqueScope'] : 'project');
                 $ek = ($scope === 'event' && $event_id) ? (string) $event_id : '*';
                 $with = (isset($v['uniqueWith']) && is_array($v['uniqueWith'])) ? $v['uniqueWith'] : [];

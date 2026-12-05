@@ -246,6 +246,11 @@ namespace {
         'res_dt'      => f('result', '@UVEXISTS=[spec_dt]', 'datetime_seconds_mdy'),
         'res_br2'     => f('result', '@UVEXISTS={"in":"[specimen_id]","when":"[home_site]=\'A\'"} '
                                    . '@UVEXISTS={"in":"[site_code]","when":"[home_site]=\'B\'"}'),
+        'res_sbr'     => f('result', '@UVEXISTS={"in":"[specimen_id]","when":"[home_site]=\'A\'","surveys":true} '
+                                   . '@UVEXISTS={"in":"[site_code]","when":"[home_site]=\'B\'","surveys":true}'),
+        'res_sbr2'    => f('result', '@UVEXISTS={"in":"[specimen_id]","when":"[res_site]=\'A\'","surveys":true} '
+                                   . '@UVEXISTS={"in":"[site_code]","when":"[res_site]=\'B\'","surveys":true}'),
+        'res_mix'     => f('result', '@UVEXISTS={"in":"[specimen_id]","when":"[res_site]=[home_site]"} @UVEXISTS={"in":"[site_code]"}'),
         'res_ubr'     => f('result', '@UVUNIQUE={"when":"[res_site]=\'A\'","blockSave":"hard"} '
                                    . '@UVUNIQUE={"when":"[res_site]=\'B\'"}'),
         'res_uw'      => f('result', '@UVUNIQUE={"with":["res_site"]}'),
@@ -563,7 +568,7 @@ namespace {
     // unique-check got the same form-rights gate for signed-in callers.
     $u = function ($m, $field) {
         return $m->redcap_module_ajax('unique-check', ['field' => $field, 'values' => [$field => 'U-1']],
-            149, '1', 'result', 351, 1, null, null, null, '', '', 'nurse', null);
+            149, '1', 'lab_reg', 351, 1, null, null, null, '', '', 'nurse', null);
     };
     check('unique-check: answered for a readable form', isset($u(mod(), 'lab_uniq')['used']));
     check('unique-check: refused for a form the caller may not open', ($u(mod('nurse', $NOLAB), 'lab_uniq')['error'] ?? null) === 'not a checkable field');
@@ -797,6 +802,48 @@ namespace {
     $m = mod(); \REDCap::$data = $BR;
     $r = $call($m, 'exists-check', 'res_br2', ['res_br2' => 'SP-1'], ['cond' => ['home_site' => 'B']]);
     check('cond: a field of another form keeps its saved value (branch A, specimen_id)', ($r['state'] ?? null) === 'found');
+    $m = mod('nurse', ['nurse' => ['forms' => ['enrol' => '0', 'lab_reg' => '1', 'result' => '1']]]); \REDCap::$data = $BR;
+    $r = $call($m, 'exists-check', 'res_br2', ['res_br2' => 'SP-1'], ['cond' => ['home_site' => 'B']]);
+    check('cond: a user who cannot read the form of the field that chose the branch is answered from it, as the page already says which branch holds (got ' . json_encode($r) . ')',
+        ($r['state'] ?? null) === 'found');
+    $m = mod(); \REDCap::$data = $BR;
+    $r = $call($m, 'exists-check', 'res_sbr', ['res_sbr' => 'SP-1'], [], '1', null, null, 'hash');
+    check('cond: so is a survey whose branch rests on a field of another form, naming no record (got ' . json_encode($r) . ')',
+        ($r['state'] ?? null) === 'found' && ($r['record'] ?? null) === null);
+    $m = mod(); \REDCap::$data = $BR;
+    $r = $call($m, 'exists-check', 'res_sbr2', ['res_sbr2' => 'SP-1'], ['cond' => ['res_site' => 'A']], '1', null, null, 'hash');
+    check('cond: one whose branch rests on a field of its own form is (got ' . json_encode($r) . ')', ($r['state'] ?? null) === 'found');
+    // [res_site]=[home_site] compares a field of the page with one of the
+    // enrol form. For a user who cannot read enrol the page gets it as the
+    // constant for no answer, never one worked out from the saved home_site
+    // (Logic::fold, RT-S1), and so does the live check, whatever res_site the
+    // request sends: the other branch answers. A user who may read enrol
+    // gets it live, home_site's saved value (A) written in, as the page does.
+    $noEnrol = ['nurse' => ['forms' => ['enrol' => '0', 'lab_reg' => '1', 'result' => '1']]];
+    $mix = [];
+    foreach (['A', 'B', 'Z'] as $g) {
+        $m = mod('nurse', $noEnrol); \REDCap::$data = $BR;
+        $mix[$g] = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => $g]])['state'] ?? null;
+    }
+    check('cond: a sent value is not tried against a saved field the user cannot read: every guess gets the other branch (got ' . json_encode($mix) . ')',
+        $mix === ['A' => 'not-found', 'B' => 'not-found', 'Z' => 'not-found']);
+    $hit = [];
+    foreach (['A', 'B'] as $g) {
+        $m = mod(); \REDCap::$data = $BR;
+        $hit[$g] = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => $g]])['state'] ?? null;
+    }
+    check('cond: for a user who may read it the sent value counts, as on the page (got ' . json_encode($hit) . ')',
+        $hit === ['A' => 'found', 'B' => 'not-found']);
+    $m = mod(); \REDCap::$data = $BR;
+    $r = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => 'A']], '1', null, 'nurse', 'hash');
+    check('cond: ...but not on a survey, whose page settles the comparison for everyone (got ' . json_encode($r) . ')',
+        ($r['state'] ?? null) === 'not-found');
+    // Only a field of the form the user has open is answered, as for a survey.
+    $m = mod(); \REDCap::$data = $BR;
+    $r = $m->redcap_module_ajax('exists-check', ['field' => 'res_spec', 'values' => ['res_spec' => 'SP-1']],
+        149, '1', 'lab_reg', 351, 1, null, null, null, '', '', 'nurse', null);
+    check('cond: a field of another form than the one open is not answered (got ' . json_encode($r) . ')',
+        $r === ['error' => 'not a checkable field']);
     foreach ([['cond' => 'x'], ['cond' => array_fill_keys(array_map(function ($i) { return 'f' . $i; }, range(1, 41)), 'x')],
               ['cond' => ['Bad-Key' => 'x']], ['cond' => ['res_site' => ['1' => ['deep']]]], ['cond' => ['res_site' => str_repeat('x', 1025)]]] as $i => $bad) {
         check('cond: malformed part ' . $i . ' refused', ($call(mod(), 'exists-check', 'res_spec', ['res_spec' => 'SP-2'], $bad)['error'] ?? null) === 'malformed request');

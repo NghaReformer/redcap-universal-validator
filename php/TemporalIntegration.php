@@ -204,6 +204,8 @@ trait TemporalIntegration
             // Values compare as @UVEXISTS compares them (Logic::lookupKey): letter case
             // ignored unless caseSensitive, numbers by value in a field that holds them.
             $fold=empty($rule['caseSensitive']);
+            // "max": an entry is refused once max OTHER entries of the record hold its tuple.
+            $max=isset($rule['uniqueMax'])?max(1,(int)$rule['uniqueMax']):1;
             foreach($rule['fields'] as $field){
                 $meta=$shape->field($field);if(!$meta||$meta['form']!==$ctx['instrument'])continue;
                 $parts=array_merge([$field],$rule['uniqueWith']??[]);$current=[];$currentOps=[];$marks=$this->lookupMarks($this->temporalPid,$parts);
@@ -214,7 +216,7 @@ trait TemporalIntegration
                 if(!$browser){
                     // Saved data: is this entry's tuple held by any OTHER entry? One lookup.
                     $holders=$index['holders'][self::temporalTupleKey($current,$parts,$fold,$marks)]??[];
-                    unset($holders[$own]);$results[$field]=!$holders;continue;
+                    unset($holders[$own]);$results[$field]=count($holders)<$max;continue;
                 }
                 // The page compares a live date in the form REDCap stores it (read.logicValue
                 // turns 31-12-2026 into 2026-12-31), so the other entries go as saved.
@@ -223,11 +225,13 @@ trait TemporalIntegration
                     if((string)$id===$own)continue;
                     // Entries holding the same tuple are one clause: the page asks "is my value taken", not "by how many".
                     $key=self::temporalTupleKey($tuple,$parts,$fold,$marks);if(isset($sent[$key]))continue;$sent[$key]=true;
+                    // Under "max" only a tuple already held by max other entries refuses this one.
+                    if($max>1){$others=$index['holders'][$key]??[];unset($others[$own]);if(count($others)<$max)continue;}
                     $eq=[];foreach($parts as $f)$eq[]=['cmp',TemporalLogic::sameOp($fold,$marks[$f]),$currentOps[$f],['lit',$tuple[$f]]];$clauses[]=['not',['and',$eq]];
                 }
                 $tests[$field]=['and',$clauses];
             }
-            $prepared['rule']['message']=$rule['message']??'This value duplicates another event or repeat in this record.';
+            $prepared['rule']['message']=$rule['message']??($max>1?'This value is already held by '.$max.' other events or repeats in this record.':'This value duplicates another event or repeat in this record.');
             if($browser){
                 $prepared['rule']['uniqueRecordAsts']=[];
                 foreach($tests as $field=>$tree)$prepared['rule']['uniqueRecordAsts'][$field]=['temporal',$tree];
