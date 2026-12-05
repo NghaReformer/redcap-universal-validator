@@ -5,6 +5,29 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 
 ## Unreleased
 
+**A new tag for double entry.** `@UVCONFIRM` holds the save until a value typed a second time, in another field, matches the first entry (phase C1 of `reports/rollup-confirm-plan-2026-11-26.md`). It is planned for 2.6.0 together with `@UVROLLUP`. Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files, `php/modes.json`, `php/messages/catalog.json` and `config.json` together. The live checks of plan phase C0 (the mask in each browser, REDCap's live piping on a test project) and the live acceptance are still to be done.
+
+### Added
+
+- **`@UVCONFIRM`** sits on the field where the value is typed the second time and names the field of the first entry: `@UVCONFIRM=[phone]`, `@UVCONFIRM="[phone]"`, or JSON with `of`, `compare` (`exact`, `digits`), `paste` (`refuse`, `allow`), `blockSave` (`hard` unless the tag says otherwise; the parser writes it, since the page's default is `off`), `when`, `message` and `caseSensitive`. It takes no `references`. Several tags on one field, each with its own `when`, name one `of` (`php/modes.json` `uniformBranchKeys`).
+- The entries are compared trimmed, with A to Z folded unless `caseSensitive`; as numbers on a field with a number validation (the dictionary hook writes the decimal mark, `confirmMark`); and as the digits 0 to 9 alone with `"compare":"digits"`, which a number field refuses. Nothing is compared while the first entry is blank or holds a Missing Data Code; a second entry with no first, and a code typed second against a value, differ; a first entry with no second is "not confirmed". `Logic::confirmVerdict` and `QRID_confirmVerdict` are twins held to `tests/confirm_fixture.json`.
+- Once the first entry holds a value that the second does not match, it is hidden without a change of its input type (`-webkit-text-security` where the browser has it, else transparent text with a row of dots laid over the box), with a Show button after it, a note for a screen reader (`aria-describedby`), and REDCap's live piping of the field hidden. A first field with `@PASSWORDMASK` gets no Show button. Paste, drop and the browser's other insertions of text the person did not type are refused in the second field unless `"paste":"allow"`, and autocomplete is off there; copy, cut and drag out of the hidden first entry are refused either way. The verdict comes when either field is left and at save, never while a field is typed in; three differing second entries in a row add a line that the first entry may be the wrong one. Partial survey saves are not held (`surveySave` `complete`). The module never changes either value.
+- The dictionary hook refuses an `of` that is not a Text field on the same form, the field itself, the record ID field, two different validations, an Identifier first entry with an unmarked second, a field REDCap or MyCap fills in, a read-only, hidden or ontology field, a field with `@UVCOUNTER` or `@UVWRITEONCE`, and a second field whose label, note, section header or `@PLACEHOLDER` pipes the first. Once every rule is known (`UniversalValidator::confirmPairs`), it refuses a first entry confirmed by two fields, an `of` that is itself a second entry, and a pair on two pages of a survey shown one section per page.
+- The post-save audit logs a pair that differs, or a first entry with no second, as `invalid-id-saved` on the second field (`findingsConfirm`, reasons `differs` and `missing`), and the Validation scan lists them as "Entries differ" and "Not confirmed", with their own staff and survey sentences in `php/messages/catalog.json`. `@UVJUSTIFY` does not stand for `@UVCONFIRM`.
+- Docs: a `@UVCONFIRM` section in `docs/action_tag_validation_examples.md` (with its parameter table and cheat-sheet lines), in the README, and a page on the documentation site. They say that WCAG 2.2 success criterion 3.3.7 (Redundant Entry) allows asking twice where typing again is essential, which double entry to catch typing slips is.
+
+### Changed
+
+- The `@UVJUSTIFY` refusal for a field that no rule a reason stands for checks now ends "(a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)".
+- `Logic::lookupTrim`, which every lookup key reads (`@UVUNIQUE`, `@UVEXISTS`, the value index, `@UVCONFIRM`), takes each run of spaces with `strspn` instead of one PHP step per byte. 400,000 characters of spaces around a word took about 160 ms and now take about 4 ms on the test machine, and the result is the same as before on 300,000 random strings of spaces, no-break spaces, their halves and other characters.
+- Configure dialog texts in `config.json`: thirteen action tags, nine of them action tags only.
+
+### Tests
+
+- New: `tests/confirm_fixture.json`, `tests/confirm_php.php`, `tests/confirm_js.cjs`, `tests/confirm_dom_js.cjs`, `tests/confirm_module_php.php`, and `tests/confirm_mutations.py` with 99 mutations the suites must kill, all in CI.
+- `tests/justify_mutations.py`: eight anchors that `@UVCONFIRM`'s checks now repeat take the line after (or before) them, so each still names one place, and the two anchors on the rule pipeline include `confirmPairs`.
+- `tests/registry_php.php`, `tests/justify_php.php`, `tests/justify_module_php.php`, `tests/justify_live_twin_php.php` (and `tests/justify_live_pages.json`), `tests/missing_codes_php.php` and `tests/required_pages_php.php` list the new mode; `tests/messages_fixture.json` has its three sentences; `tests/mode_samples.json` its sample; `tests/docs_expect_fixture.json` is regenerated for the guide's new lines.
+
 Fixes for defects found in the live wargame of 2.5.0 on chpr-redcap.org (REDCap 17.0.6, 2026-12-03; report `reports/deploy/LIVE_TEST_v2.5.0_justify_counter_wargame.md` on branch `claude/test-justify-counter-live-a54549`). Nothing in the database changes.
 
 ### Fixed

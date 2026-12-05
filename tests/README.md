@@ -63,6 +63,11 @@ node tests/justify_dom_js.cjs     # @UVJUSTIFY page (a reason releases the modes
 php  tests/justify_module_php.php # @UVJUSTIFY hooks, applyJustify, page config, audit, legacy and durable scan
 php  tests/justify_live_twin_php.php  # @UVJUSTIFY live run sheet: every answer, from the module
 node tests/justify_live_twin_js.cjs   # @UVJUSTIFY live run sheet: every note, hold and dialog line, from the engine
+php  tests/confirm_php.php        # @UVCONFIRM verdict vs confirm_fixture.json, grammar, registry, report wording
+node tests/confirm_js.cjs         # @UVCONFIRM verdict, browser twin, same fixture
+node tests/confirm_dom_js.cjs     # @UVCONFIRM page (mask, Show, paste refused, verdict on leaving, save guard)
+php  tests/confirm_module_php.php # @UVCONFIRM hooks, pairing across the project, audit and scan
+python3 tests/confirm_mutations.py  # @UVCONFIRM: every mutation must make a named suite fail
 node tests/growth_js.cjs         # growth references: fixture, 2,880 WHO points, R pnorm/qnorm, 720 mpmath output points, two parity hashes
 php  tests/growth_php.php         # growth references, PHP twin: same cases and goldens, table SHA-256, extra folder, limits, port constants
 php  tests/growth_outputs_php.php # @UVRANGE "return" catalog: outputs, key grammar and wording, engine copy, bad file
@@ -994,6 +999,35 @@ to a finding saved with a reason.
   when `UV_DB_HOST` and the other `UV_DB_*` variables name a server, and are
   reported as skipped otherwise.
 
+## `confirm_*` — values typed twice
+
+`confirm_fixture.json` holds pairs of entries, with the compare settings and
+the project's Missing Data Codes, and the verdict for each: `none`, `match`,
+`missing` or `differs`. `confirm_php.php` holds `Logic::confirmVerdict` to it
+and `confirm_js.cjs` holds `QRID_confirmVerdict` to it, so the page and the
+audit agree on every pair, including trimmed spaces, letter case, digits only,
+numbers in more than one written form, and a long run of spaces, which each
+side must compare in one pass. `confirm_php.php` also covers the grammar, the
+registry entry and the report's sentences.
+
+- `confirm_module_php.php` runs the field and dictionary hooks and the project
+  pass on data dictionaries built for each refusal: an `of` that is missing,
+  of another type, on another form or the field itself, the record ID field,
+  two validations, an unmarked Identifier copy, fill tags, read-only and
+  hidden fields, ontology search, `@UVCOUNTER` and `@UVWRITEONCE`, piping of
+  the first entry, a first entry confirmed twice, a chain of second entries,
+  and a pair on two survey pages. It then runs the audit and the scan on
+  saved pairs.
+- `confirm_dom_js.cjs` boots `js/engine.js` on the two fields and checks the
+  four verdicts, the mask (natively and with the overlay), the Show button,
+  live piping hidden, `@PASSWORDMASK`, paste, drop and the browser's other
+  insertions refused and typing let through, copy and cut out of the hidden
+  entry refused, the count of misses, the tick, the save guard at each
+  `blockSave`, a second entry never left judged at save, `when`, hidden rows,
+  partial survey saves, and the rule's message escaped.
+- `confirm_mutations.py` applies 99 mutations to a copy of the code, one at
+  a time, and fails if the named suite still passes on any of them.
+
 ## `growth_*` — growth references (z-scores)
 
 `growth_fixture.json` holds cases for each step of a z-score: where a value
@@ -1320,7 +1354,7 @@ layout (required files present, development-only trees excluded, namespace
 matching). On each PHP version it also runs the mutation runners,
 `tests/temporal_mutations.py`, `tests/exists_where_mutations.py`,
 `tests/delta_mutations.py`, `tests/writeonce_mutations.py`,
-`tests/justify_mutations.py` and `tests/lookup_index_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/justify_mutations.py`, `tests/confirm_mutations.py` and `tests/lookup_index_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

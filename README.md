@@ -1,11 +1,11 @@
-# Universal REDCap Validation Toolkit — twelve action tags that check data as it is entered (REDCap external module)
+# Universal REDCap Validation Toolkit — thirteen action tags that check data as it is entered (REDCap external module)
 
-The toolkit adds twelve action tags to REDCap forms and surveys. They check
+The toolkit adds thirteen action tags to REDCap forms and surveys. They check
 IDs and formats, conditions across fields, dates, numbers and growth
 references. They look a value up in other records or another project, lock a
 value after its first save, accept a value that breaks a rule once a reason is
-written, and number the records that meet a condition. Tags combine on one
-field, and a rule that finds a problem shows a message, asks before saving, or
+written, number the records that meet a condition, and compare a value typed
+twice. Tags combine on one field, and a rule that finds a problem shows a message, asks before saving, or
 holds the save.
 
 **Start here: the [action tag examples guide](docs/action_tag_validation_examples.md).**
@@ -44,6 +44,7 @@ change with the new name.
 | [`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag) | Locks a value after its first save; members of named user roles may still change it | [guide](docs/action_tag_validation_examples.md#uvwriteonce--values-entered-once) |
 | [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag) | Lets a value that breaks a rule be saved once a second field holds the reason; the audit and the scan report it apart | [guide](docs/action_tag_validation_examples.md#uvjustify--values-saved-with-a-reason) |
 | [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag) | Numbers the records that meet a condition, for consecutive enrolment or systematic sampling | [guide](docs/action_tag_validation_examples.md#uvcounter--numbering-the-people-who-qualify) |
+| [`@UVCONFIRM`](#values-typed-twice--the-uvconfirm-tag) | Compares a value typed twice, with the first entry hidden while the second is typed | [guide](docs/action_tag_validation_examples.md#uvconfirm--values-typed-twice) |
 
 Conditions (a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
 `@UVEXISTS` `where`) may add, subtract, multiply and divide, and use `abs()`,
@@ -53,7 +54,7 @@ rounding.
 
 Rules are action tags, written in the Online Designer or in the data
 dictionary CSV. `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED` and `@UVUNIQUE` can
-also be set up in the module's Configure dialog; the other eight tags are
+also be set up in the module's Configure dialog; the other nine tags are
 action tags only. The browser holds a save; it cannot stop a Data Import Tool
 import or an API write. After a save an audit on the server checks the saved
 form again and writes each value that breaks a rule to the module log, and the
@@ -116,10 +117,12 @@ here, in Excel, and in the browser (same verified engine).
   [`@UVDELTA`](#how-far-a-number-may-change--the-uvdelta-tag)).
 - **Data stewardship** — `@UVWRITEONCE` locks a value after its first save,
   `@UVJUSTIFY` lets a value that breaks a rule be saved with a written reason,
-  and `@UVCOUNTER` numbers the records that meet a condition
+  `@UVCOUNTER` numbers the records that meet a condition, and `@UVCONFIRM`
+  holds the save until a value typed twice matches
   ([`@UVWRITEONCE`](#values-entered-once--the-uvwriteonce-tag),
   [`@UVJUSTIFY`](#values-saved-with-a-reason--the-uvjustify-tag),
-  [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag)).
+  [`@UVCOUNTER`](#numbering-the-people-who-qualify--the-uvcounter-tag),
+  [`@UVCONFIRM`](#values-typed-twice--the-uvconfirm-tag)).
 - **The Validation scan** — a project page that runs every rule over every
   saved record, whatever wrote it, and lists each violation, with a CSV export.
   It is off until an administrator and the project turn it on
@@ -196,8 +199,8 @@ One rule = one kind of validation, applied to any number of fields. Four tags
 can be set up in all three channels: `@UVALIDATE` (the dialog's *Single value*
 and *Pooled*), `@UVASSERT` (*Constraint*), `@UVREQUIRED` (*Required*) and
 `@UVUNIQUE` (*Unique*); the dialog's "What this rule checks" selector picks the
-kind. The other eight tags (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`,
-`@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER`) are action tags only:
+kind. The other nine tags (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`,
+`@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER`, `@UVCONFIRM`) are action tags only:
 
 1. **The settings dialog** — pick fields with the field picker (click its `+` to
    add more fields to the same rule) and choose the method and enforcement.
@@ -1929,8 +1932,9 @@ reason text to any log. A project may use both:
   `@UVDELTA` and `@UVEXISTS` on the field, from annotations and from the
   Configure dialog alike (`php/modes.json` `"justify"`). Each keeps its own
   `when` and `blockSave`. Never `@UVUNIQUE`, since a reason does not make a
-  duplicate identifier safe, and never `@UVWRITEONCE`, since a reason gives
-  no role. A `@UVJUSTIFY` on a field none of those rules checks, a bare
+  duplicate identifier safe, never `@UVWRITEONCE`, since a reason gives
+  no role, and never `@UVCONFIRM`, since a reason does not make two different
+  entries agree. A `@UVJUSTIFY` on a field none of those rules checks, a bare
   `@UVJUSTIFY` and a second one on the field are configuration errors. The
   tag takes its settings as JSON only, and only `reason` and `message`: no
   `when`, `caseSensitive`, `blockSave` or `references`.
@@ -2160,6 +2164,83 @@ screen_seq    @UVCOUNTER={"when":"[eligible]='1'","scope":"dag"}
 enrol_pick    calc: if(mod([screen_seq], 5) = 0, 1, 0)
 consent_date  @UVREQUIRED={"when":"[enrol_pick]='1'"}
 ```
+
+## Values typed twice — the `@UVCONFIRM` tag
+
+A value copied from a source, such as a phone number, a national ID or a lab
+result, can be checked by typing it twice. `@UVCONFIRM` sits on the field
+where the value is typed the second time and names the field of the first
+entry. While the two entries differ, the save is held. The first entry is
+hidden while the second is typed, so the second comes from the source and not
+from the screen. The module never changes either value.
+
+This is not REDCap's Double Data Entry setting, which has two people enter the
+whole record, each into a copy of it, and a third compare and merge the copies.
+`@UVCONFIRM` checks the fields you choose, as one person types them, on one
+record:
+
+```text
+@UVCONFIRM=[phone]
+@UVCONFIRM={"of":"[mobile]","compare":"digits"}
+@UVCONFIRM={"of":"[national_id]","when":"[has_id]='1'","paste":"allow","blockSave":"confirm","message":"The two ID numbers differ. Read the card again."}
+```
+
+- **`of`** (required) names the field of the first entry: a Text field on the
+  same form with the same validation, written as one field reference with no
+  event or instance. `@UVCONFIRM=[phone]` and `@UVCONFIRM="[phone]"` name it
+  alone. Not the field itself and not the record ID field. Both fields must
+  be typed by the person, so the module refuses a field REDCap or MyCap fills
+  in itself (the same list as for `@UVJUSTIFY`), a field with any form of
+  `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM` or `@HIDDEN-SURVEY`, a
+  field that searches an ontology, a field with `@UVCOUNTER`, which the module
+  writes a number into, and a field with `@UVWRITEONCE`, where a slip in
+  either entry could not be put right. A first field marked Identifier needs
+  the second marked Identifier too, or an export that leaves identifiers out
+  would still carry the copy. The second field's label, field note, section
+  header and `@PLACEHOLDER` may not pipe the first entry. One field confirms
+  each first entry, a second entry cannot be the first entry of another pair,
+  and on a survey shown one section per page both fields must be in one
+  section.
+- **`compare`**: `"exact"` (the default) compares the two entries trimmed at
+  both ends, with A to Z folded unless `caseSensitive` is true. On a field
+  with an integer or number validation they compare as numbers, so `5`,
+  `5.0` and `05.00` match. `"digits"` compares only the digits 0 to 9, so
+  `677 12 34 56` and `677-123-456` match; it is refused on a number field.
+- **`paste`**: `"refuse"` (the default) turns off paste, drag and drop,
+  the browser's other insertions of text the person did not type, and
+  autocomplete in the second field. `"allow"` lets them through. A barcode
+  reader that types the value as keys works either way. Copy, cut and drag
+  out of the hidden first entry are refused either way.
+- **`blockSave`**: `"hard"` (the default), `"confirm"` or `"off"`, while the
+  entries differ or the second is missing. **`when`** compares the entries
+  only while the condition holds. **`message`** replaces the note shown while
+  they differ (a map of language ids to texts is accepted).
+- **On the page.** Once the first field holds a value it shows as dots with a
+  Show button beside it, and a note under the second field asks for the value
+  again, from the source. The field's type is never changed, so REDCap's
+  validation, date picker and branching logic go on working; REDCap's live
+  piping of the first entry elsewhere on the page is hidden too, and a screen
+  reader is told why the field is hidden. A first field with `@PASSWORDMASK`
+  gets no Show button. The entries are compared when the person leaves either
+  field and at save, never while a field is being typed in. A match shows the
+  first entry again with "✓ The two entries match."; a difference keeps it
+  hidden and holds the save, and when three second entries in a row differ
+  the note adds that the first entry may be the wrong one. On a survey,
+  Previous Page and Save & Return Later are not held.
+- **Blank entries and missing data codes.** Nothing is compared while the
+  first entry is blank or holds a missing data code. A second entry typed with
+  no first entry is a difference, and so is a missing data code typed second
+  against a value. A first entry with no second is "not confirmed" and holds
+  the save as a difference does.
+- **Accessibility.** WCAG 2.2 success criterion 3.3.7 (Redundant Entry) asks
+  that a form not make a person type the same information twice, except where
+  typing it again is essential. Double entry to catch typing slips is that
+  exception, so use the tag where the second typing is the check.
+- **Audited.** The post-save audit logs a pair that differs, or a first entry
+  with no second, as `invalid-id-saved` on the second field, and the
+  Validation scan lists it as "Entries differ" or "Not confirmed". A reason
+  given under `@UVJUSTIFY` does not stand for `@UVCONFIRM`. Configure via
+  field annotation only.
 
 ## The Validation scan — checking data that is already saved
 
@@ -2809,6 +2890,11 @@ check-character primitive, but the full runtime path the module actually uses:
   `@UVCOUNTER`: the grammar and the ledger against an in-memory store, the
   module's hooks, deleted and re-used record ids read from REDCap's log, and
   the read-only field on the page.
+- `tests/confirm_php.php`, `tests/confirm_js.cjs`, `tests/confirm_dom_js.cjs`
+  and `tests/confirm_module_php.php` — `@UVCONFIRM`: the verdict in both
+  runtimes against one fixture, the grammar, the hooks and the pairing across
+  the project, the mask, paste and save guard on the page, the audit and the
+  scan.
 - `tests/arith_php.php` / `tests/arith_js.cjs` — arithmetic in conditions:
   every case of `tests/arith_fixture.json` in both runtimes, as a test and as a
   gate. `tests/exact_rational_php.php` and `tests/exact_decimal_js.cjs` hold
@@ -2938,6 +3024,11 @@ php  tests/counter_module_php.php    # @UVCOUNTER through the module: field and 
 php  tests/counter_history_php.php   # @UVCOUNTER: deleted and re-used record ids read from REDCap's log
 node tests/counter_dom_js.cjs        # @UVCOUNTER field on the page (read-only, never holds the save)
 python3 tests/counter_mutations.py   # @UVCOUNTER: every mutation must make a named suite fail
+php  tests/confirm_php.php           # @UVCONFIRM verdict vs confirm_fixture.json, grammar, registry, report wording
+node tests/confirm_js.cjs            # the same cases, browser twin
+node tests/confirm_dom_js.cjs        # @UVCONFIRM on the page (mask, Show, paste refused, save guard)
+php  tests/confirm_module_php.php    # @UVCONFIRM through the module: hooks, pairing, audit, scan
+python3 tests/confirm_mutations.py   # @UVCONFIRM: every mutation must make a named suite fail
 php  tests/arith_php.php             # arithmetic in conditions vs arith_fixture.json
 node tests/arith_js.cjs              # the same cases, browser twin
 node tests/arith_dom_js.cjs          # arithmetic on the page (constraint and required)

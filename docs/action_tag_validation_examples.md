@@ -34,6 +34,7 @@ tags only. Dialog rules and tags mix freely on one field.
 - [`@UVWRITEONCE` — values entered once](#uvwriteonce--values-entered-once)
 - [`@UVJUSTIFY` — values saved with a reason](#uvjustify--values-saved-with-a-reason)
 - [`@UVCOUNTER` — numbering the people who qualify](#uvcounter--numbering-the-people-who-qualify)
+- [`@UVCONFIRM` — values typed twice](#uvconfirm--values-typed-twice)
 - [Combining tags on one field](#combining-tags-on-one-field)
 - [Branching — several tags of the same kind](#branching--several-tags-of-the-same-kind)
 - [The `when` condition language](#the-when-condition-language)
@@ -77,14 +78,16 @@ tags only. Dialog rules and tags mix freely on one field.
 | `@UVWRITEONCE` | A value, once saved, is not changed or cleared except by named user roles                                              | Text, Notes, dropdown, radio, yes/no, true/false, slider, SQL  |
 | `@UVJUSTIFY`  | Not a check: a filled-in reason field lets the field's broken rules save, and the audit and scan report them apart     | A field that `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE` or `@UVDELTA` checks |
 | `@UVCOUNTER`  | Not a check: writes the next number into the field when an entry that meets `when` is saved, one count per project, group, event, arm, user or `with` value | Text with no, integer or number validation (no validation with `format`); not the record ID field |
+| `@UVCONFIRM`  | A value typed a second time, in another field, matches the first entry; the first is hidden while the second is typed | Text, beside a Text field of the same form with the same validation |
 
 Different tags on one field **compose** — all must pass, and each keeps its own
 save-block state. Several tags of the *same* kind on one field **branch**: the one
 whose condition is true applies. `@UVDELTA` tags that compare with different values
 or limit different directions, and `@UVRANGE` tags with different growth references,
 all apply instead.
-`@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER` may appear once per field. Both are
-covered below.
+`@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER` may appear once per field, and
+several `@UVCONFIRM` tags on one field must name the same first entry. These
+cases are covered below.
 
 ---
 
@@ -5372,7 +5375,8 @@ to texts. A reason given for an earlier value gets its own note instead
   own `when` and `blockSave`.
 - Never for `@UVUNIQUE`: a reason does not make a duplicate identifier safe.
   Never for `@UVWRITEONCE`: a locked field stays locked, and only the roles
-  that tag names can change it.
+  that tag names can change it. Never for `@UVCONFIRM`: a reason does not
+  make two different entries agree.
 - A reason is any value that is not blank by the test `@UVREQUIRED` uses:
   spaces, tabs, line breaks, no-break and other Unicode spaces, zero-width
   characters, byte-order marks, soft hyphens and other invisible characters
@@ -5832,6 +5836,171 @@ with date validation the form shows:
 
 ```text
 ⚠ Validator configuration error: @UVCOUNTER on "screen_seq": @UVCOUNTER writes a whole number, so the field takes no validation, "integer" or "number" — not "date_ymd".
+```
+
+---
+
+## `@UVCONFIRM` — values typed twice
+
+A value copied from a source, such as a phone number, a national ID or a lab
+result, can be checked by typing it twice. `@UVCONFIRM` sits on the field where
+the value is typed the second time and names the field of the first entry.
+While the two entries differ, the save is held. The first entry is hidden while
+the second is typed, so the second comes from the source and not from the
+screen. The module never changes either value.
+
+### Level 1 — a second entry
+
+```text
+# on: phone_confirm — the phone number typed a second time
+@UVCONFIRM=[phone]
+```
+
+`phone_confirm` is a second Text field on the same form as `phone`, with the
+same validation. Once `phone` holds a value, it shows as dots with a Show
+button beside it, and the note under `phone_confirm` reads "Type “Phone number”
+again here, from the source. The first entry is hidden until the two match."
+(the first field's label). The two entries are compared when the person leaves
+`phone_confirm`:
+
+- They match: `phone` shows again, and the note reads "✓ The two entries
+  match."
+- They differ: `phone` stays hidden, the note reads "✗ The two entries differ.
+  Check the source and type the second one again.", and the save is held.
+  When three second entries in a row differ, the note adds "If they keep
+  differing, check the source document: the first entry may be the wrong
+  one." Leaving the same second entry again does not count.
+
+`@UVCONFIRM="[phone]"` reads the same.
+
+### Level 2 — compare the digits only
+
+```text
+# on: mobile_confirm — spaces, dashes and brackets do not count
+@UVCONFIRM={"of":"[mobile]","compare":"digits"}
+```
+
+With `"compare":"digits"` only the digits 0 to 9 are compared, so
+`677 12 34 56` and `677-123-456` match, and so do `+(237) 677 123` and
+`237677123`. A dialling prefix is digits too: `+237 677` and `00237 677`
+differ. An entry with no digit 0 to 9 is compared as text. A field with a
+number validation compares its entries as numbers already (below), so the
+module refuses `"digits"` there.
+
+### Level 3 — paste, the save level, a condition, your own message
+
+```text
+# on: sample_id_confirm — paste allowed, the save asks first
+@UVCONFIRM={"of":"[sample_id]","paste":"allow","blockSave":"confirm"}
+# on: national_id_confirm — only for a person who has an ID card, with your own note
+@UVCONFIRM={"of":"[national_id]","when":"[has_id]='1'","message":"The two ID numbers differ. Read the card again."}
+# on: passport_confirm — letter case counts
+@UVCONFIRM={"of":"[passport_no]","caseSensitive":true}
+```
+
+- `paste`: `"refuse"`, the default, refuses paste, drag and drop and the
+  browser's other ways of putting in text the person did not type into the
+  second field, with the note "Paste is turned off here: type the value.",
+  and turns the browser's autocomplete off on it. `"allow"` lets them
+  through. A barcode reader that types the value as keys works either way.
+  Copy, cut and drag out of the hidden first entry are refused either way.
+- `blockSave`: `"hard"`, the default, holds the save while the entries
+  differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
+- `when`: the two entries are compared only while the condition holds.
+- `message`: replaces the line "The two entries differ. Check the source and
+  type the second one again." It may be a map of language ids to texts.
+- `caseSensitive`: letter case counts. Without it, A to Z compare without case,
+  so `ab12` and `AB12` match.
+
+### Semantics worth knowing
+
+- Both entries are trimmed at both ends before they are compared. Spaces
+  inside an entry count: `12 3` and `123` differ, unless `"compare"` is
+  `"digits"`. Only the letters A to Z are folded: `é` and `É` differ.
+- On a field with `integer`, `number` or one of the other number validations
+  (`number_1dp` to `number_4dp` and the comma-decimal forms) the entries are
+  compared as numbers: `5`, `5.0` and `05.00` match, `5.1` and `5.10` match,
+  and on a comma-decimal field `5,5` matches `5.5`.
+- Nothing is compared while the first entry is blank or holds a Missing Data
+  Code. A second entry typed with no first entry is a difference, and so is a
+  Missing Data Code typed second against a value. A first entry with no second
+  entry is "not confirmed": the note asks for the second entry and the save is
+  held as for a difference.
+- The entries are compared when the person leaves the second field, when the
+  person leaves the first field, and at save. They are never compared while a
+  field is being typed in. A second entry typed and never left is compared at
+  save.
+- Changing the first entry after a match hides it again, and the two are
+  compared again.
+- The tick answers an entry the person just made. A record saved with two
+  equal entries opens with no note.
+- The first entry is hidden only while it holds a value and the second entry
+  does not match it. Show shows the text, and pressing it again hides it. A
+  first field with `@PASSWORDMASK` is a password box already and gets no Show
+  button.
+- The field's type is never changed, so REDCap's validation, date picker and
+  branching logic go on working. Where the browser can hide the text of a box
+  it does so; elsewhere the text is made transparent and a row of dots is laid
+  over the box. REDCap's live piping of the first entry elsewhere on the page
+  is hidden while the first entry is. A screen reader is told "Hidden, so that
+  the next box is typed without looking at this one."
+- A pair in a row that branching logic hides is not compared.
+- On a survey, Previous Page and Save & Return Later are not held. On a survey
+  shown one section per page, both fields must be in one section.
+- `@UVJUSTIFY` does not stand for `@UVCONFIRM`: a reason does not make two
+  different entries agree.
+- Several `@UVCONFIRM` tags on one field, each with its own `when`, must name
+  the same `of`.
+- WCAG 2.2 success criterion 3.3.7 (Redundant Entry) asks that a form not make
+  a person type the same information twice, except where typing it again is
+  essential. Double entry to catch typing slips is that exception, so use the
+  tag where the second typing is the check.
+- The post-save audit logs a pair that differs, or a first entry with no
+  second, as a finding on the second field (`invalid-id-saved`), and the
+  Validation scan lists it as "Entries differ" or "Not confirmed".
+
+```text invalid
+# refused: needs the field whose value this field types again
+@UVCONFIRM
+# refused: must be one field reference
+@UVCONFIRM=phone
+# refused: with no event or instance
+@UVCONFIRM=[visit_1_arm_1][phone]
+# refused: needs "of"
+@UVCONFIRM={"compare":"digits"}
+# refused: "compare" must be exact or digits
+@UVCONFIRM={"of":"[phone]","compare":"loose"}
+# refused: "paste" must be refuse or allow
+@UVCONFIRM={"of":"[phone]","paste":"never"}
+# refused: takes no "references"
+@UVCONFIRM={"of":"[phone]","references":{"b":"[baseline_arm_1][phone]"}}
+```
+
+Once the data dictionary is read, the module also refuses an `of` that is not a
+field of the project, one that is not a Text field, one on another form, the
+field itself, and two fields with different validations. It refuses the record
+ID field as either entry, since the record ID is given before the form opens. A
+first field marked Identifier needs the second marked Identifier too, or an
+export that leaves identifiers out would still carry the copy. Both fields must
+be typed by the person, so neither may be a field REDCap or MyCap fills in
+itself (`@CALCTEXT`, `@CALCDATE`, `@DEFAULT`, `@SETVALUE`, `@PREFILL`, `@NOW`,
+`@TODAY` and their `-SERVER` and `-UTC` forms, `@USERNAME`, `@APPUSERNAME-APP`,
+`@LATITUDE`, `@LONGITUDE`, `@DOWNLOAD-COUNT`, `@LANGUAGE-CURRENT-FORM`,
+`@LANGUAGE-CURRENT-SURVEY`, MyCap's `@MC-PARTICIPANT-*` and `@MC-TASK-*`), a
+field with any form of `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM` or
+`@HIDDEN-SURVEY`, a field that searches an ontology, a field with `@UVCOUNTER`,
+which the module writes a number into, or a field with `@UVWRITEONCE`, since a
+slip in either entry could not be put right. The second field's label, field
+note, section header and `@PLACEHOLDER` may not pipe the first entry, which
+would show it beside the box where it is typed again. Once every rule is read,
+the module refuses two fields that confirm the same first entry, an `of` that
+is itself a second entry, and, on a survey shown one section per page, a pair
+in two sections. These refusals read the two fields and the project, so the
+block above cannot show them. With `phone` validated as a phone number and
+`phone_confirm` given no validation, the form shows:
+
+```text
+⚠ Validator configuration error: @UVCONFIRM on "phone_confirm": "of" names "[phone]", which has the validation "phone", and this field has none — give both the same validation, so the two entries are typed and compared alike.
 ```
 
 ---
@@ -7767,6 +7936,21 @@ No `blockSave`, `message` or `references`, and one tag per field. Changing `each
 `scope`, `with`, `key`, `distinct` or `caseSensitive` after numbers were given pauses
 the counter.
 
+### `@UVCONFIRM`
+
+| Key             | Type          | Default      | Notes |
+| --------------- | ------------- | ------------ | ----- |
+| `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM` or `@HIDDEN-SURVEY`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
+| `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits 0 to 9 alone; not on a field with a number validation |
+| `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and autocomplete in the second field; `allow` lets them through. Copy, cut and drag out of the hidden first entry are refused either way |
+| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
+| `when`          | string        | *(none)*     | Compared only while the condition holds |
+| `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
+| `caseSensitive` | boolean       | `false`      | Letter case counts |
+
+The short forms `@UVCONFIRM=[phone]` and `@UVCONFIRM="[phone]"` name `of` alone. No
+`references`.
+
 ### Keys several tags share
 
 | Key            | Type   | Tags | Notes |
@@ -7776,8 +7960,8 @@ the counter.
 | `message`    | string or map | every tag but `@UVALIDATE` and `@UVCOUNTER` | One string, or a map of language id to text ([Messages in several languages](#messages-in-several-languages)) |
 | `caseSensitive` | boolean | every tag but `@UVWRITEONCE` and `@UVJUSTIFY` | Exact-case text; see [Letter case](#letter-case) |
 
-`@UVALIDATE`, `@UVEXISTS`, `@UVRANGE`, `@UVWRITEONCE`, `@UVJUSTIFY` and
-`@UVCOUNTER` take no `references`. A key given twice in one tag's JSON is refused on
+`@UVALIDATE`, `@UVEXISTS`, `@UVRANGE`, `@UVWRITEONCE`, `@UVJUSTIFY`,
+`@UVCOUNTER` and `@UVCONFIRM` take no `references`. A key given twice in one tag's JSON is refused on
 every tag.
 
 ### `references` binding keys
@@ -8011,6 +8195,12 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVCOUNTER={"when":"[eligible]='1'","format":"S-{seq:4}"}          S-0001, S-0002, ...
 @UVCOUNTER={"when":"[eligible]='1'","key":["national_id"]}         a person screened twice keeps one number
 @UVCOUNTER={"each":"instance","format":"K{seq:5}"}                 one number per repeat instance
+
+# ── @UVCONFIRM — values typed twice ──────────────────────────────────────────
+@UVCONFIRM=[phone]                                                 the phone number typed a second time
+@UVCONFIRM={"of":"[mobile]","compare":"digits"}                    spaces, dashes and brackets do not count
+@UVCONFIRM={"of":"[sample_id]","paste":"allow"}                    paste allowed in the second field
+@UVCONFIRM={"of":"[national_id]","when":"[has_id]='1'"}            only while the condition holds
 
 # ── Events, repeating instruments, bindings (feature must be enabled) ────────
 @UVASSERT={"assert":"[weight]>=[baseline_arm_1][weight]"}
