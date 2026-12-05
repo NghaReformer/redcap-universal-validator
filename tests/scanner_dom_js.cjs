@@ -1033,8 +1033,10 @@ function boot(opts) {
     check('...and the camera opens again, the same camera', env.gum.length === gum0 + 1
       && env.gum[gum0].constraints.video.deviceId && env.gum[gum0].constraints.video.deviceId.exact === 'cam-back'
       && !env.gum[gum0].constraints.video.facingMode, env.gum[gum0] && env.gum[gum0].constraints);
-    await until(() => /Point the camera/.test(env.status() || ''));
-    check('...and reads again', /Point the camera/.test(env.status() || '') && env.dialog() !== null && !/uvcam-paused/.test(env.dialog().className), env.status());
+    const looks0 = env.decodes.length;
+    await until(() => env.decodes.length >= looks0 + 2);
+    check('...and reads again, the line still saying what Undo last did (review L6)', /Took .* out of the field\. 11 of 12 IDs/.test(env.status() || '')
+      && env.dialog() !== null && !/uvcam-paused/.test(env.dialog().className), env.status());
     later();
     env.scene = { text: read[11], format: 'QRCode' };
     await until(() => env.members().length === 12);
@@ -2621,6 +2623,10 @@ function boot(opts) {
     env.scene = (img) => (img.draw[3] === 1280 ? two.concat([{ text: 'C3', format: 'QRCode', x: 650, y: 420, w: 60, h: 60 }]) : []);
     await until(() => /3 IDs are inside the frame/.test(env.status() || ''));
     check('...a new set is offered', !!env.btn('C3, QR code') && targets(stage).length === 3);
+    const list = env.find(env.dialog(), (x) => /uvcam-choices/.test(x.className))[0];
+    const named = list && list.getAttribute('aria-labelledby');
+    check('...the list is named by the question over it, said once (review Info)', !!named && list.getAttribute('aria-label') === null
+      && !!env.doc.getElementById(named) && env.doc.getElementById(named).textContent === 'Which ID goes in the field?', named);
     env.btn('C3, QR code').fire('click');
     await until(() => !env.dialog());
     check('...a choice from the list goes in', env.inputs.sid.value === 'C3', env.inputs.sid.value);
@@ -2671,6 +2677,262 @@ function boot(opts) {
       && choices.join('|') === 'B2, QR code|A1, QR code', [m.map((x) => x.style.left), choices]);
     env.btn('Close').fire('click');
   }
+  /* two IDs inside the frame, for the review's tests of a choice */
+  const TWO = [{ text: 'A1', format: 'QRCode', x: 600, y: 360, w: 60, h: 60 }, { text: 'B2', format: 'QRCode', x: 700, y: 360, w: 60, h: 60 }];
+  const PICK2 = (env) => /2 IDs are inside the frame/.test(env.status() || '');
+  const OFF = (env) => /turned off after a minute/.test(env.status() || '');
+  {
+    /* review L3: the held picture is read once more, and each number sits on its code there */
+    const env = boot();
+    env.press();
+    await until(() => POINT(env));
+    const stage = sized(env);
+    let whole = 0;
+    const placed = (dx) => [{ text: 'A1', format: 'QRCode', x: 560 + dx, y: 330, w: 80, h: 80 }, { text: 'B2', format: 'QRCode', x: 720 + dx, y: 390, w: 60, h: 60 }];
+    env.scene = (img) => (img.draw[3] === 1280 ? placed(++whole > 1 ? 40 : 0) : []);
+    await until(() => PICK2(env));
+    const d0 = env.decodes.length;
+    await sleep(250);
+    const s = Math.max(560 / 1280, 340 / 720);
+    const at = (x, y) => [Math.round(280 + (x - 640) * s) + 'px', Math.round(170 + (y - 360) * s) + 'px'];
+    const m = targets(stage);
+    check('review L3: the held picture is read once, no more', whole === 2 && env.decodes.length === d0, [whole, env.decodes.length - d0]);
+    check('...the numbers move onto the codes where the held picture shows them', m.length === 2 && m[0].style.left === at(600, 330)[0] && m[1].style.left === at(760, 390)[0]
+      && m[1].style.top === at(760, 390)[1] && m[0].children[0].textContent === '1', m.map((x) => [x.style.left, x.style.top]));
+    m[1].fire('click');
+    const green = stage.children.filter((x) => /uvcam-mark\b/.test(x.className));
+    check('...a tap puts that one in, the green box where it was tapped', env.inputs.sid.value === 'B2' && green.length === 1 && green[0].style.left === at(760, 390)[0]);
+    await until(() => !env.dialog());
+  }
+  {
+    const env = boot();
+    env.press();
+    await until(() => POINT(env));
+    const stage = sized(env);
+    let whole = 0;
+    env.scene = (img) => (img.draw[3] === 1280 ? (++whole > 1 ? [{ text: 'A1', format: 'QRCode', x: 640, y: 330, w: 80, h: 80 }]
+      : [{ text: 'A1', format: 'QRCode', x: 560, y: 330, w: 80, h: 80 }, { text: 'B2', format: 'QRCode', x: 720, y: 390, w: 60, h: 60 }]) : []);
+    await until(() => PICK2(env));
+    await sleep(100);
+    const s = Math.max(560 / 1280, 340 / 720), m = targets(stage);
+    check('review L3: an ID the held picture does not show again: every number stays where it was read', m.length === 2
+      && m[0].style.left === Math.round(280 + (560 - 640) * s) + 'px' && m[1].style.left === Math.round(280 + (720 - 640) * s) + 'px', m.map((x) => x.style.left));
+    env.btn('Close').fire('click');
+  }
+  {
+    /* the numbers are drawn once the list is in: the list takes room from the picture (found in the browser check of review L3) */
+    const env = boot();
+    let ro = null;
+    env.win.ResizeObserver = class { constructor(cb) { this.cb = cb; ro = this; } observe(el) { this.el = el; } disconnect() { this.off = true; } };
+    env.press();
+    await until(() => POINT(env));
+    const st = env.find(env.dialog(), (x) => /uvcam-stage/.test(x.className))[0];
+    const panel = () => env.find(env.dialog(), (x) => /uvcam-pickpanel/.test(x.className))[0];
+    let tall = 500;
+    st.clientWidth = 560;
+    Object.defineProperty(st, 'clientHeight', { get: () => (panel() && !panel().hidden ? 340 : tall), configurable: true });
+    let whole = 0;
+    /* the held picture shows only one of the two again, so the second read moves nothing */
+    env.scene = (img) => (img.draw[3] === 1280 ? (++whole > 1 ? [{ text: 'A1', format: 'QRCode', x: 560, y: 330, w: 80, h: 80 }]
+      : [{ text: 'A1', format: 'QRCode', x: 560, y: 330, w: 80, h: 80 }, { text: 'B2', format: 'QRCode', x: 720, y: 390, w: 60, h: 60 }]) : []);
+    await until(() => PICK2(env));
+    const top = (h, y) => Math.round(h / 2 + (y - 360) * Math.max(560 / 1280, h / 720)) + 'px';
+    let m = targets(st);
+    check('the numbers are placed on the picture as it is once the list of IDs is under it', m.length === 2 && m[0].style.top === top(340, 330) && m[1].style.top === top(340, 390),
+      m.map((x) => x.style.top));
+    check('...the camera watches the picture box\'s size', !!ro && ro.el === st);
+    Object.defineProperty(st, 'clientHeight', { get: () => 400, configurable: true });
+    ro.cb();
+    m = targets(st);
+    check('...and the numbers follow when the box changes size', m.length === 2 && m[0].style.top === top(400, 330) && m[1].style.top === top(400, 390), m.map((x) => x.style.top));
+    env.btn('Close').fire('click');
+    check('...the watch ends with the dialog', ro.off === true);
+  }
+  {
+    /* review M1: the minute with nothing read runs while a choice waits */
+    const env = boot({ timing: { idle: 600 } });
+    env.press();
+    await until(() => POINT(env));
+    const stage = sized(env);
+    env.scene = (img) => (img.draw[3] === 1280 ? TWO : []);
+    await until(() => PICK2(env));
+    await until(() => OFF(env), 3000);
+    const d = env.dialog();
+    check('review M1: a choice left waiting: the camera turns off, the picture lets go, the list goes, focus on Close',
+      env.tracks.every((t) => t.stopped) && /uvcam-paused/.test(d.className) && !/uvcam-frozen/.test(d.className) && targets(stage).length === 0
+      && !env.btn('A1, QR code') && !!env.focused && env.focused.textContent === 'Close', [env.status(), d.className]);
+    shownBtn(env, 'Turn the camera on').fire('click');
+    await until(() => PICK2(env));
+    check('...turned on again, the same IDs are offered again: the person never went back from them', !!env.btn('A1, QR code') && targets(stage).length === 2, env.status());
+    env.btn('Close').fire('click');
+  }
+  {
+    const env = boot({ timing: { idle: 600 } });
+    env.press();
+    await until(() => POINT(env));
+    env.scene = (img) => (photoOnly(img) ? [{ text: 'FC1-0589C', format: 'QRCode' }, { text: 'FC3-0179J', format: 'QRCode' }] : null);
+    const fileInput = env.find(env.dialog(), (x) => x.type === 'file')[0];
+    fileInput.files = [{ name: 'IMG_rack.jpg' }];
+    fileInput.fire('change');
+    await until(() => /The photo holds 2 IDs/.test(env.status() || ''));
+    await until(() => OFF(env), 3000);
+    check('review M1: a photo\'s list left waiting: the camera still turns off, the list stays', env.tracks.every((t) => t.stopped) && !!env.btn('FC1-0589C, QR code'), env.status());
+    shownBtn(env, 'Turn the camera on').fire('click');
+    await until(() => env.tracks.some((t) => !t.stopped));
+    await sleep(60);
+    check('...turned on again, the list keeps its words (review M2)', /The photo holds 2 IDs/.test(env.status() || '') && !!env.btn('FC1-0589C, QR code'), env.status());
+    env.btn('FC3-0179J, QR code').fire('click');
+    await until(() => !env.dialog());
+    check('...and a choice from it still goes in', env.inputs.sid.value === 'FC3-0179J', env.inputs.sid.value);
+  }
+  {
+    const env = boot({ decoderFails: 'NetworkError', timing: { idle: 300 } });
+    env.press();
+    await until(() => /did not load/.test(env.status() || ''));
+    await until(() => OFF(env), 2500);
+    check('review M1: the reader did not load and nothing was pressed: the camera still turns off, Reload the code reader stays',
+      env.tracks.every((t) => t.stopped) && !!shownBtn(env, 'Reload the code reader') && !!shownBtn(env, 'Turn the camera on'), env.status());
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review M2: the camera stops and starts while a choice waits (the photo picker hid the page) */
+    const env = boot();
+    env.press();
+    await until(() => POINT(env));
+    const stage = sized(env);
+    env.scene = (img) => (img.draw[3] === 1280 ? TWO : []);
+    await until(() => PICK2(env));
+    env.btn('Use a photo instead').fire('click');
+    env.doc.visibilityState = 'hidden';
+    env.doc.fire('visibilitychange');
+    check('review M2: the picker hides the page: the camera stops, the dialog waits', env.tracks.every((t) => t.stopped) && env.dialog() !== null);
+    env.scene = () => [];
+    env.doc.visibilityState = 'visible';
+    env.doc.fire('visibilitychange');
+    await until(() => POINT(env));
+    const d0 = env.decodes.length;
+    await until(() => env.decodes.length >= d0 + 2);
+    check('review M2: back with no photo: the choice goes with the held picture, and the camera reads again',
+      !env.btn('A1, QR code') && !/uvcam-frozen/.test(env.dialog().className) && targets(stage).length === 0 && POINT(env), env.status());
+    env.scene = (img) => (img.draw[3] === 1280 ? TWO : []);
+    await until(() => PICK2(env));
+    check('...the same IDs are offered again', !!env.btn('A1, QR code') && targets(stage).length === 2);
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review M3: two codes refused for different reasons, reported in turn: one low tone, one reason on the line */
+    const env = boot({ rules: SHAPED });
+    env.press();
+    await until(() => POINT(env));
+    const url = { text: 'https://example.org/lot/42', format: 'QRCode' }, broken = { text: 'AB\ncd', format: 'QRCode' };
+    let k = 0;
+    const said = [];
+    env.scene = () => { if (k++ > 1) said.push(env.status()); return k % 2 ? [url, broken] : [broken, url]; };
+    await until(() => said.length >= 6);
+    check('review M3: codes refused for different reasons: one low tone', JSON.stringify(env.tones) === '[220]', env.tones);
+    check('...and the line keeps one reason, not each in turn', said.every((x) => x === said[0]) && /not an ID for this field/.test(said[0]), said);
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review M3: each view sees another refused code */
+    const env = boot({ rules: SHAPED });
+    env.press();
+    await until(() => POINT(env));
+    const url = { text: 'https://example.org/lot/42', format: 'QRCode' }, broken = { text: 'AB\ncd', format: 'QRCode' };
+    let k = 0;
+    const said = [];
+    env.scene = (img) => { if (k++ > 1) said.push(env.status()); return img.draw[3] === 1280 ? [url] : [broken]; };
+    await until(() => said.length >= 6);
+    check('review M3: the whole picture and its centre each see another refused code: one low tone, one reason',
+      JSON.stringify(env.tones) === '[220]' && said.every((x) => x === said[0]) && /not an ID for this field/.test(said[0]), [env.tones, said]);
+    env.scene = () => [broken];
+    await until(() => /line break/.test(env.status() || ''), 3000);
+    check('...once the first is gone for 1.5 s, the other\'s reason shows, with its own tone', /line break/.test(env.status() || '') && JSON.stringify(env.tones) === '[220,220]', [env.status(), env.tones]);
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review L1: the reader stops answering on a photo: the reader is at fault, not the picture */
+    const env = boot();
+    env.press();
+    await until(() => POINT(env));
+    const sd = env.NS.scanDecoder, real = sd.decodeAll;
+    sd.decodeAll = (img, max) => (photoOnly(img) ? Promise.reject(Object.assign(new Error('x'), { name: 'StalledError' })) : real.call(sd, img, max));
+    const fileInput = env.find(env.dialog(), (x) => x.type === 'file')[0];
+    fileInput.files = [{ name: 'IMG_1.jpg' }];
+    fileInput.fire('change');
+    await until(() => /stopped answering/.test(env.status() || ''));
+    const reload = shownBtn(env, 'Reload the code reader');
+    check('review L1: a photo the reader never answered: the reader stopped, Reload the code reader, a low tone; the picture is not blamed',
+      !!reload && !/cannot be read here/.test(env.status()) && JSON.stringify(env.tones) === '[220]', [env.status(), env.tones]);
+    const d0 = env.decodes.length;
+    await sleep(250);
+    check('...the camera\'s looks stop with the reader', env.decodes.length === d0, env.decodes.length - d0);
+    sd.decodeAll = real;
+    reload.fire('click');
+    await until(() => POINT(env));
+    env.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => !env.dialog());
+    check('...reloaded, it reads', env.inputs.sid.value === 'FC1-0589C');
+  }
+  {
+    /* review L2: the camera's Try again and the reader's button, both on at once, are told apart */
+    const env = boot({ cameraError: 'NotAllowedError', decoderFails: 'NetworkError' });
+    env.press();
+    await until(() => !!shownBtn(env, 'Reload the code reader') && !!shownBtn(env, 'Try again'));
+    check('review L2: a refused camera and a reader that did not load: two buttons, two names', !!shownBtn(env, 'Try again') && !!shownBtn(env, 'Reload the code reader'));
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review L4: a code back in view takes the hint away, even one outside the frame */
+    const env = boot({ timing: { hint: 150 } });
+    env.press();
+    await until(() => POINT(env));
+    sized(env);
+    await until(() => /No code found yet/.test(env.status() || ''), 2000);
+    check('the hint says to change the zoom (it may be too far in or too far out)', /or change the zoom\.$/.test(env.status()), env.status());
+    env.scene = (img) => (img.draw[3] === 1280 ? [{ text: 'FC1-0589C', format: 'QRCode', x: 30, y: 30, w: 40, h: 40 }] : []);
+    await until(() => POINT(env));
+    check('review L4: a code in view outside the frame takes the hint away, and does not go in', POINT(env) && env.inputs.sid.value === '', env.status());
+    env.btn('Close').fire('click');
+  }
+  {
+    /* review L5: a control under the focus that hides takes the focus to Close */
+    const env = boot({ timing: { idle: 300 } });
+    env.press();
+    await until(() => POINT(env));
+    env.btn('2×').focus();
+    await until(() => OFF(env), 2500);
+    check('review L5: focus on the zoom when the camera turns off: it moves to Close', !!env.focused && env.focused.textContent === 'Close', env.focused && env.focused.textContent);
+    env.btn('Close').fire('click');
+    const e2 = boot({ devices: TWO_CAMS });
+    e2.press();
+    await until(() => POINT(e2) && e2.btn('Switch camera') && !e2.btn('Switch camera').hidden);
+    sized(e2);
+    const sw = e2.btn('Switch camera');
+    e2.scene = (img) => (img.draw[3] === 1280 ? TWO : []);
+    await until(() => PICK2(e2));
+    check('...Switch camera hides while the picture holds still', sw.hidden === true);
+    e2.btn('Back to the camera').fire('click');
+    check('...and shows again with the camera running', sw.hidden === false);
+    e2.btn('Close').fire('click');
+  }
+  {
+    /* review H1: a rule whose "when" is false now refuses no code by its shape */
+    const rules = [{ type: 'single', fields: ['sid'], idPattern: 'FC[0-9]-[0-9]{4}[0-9A-Z]', when: "[stype]='1'" }];
+    const env = boot({ rules, fields: [{ name: 'sid', label: 'Specimen ID' }, { name: 'stype', value: '2' }] });
+    env.press();
+    await until(() => POINT(env));
+    env.scene = { text: 'https://example.org/lot/42', format: 'QRCode' };
+    await until(() => !env.dialog());
+    check('review H1: the rule does not apply now ("when" false): a code of another shape goes in', env.inputs.sid.value === 'https://example.org/lot/42', env.status());
+    const e2 = boot({ rules, fields: [{ name: 'sid', label: 'Specimen ID' }, { name: 'stype', value: '1' }] });
+    e2.press();
+    await until(() => POINT(e2));
+    e2.scene = { text: 'https://example.org/lot/42', format: 'QRCode' };
+    await until(() => /not an ID for this field/.test(e2.status() || ''));
+    check('...the same rule with "when" true refuses it', e2.inputs.sid.value === '' && e2.dialog() !== null, e2.status());
+    e2.btn('Close').fire('click');
+  }
   {
     /* U-12: a hint when nothing is in view */
     const env = boot({ timing: { hint: 150 } });
@@ -2717,12 +2979,12 @@ function boot(opts) {
     env.btn('Close').fire('click');
   }
   {
-    /* U-18: Try again, in the dialog */
+    /* U-18: the reader again, in the dialog; its button is named apart from the camera's Try again (review L2) */
     const env = boot({ decoderFails: 'NetworkError', decoderFailsOnce: true });
     env.press();
     await until(() => /did not load/.test(env.status() || ''));
-    const again = shownBtn(env, 'Try again');
-    check('U-18: the reader did not load: the dialog offers Try again', !!again && /press Try again/.test(env.status()), env.status());
+    const again = shownBtn(env, 'Reload the code reader');
+    check('U-18: the reader did not load: the dialog offers Reload the code reader', !!again && /press Reload the code reader/.test(env.status()) && !shownBtn(env, 'Try again'), env.status());
     again.fire('click');
     await until(() => POINT(env));
     check('...which loads it again in the same dialog, and hides itself', env.inits === 2 && again.hidden === true, env.inits);
@@ -2732,7 +2994,7 @@ function boot(opts) {
     const e2 = boot({ decoderFails: true });
     e2.press();
     await until(() => /not available on this server/.test(e2.status() || ''));
-    check('...a server that forbids WebAssembly gets no Try again: it would fail the same way', !shownBtn(e2, 'Try again'));
+    check('...a server that forbids WebAssembly gets no Reload the code reader: it would fail the same way', !shownBtn(e2, 'Reload the code reader'));
     e2.btn('Close').fire('click');
   }
   {
@@ -2781,13 +3043,14 @@ function boot(opts) {
     env.btn('2×').fire('click');
     env.scene = { text: 'FC1-0589C', format: 'QRCode' };
     await until(() => !env.dialog());
-    check('U-11: the camera that read the code and the zoom are kept', st.m['uv.scan.camera'] === 'cam-front' && st.m['uv.scan.zoom'] === '2', st.m);
-    check('...and nothing else: no value, no picture', Object.keys(st.m).every((k) => k === 'uv.scan.camera' || k === 'uv.scan.zoom'), Object.keys(st.m));
+    check('U-11: the camera that read the code, the way it faces and the zoom are kept', st.m['uv.scan.camera'] === 'cam-front' && st.m['uv.scan.facing'] === 'user' && st.m['uv.scan.zoom'] === '2', st.m);
+    check('...and nothing else: no value, no picture', Object.keys(st.m).every((k) => k === 'uv.scan.camera' || k === 'uv.scan.facing' || k === 'uv.scan.zoom'), Object.keys(st.m));
     const e2 = boot({ devices: TWO_CAMS });
     e2.win.localStorage = st;
     e2.press();
     const v = e2.gum[0].constraints.video;
-    check('...the next press asks for that camera first, as an ideal, without the back-camera direction', !!v.deviceId && v.deviceId.ideal === 'cam-front' && v.deviceId.exact === undefined && v.facingMode === undefined, v);
+    check('...the next press asks for that camera first, as an ideal, then a camera facing the same way, not the back camera (review M4)',
+      !!v.deviceId && v.deviceId.ideal === 'cam-front' && v.deviceId.exact === undefined && !!v.facingMode && v.facingMode.ideal === 'user' && v.facingMode.exact === undefined, v);
     await until(() => POINT(e2));
     check('...and opens at the zoom kept', e2.NS.camera.zoom() === 2 && e2.btn('2×').getAttribute('aria-pressed') === 'true');
     e2.btn('1×').fire('click');
@@ -2800,6 +3063,32 @@ function boot(opts) {
     e3.scene = { text: 'FC1-0589C', format: 'QRCode' };
     await until(() => !e3.dialog());
     check('...storage that refuses changes nothing: the scan works', e3.inputs.sid.value === 'FC1-0589C' && !e3.gum[0].constraints.video.deviceId);
+    /* a camera that does not say which way it faces: its id alone is kept */
+    const s4 = store();
+    const e4 = boot({ settings: { deviceId: 'cam-usb', facingMode: undefined } });
+    e4.win.localStorage = s4;
+    s4.m['uv.scan.facing'] = 'user';
+    e4.press();
+    await until(() => POINT(e4));
+    e4.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => !e4.dialog());
+    check('...a camera that names no direction: the id is kept, and a direction kept before is dropped', s4.m['uv.scan.camera'] === 'cam-usb' && s4.m['uv.scan.facing'] === undefined, s4.m);
+    const e5 = boot();
+    e5.win.localStorage = s4;
+    e5.press();
+    const v5 = e5.gum[0].constraints.video;
+    check('...and the next press asks for it with no direction', v5.deviceId.ideal === 'cam-usb' && v5.facingMode === undefined, v5);
+    await until(() => POINT(e5));
+    e5.btn('Close').fire('click');
+    /* a direction kept with no camera id is not used alone */
+    const s6 = store();
+    s6.m['uv.scan.facing'] = 'user';
+    const e6 = boot();
+    e6.win.localStorage = s6;
+    e6.press();
+    check('...a direction kept without a camera changes nothing: the back camera first', e6.gum[0].constraints.video.facingMode.ideal === 'environment' && !e6.gum[0].constraints.video.deviceId);
+    await until(() => POINT(e6));
+    e6.btn('Close').fire('click');
   }
   {
     /* U-7: the Sound button */
@@ -2844,6 +3133,21 @@ function boot(opts) {
     check('...a code refused: one low tone', JSON.stringify(env.tones) === '[880,660,660,220]', env.tones);
     env.btn('Undo last').fire('click');
     check('...Undo last takes the count back down', tally().textContent === '0 / 4', tally().textContent);
+    env.btn('Done').fire('click');
+  }
+  {
+    /* no expectedIds: no count on the picture until a code goes in, and none again after Undo last */
+    const env = rackEnv({ noRule: true });
+    env.press('rack');
+    await until(() => POINT(env));
+    const tally = () => env.find(env.dialog(), (x) => /uvcam-tally/.test(x.className))[0];
+    check('U-7: with no expectedIds the picture shows no count before a code', tally().hidden === true && tally().textContent === '');
+    env.scene = [{ text: 'AB12', format: 'QRCode', x: 100, y: 100, w: 40, h: 40 }];
+    await until(() => env.inputs.rack.value === 'AB12');
+    env.scene = null;
+    check('...then the codes added: "1"', tally().hidden === false && tally().textContent === '1', tally().textContent);
+    env.btn('Undo last').fire('click');
+    check('...and none again after Undo last', tally().hidden === true && tally().textContent === '', tally().textContent);
     env.btn('Done').fire('click');
   }
   {

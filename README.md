@@ -612,9 +612,10 @@ the Validation scan, the project page that checks saved records.)
   centre is inside the aiming frame counts, so the label beside the one aimed
   at is never written. A 2D code, or a 1D barcode with its own check character
   (Code 128, Code 93, EAN, UPC), is taken on its first read; Code 39, Codabar
-  and ITF after the same text on two looks in a row. When the rule gives the
-  shape of its IDs (`idPattern`, or a `pattern` on its `alternates`), a code
-  of another shape (a box's EAN-13, a URL) is refused and the camera stays on. With two or more IDs
+  and ITF once the same text comes back within three looks. When the rule
+  that applies gives the shape of its IDs (`idPattern`, or a `pattern` on its
+  `alternates`), a code of another shape (a box's EAN-13, a URL) is refused
+  and the camera stays on. With two or more IDs
   inside the frame, the picture holds still with each ID numbered on it: tap
   the one to put in, or choose it in the list under the picture. The code
   replaces the value, with the events, calculations and branching logic of a
@@ -646,10 +647,11 @@ the Validation scan, the project page that checks saved records.)
   A pooled field shows its count on the picture ("3 / 12"). With no code in
   view for 4 seconds the dialog gives a hint on distance and light, and after
   a minute with nothing read or pressed the camera turns off until "Turn the
-  camera on". A refused or busy camera, and a code reader that did not load,
-  get a Try again button in the dialog. The device keeps the camera that last
-  read a code, the zoom and the Sound choice for the next scan (in
-  `localStorage`, never a value or a picture). On a phone the buttons stay at
+  camera on". A refused or busy camera gets a Try again button in the dialog,
+  and a code reader that did not load or stopped answering gets Reload the
+  code reader. The device keeps the camera that last read a code, the way it
+  faces, the zoom and the Sound choice for the next scan (in `localStorage`,
+  never a value or a picture). On a phone the buttons stay at
   the bottom of the screen, and a phone held sideways shows the picture on the
   left. Escape, Close, leaving the page or hiding the tab stop the camera.
 - **Hand-held scanners.** In a pooled Text field, Enter adds the separator
@@ -2804,8 +2806,8 @@ check-character primitive, but the full runtime path the module actually uses:
   aiming frame, one read for a 2D code or Code 128 and two for Code 39, the
   choice between two IDs in the frame, the write with its events, a rack in
   reading order, Undo last, `expectedIds`, Enter as the separator, the light,
-  the sounds, the idle switch-off, Try again, every failure message, and
-  locked or read-only boxes;
+  the sounds, the idle switch-off, Try again and Reload the code reader,
+  every failure message, and locked or read-only boxes;
   it also passes on `js/engine.min.js`. `tests/scan_decoder_js.cjs` reads the
   pictures of `tests/scan_corpus/` with the vendored reader, in a worker and in
   the page, and checks that nothing is fetched from outside the module.

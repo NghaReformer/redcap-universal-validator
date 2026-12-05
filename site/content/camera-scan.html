@@ -15,9 +15,10 @@ a wrong ID is caught at once.</p>
 <li><strong>A single-value field.</strong> Only a code whose centre is inside the aiming
     frame counts, so the label beside the one aimed at is never written. A 2D code, or a
     1D barcode with its own check character (Code 128, Code 93, EAN, UPC), is taken on its
-    first read; Code 39, Codabar and ITF after the same text on two looks in a row. With
-    <code>idPattern</code> (or a <code>pattern</code> on the <code>alternates</code>), a
-    code of another shape (a box's EAN-13, a URL) is refused and the camera stays on. With
+    first read; Code 39, Codabar and ITF once the same text comes back within three looks.
+    With <code>idPattern</code> (or a <code>pattern</code> on the <code>alternates</code>)
+    on the rule that applies, a code of another shape (a box's EAN-13, a URL) is refused
+    and the camera stays on. With
     two or more IDs inside the frame the picture holds still and numbers them: tap one, or
     choose it in the list under the picture. The code replaces the value, with the events,
     calculations and branching logic of a typed value; a green box shows on it, and the
@@ -50,13 +51,13 @@ already in the field two middle tones, a refused code one low tone; a phone vibr
 match, and the Sound button turns the tones off. A pooled field shows its count on the
 picture. With nothing in view for 4 seconds the dialog gives a hint on distance and
 light, and after a minute with nothing read or pressed the camera turns off until the
-person turns it on again. The device keeps the camera that last read a code, the zoom
-and the Sound choice (never a value or a picture). On a phone the buttons stay at the
+person turns it on again. The device keeps the camera that last read a code, the way it
+faces, the zoom and the Sound choice (never a value or a picture). On a phone the buttons stay at the
 bottom of the screen, and held sideways the picture fills the left half. Escape, Close,
 leaving the page or hiding the tab stop the camera. Every failure (a refused camera, no
 camera, a camera in use, a server that blocks it) names the next step; a refused or
-busy camera and a code reader that did not load get Try again in the dialog, and the
-photo and the typed code stay available. On a survey the dialog says that the camera
+busy camera gets Try again in the dialog, a code reader that did not load gets Reload
+the code reader, and the photo and the typed code stay available. On a survey the dialog says that the camera
 picture stays on the device.</p>
 
 <h2>Settings</h2>

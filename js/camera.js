@@ -417,7 +417,7 @@
         if (focusCap) focusCap = false;
         else if (light) {
           torchBroken = true; torchCap = false; torchOn = false;
-          lightBtn.hidden = true;
+          hideButton(lightBtn);
           lightBtn.setAttribute('aria-pressed', 'false');
           wantLight = keptLight = false;
         } else if (hwZoom) {
@@ -489,9 +489,11 @@
       if (closed) return;
       var why = err === 'noApi' ? 'noApi' : reasonOf(err);
       broken = true;
+      var lost = controlsLose();
       if (!/\buvcam-off\b/.test(dlg.className)) dlg.className += ' uvcam-off';
       zoomRow.hidden = true; zoomRow.style.display = 'none';
       lightBtn.hidden = true; switchBtn.hidden = true;
+      if (lost) focusClose();
       retryBtn.hidden = !RETRY[why];
       say(message(why), true);
       if (opts.onStart) opts.onStart({ ok: false, reason: why, error: err && err.name });
@@ -501,7 +503,18 @@
     function hideButton(b) {
       var had = !b.hidden && document.activeElement === b;
       b.hidden = true;
-      if (had) { try { closeBtn.focus(); } catch (e) { /* focus is best effort */ } }
+      if (had) focusClose();
+    }
+    function focusClose() { try { closeBtn.focus(); } catch (e) { /* focus is best effort */ } }
+    /* Whether focus is on a control that a pause, a hold or a failure hides:
+       the zoom row (the Sound button among them), Light, Switch camera. The
+       caller hands focus to Close after hiding them (review L5). */
+    function controlsLose() {
+      var a = document.activeElement;
+      if (!a) return false;
+      if (a === lightBtn || a === switchBtn) return true;
+      for (var x = a; x; x = x.parentNode) if (x === zoomRow) return true;
+      return false;
     }
     /* Try again: ask for the camera again, in this press, once the person
        allowed it or closed the app that held it (review U-18). */
@@ -555,6 +568,7 @@
        resume() opens the same camera again. */
     function pause() {
       if (closed || paused || broken) return;   /* a camera that did not open stays as it is */
+      var lost = controlsLose();
       thaw();
       paused = true;
       stopStream(stream);
@@ -562,6 +576,7 @@
       try { video.srcObject = null; } catch (e) { /* nothing to release */ }
       dlg.className += ' uvcam-paused';
       lightBtn.hidden = true; switchBtn.hidden = true;
+      if (lost) focusClose();
     }
     function resume() {
       if (closed || !paused) return;
@@ -589,6 +604,7 @@
       stopStream(stream);
       stream = null; track = null;
       if (pickTimer) { clearTimeout(pickTimer); pickTimer = null; }
+      if (sizeWatch) { try { sizeWatch.disconnect(); } catch (e) { /* gone */ } sizeWatch = null; }
       try { video.srcObject = null; } catch (e) { /* nothing to release */ }
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
       listeners = [];
@@ -639,7 +655,7 @@
       img.aim = region(AIM_X, AIM_Y);
       img.view = region(0, 0);
       /* what place() needs to find a point of this picture on the screen */
-      img.geo = { w: w, h: h, ow: ow, oh: oh, z: z, l: hwZoom ? 1 : level, mirror: mirror };
+      img.geo = { w: w, h: h, ow: ow, oh: oh, z: z, l: hwZoom ? 1 : level, mirror: mirror, ex: ex };
       return img;
     }
     function flash() {
@@ -706,9 +722,13 @@
     function freeze() {
       if (closed || paused || broken || !stream) return false;
       if (frozen) return true;
+      var lost = controlsLose();
       frozen = true;
       try { if (typeof video.pause === 'function') video.pause(); } catch (e) { /* the picture runs on */ }
       dlg.className += ' uvcam-frozen';
+      /* the zoom hides, and Switch camera too: a held picture keeps its camera */
+      switchBtn.hidden = true;
+      if (lost) focusClose();
       return true;
     }
     /* the codes off the picture and the hold let go, without playing it (pause() stops it next) */
@@ -717,6 +737,7 @@
       if (!frozen) return false;
       frozen = false;
       dlg.className = dlg.className.replace(/\s*\buvcam-frozen\b/g, '');
+      switchBtn.hidden = closed || paused || broken || cams.length < 2;
       return true;
     }
     function unfreeze() {
@@ -761,6 +782,15 @@
     on(retryBtn, 'click', retry);
     /* a phone turned: the codes drawn on the picture move with it */
     on(window, 'resize', function () { if (markSet) drawMarks(); });
+    /* the picture box changes size as the controls under it come and go (the
+       list of IDs to choose from): the codes drawn on it follow */
+    var sizeWatch = null;
+    if (typeof window.ResizeObserver === 'function') {
+      try {
+        sizeWatch = new window.ResizeObserver(function () { if (markSet && !closed) drawMarks(); });
+        sizeWatch.observe(stage);
+      } catch (e) { sizeWatch = null; }
+    }
     on(lightBtn, 'click', toggleLight);
     on(video, 'loadedmetadata', function () { lightCheck(); });
     on(switchBtn, 'click', switchCamera);
@@ -843,7 +873,13 @@
       clearMarks: clearMarks,
       tally: tally,
       /* the camera that read a code: the next press on this device asks for it first (review U-11) */
-      remember: function () { if (lastDevice) pref('camera', lastDevice); },
+      remember: function () {
+        if (!lastDevice) return;
+        pref('camera', lastDevice);
+        /* the way it faces, so a camera that is gone gives way to one on the same side (review M4) */
+        var s = track && typeof track.getSettings === 'function' ? track.getSettings() : {};
+        pref('facing', s && (s.facingMode === 'user' || s.facingMode === 'environment') ? s.facingMode : null);
+      },
       element: dlg,
       get running() { return !closed && !!stream; },
       get paused() { return paused; },

@@ -1161,7 +1161,7 @@ allow the camera for this site (the dialog says where, for an iPhone or iPad,
 an Android phone or a computer) and press *Try again* in the dialog.
 *"The camera is in use by another app"*: close the video call or camera app,
 then press *Try again*. *"The code reader did not load"* or *"stopped
-answering"*: check the connection and press *Try again*.
+answering"*: check the connection and press *Reload the code reader*.
 *"This server does not let pages use the camera"* or *"Scanning is not
 available on this server"*: the web server blocks the camera or the code
 reader; the administrator's checklist is in [`INSTALL.md`](INSTALL.md). In

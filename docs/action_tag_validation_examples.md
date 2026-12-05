@@ -452,9 +452,10 @@ staff pages, naming the values it takes. The rule's checks keep running: a wrong
 **Single mode** (a single-value rule). The button opens the camera. Only a code whose
 centre is inside the aiming frame counts, so the label beside the one aimed at is never
 written. A QR code, a Data Matrix code or a 1D barcode with its own check character
-(Code 128, Code 93, EAN, UPC) is taken on its first read; Code 39, Codabar and ITF after
-the same text on two looks in a row. With `idPattern` (or a `pattern` on each of the
-`alternates`), a code of another shape is refused and the camera stays on: a box's
+(Code 128, Code 93, EAN, UPC) is taken on its first read; Code 39, Codabar and ITF once
+the same text comes back within three looks. With `idPattern` (or a `pattern` on each of
+the `alternates`) on the rule that applies, a code of another shape is refused and the
+camera stays on: a box's
 EAN-13 beside a tube's QR code does not count, and the QR code goes in. An ID of the
 right shape whose check character fails goes in, and the check under the box flags it.
 With two or more IDs inside the frame the picture holds still and numbers them; the

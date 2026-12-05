@@ -123,10 +123,10 @@
     return T('scanner.blocked', 'Scanning is not available on this server. Type the code, or use a hand-held scanner.');
   }
   function failedText() {
-    return T('scanner.loadFailed', 'The code reader did not load. Check the connection, then press Try again, or type the code.');
+    return T('scanner.loadFailed', 'The code reader did not load. Check the connection, then press Reload the code reader, or type the code.');
   }
   function stalledText() {
-    return T('scanner.stalled', 'The code reader stopped answering. Press Try again, or type the code.');
+    return T('scanner.stalled', 'The code reader stopped answering. Press Reload the code reader, or type the code.');
   }
   /* A decoder WebAssembly may not run: a Content-Security-Policy without
      'wasm-unsafe-eval'. The reader's loader wraps the browser's CompileError
@@ -517,13 +517,20 @@
        again while it stays in view); and a code put in, the dialog closing
        in a moment */
     var pickUi = multi ? null : choicesPanel();
-    var choosing = null, declined = null, closing = false;
+    /* choosingFrom: where the IDs offered came from, 'live' or 'photo' */
+    var choosing = null, choosingFrom = null, declined = null, closing = false;
     /* when a code was last anywhere in view, whether the hint was given, and
-       when the person last did anything or heard an outcome (U-12, U-13) */
-    var seenAt = Date.now(), hinted = false, activeAt = Date.now();
+       the timer that turns the camera off after IDLE_MS with nothing read
+       and nothing pressed (U-12, U-13) */
+    var seenAt = Date.now(), hinted = false, idleTimer = null;
     var lastChime = { key: null, at: 0 };
-    /* Try again after the reader failed (U-18); Turn the camera on after it went off by itself (U-13) */
-    var retryBtn = makeButton(T('scanner.retry', 'Try again'));
+    /* single mode: the refusal said last for a code in view, and when a look
+       last gave it (review M3); multiple mode: what Undo last said, said
+       again when the camera it turned on is running (review L6) */
+    var lastWhy = null, lastWhyAt = 0, resumeNote = null;
+    /* the reader again after it failed (U-18), named apart from the camera's
+       own Try again (review L2); Turn the camera on after it went off by itself (U-13) */
+    var retryBtn = makeButton(T('scanner.retry', 'Reload the code reader'));
     var resumeBtn = makeButton(T('scanner.resume', 'Turn the camera on'));
     retryBtn.hidden = true;
     resumeBtn.hidden = true;
@@ -540,6 +547,7 @@
       done = true;
       waitingPhoto = null;
       if (timer) { clearTimeout(timer); timer = null; }
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
       if (ctx.audio && typeof ctx.audio.close === 'function') { try { ctx.audio.close(); } catch (e) { /* closed */ } }
       /* multiple mode: how many codes went in, for the line under the button (review CF-1) */
       if (ctx.done) ctx.done(reason, lastRead, multi ? added.length : null);
@@ -560,11 +568,26 @@
       lookAt = {};
       lookGap = { 1: [], 2: [] };
     }
+    function pointText() {
+      return multi ? T('scanner.pointMany', 'Point the camera at the codes. Every code in view is added by itself; press Done when the last one is in.')
+        : T('scanner.pointOne', 'Point the camera at a code inside the frame. It is read by itself.');
+    }
+    function pickPhotoText(n) {
+      return T('scanner.pickPhoto', 'The photo holds {n} IDs for this field. Choose the one to put in.', { n: n });
+    }
     function ready() {
-      if (!dec || !cam || !cam.running) return;
+      if (!dec || !cam || !cam.running || closing) return;
       conceal(resumeBtn);
-      /* a list of IDs to choose from, from a photo, keeps its words */
-      if (choosing || closing) return;
+      var note = resumeNote;
+      resumeNote = null;
+      if (choosing) {
+        /* a list of IDs to choose from, from a photo, keeps its words over the camera's (review M2) */
+        if (choosingFrom === 'photo') { cam.status(pickPhotoText(choosing.length)); return; }
+        /* the picture held for a choice went when the camera stopped: the
+           choice goes too, and the IDs may be offered again (review M2) */
+        back(true);
+        declined = null;
+      }
       /* a field that holds its expectedIds already: the camera would only find codes it may not add */
       var t = multi ? tally(ctx.value()) : null;
       if (t && t.full) {
@@ -572,18 +595,36 @@
         cam.status(T('scanner.fullAlready', 'This field has every ID it expects already: {count}. The camera is off. Type a code below to add one anyway, or press Done.', { count: t.text }));
         return;
       }
-      seenAt = activeAt = Date.now();
+      seenAt = Date.now();
       hinted = false;
-      cam.status(multi ? T('scanner.pointMany', 'Point the camera at the codes. Every code in view is added by itself; press Done when the last one is in.')
-        : T('scanner.pointOne', 'Point the camera at a code inside the frame. It is read by itself.'));
+      touch();
+      cam.status(note || pointText());
       loop();
     }
     function loop() {
       if (timer || done || closing || choosing || !dec || !cam || !cam.running) return;
       timer = setTimeout(step, TICK_MS);
     }
-    /* the person did something, or heard an outcome: the camera stays on */
-    function touch() { activeAt = Date.now(); }
+    /* The person did something, or heard an outcome: the camera stays on
+       for IDLE_MS more. The time runs whatever else happens (a choice
+       waiting, a reader that failed), so the camera never stays on for good
+       unattended (review M1). */
+    function touch() {
+      if (done) return;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(idle, IDLE_MS);
+    }
+    function idle() {
+      idleTimer = null;
+      if (done || closing || !cam || !cam.running) return;
+      /* a picture held for a choice lets go; the list of a photo stays */
+      if (choosing && choosingFrom === 'live') { back(true); declined = null; }
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+      if (timer) { clearTimeout(timer); timer = null; }
+      cam.pause();
+      reveal(resumeBtn);
+      cam.status(T('scanner.idle', 'The camera turned off after a minute with nothing read. Press Turn the camera on to go on.'));
+    }
     function reveal(b) { b.hidden = false; }
     /* a button hidden under the person's focus drops it out of the dialog:
        focus goes to Close (Done) instead (review P3W-15) */
@@ -593,21 +634,17 @@
       if (had && cam) cam.focusClose();
     }
     /* After each look: the hint when no code has been in view for a while,
-       before anything was read (U-12); the camera off after IDLE_MS with
-       nothing read and nothing pressed (U-13). True when it went off. */
+       before anything was read (U-12). A code back in view takes the hint
+       away, even one outside the frame, which nothing else answers (review L4). */
     function watch(any) {
       var now = Date.now();
-      if (any) { seenAt = now; hinted = false; }
-      else if (!hinted && !added.length && now - seenAt >= HINT_MS) {
+      if (any) {
+        seenAt = now;
+        if (hinted) { hinted = false; cam.status(pointText()); }
+      } else if (!hinted && !added.length && now - seenAt >= HINT_MS) {
         hinted = true;
-        cam.status(T('scanner.noneYet', 'No code found yet. Hold the code 10 to 20 cm from the camera, flat and in good light, or zoom in.'));
+        cam.status(T('scanner.noneYet', 'No code found yet. Hold the code 10 to 20 cm from the camera, flat and in good light, or change the zoom.'));
       }
-      if (now - activeAt < IDLE_MS) return false;
-      if (timer) { clearTimeout(timer); timer = null; }
-      cam.pause();
-      reveal(resumeBtn);
-      cam.status(T('scanner.idle', 'The camera turned off after a minute with nothing read. Press Turn the camera on to go on.'));
-      return true;
     }
     /* the box was locked while the dialog is open: no more reads, and the camera off */
     function locked() {
@@ -615,9 +652,17 @@
       if (timer) { clearTimeout(timer); timer = null; }
       cam.pause();
     }
+    /* The worker is gone (a picture went unanswered): Reload the code reader
+       (or the next press) starts a new one. The live looks stop with it. */
+    function stalled(err) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      dec = null;
+      decFailed = err;
+      reveal(retryBtn);
+    }
     function step() {
       timer = null;
-      if (done || closing || choosing || !cam.running) return;
+      if (done || closing || choosing || !dec || !cam.running) return;
       if (!ctx.editable()) { locked(); return; }
       /* every other frame looks again at the centre, enlarged twice more:
          a small or far code reads there when the whole frame misses it */
@@ -637,17 +682,14 @@
       dec.decode(img, MAX_CODES).then(function (list) {
         if (done || closing || choosing) return;
         list = list || [];
-        if (watch(list.length > 0)) return;
+        watch(list.length > 0);
         seen(list, area, look, geo);
         loop();
       }, function (err) {
         if (done || closing) return;
         if (err && err.name === 'StalledError') {
-          /* the worker is gone: Try again (or the next press) starts a new one */
-          dec = null;
-          decFailed = err;
-          cam.status(stalledText(), true);
-          reveal(retryBtn);
+          stalled(err);
+          if (!choosing) cam.status(stalledText(), true);
           return;
         }
         loop();
@@ -700,19 +742,19 @@
       return !(v && v.ok === false && (v.kind === 'shape' || v.kind === 'chars' || v.kind === 'long'));
     }
     /* The IDs for this field among codes, cleaned and once each:
-       {offer: [{text, raw, format, x, y, w, h, geo}], why} (why: the first
-       refusal, when a code was refused). */
+       {offer: [{text, raw, format, x, y, w, h, geo}], why, whys} (why: the
+       first refusal, when a code was refused; whys: every refusal). */
     function offers(codes, geo, notId) {
-      var offer = [], have = Object.create(null), why = null;
+      var offer = [], have = Object.create(null), whys = [];
       for (var i = 0; i < codes.length; i++) {
         var r = codes[i], c = clean(r.text, ctx);
-        if (c.why) { why = why || c.why; continue; }
-        if (!fits(c.text)) { why = why || notId; continue; }
+        if (c.why) { whys.push(c.why); continue; }
+        if (!fits(c.text)) { whys.push(notId); continue; }
         if (have[c.text]) continue;                 /* a label's 1D code and QR code of one ID */
         have[c.text] = true;
         offer.push({ text: c.text, raw: r.text, format: r.format, x: r.x, y: r.y, w: r.w, h: r.h, a: r.a, geo: geo });
       }
-      return { offer: offer, why: why };
+      return { offer: offer, why: whys.length ? whys[0] : null, whys: whys };
     }
     /* IDs to choose from, numbered as the person sees them: row by row, left
        to right on the screen, which a webcam shows mirrored. */
@@ -745,7 +787,15 @@
         else pick(o.offer, 'live');
       } else if (o.offer.length === 1) {
         if (inFrame.length <= 1) accept(o.offer[0].raw, o.offer[0].format, o.offer[0]);
-      } else if (o.why) refuse(o.why, true);
+      } else if (o.why) {
+        /* Two codes refused for different reasons, read in turn (the order
+           changes, or each view sees one): the line keeps the reason it shows,
+           and so sounds once, until no look has given that reason for HOLD_MS
+           (review M3). */
+        if (lastWhy === null || (o.whys.indexOf(lastWhy) < 0 && now - lastWhyAt > HOLD_MS)) lastWhy = o.why;
+        if (o.whys.indexOf(lastWhy) >= 0) lastWhyAt = now;
+        refuse(lastWhy, true);
+      }
     }
     /* A refusal said, with its sound; live, the same refusal still in view
        sounds again only after CHIME_MS (it would on every look). */
@@ -803,17 +853,50 @@
       if (timer) { clearTimeout(timer); timer = null; }
       offer = screenOrder(offer);
       choosing = offer;
+      choosingFrom = source;
       touch();
-      if (source === 'live' && offer[0].geo && typeof cam.freeze === 'function' && cam.freeze()) cam.marks(offer[0].geo, offer, choose);
-      cam.status(source === 'photo'
-        ? T('scanner.pickPhoto', 'The photo holds {n} IDs for this field. Choose the one to put in.', { n: offer.length })
+      var held = source === 'live' && offer[0].geo && typeof cam.freeze === 'function' && cam.freeze();
+      cam.status(source === 'photo' ? pickPhotoText(offer.length)
         : T('scanner.pick', '{n} IDs are inside the frame. Tap the one to put in the field, or choose it in the list.', { n: offer.length }));
       pickUi.show(offer);
+      /* drawn once the list is in: the list takes room from the picture, and the numbers go where the codes then are */
+      if (held) {
+        cam.marks(offer[0].geo, offer, choose);
+        refine(offer);
+      }
+    }
+    /* The picture held still is a moment later than the one the IDs were
+       read from, and a hand moves: read it once more, in the same view, and
+       put each number on its code there. Only when every ID offered is
+       found again, so that all numbers sit on one picture (review L3). */
+    function refine(offer) {
+      var geo0 = offer[0].geo, img = dec ? cam.frame(geo0.ex || 1) : null;
+      if (!img || !img.geo) return;
+      var geo = img.geo;
+      dec.decode(img, MAX_CODES).then(function (list) {
+        if (choosing !== offer || done || closing) return;
+        var at = Object.create(null);
+        (list || []).forEach(function (r) {
+          if (!r || typeof r.text !== 'string' || typeof r.x !== 'number' || typeof r.y !== 'number') return;
+          var c = clean(r.text, ctx);
+          if (!c.why && !at[c.text]) at[c.text] = r;
+        });
+        for (var i = 0; i < offer.length; i++) if (!at[offer[i].text]) return;
+        offer.forEach(function (c) {
+          var r = at[c.text];
+          c.x = r.x; c.y = r.y; c.w = r.w; c.h = r.h; c.a = r.a; c.geo = geo;
+        });
+        cam.marks(geo, offer, choose);
+      }, function (err) {
+        /* the choice needs no reader; the next look after it does */
+        if (err && err.name === 'StalledError' && !done) stalled(err);
+      });
     }
     function choose(i) {
       var c = choosing && choosing[i];
       if (!c || done || closing) return;
       choosing = null;
+      choosingFrom = null;
       var had = pickUi.hide();
       if (typeof cam.clearMarks === 'function') cam.clearMarks();
       /* the picture stays still under the green box until the dialog closes */
@@ -829,12 +912,17 @@
       var offered = choosing || [];
       var had = pickUi.hide();
       choosing = null;
+      choosingFrom = null;
       declined = { set: Object.create(null), at: Date.now() };
       offered.forEach(function (c) { declined.set[c.text] = true; });
       if (typeof cam.unfreeze === 'function') cam.unfreeze();
       touch();
       if (had) cam.focusClose();
-      if (!quiet && dec && cam.running) cam.status(T('scanner.pointOne', 'Point the camera at a code inside the frame. It is read by itself.'));
+      if (!quiet && cam.running) {
+        if (dec) cam.status(pointText());
+        /* the reader stopped while the person chose */
+        else if (decFailed) cam.status(failText(), true);
+      }
       loop();
     }
 
@@ -1026,8 +1114,10 @@
       if (e.item.parentNode) e.item.parentNode.removeChild(e.item);
       var t = tally(ctx.value());
       show(t);
-      cam.status(T('scanner.undone', 'Took {code} out of the field.', { code: e.code }) + ' ' + t.text + '.');
-      if (cam.paused && !t.full) cam.resume();
+      var said = T('scanner.undone', 'Took {code} out of the field.', { code: e.code }) + ' ' + t.text + '.';
+      /* the camera that comes on says this again, not its own first words (review L6) */
+      if (cam.paused && !t.full) { resumeNote = said; cam.resume(); }
+      cam.status(said);
     }
     function typed() {
       var v = ui.input.value;
@@ -1121,8 +1211,18 @@
         if (o.offer.length > 1) pick(o.offer, 'photo');
         else if (o.offer.length === 1) accept(o.offer[0].raw, o.offer[0].format);
         else refuse(o.why);
-      }, function () {
-        if (!done && !closing) refuse(T('scanner.photoUnreadable', 'This picture cannot be read here. Take a new photo, or choose a JPEG or PNG picture.'));
+      }, function (err) {
+        if (done || closing) return;
+        /* the reader stopped, not the picture: the photo may be read once it is reloaded (review L1) */
+        if (err && err.name === 'StalledError') {
+          stalled(err);
+          if (choosing) back(true);
+          cam.status(stalledText(), true);
+          touch();
+          signal('refused');
+          return;
+        }
+        refuse(T('scanner.photoUnreadable', 'This picture cannot be read here. Take a new photo, or choose a JPEG or PNG picture.'));
       });
     }
     /* Single mode: the list of IDs to choose from, shown by pick(). */
@@ -1134,9 +1234,11 @@
       var head = document.createElement('p');
       head.className = 'uvcam-count';
       head.textContent = T('scanner.pickTitle', 'Which ID goes in the field?');
+      head.id = 'uvcam-pick-' + String(ctx.field).replace(/[^A-Za-z0-9_-]/g, '_');
       var list = document.createElement('ol');
       list.className = 'uvcam-choices';
-      list.setAttribute('aria-label', head.textContent);
+      /* the question names the list, said once (review Info) */
+      list.setAttribute('aria-labelledby', head.id);
       var backBtn = makeButton(T('scanner.back', 'Back to the camera'));
       backBtn.addEventListener('click', function () { back(); });
       p.appendChild(head);
@@ -1197,8 +1299,11 @@
       focus: ui && !NS.camera.touch() ? ui.input : null,
       onPhoto: photo,
       onStart: function (info) {
-        if (!info.ok || done) return;
+        if (done) return;
+        if (!info.ok) { resumeNote = null; return; }
         started();
+        /* the minute with nothing read counts from here, whether or not the reader is ready (review M1) */
+        touch();
         if (decFailed) cam.status(failText(), true);
         else if (!dec) cam.status(T('scanner.loading', 'Loading the code reader…'));
         else ready();
@@ -1229,7 +1334,7 @@
         if (!isBlocked(decFailed)) reveal(retryBtn);
       });
     }
-    /* Try again: a new reader, in this dialog (review U-18). */
+    /* Reload the code reader: a new reader, in this dialog (review U-18). */
     function retry() {
       if (done || dec || !decFailed || isBlocked(decFailed)) return;
       conceal(retryBtn);

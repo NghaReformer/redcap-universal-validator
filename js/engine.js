@@ -6231,6 +6231,8 @@ function QRIDSingleInit(QRID_CONFIG){
     QRID_registerValidator(f, { type: "single", takesValue: true,
       mode: { check: V0.mode.check, regexOnly: V0.mode.regexOnly, configError: configError,
               guidance: V0.mode.guidance, blockSave: V0.blockSave },
+      /* whether the rule applies now: its "when" gate (the camera scanner asks, QRID_scanVerdict) */
+      active: function(){ return QRID_activeVariants(VS); },
       test: function(v, isFinal){ return configError ? null : judge(V0, given(arguments), isFinal); } });
   });
   function boot(){
@@ -11707,13 +11709,20 @@ function QRID_scanVerdict(name, text){
   if(!e) return null;
   var s = e.byMode ? e.byMode.single : (e.type === "single" ? e : null);
   if(!s || typeof s.test !== "function") return null;
+  /* a rule whose "when" is false now does not judge the field, so it refuses no code (review H1) */
+  if(typeof s.active === "function"){
+    var act = null;
+    try { act = s.active(); } catch(x0){ return null; }
+    if(!act || act.length !== 1 || act[0].deferred) return null;
+  }
   var r;
   try { r = s.test(String(text == null ? "" : text), true); } catch(x){ return null; }
   return (r && typeof r === "object" && Object.prototype.hasOwnProperty.call(r, "ok")) ? r : null;
 }
 /* A choice of the person's kept on this device for the scan dialog: the
-   camera that last read a code ("camera"), the zoom ("zoom") and the sound
-   ("sound"), in localStorage under "uv.scan.<key>". No picture and no value
+   camera that last read a code ("camera") and the way it faces ("facing"),
+   the zoom ("zoom") and the sound ("sound"), in localStorage under
+   "uv.scan.<key>". No picture and no value
    of a field is ever kept. Read with value undefined (a string, or null),
    remove with null. Storage that is off or full changes nothing. */
 function QRID_scanPref(key, value){
@@ -11729,15 +11738,21 @@ function QRID_scanPref(key, value){
   return null;
 }
 /* What the first press asks of the camera: QRID_SCAN_VIDEO, with the camera
-   that last read a code on this device as an ideal, never exact: a camera
-   that is gone gives way to another (review U-11). The direction goes
-   then: the front camera a person chose would tie with the back camera
-   the direction asks for, and the browser could take either. */
+   that last read a code on this device as an ideal, never exact, with the
+   way that camera faces as the ideal direction: the two agree, so the
+   browser takes that camera, and when it is gone (or its id changed, as
+   Firefox does between visits) the direction still picks the right side
+   (review U-11, M4). A camera that gave no direction (a USB webcam) is
+   asked for by its id alone: the back-camera ideal would tie with it. */
 function QRID_scanVideo(){
   var v = {}, k;
   for(k in QRID_SCAN_VIDEO) if(Object.prototype.hasOwnProperty.call(QRID_SCAN_VIDEO, k)) v[k] = QRID_SCAN_VIDEO[k];
-  var id = QRID_scanPref("camera");
-  if(id && id.length <= 512){ v.deviceId = { ideal: id }; delete v.facingMode; }
+  var id = QRID_scanPref("camera"), facing = QRID_scanPref("facing");
+  if(id && id.length <= 512){
+    v.deviceId = { ideal: id };
+    if(facing === "user" || facing === "environment") v.facingMode = { ideal: facing };
+    else delete v.facingMode;
+  }
   return v;
 }
 /* The IDs the rule that applies now reads in text: [{id, valid}], or null. */
