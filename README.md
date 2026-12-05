@@ -844,7 +844,7 @@ enforcement:
   `with`, `also` and the scope count the way they match, a record counts once
   however many of its fields or instances hold the value, and
   `"scope":"record"` counts the record's other entries. `{max}` in the
-  message shows the number. The page says all places are taken, or that fewer
+  message shows the number (1 in a rule without `max`). The page says all places are taken, or that fewer
   than `max` other records hold the value; it never names a record or shows a
   count, on staff forms or surveys. The live check and the save audit count
   from the value index a page at a time and stop at `max`: once the field's
@@ -853,7 +853,9 @@ enforcement:
   group, so another stratum is never read). An entry of more than 20,000
   values is built by the cron after its first lookup. Under `caseSensitive`, or
   where a Missing Data Code fills the pages, the index also names records
-  the rule turns down; after 10 such pages the data table finishes the count.
+  the rule turns down. One read of a page's rows in the data table turns them
+  down before `getData`, so such a page reads no record; after 10 such pages
+  the data table finishes the count.
   Without an index (turned off, or not built yet) they read the field's rows
   in the data table, up to 50,000 of them (a larger field answers *could not
   check* and the audit logs it as not checked, as for a duplicate), narrow
@@ -864,10 +866,15 @@ enforcement:
   when a `with` value or scope `dag` would narrow them (telling the stratum
   reads each of those records' rows). Missing Data Codes are dropped when
   the field's rows are read. A `max` above 500 (`unique-max-live-limit`) is counted by the
-  Validation scan only. The answer never carries `max`; on a survey, branches
-  with different `max` values on fields of the survey let the respondent
-  test each of those limits, as changing their answers would. The scan reports every record of a value held
-  by more than `max` records as `over-limit`; under `"blockSave":"hard"`
+  Validation scan only: the form says it could not count the records holding
+  the value, and the save audit logs the rule once as not counted. The answer
+  never carries `max`, and a survey page carries no `max` for a rule not opted
+  into surveys; on a survey, branches with different `max` values on fields of
+  the survey let the respondent test each of those limits, as changing their
+  answers would. The scan reports, as `over-limit`, every record whose own
+  field holds a value held by more than `max` records (a record holding it
+  only in an `also` field, or outside the rule's `when`, counts toward `max`
+  and is not reported); under `"blockSave":"hard"`
   each of them holds its next save until the extra records are fixed, as both
   records of a duplicate do without `max`.
 - **A record is never compared with itself.** Two instances of a repeating
@@ -885,9 +892,11 @@ enforcement:
   user in no group is compared with the ungrouped records. Up to 2.3.0-rc.2 the page
   and the audit compared an ungrouped record with every group, and the scan
   refused the rule. A Validation scan confined to one Data Access Group reports
-  a rule under `project` or `event` scope as not evaluated, since a duplicate
-  in another group is out of its sight; up to 2.5.0 it checked `event` scope
-  inside the group and could report a clean result.
+  a rule under `project` or `event` scope as not evaluated, and writes no
+  finding for it, since a duplicate in another group is out of its sight; up
+  to 2.5.0 it checked `event` scope inside the group and could report a clean
+  result, and wrote the group's own duplicates of both scopes beside the words
+  "not evaluated".
 - **Privacy posture.** The endpoint answers only for fields carrying a unique
   rule (it cannot be used to probe arbitrary fields for value existence).
   Staff see the colliding record id only when it is inside their own DAG.
@@ -901,10 +910,14 @@ enforcement:
   comparison of a field on the page with a field of a form the user may open
   stays live there, that field's saved value written in; with a field the
   user may not read (and on a survey, with any field of another form) it is
-  settled as no answer, never worked out from the saved value (RT-S1). The
-  server folds the conditions the same way and only then reads the values
-  the page sent for its own fields, so a value sent for a field on the page
-  is never tried against a saved field the user cannot read. A rule whose
+  settled as no answer, never worked out from the saved value (RT-S1), and
+  the page checks no branch of the rule. A condition on a field whose value
+  could not be read (a form that repeats on its own, a failed read) is treated
+  the same way, and on a survey shown one section per page a field of another
+  page is off-page. The server folds the conditions the same way, chooses no
+  branch where the page chose none, and only then reads the values the page
+  sent for its own fields, so a value sent for a field on the page is never
+  tried against a saved field the user cannot read. A rule whose
   conditions name another event or instance is answered only to a signed-in
   user who may open every form it reads, and never on a survey.
 - **`max` counts the records of other groups too.** A record REDCap does
@@ -2611,7 +2624,9 @@ staff form:
   the save can be the first to find a value already recorded elsewhere, or one
   that was not found, or was found only in an entry the field does not accept.
   The next page the person opens says so once, naming the record and the field
-  (never the value or the other record). The same notice reports a locked
+  (never the value or the other record). It says the same of a value held by
+  more records than a `@UVUNIQUE` rule's `max` allows, without a count. The
+  same notice reports a locked
   `@UVWRITEONCE` value that was changed or cleared, and, with the number
   itself, the number a `@UVCOUNTER` wrote. It keeps at most 10 notes, for 10
   minutes, and has none for a survey save, an import or API save, or a finding
