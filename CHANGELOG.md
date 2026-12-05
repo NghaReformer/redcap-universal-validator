@@ -47,7 +47,7 @@ Fixes for defects found in the live wargame of 2.5.0 on chpr-redcap.org (REDCap 
 
 ### Tests
 
-- New `tests/unique_max_php.php` (190 checks with the data table, 183 without it, 204 through a fake value index that keys composite entries with the real `LookupIndex::compositeMaterials`), `tests/unique_max_scan_php.php` (42), and additions to `tests/unique_dom_js.cjs` (121), `tests/unique_scope_php.php`, `tests/temporal_integration_php.php`, `tests/annotation_php.php`, `tests/exists_php.php`, `tests/scan_schema_php.php` and `tests/mysql/cases/lookup_index.php`, `perf.php`, `schema.php` and `uniqueness.php`. The fake `getData` of `tests/unique_max_php.php` keeps only the repeat instances of the events asked for, as REDCap does. `tests/unique_max_mutations.py` holds 105 mutations, run in CI; it checks that a JSON or JavaScript mutant still parses, as it did for PHP.
+- New `tests/unique_max_php.php` (195 checks with the data table, 188 without it, 209 through a fake value index that keys composite entries with the real `LookupIndex::compositeMaterials`), `tests/unique_max_scan_php.php` (42), and additions to `tests/unique_dom_js.cjs` (121), `tests/unique_scope_php.php`, `tests/temporal_integration_php.php`, `tests/annotation_php.php`, `tests/exists_php.php`, `tests/scan_schema_php.php` and `tests/mysql/cases/lookup_index.php`, `perf.php`, `schema.php` and `uniqueness.php`. The fake `getData` of `tests/unique_max_php.php` keeps only the repeat instances of the events asked for, as REDCap does. `tests/unique_max_mutations.py` holds 106 mutations, run in CI; it checks that a JSON or JavaScript mutant still parses, as it did for PHP.
 
 ## 2.5.0 — 2026-11-26
 

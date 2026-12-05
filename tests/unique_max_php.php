@@ -1582,6 +1582,41 @@ namespace {
             verdict($r) === 'free' && $pages === 11);
     }
 
+    // Records the data table named that went between the reads hold no rows,
+    // so their group is never read, and a group read that would fail
+    // changes nothing.
+    foreach (['hmax' => want('free'), 'hone' => 'free'] as $pf => $pw) {
+        $m = mk($HID, 'nurse');
+        \REDCap::$hide = ['b1', 'b2'];
+        $GLOBALS['__FAIL_AMONG'] = '__GROUPID__';
+        $r = ask($m, $pf, [$pf => 'V'], 'a1', 'nurse', null);
+        $GLOBALS['__FAIL_AMONG'] = null;
+        check('hidden gone: ' . $pf . ' reads no group for records that left no rows, so a failing group read is never made (got ' . json_encode($r) . ')',
+            verdict($r) === $pw);
+    }
+    // The data table hands back the rows of every record whose name matches
+    // by its collation: asked for X1, which REDCap leaves out for alice, it
+    // also returns the rows of x1, the record she is checking. Only X1's
+    // rows are read, so x1 is not its own duplicate.
+    $XC = ['X1' => [351 => ['record_id' => 'X1', 'honew' => 'V', 'site' => '2', 'redcap_data_access_group' => 'site_b']],
+           'x1' => [351 => ['record_id' => 'x1', 'honew' => 'V', 'site' => '1', 'redcap_data_access_group' => 'site_a']]];
+    $m = mk($XC, 'alice');
+    \REDCap::$confineTo = 11;
+    $r = ask($m, 'honew', ['honew' => 'V', 'site' => '1'], 'x1', 'alice', 11);
+    \REDCap::$confineTo = null;
+    check('hidden case: the rows of the record checked, which the collation hands back for X1, are not read as a duplicate (got ' . json_encode($r) . ')',
+        verdict($r) === ($TABLE ? 'free' : 'unknown'));
+    // Under scope dag a new record with no group named is in no group, and
+    // the hidden site_b records stay outside the rule.
+    foreach (['hdag' => want('free'), 'hdone' => 'free'] as $pf => $pw) {
+        $m = mk($HID, 'alice');
+        \REDCap::$confineTo = 11;
+        $r = ask($m, $pf, [$pf => 'V'], 'n9', 'alice', null);
+        \REDCap::$confineTo = null;
+        check('hidden no group: under scope dag ' . $pf . ' on a new record in no group leaves the hidden site_b records out (got ' . json_encode($r) . ')',
+            verdict($r) === $pw);
+    }
+
     // A hidden record whose row is a Missing Data Code with the typed
     // value's key (the index ignores letter case) holds nothing.
     Project::$codes = 'NA';
