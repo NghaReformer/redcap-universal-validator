@@ -67,6 +67,8 @@ php  tests/confirm_php.php        # @UVCONFIRM verdict vs confirm_fixture.json, 
 node tests/confirm_js.cjs         # @UVCONFIRM verdict, browser twin, same fixture
 node tests/confirm_dom_js.cjs     # @UVCONFIRM page (mask, Show, paste refused, verdict on leaving, save guard)
 php  tests/confirm_module_php.php # @UVCONFIRM hooks, pairing across the project, audit and scan
+php  tests/confirm_live_twin_php.php  # @UVCONFIRM live run sheet: every answer, from the module
+node tests/confirm_live_twin_js.cjs   # @UVCONFIRM live run sheet: every note, hold and refusal, from the engine
 python3 tests/confirm_mutations.py  # @UVCONFIRM: every mutation must make a named suite fail
 node tests/growth_js.cjs         # growth references: fixture, 2,880 WHO points, R pnorm/qnorm, 720 mpmath output points, two parity hashes
 php  tests/growth_php.php         # growth references, PHP twin: same cases and goldens, table SHA-256, extra folder, limits, port constants
@@ -1043,7 +1045,27 @@ the registry entry and the report's sentences.
   branching logic run again, hidden rows, partial survey saves, status
   regions written only when their text changes, and the rule's message
   escaped. It never sees either value changed by the module.
-- `confirm_mutations.py` applies 171 mutations to a copy of the code, one at
+- `confirm_live_twin_php.php` runs the module over
+  `docs/testbed/uvconfirm_test_fields.csv` on a copy of pid 149's events and
+  forms, with REDCap's data and log kept as each save and import of
+  `docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md` leaves them, in the default
+  (hashed) log mode. It checks the 17 configuration errors word for word, the
+  rules each page carries, every `uvalidate-unconfigurable` and
+  `invalid-id-saved` entry of each save (the keyed hash, never the value),
+  that a pair hidden by branching logic is left out, both scans, and the
+  record ID refusal on a scratch project. It writes the page configs to
+  `tests/confirm_live_pages.json` with `--write`, and fails when that file
+  differs from what the module builds now.
+- `confirm_live_twin_js.cjs` boots `js/engine.js` with those configs on a
+  page shaped as REDCap renders the fixture: text boxes, a calc, `@CALCTEXT`
+  and `@DEFAULT` boxes, live piping in labels, a yes/no field, a
+  `@PASSWORDMASK` box, a Missing Data Code set with the box read-only or not,
+  and rows hidden by branching logic. It replays the sheet's typing, pastes,
+  drops, copies, Show clicks, language switches and saves, and checks each
+  line under each field, each hold, each refusal and each line of the alert
+  and the "Save anyway?" dialog. Of section L's device checks it covers the
+  engine's side only, the dot overlay and which `inputType` values are refused.
+- `confirm_mutations.py` applies 174 mutations to a copy of the code, one at
   a time, and fails if the named suite still passes on any of them.
 
 ## `growth_*` — growth references (z-scores)

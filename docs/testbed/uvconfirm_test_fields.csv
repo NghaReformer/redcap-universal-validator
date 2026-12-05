@@ -1,0 +1,50 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+uc_phone,uv_confirm_test,A. A phone number typed twice,text,Phone number,,Type it from the source document.,,,,,,,,,,,
+uc_phone2,uv_confirm_test,,text,Phone number again,,"Type it again from the source, not from the box above.",,,,,,,,,,,@UVCONFIRM=[uc_phone]
+uc_echo_calc,uv_confirm_test,,calc,Phone as a number (calc),[uc_phone]*1,Worked out from the phone number.,,,,,,,,,,,
+uc_echo_text,uv_confirm_test,,text,Phone with the country code (@CALCTEXT),,Worked out from the phone number.,,,,,,,,,,,"@CALCTEXT(concat(""+237 "", [uc_phone]))"
+uc_echo_def,uv_confirm_test,,text,Phone for reminders (@DEFAULT),,Filled from the saved phone number when the form opens.,,,,,,,,,,,@DEFAULT='[uc_phone]'
+uc_pipe,uv_confirm_test,,descriptive,The phone number as typed: [uc_phone],,,,,,,,,,,,,
+uc_dose,uv_confirm_test,"B. A dose, and a mobile money number",text,Dose (mg),,"A comma is the decimal mark: 12,5.",number_comma_decimal,,,,,,,,,,
+uc_dose2,uv_confirm_test,,text,Dose again (mg),,"Compared as numbers: 12,5 and 12,50 are one dose. Its own message in English and French.",number_comma_decimal,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_dose]"",""message"":{""en"":""The two doses differ. Check the prescription and type the second dose again."",""fr"":""Les deux doses diffèrent. Vérifiez l'ordonnance et saisissez à nouveau la deuxième dose.""}}"
+uc_momo_yn,uv_confirm_test,,yesno,Has a mobile money account?,,The two numbers below are compared only while this is Yes.,,,,,,,,,,,
+uc_momo,uv_confirm_test,,text,Mobile money number,,Spaces and dashes do not count.,,,,,,,,,,,
+uc_momo2,uv_confirm_test,,text,Mobile money number again,,Only the digits are compared.,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_momo]"",""compare"":""digits"",""when"":""[uc_momo_yn]='1'""}"
+uc_ref,uv_confirm_test,"C. Paste allowed, and the softer blocks",text,Referral code,,,,,,,,,,,,,
+uc_ref2,uv_confirm_test,,text,Referral code again,,Paste is allowed here.,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_ref]"",""paste"":""allow""}"
+uc_lab,uv_confirm_test,,text,Lab sample number,,,,,,,,,,,,,
+uc_lab2,uv_confirm_test,,text,Lab sample number again,,A difference asks Save anyway.,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_lab]"",""blockSave"":""confirm""}"
+uc_alt,uv_confirm_test,,text,Second phone,,,,,,,,,,,,,
+uc_alt2,uv_confirm_test,,text,Second phone again,,A difference is shown and never blocks.,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_alt]"",""blockSave"":""off""}"
+uc_pin,uv_confirm_test,D. A masked first entry,text,Clinic PIN,,REDCap masks this box itself.,,,,,,,,,,,@PASSWORDMASK
+uc_pin2,uv_confirm_test,,text,Clinic PIN again,,,,,,,,,,,,,@UVCONFIRM=[uc_pin]
+uc_pin_pipe,uv_confirm_test,,descriptive,The PIN as piped: [uc_pin],,,,,,,,,,,,,
+uc_show,uv_confirm_test,E. Branching logic,yesno,Record the clinic and next-of-kin phones?,,No hides the second clinic phone and the first next-of-kin phone.,,,,,,,,,,,
+uc_clin,uv_confirm_test,,text,Clinic phone,,,,,,,,,,,,,
+uc_clin2,uv_confirm_test,,text,Clinic phone again,,Shown only while the answer above is Yes.,,,,,[uc_show]='1',,,,,,@UVCONFIRM=[uc_clin]
+uc_kin,uv_confirm_test,,text,Next-of-kin phone,,Shown only while the answer above is Yes.,,,,,[uc_show]='1',,,,,,
+uc_kin2,uv_confirm_test,,text,Next-of-kin phone again,,,,,,,,,,,,,@UVCONFIRM=[uc_kin]
+uc_src,uv_confirm_test,F. Configuration errors,text,Source for the refused tags,,Nine refused tags below name this field.,,,,,,,,,,,
+uc_src_calc,uv_confirm_test,,text,"Source, worked out (@CALCTEXT)",,,,,,,,,,,,,@CALCTEXT([uc_src])
+uc_bad_self,uv_confirm_test,,text,Confirms itself,,,,,,,,,,,,,@UVCONFIRM=[uc_bad_self]
+uc_bad_form,uv_confirm_test,,text,Confirms the record ID,,The record ID is on another form of this project.,,,,,,,,,,,@UVCONFIRM=[record_id]
+uc_src_radio,uv_confirm_test,,radio,Radio source,"1, Yes | 0, No",,,,,,,,,,,,
+uc_bad_type,uv_confirm_test,,text,Confirms a radio field,,,,,,,,,,,,,@UVCONFIRM=[uc_src_radio]
+uc_bad_notes,uv_confirm_test,,notes,A notes box as the second entry,,,,,,,,,,,,,@UVCONFIRM=[uc_src]
+uc_src_int,uv_confirm_test,,text,Integer source,,,integer,,,,,,,,,,
+uc_bad_valid,uv_confirm_test,,text,Confirms an integer with no validation,,,,,,,,,,,,,@UVCONFIRM=[uc_src_int]
+uc_src_hid,uv_confirm_test,,text,Hidden source,,,,,,,,,,,,,@HIDDEN
+uc_bad_hid,uv_confirm_test,,text,Confirms a hidden field,,,,,,,,,,,,,@UVCONFIRM=[uc_src_hid]
+uc_bad_app,uv_confirm_test,,text,Hidden in the mobile app,,,,,,,,,,,,,@UVCONFIRM=[uc_src] @HIDDEN-APP
+uc_bad_ro,uv_confirm_test,,text,A read-only second entry,,,,,,,,,,,,,@UVCONFIRM=[uc_src] @READONLY
+uc_bad_lbl,uv_confirm_test,,text,Again (the first was [uc_src]),,,,,,,,,,,,,@UVCONFIRM=[uc_src]
+uc_bad_note,uv_confirm_test,,text,Its note pipes the first entry,,You typed [uc_src] above.,,,,,,,,,,,@UVCONFIRM=[uc_src]
+uc_bad_ph,uv_confirm_test,,text,Its placeholder pipes the first entry,,,,,,,,,,,,,@UVCONFIRM=[uc_src] @PLACEHOLDER='[uc_src]'
+uc_bad_echo,uv_confirm_test,,text,Again (worked out: [uc_src_calc]),,,,,,,,,,,,,@UVCONFIRM=[uc_src]
+uc_bad_when1,uv_confirm_test,,text,Its condition reads the first entry,,,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_src]"",""when"":""[uc_src]<>''""}"
+uc_bad_when2,uv_confirm_test,,text,Its condition reads this field,,,,,,,,,,,,,"@UVCONFIRM={""of"":""[uc_src]"",""when"":""[uc_bad_when2]=''""}"
+uc_shared,uv_confirm_test,,text,A first entry two fields confirm,,,,,,,,,,,,,
+uc_two_a,uv_confirm_test,,text,The first of two second entries,,,,,,,,,,,,,@UVCONFIRM=[uc_shared]
+uc_two_b,uv_confirm_test,,text,The second of two second entries,,,,,,,,,,,,,@UVCONFIRM=[uc_shared]
+uc_split,uv_confirm_test,,text,The first entry of a split pair,,Its second entry is in the next section.,,,,,,,,,,,
+uc_split2,uv_confirm_test,G. The second entry of the split pair,text,"The split pair, typed again",,,,,,,,,,,,,@UVCONFIRM=[uc_split]

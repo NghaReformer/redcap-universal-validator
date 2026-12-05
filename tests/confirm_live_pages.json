@@ -1,0 +1,996 @@
+{
+    "values": {
+        "A1": {},
+        "B2": {},
+        "B11": {
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456"
+        },
+        "C1": {},
+        "D1": {
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456"
+        },
+        "D4": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456"
+        },
+        "D5": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_momo": "677 12 34 56",
+            "uc_momo_yn": "0",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456"
+        },
+        "E1": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456"
+        },
+        "E3": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456",
+            "uc_ref": "RF-2291",
+            "uc_ref2": "RF-2291"
+        },
+        "E4b": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_lab": "LS-0451",
+            "uc_lab2": "LS-0415",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456",
+            "uc_ref": "RF-2291",
+            "uc_ref2": "RF-2291"
+        },
+        "E5": {
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_lab": "LS-0451",
+            "uc_lab2": "LS-0451",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456",
+            "uc_ref": "RF-2291",
+            "uc_ref2": "RF-2291"
+        },
+        "E6": {
+            "uc_alt": "699000111",
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_lab": "LS-0451",
+            "uc_lab2": "LS-0451",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456",
+            "uc_ref": "RF-2291",
+            "uc_ref2": "RF-2291"
+        },
+        "F1": {
+            "uc_alt": "699000111",
+            "uc_alt2": "699000112",
+            "uc_dose": "12,5",
+            "uc_dose2": "12,50",
+            "uc_echo_calc": "677123456",
+            "uc_echo_text": "+237 677123456",
+            "uc_lab": "LS-0451",
+            "uc_lab2": "LS-0451",
+            "uc_momo": "677 12 34 56",
+            "uc_momo2": "677-123-456",
+            "uc_momo_yn": "1",
+            "uc_phone": "677123456",
+            "uc_phone2": "677123456",
+            "uc_ref": "RF-2291",
+            "uc_ref2": "RF-2291"
+        },
+        "G1": {},
+        "G2": {
+            "uc_phone": "UNK"
+        },
+        "G4": {
+            "uc_phone": "UNK",
+            "uc_phone2": "UNK"
+        },
+        "H2": {
+            "uc_clin": "690000001",
+            "uc_clin2": "690000002",
+            "uc_kin": "670000001",
+            "uc_kin2": "670000002",
+            "uc_show": "0"
+        },
+        "H4": {
+            "uc_clin": "690000001",
+            "uc_clin2": "690000002",
+            "uc_kin": "670000001",
+            "uc_kin2": "670000002",
+            "uc_show": "1"
+        },
+        "J3": {
+            "uc_echo_calc": "677000111",
+            "uc_echo_text": "+237 677000111",
+            "uc_momo": "677 000 111",
+            "uc_momo_yn": "1",
+            "uc_phone": "677000111",
+            "uc_phone2": "677000112"
+        }
+    },
+    "form": {
+        "algorithm": "iso7064_mod37_36",
+        "idPattern": null,
+        "alternates": null,
+        "source": "normalized_id",
+        "strip": "-/ _|\\",
+        "suggestFix": false,
+        "keepChars": "",
+        "idLengths": null,
+        "idMinLen": 8,
+        "idMaxLen": 14,
+        "expectedIds": null,
+        "blockSave": "off",
+        "singleFields": [],
+        "pooledFields": [],
+        "context": "form",
+        "rules": [
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_phone"
+                ],
+                "blockSave": "hard",
+                "confirmEcho": [
+                    "uc_echo_calc",
+                    "uc_echo_text",
+                    "uc_echo_def"
+                ],
+                "fields": [
+                    "uc_phone2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_dose"
+                ],
+                "i18n": {
+                    "message": {
+                        "en": "The two doses differ. Check the prescription and type the second dose again.",
+                        "fr": "Les deux doses diffèrent. Vérifiez l'ordonnance et saisissez à nouveau la deuxième dose."
+                    }
+                },
+                "message": "The two doses differ. Check the prescription and type the second dose again.",
+                "blockSave": "hard",
+                "confirmMark": "comma",
+                "fields": [
+                    "uc_dose2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_momo"
+                ],
+                "confirmCompare": "digits",
+                "when": "[uc_momo_yn]='1'",
+                "blockSave": "hard",
+                "fields": [
+                    "uc_momo2"
+                ],
+                "whenAst": [
+                    "cmp",
+                    "=",
+                    [
+                        "ref",
+                        "uc_momo_yn",
+                        null
+                    ],
+                    [
+                        "lit",
+                        "1"
+                    ]
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_ref"
+                ],
+                "confirmPaste": "allow",
+                "blockSave": "hard",
+                "fields": [
+                    "uc_ref2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_lab"
+                ],
+                "blockSave": "confirm",
+                "fields": [
+                    "uc_lab2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_alt"
+                ],
+                "blockSave": "off",
+                "fields": [
+                    "uc_alt2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_pin"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_pin2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_clin"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_clin2"
+                ]
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_kin"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_kin2"
+                ]
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_self"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_self\": \"of\" names this field itself — put @UVCONFIRM on a second field where the value is typed again, e.g. @UVCONFIRM=[uc_bad_self] on \"uc_bad_self_confirm\"."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_form"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_form\": \"of\" names \"[record_id]\", which is on the form \"xe_enrol\", not on \"uv_confirm_test\" with this field — the two entries are typed on one form."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_type"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_type\": \"of\" names \"[uc_src_radio]\", a \"radio\" field — @UVCONFIRM compares two Text fields."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_notes"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_notes\": @UVCONFIRM does not support \"notes\" fields — it compares a value typed twice into two Text fields."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_valid"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_valid\": \"of\" names \"[uc_src_int]\", which has the validation \"integer\", and this field has none — give both the same validation, so the two entries are typed and compared alike."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_hid"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_hid\": \"of\" field \"[uc_src_hid]\" has @HIDDEN — the person cannot type an entry into a hidden field."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_app"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_app\": this field has @HIDDEN-APP — the person cannot type an entry into a hidden field."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_ro"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_ro\": this field has @READONLY — the person cannot type there."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_lbl"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_lbl\": this field's label pipes \"[uc_src]\" — it would show the first entry beside the box where it is typed again; take the piping out."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_note"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_note\": this field's field note pipes \"[uc_src]\" — it would show the first entry beside the box where it is typed again; take the piping out."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_ph"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_ph\": this field's @PLACEHOLDER pipes \"[uc_src]\" — it would show the first entry in the box where it is typed again; take the piping out."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_echo"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_echo\": this field's label pipes \"[uc_src_calc]\" (worked out from \"[uc_src]\") — it would show the first entry beside the box where it is typed again; take the piping out."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_when1"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_when1\": \"when\" reads [uc_src], the first entry — a condition on either entry turns the comparison on or off by the values being compared; base it on another field."
+            },
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_when2"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_when2\": \"when\" reads [uc_bad_when2], the second entry — a condition on either entry turns the comparison on or off by the values being compared; base it on another field."
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_shared"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_two_a"
+                ],
+                "configError": "@UVCONFIRM on \"uc_two_a\": \"of\" names \"[uc_shared]\", which the field \"uc_two_b\" confirms too — keep one @UVCONFIRM for each first entry."
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_split"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_split2"
+                ],
+                "configError": "@UVCONFIRM on \"uc_split2\": \"of\" names \"[uc_split]\", which is on page 6 of the survey \"uv_confirm_test\", not on page 7 with this field — the survey shows one section per page, and both entries are typed on one page; put both fields in one section."
+            },
+            {
+                "type": "confirm",
+                "confirmOf": [
+                    "uc_shared"
+                ],
+                "blockSave": "hard",
+                "fields": [
+                    "uc_two_b"
+                ],
+                "configError": "@UVCONFIRM on \"uc_two_b\": \"of\" names \"[uc_shared]\", which the field \"uc_two_a\" confirms too — keep one @UVCONFIRM for each first entry."
+            }
+        ],
+        "missingCodes": [
+            "UNK"
+        ],
+        "numberMarks": {
+            "uc_echo_calc": "point",
+            "uc_dose": "comma",
+            "uc_dose2": "comma",
+            "uc_src_int": "point"
+        },
+        "configShape": 1
+    },
+    "errors": {
+        "uc_bad_self": "@UVCONFIRM on \"uc_bad_self\": \"of\" names this field itself — put @UVCONFIRM on a second field where the value is typed again, e.g. @UVCONFIRM=[uc_bad_self] on \"uc_bad_self_confirm\".",
+        "uc_bad_form": "@UVCONFIRM on \"uc_bad_form\": \"of\" names \"[record_id]\", which is on the form \"xe_enrol\", not on \"uv_confirm_test\" with this field — the two entries are typed on one form.",
+        "uc_bad_type": "@UVCONFIRM on \"uc_bad_type\": \"of\" names \"[uc_src_radio]\", a \"radio\" field — @UVCONFIRM compares two Text fields.",
+        "uc_bad_notes": "@UVCONFIRM on \"uc_bad_notes\": @UVCONFIRM does not support \"notes\" fields — it compares a value typed twice into two Text fields.",
+        "uc_bad_valid": "@UVCONFIRM on \"uc_bad_valid\": \"of\" names \"[uc_src_int]\", which has the validation \"integer\", and this field has none — give both the same validation, so the two entries are typed and compared alike.",
+        "uc_bad_hid": "@UVCONFIRM on \"uc_bad_hid\": \"of\" field \"[uc_src_hid]\" has @HIDDEN — the person cannot type an entry into a hidden field.",
+        "uc_bad_app": "@UVCONFIRM on \"uc_bad_app\": this field has @HIDDEN-APP — the person cannot type an entry into a hidden field.",
+        "uc_bad_ro": "@UVCONFIRM on \"uc_bad_ro\": this field has @READONLY — the person cannot type there.",
+        "uc_bad_lbl": "@UVCONFIRM on \"uc_bad_lbl\": this field's label pipes \"[uc_src]\" — it would show the first entry beside the box where it is typed again; take the piping out.",
+        "uc_bad_note": "@UVCONFIRM on \"uc_bad_note\": this field's field note pipes \"[uc_src]\" — it would show the first entry beside the box where it is typed again; take the piping out.",
+        "uc_bad_ph": "@UVCONFIRM on \"uc_bad_ph\": this field's @PLACEHOLDER pipes \"[uc_src]\" — it would show the first entry in the box where it is typed again; take the piping out.",
+        "uc_bad_echo": "@UVCONFIRM on \"uc_bad_echo\": this field's label pipes \"[uc_src_calc]\" (worked out from \"[uc_src]\") — it would show the first entry beside the box where it is typed again; take the piping out.",
+        "uc_bad_when1": "@UVCONFIRM on \"uc_bad_when1\": \"when\" reads [uc_src], the first entry — a condition on either entry turns the comparison on or off by the values being compared; base it on another field.",
+        "uc_bad_when2": "@UVCONFIRM on \"uc_bad_when2\": \"when\" reads [uc_bad_when2], the second entry — a condition on either entry turns the comparison on or off by the values being compared; base it on another field.",
+        "uc_two_a": "@UVCONFIRM on \"uc_two_a\": \"of\" names \"[uc_shared]\", which the field \"uc_two_b\" confirms too — keep one @UVCONFIRM for each first entry.",
+        "uc_two_b": "@UVCONFIRM on \"uc_two_b\": \"of\" names \"[uc_shared]\", which the field \"uc_two_a\" confirms too — keep one @UVCONFIRM for each first entry.",
+        "uc_split2": "@UVCONFIRM on \"uc_split2\": \"of\" names \"[uc_split]\", which is on page 6 of the survey \"uv_confirm_test\", not on page 7 with this field — the survey shows one section per page, and both entries are typed on one page; put both fields in one section."
+    },
+    "report": {
+        "XE-1 uc_alt2": [
+            "Entries differ",
+            "confirm",
+            "differs",
+            "The value typed again differs from the first entry."
+        ],
+        "XE-3 uc_phone2": [
+            "Entries differ",
+            "confirm",
+            "differs",
+            "The value typed again differs from the first entry."
+        ],
+        "XE-3 uc_momo2": [
+            "Not confirmed",
+            "confirm",
+            "missing",
+            "The first entry has not been typed again."
+        ]
+    },
+    "scratch": {
+        "algorithm": "iso7064_mod37_36",
+        "idPattern": null,
+        "alternates": null,
+        "source": "normalized_id",
+        "strip": "-/ _|\\",
+        "suggestFix": false,
+        "keepChars": "",
+        "idLengths": null,
+        "idMinLen": 8,
+        "idMaxLen": 14,
+        "expectedIds": null,
+        "blockSave": "off",
+        "singleFields": [],
+        "pooledFields": [],
+        "context": "form",
+        "rules": [
+            {
+                "type": "single",
+                "fields": [
+                    "uc_bad_form"
+                ],
+                "configError": "@UVCONFIRM on \"uc_bad_form\": \"of\" names \"[record_id]\", the record ID field — the record ID is given before the form opens and cannot be typed again there."
+            }
+        ],
+        "configShape": 1
+    },
+    "scratchError": "@UVCONFIRM on \"uc_bad_form\": \"of\" names \"[record_id]\", the record ID field — the record ID is given before the form opens and cannot be typed again there.",
+    "labels": {
+        "uc_phone": "Phone number",
+        "uc_phone2": "Phone number again",
+        "uc_echo_calc": "Phone as a number (calc)",
+        "uc_echo_text": "Phone with the country code (@CALCTEXT)",
+        "uc_echo_def": "Phone for reminders (@DEFAULT)",
+        "uc_pipe": "The phone number as typed: [uc_phone]",
+        "uc_dose": "Dose (mg)",
+        "uc_dose2": "Dose again (mg)",
+        "uc_momo_yn": "Has a mobile money account?",
+        "uc_momo": "Mobile money number",
+        "uc_momo2": "Mobile money number again",
+        "uc_ref": "Referral code",
+        "uc_ref2": "Referral code again",
+        "uc_lab": "Lab sample number",
+        "uc_lab2": "Lab sample number again",
+        "uc_alt": "Second phone",
+        "uc_alt2": "Second phone again",
+        "uc_pin": "Clinic PIN",
+        "uc_pin2": "Clinic PIN again",
+        "uc_pin_pipe": "The PIN as piped: [uc_pin]",
+        "uc_show": "Record the clinic and next-of-kin phones?",
+        "uc_clin": "Clinic phone",
+        "uc_clin2": "Clinic phone again",
+        "uc_kin": "Next-of-kin phone",
+        "uc_kin2": "Next-of-kin phone again",
+        "uc_src": "Source for the refused tags",
+        "uc_src_calc": "Source, worked out (@CALCTEXT)",
+        "uc_bad_self": "Confirms itself",
+        "uc_bad_form": "Confirms the record ID",
+        "uc_src_radio": "Radio source",
+        "uc_bad_type": "Confirms a radio field",
+        "uc_bad_notes": "A notes box as the second entry",
+        "uc_src_int": "Integer source",
+        "uc_bad_valid": "Confirms an integer with no validation",
+        "uc_src_hid": "Hidden source",
+        "uc_bad_hid": "Confirms a hidden field",
+        "uc_bad_app": "Hidden in the mobile app",
+        "uc_bad_ro": "A read-only second entry",
+        "uc_bad_lbl": "Again (the first was [uc_src])",
+        "uc_bad_note": "Its note pipes the first entry",
+        "uc_bad_ph": "Its placeholder pipes the first entry",
+        "uc_bad_echo": "Again (worked out: [uc_src_calc])",
+        "uc_bad_when1": "Its condition reads the first entry",
+        "uc_bad_when2": "Its condition reads this field",
+        "uc_shared": "A first entry two fields confirm",
+        "uc_two_a": "The first of two second entries",
+        "uc_two_b": "The second of two second entries",
+        "uc_split": "The first entry of a split pair",
+        "uc_split2": "The split pair, typed again"
+    },
+    "types": {
+        "uc_phone": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Type it from the source document.",
+            "annotation": ""
+        },
+        "uc_phone2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Type it again from the source, not from the box above.",
+            "annotation": "@UVCONFIRM=[uc_phone]"
+        },
+        "uc_echo_calc": {
+            "type": "calc",
+            "validation": "",
+            "choices": "[uc_phone]*1",
+            "branching": "",
+            "note": "Worked out from the phone number.",
+            "annotation": ""
+        },
+        "uc_echo_text": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Worked out from the phone number.",
+            "annotation": "@CALCTEXT(concat(\"+237 \", [uc_phone]))"
+        },
+        "uc_echo_def": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Filled from the saved phone number when the form opens.",
+            "annotation": "@DEFAULT='[uc_phone]'"
+        },
+        "uc_pipe": {
+            "type": "descriptive",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_dose": {
+            "type": "text",
+            "validation": "number_comma_decimal",
+            "choices": "",
+            "branching": "",
+            "note": "A comma is the decimal mark: 12,5.",
+            "annotation": ""
+        },
+        "uc_dose2": {
+            "type": "text",
+            "validation": "number_comma_decimal",
+            "choices": "",
+            "branching": "",
+            "note": "Compared as numbers: 12,5 and 12,50 are one dose. Its own message in English and French.",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_dose]\",\"message\":{\"en\":\"The two doses differ. Check the prescription and type the second dose again.\",\"fr\":\"Les deux doses diffèrent. Vérifiez l'ordonnance et saisissez à nouveau la deuxième dose.\"}}"
+        },
+        "uc_momo_yn": {
+            "type": "yesno",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "The two numbers below are compared only while this is Yes.",
+            "annotation": ""
+        },
+        "uc_momo": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Spaces and dashes do not count.",
+            "annotation": ""
+        },
+        "uc_momo2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Only the digits are compared.",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_momo]\",\"compare\":\"digits\",\"when\":\"[uc_momo_yn]='1'\"}"
+        },
+        "uc_ref": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_ref2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Paste is allowed here.",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_ref]\",\"paste\":\"allow\"}"
+        },
+        "uc_lab": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_lab2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "A difference asks Save anyway.",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_lab]\",\"blockSave\":\"confirm\"}"
+        },
+        "uc_alt": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_alt2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "A difference is shown and never blocks.",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_alt]\",\"blockSave\":\"off\"}"
+        },
+        "uc_pin": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "REDCap masks this box itself.",
+            "annotation": "@PASSWORDMASK"
+        },
+        "uc_pin2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_pin]"
+        },
+        "uc_pin_pipe": {
+            "type": "descriptive",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_show": {
+            "type": "yesno",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "No hides the second clinic phone and the first next-of-kin phone.",
+            "annotation": ""
+        },
+        "uc_clin": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_clin2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "[uc_show]='1'",
+            "note": "Shown only while the answer above is Yes.",
+            "annotation": "@UVCONFIRM=[uc_clin]"
+        },
+        "uc_kin": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "[uc_show]='1'",
+            "note": "Shown only while the answer above is Yes.",
+            "annotation": ""
+        },
+        "uc_kin2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_kin]"
+        },
+        "uc_src": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Nine refused tags below name this field.",
+            "annotation": ""
+        },
+        "uc_src_calc": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@CALCTEXT([uc_src])"
+        },
+        "uc_bad_self": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_bad_self]"
+        },
+        "uc_bad_form": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "The record ID is on another form of this project.",
+            "annotation": "@UVCONFIRM=[record_id]"
+        },
+        "uc_src_radio": {
+            "type": "radio",
+            "validation": "",
+            "choices": "1, Yes | 0, No",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_bad_type": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src_radio]"
+        },
+        "uc_bad_notes": {
+            "type": "notes",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src]"
+        },
+        "uc_src_int": {
+            "type": "text",
+            "validation": "integer",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_bad_valid": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src_int]"
+        },
+        "uc_src_hid": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@HIDDEN"
+        },
+        "uc_bad_hid": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src_hid]"
+        },
+        "uc_bad_app": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src] @HIDDEN-APP"
+        },
+        "uc_bad_ro": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src] @READONLY"
+        },
+        "uc_bad_lbl": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src]"
+        },
+        "uc_bad_note": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "You typed [uc_src] above.",
+            "annotation": "@UVCONFIRM=[uc_src]"
+        },
+        "uc_bad_ph": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src] @PLACEHOLDER='[uc_src]'"
+        },
+        "uc_bad_echo": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_src]"
+        },
+        "uc_bad_when1": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_src]\",\"when\":\"[uc_src]<>''\"}"
+        },
+        "uc_bad_when2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM={\"of\":\"[uc_src]\",\"when\":\"[uc_bad_when2]=''\"}"
+        },
+        "uc_shared": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": ""
+        },
+        "uc_two_a": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_shared]"
+        },
+        "uc_two_b": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_shared]"
+        },
+        "uc_split": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "Its second entry is in the next section.",
+            "annotation": ""
+        },
+        "uc_split2": {
+            "type": "text",
+            "validation": "",
+            "choices": "",
+            "branching": "",
+            "note": "",
+            "annotation": "@UVCONFIRM=[uc_split]"
+        }
+    },
+    "sections": {
+        "uc_phone": "A. A phone number typed twice",
+        "uc_phone2": "A. A phone number typed twice",
+        "uc_echo_calc": "A. A phone number typed twice",
+        "uc_echo_text": "A. A phone number typed twice",
+        "uc_echo_def": "A. A phone number typed twice",
+        "uc_pipe": "A. A phone number typed twice",
+        "uc_dose": "B. A dose, and a mobile money number",
+        "uc_dose2": "B. A dose, and a mobile money number",
+        "uc_momo_yn": "B. A dose, and a mobile money number",
+        "uc_momo": "B. A dose, and a mobile money number",
+        "uc_momo2": "B. A dose, and a mobile money number",
+        "uc_ref": "C. Paste allowed, and the softer blocks",
+        "uc_ref2": "C. Paste allowed, and the softer blocks",
+        "uc_lab": "C. Paste allowed, and the softer blocks",
+        "uc_lab2": "C. Paste allowed, and the softer blocks",
+        "uc_alt": "C. Paste allowed, and the softer blocks",
+        "uc_alt2": "C. Paste allowed, and the softer blocks",
+        "uc_pin": "D. A masked first entry",
+        "uc_pin2": "D. A masked first entry",
+        "uc_pin_pipe": "D. A masked first entry",
+        "uc_show": "E. Branching logic",
+        "uc_clin": "E. Branching logic",
+        "uc_clin2": "E. Branching logic",
+        "uc_kin": "E. Branching logic",
+        "uc_kin2": "E. Branching logic",
+        "uc_src": "F. Configuration errors",
+        "uc_src_calc": "F. Configuration errors",
+        "uc_bad_self": "F. Configuration errors",
+        "uc_bad_form": "F. Configuration errors",
+        "uc_src_radio": "F. Configuration errors",
+        "uc_bad_type": "F. Configuration errors",
+        "uc_bad_notes": "F. Configuration errors",
+        "uc_src_int": "F. Configuration errors",
+        "uc_bad_valid": "F. Configuration errors",
+        "uc_src_hid": "F. Configuration errors",
+        "uc_bad_hid": "F. Configuration errors",
+        "uc_bad_app": "F. Configuration errors",
+        "uc_bad_ro": "F. Configuration errors",
+        "uc_bad_lbl": "F. Configuration errors",
+        "uc_bad_note": "F. Configuration errors",
+        "uc_bad_ph": "F. Configuration errors",
+        "uc_bad_echo": "F. Configuration errors",
+        "uc_bad_when1": "F. Configuration errors",
+        "uc_bad_when2": "F. Configuration errors",
+        "uc_shared": "F. Configuration errors",
+        "uc_two_a": "F. Configuration errors",
+        "uc_two_b": "F. Configuration errors",
+        "uc_split": "F. Configuration errors",
+        "uc_split2": "G. The second entry of the split pair"
+    }
+}
