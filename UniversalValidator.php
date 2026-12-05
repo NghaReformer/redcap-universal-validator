@@ -6429,7 +6429,7 @@ class UniversalValidator extends AbstractExternalModule
                 . AnnotationRules::TAG_CONFIRM . '=[' . $name . '] on "' . $name . '_confirm".', '_tag' => AnnotationRules::TAG_CONFIRM];
         }
         if (isset($frag['when']) && is_string($frag['when']) && $frag['when'] !== '') {
-            $p = Logic::parse($frag['when']);
+            $p = Logic::parse($frag['when'], ModeRegistry::condOptions('when', ['arith' => true]));
             foreach (!empty($p['ok']) ? Logic::referencedFields($p['ast']) : [] as $ref) {
                 $f = (string) $ref[0];
                 if ($f !== $name && $f !== $of) continue;

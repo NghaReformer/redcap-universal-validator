@@ -9465,8 +9465,12 @@ function QRIDConfirmInit(QRID_CONFIG){
     function judge(why){
       var act = QRID_activeVariants(VS);
       var a = readFirst(), b = readSecond();
-      /* the browser's offers of text follow the paste rule (PAGE-9) */
+      /* a refused paste's note lasts until the next verdict */
+      refused = false;
+      /* the browser's offers of text follow the paste rule (PAGE-9), in
+         both boxes: a profile filled into both would match untyped */
       QRID_attrHold(input, "autocomplete", "off", "paste", pastePolicy(act));
+      QRID_attrHold(first, "autocomplete", "off", "paste", pastePolicy(act));
       QRID_attrHold(input, "spellcheck", "false", "paste", holds(a) && pastePolicy(act));
       if(QRID_fieldHidden(input) || QRID_fieldHidden(first)){ masks(false, false); quiet(); return; }
       if(!act.length){

@@ -436,6 +436,15 @@ namespace {
     $pk = page(mod(['record_id' => f('enrol_form', $C('enrol_tel')), 'enrol_tel' => f('enrol_form')], ['2' => [351 => ['record_id' => '2']]], $FULL), '2', 'enrol_form');
     check('refused: the record ID field as the second entry (got ' . confirmErr($pk, 'record_id') . ')',
         strpos(confirmErr($pk, 'record_id'), 'this field is the record ID field — the record ID is given before the form opens') !== false);
+    // a "when" with arithmetic, on a project that allows it, is read whole
+    $AW = ['record_id' => f('enrol_form'), 'n' => f('visit_form', '', 'integer'),
+        'aw' => f('visit_form'), 'aw2' => f('visit_form', $C('aw', ',"when":"[aw]+1>5"')),
+        'ok' => f('visit_form'), 'ok2' => f('visit_form', $C('ok', ',"when":"[n]+1>5"'))];
+    $ap = page(mod($AW, ['2' => [351 => ['record_id' => '2']]], $FULL, ['enable-condition-arithmetic' => true]), '2', 'visit_form');
+    check('refused: a "when" with arithmetic that reads the first entry (got ' . confirmErr($ap, 'aw2') . ')',
+        strpos(confirmErr($ap, 'aw2'), '"when" reads [aw], the first entry') !== false);
+    check('... a "when" with arithmetic on another field is kept (got ' . confirmErr($ap, 'ok2') . ')',
+        confirmErr($ap, 'ok2') === '' && confirmOn($ap, 'ok2') !== null);
     check('a REDCap tag inside another tag\'s quoted value is refused, as REDCap may still read it (got ' . confirmErr($p, 'b_inval') . ')',
         strpos(confirmErr($p, 'b_inval'), 'this field has @READONLY (inside another tag\'s value, where REDCap may still read it)') !== false);
 

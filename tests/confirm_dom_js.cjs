@@ -812,10 +812,10 @@ const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking 
   const env = boot([a, b], { rules: [R({ deferred: true, deferredWhy: ['"of" reads a value this page cannot.'] })] });
   check('a rule deferred as a whole: its notice shows, nothing hidden or held', /not being checked/.test(shown(env, 'phone2'))
     && !masked(a) && save(env) === 'saved', shown(env, 'phone2'));
-  check('... paste is refused', refused(b, 'paste'));
   const msg = region(env, 'phone2', 'v'), writes = countWrites(msg);
   env.win.doBranching(); flush();
   check('... and its notice is not written again', writes() === 0);
+  check('... paste is refused', refused(b, 'paste'));
 }
 
 // ---- 23) TD-2: saving while the second is still typed ------------------------------------------
@@ -984,7 +984,8 @@ const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking 
 {
   const a = text('phone', ''), b = text('phone2', '');
   a.setAttribute('autocomplete', 'tel');
-  const env = boot([a, b], { rules: [R()] }, { native: false });
+  // paste allowed, so the mask alone sets the first box's attributes
+  const env = boot([a, b], { rules: [R({ confirmPaste: 'allow' })] }, { native: false });
   const sheets = () => env.allEls.filter((e) => e.tagName === 'STYLE' && e.getAttribute('data-uv-confirm-selection') === '1');
   check('nothing hidden: no style sheet', sheets().length === 0);
   type(env, a, '677');
@@ -1002,7 +1003,7 @@ const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking 
 {
   const a = text('phone', ''), b = text('phone2', '');
   a.setAttribute('spellcheck', 'true');
-  const env = boot([a, b], { rules: [R()] });
+  const env = boot([a, b], { rules: [R({ confirmPaste: 'allow' })] });
   type(env, a, '677');
   check('native mask: no suggested text and no autocomplete either, no selection mark', a.getAttribute('spellcheck') === 'false'
     && a.getAttribute('autocomplete') === 'off' && a.getAttribute('data-uv-confirm-masked') === null);
@@ -1020,6 +1021,26 @@ const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking 
   check('PAGE-5: ... adds its note to the line shown, with no verdict', shown(env, 'phone2') === HINT + ' ' + NO_PASTE
     && b.getAttribute('aria-invalid') === null && b.style.outline === '', shown(env, 'phone2'));
   check('... a second refusal adds no second note', refused(b, 'drop') && shown(env, 'phone2') === HINT + ' ' + NO_PASTE);
+  b.fire('blur'); flush();
+  check('... the next verdict drops the note', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+}
+{
+  // the paste note does not outlast a "when" that turns true (live sheet D4)
+  const kind = text('kind', '0'), a = text('phone', '677123456'), b = text('phone2', '');
+  const env = boot([kind, a, b], { rules: [R({ when: "[kind]='1'" })] });
+  typing(env, b, '677');
+  check('with the "when" false, paste is still refused', refused(b, 'paste') && shown(env, 'phone2') === NO_PASTE, shown(env, 'phone2'));
+  kind.value = '1'; env.poll();
+  check('... and once it turns true the line has no stale note', shown(env, 'phone2') !== '' && shown(env, 'phone2').indexOf(NO_PASTE) < 0, shown(env, 'phone2'));
+}
+{
+  // a profile autofilled into both boxes would match untyped: autocomplete off in both
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  check('the first entry asks for no autocomplete while paste is refused, blank or not', a.getAttribute('autocomplete') === 'off' && b.getAttribute('autocomplete') === 'off');
+  const c = text('phone', ''), d = text('phone2', '');
+  boot([c, d], { rules: [R({ confirmPaste: 'allow' })] });
+  check('... and keeps its own with "paste":"allow"', c.getAttribute('autocomplete') === null && d.getAttribute('autocomplete') === null);
 }
 {
   const a = text('phone', '677'), b = text('phone2', '677');
