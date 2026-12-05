@@ -739,7 +739,7 @@ class AnnotationRules
             }
         }
         self::takeCaseSensitive($cfg, $out);
-        self::fillUniqueMax($out);
+        self::fillUniqueMax($out, true);
         $errs = self::checkFragment($out, $opts);
         return $errs ? ['error' => implode(' ', $errs)] : $out;
     }
@@ -747,12 +747,21 @@ class AnnotationRules
     /**
      * "{max}" in a @UVUNIQUE rule's message, in every language, replaced by
      * its "max", so the page, the audit and the report show the number
-     * without filling it in themselves. A rule with no "max" keeps its text.
+     * without filling it in themselves. A unique rule with no "max" (or
+     * "max":1, which is dropped) may share a value with no other record: its
+     * "{max}" reads 1. $unique says the rule is a @UVUNIQUE rule when it
+     * carries no type yet; any other rule keeps its text.
      */
-    public static function fillUniqueMax(array &$rule)
+    public static function fillUniqueMax(array &$rule, $unique = false)
     {
-        if (!isset($rule['uniqueMax']) || !is_int($rule['uniqueMax'])) return;
-        $n = (string) $rule['uniqueMax'];
+        if (isset($rule['uniqueMax'])) {
+            if (!is_int($rule['uniqueMax'])) return;
+            $n = (string) $rule['uniqueMax'];
+        } elseif ($unique || (isset($rule['type']) && $rule['type'] === 'unique')) {
+            $n = '1';
+        } else {
+            return;
+        }
         if (isset($rule['message']) && is_string($rule['message'])) $rule['message'] = str_replace('{max}', $n, $rule['message']);
         if (isset($rule['i18n']['message']) && is_array($rule['i18n']['message'])) {
             foreach ($rule['i18n']['message'] as $lang => $text) {

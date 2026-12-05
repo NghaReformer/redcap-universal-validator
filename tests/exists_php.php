@@ -816,17 +816,19 @@ namespace {
     // [res_site]=[home_site] compares a field of the page with one of the
     // enrol form. For a user who cannot read enrol the page gets it as the
     // constant for no answer, never one worked out from the saved home_site
-    // (Logic::fold, RT-S1), and so does the live check, whatever res_site the
-    // request sends: the other branch answers. A user who may read enrol
-    // gets it live, home_site's saved value (A) written in, as the page does.
+    // (Logic::fold, RT-S1), and defers every branch of the rule (RT-S2). So
+    // does the live check, whatever res_site the request sends: no branch is
+    // chosen. A user who may read enrol gets it live, home_site's saved value
+    // (A) written in, as the page does.
     $noEnrol = ['nurse' => ['forms' => ['enrol' => '0', 'lab_reg' => '1', 'result' => '1']]];
     $mix = [];
     foreach (['A', 'B', 'Z'] as $g) {
         $m = mod('nurse', $noEnrol); \REDCap::$data = $BR;
-        $mix[$g] = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => $g]])['state'] ?? null;
+        $r = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => $g]]);
+        $mix[$g] = isset($r['state']) ? 'state ' . $r['state'] : 'error ' . ($r['error'] ?? '?');
     }
-    check('cond: a sent value is not tried against a saved field the user cannot read: every guess gets the other branch (got ' . json_encode($mix) . ')',
-        $mix === ['A' => 'not-found', 'B' => 'not-found', 'Z' => 'not-found']);
+    check('cond: a sent value is not tried against a saved field the user cannot read: every guess is refused, as the page defers the rule (got ' . json_encode($mix) . ')',
+        count(array_unique($mix)) === 1 && strpos($mix['A'], 'error ') === 0 && $mix['A'] !== 'error ?');
     $hit = [];
     foreach (['A', 'B'] as $g) {
         $m = mod(); \REDCap::$data = $BR;
@@ -836,8 +838,8 @@ namespace {
         $hit === ['A' => 'found', 'B' => 'not-found']);
     $m = mod(); \REDCap::$data = $BR;
     $r = $call($m, 'exists-check', 'res_mix', ['res_mix' => 'SP-1'], ['cond' => ['res_site' => 'A']], '1', null, 'nurse', 'hash');
-    check('cond: ...but not on a survey, whose page settles the comparison for everyone (got ' . json_encode($r) . ')',
-        ($r['state'] ?? null) === 'not-found');
+    check('cond: ...but not on a survey, whose page defers the rule for everyone (got ' . json_encode($r) . ')',
+        !isset($r['state']) && isset($r['error']));
     // Only a field of the form the user has open is answered, as for a survey.
     $m = mod(); \REDCap::$data = $BR;
     $r = $m->redcap_module_ajax('exists-check', ['field' => 'res_spec', 'values' => ['res_spec' => 'SP-1']],

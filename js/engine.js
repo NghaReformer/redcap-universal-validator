@@ -10030,14 +10030,16 @@ function QRIDUniqueInit(QRID_CONFIG){
     function typing(){ for(var k in dirty){ if(Object.prototype.hasOwnProperty.call(dirty, k) && dirty[k]) return true; } return false; }
     /* No answer: say so on staff forms, as @UVEXISTS does, and never block
        or hold the save. A throttled server, a failed read and no answer in
-       time all land here (UNQ-3). */
-    function unknown(why){
+       time all land here (UNQ-3). A "max" rule (V.max > 1) says it could
+       not count the records holding the value. */
+    function unknown(why, V){
       if(QRID_IS_SURVEY){ inert(); return; }
       styleMsg(msg, "warn");
       QRID_setModeState(input, "q", "warn");
       setGuard(false);
       setPending(false);
-      msg.innerHTML = "&#9888; Could not check whether this value is already recorded just now" +
+      msg.innerHTML = "&#9888; " + (V && V.max > 1 ? "Could not count the other records holding this value"
+                                                    : "Could not check whether this value is already recorded just now") +
         (why ? " (" + QRID_escapeHtml(String(why)) + ")" : "") + ".";
     }
     /* What gives up the lookup now on its way, when a save has waited
@@ -10127,7 +10129,7 @@ function QRIDUniqueInit(QRID_CONFIG){
         renderResp(cached, V); return;
       }
       if(pendingKey === key) return;                    /* already asked; the answer will render */
-      if(saving === true && failedKey === key){ ++seq; pendingKey = null; unknown(failedWhy); return; }
+      if(saving === true && failedKey === key){ ++seq; pendingKey = null; unknown(failedWhy, V); return; }
       var t = QRID_ajaxTransport();
       if(!t){
         try { if(typeof console !== "undefined" && console.error) console.error("Universal REDCap Validation Toolkit: no AJAX transport for the uniqueness check — rule inert."); } catch(e){}
@@ -10140,7 +10142,8 @@ function QRIDUniqueInit(QRID_CONFIG){
          with no save, fails open: an earlier answer is kept, else the field
          says it could not be checked. */
       styleMsg(msg, "info");
-      msg.innerHTML = "&#8230; checking whether this value is already recorded&hellip;";
+      msg.innerHTML = V.max > 1 ? "&#8230; counting the other records holding this value&hellip;"
+                                : "&#8230; checking whether this value is already recorded&hellip;";
       QRID_setModeState(input, "q", "info");
       setGuard(false);
       setPending(V.blockSave !== "off");
@@ -10148,7 +10151,7 @@ function QRIDUniqueInit(QRID_CONFIG){
       var lapse = function(){
         if(my === seq && pendingKey === key){
           ++seq; pendingKey = null; setPending(false);
-          failedKey = key; failedWhy = "no answer in time"; unknown(failedWhy);
+          failedKey = key; failedWhy = "no answer in time"; unknown(failedWhy, V);
         }
       };
       lapseNow = lapse;
@@ -10168,7 +10171,7 @@ function QRIDUniqueInit(QRID_CONFIG){
              nothing waits for the limit to clear */
           failedKey = key;
           failedWhy = (resp && typeof resp.why === "string" && resp.why !== "") ? resp.why : null;
-          unknown(failedWhy); return;   /* fail open; the server audit is the net */
+          unknown(failedWhy, V); return;   /* fail open; the server audit is the net */
         }
         answers.put(key, resp);
         renderResp(resp, V);

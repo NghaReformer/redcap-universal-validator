@@ -183,13 +183,14 @@
       "branchKeys": ["uniqueWith", "uniqueScope", "uniqueSurveys", "uniqueAlso", "uniqueMax", "i18n"],
       "uniformBranchKeys": {"uniqueAlso": "also"},
       "clientKeys": ["uniqueWith", "uniqueScope", "uniqueSurveys", "uniqueRecordAsts", "uniqueMax", "i18n"],
+      "surveyOptInKeys": ["uniqueMax"],
       "textKeys": ["message"],
       "serverKeys": ["uniqueAlso"],
       "findingKeys": {"max": {"log": "max"}},
       "needs": ["transport"],
       "dialog": true,
       "js": {"factories": {"unique": "QRIDUniqueInit"}},
-      "scan": {"issueLabels": {"over-limit": "Value shared by too many records", "*": "Duplicate value"},
+      "scan": {"issueLabels": {"over-limit": "Value held too often", "*": "Duplicate value"},
                "detailKeys": ["uniqueMax"]}
     },
     {

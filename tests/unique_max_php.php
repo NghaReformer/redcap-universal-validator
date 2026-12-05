@@ -41,6 +41,11 @@
  */
 
 namespace ExternalModules {
+    if (PHP_SAPI !== 'cli') {
+        // A test or a tool, never a page: answer a web request with 404 and stop.
+        http_response_code(404);
+        exit;
+    }
     class AbstractExternalModule {
         /** The legacy one-request scan (tests/support/scan_facade.php, QUA-3). */
         public function scanProject(...$a) { return \INSPIRE\UniversalValidator\scan_project($this, ...$a); }
@@ -228,6 +233,8 @@ namespace {
         public static $confineTo = null;
         /** Records getData leaves out whoever asks, as if they went between the table read and getData. */
         public static $hide = [];
+        /** Records getData leaves out while their rows stay: another group's that joined the caller's group after getData read, or records REDCap does not hand back for another reason. */
+        public static $lateJoin = [];
         public static function getData($p) {
             $filtered = isset($p['filterLogic']) && $p['filterLogic'] !== '';
             if ($filtered) self::$calls['filtered']++;
@@ -241,6 +248,7 @@ namespace {
             foreach (self::$data as $rec => $node) {
                 if (!empty($p['records']) && !in_array((string) $rec, array_map('strval', $p['records']), true)) continue;
                 if (in_array((string) $rec, self::$hide, true)) continue;
+                if (in_array((string) $rec, self::$lateJoin, true)) continue;
                 if ($only !== null) {
                     $g = '';
                     foreach ($node as $ek => $row) {
@@ -249,7 +257,13 @@ namespace {
                     if ($g !== $only) continue;
                 }
                 if (!empty($p['events'])) {
-                    $node = array_intersect_key($node, array_flip(array_map('intval', $p['events'])) + ['repeat_instances' => 1]);
+                    // The events asked for, their repeat instances included.
+                    $evs = array_flip(array_map('intval', $p['events']));
+                    $node = array_intersect_key($node, $evs + ['repeat_instances' => 1]);
+                    if (isset($node['repeat_instances'])) {
+                        $node['repeat_instances'] = array_intersect_key((array) $node['repeat_instances'], $evs);
+                        if (!$node['repeat_instances']) unset($node['repeat_instances']);
+                    }
                 }
                 $out[$rec] = $node;
             }
@@ -277,7 +291,16 @@ namespace {
         /** The project's Missing Data Codes, as Project Setup stores them. */
         public static $codes = '';
         public $project = ['missing_data_codes' => ''];
-        public function __construct($pid) { $this->project['missing_data_codes'] = self::$codes; }
+        public $forms = [];
+        public $surveys = [];
+        public function __construct($pid) {
+            $this->project['missing_data_codes'] = self::$codes;
+            // __BY_SECTION: reg is a survey shown one section per page.
+            if (!empty($GLOBALS['__BY_SECTION'])) {
+                $this->forms['reg'] = ['survey_id' => 7];
+                $this->surveys[7] = ['form_name' => 'reg', 'question_by_section' => 1];
+            }
+        }
     }
 
     require_once __DIR__ . '/../UniversalValidator.php';
@@ -315,6 +338,7 @@ namespace {
         \REDCap::$recordReads = [];
         \REDCap::$confineTo = null;
         \REDCap::$hide = [];
+        \REDCap::$lateJoin = [];
         $GLOBALS['__FAIL_AMONG'] = null;
         unset($GLOBALS['__FAIL_LEFT']);
         $GLOBALS['__TABLE_READS'] = [];
@@ -353,6 +377,8 @@ namespace {
     function want($word) { return $GLOBALS['TABLE'] ? $word : 'unknown'; }
     /** The reason staff are given when no count could be made (UniversalValidator::holderProblem). */
     const WHY_LIMIT  = 'this limit is higher than the module counts while you type; the Validation scan checks it';
+    /** The same in the save audit's log. */
+    const WHY_LIMIT_SAVE = 'this limit is higher than the module counts when a record is saved; the Validation scan checks it';
     const WHY_MANY   = 'the saved values could not be counted here; the Validation scan checks them';
     /** What staff are told when findCollision could not settle a lookup (a rule without "max"). */
     const WHY_UNCOMPARED = 'the saved values could not be compared just now';
@@ -401,8 +427,8 @@ namespace {
         serialize($tag('@UVUNIQUE={"with":["site"],"scope":"dag","message":"Taken","max":1}'))
         === serialize($tag('@UVUNIQUE={"with":["site"],"scope":"dag","message":"Taken"}')));
     $f = $tag('@UVUNIQUE={"max":1,"message":"Up to {max}"}');
-    check('parse: under "max":1 a "{max}" in the message stays as written, as in a rule without "max" (got ' . json_encode($f) . ')',
-        $f === $tag('@UVUNIQUE={"message":"Up to {max}"}') && ($f['message'] ?? null) === 'Up to {max}');
+    check('parse: under "max":1 a "{max}" in the message reads 1, as in a rule without "max" (got ' . json_encode($f) . ')',
+        $f === $tag('@UVUNIQUE={"message":"Up to {max}"}') && ($f['message'] ?? null) === 'Up to 1');
     $f = $tag('@UVUNIQUE={"max":2}');
     check('parse: "max":2 sets uniqueMax as a whole number', !isset($f['error']) && ($f['uniqueMax'] ?? null) === 2);
     $f = $tag('@UVUNIQUE={"max":10000}');
@@ -431,6 +457,13 @@ namespace {
     $r = ['type' => 'unique', 'uniqueMax' => 'abc', 'message' => 'Up to {max}'];
     AnnotationRules::fillUniqueMax($r);
     check('fillUniqueMax: a "max" that is not a whole number fills nothing in', $r['message'] === 'Up to {max}');
+    $r = ['type' => 'unique', 'message' => 'Up to {max}', 'i18n' => ['message' => ['fr' => 'Au plus {max}']]];
+    AnnotationRules::fillUniqueMax($r);
+    check('fillUniqueMax: a unique rule with no "max" reads 1, in every language (got ' . json_encode($r) . ')',
+        $r['message'] === 'Up to 1' && $r['i18n']['message']['fr'] === 'Au plus 1');
+    $r = ['type' => 'required', 'message' => 'Up to {max}'];
+    AnnotationRules::fillUniqueMax($r);
+    check('fillUniqueMax: a rule of another kind keeps its text', $r['message'] === 'Up to {max}');
 
     // Two tags, two branches, two limits.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'arm' => uvf('reg'),
@@ -487,11 +520,12 @@ namespace {
 
     // A comparison of a field the page shows with a field of a form the
     // caller cannot read comes to the page as the constant for no answer,
-    // never one worked out from the saved values (Logic::fold, RT-S1). The
-    // live check settles it the same way, so the value sent for the field on
-    // the page cannot be tried against the saved one, guess after guess: the
-    // max-2 branch is off and the other branch (no max) finds record 2. For
-    // a caller who may read that form it stays live, as on the page.
+    // never one worked out from the saved values (Logic::fold, RT-S1), and
+    // the page defers every branch of the rule (RT-S2). The live check
+    // chooses no branch either, so the value sent for the field on the page
+    // cannot be tried against the saved one, guess after guess: every guess
+    // gets the same refusal. For a caller who may read that form it stays
+    // live, as on the page.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'guess' => uvf('reg'), 'secret_code' => uvf('secret'),
         'bx' => uvf('reg', '@UVUNIQUE={"when":"[guess]=[secret_code]","max":2,"surveys":true} @UVUNIQUE={"surveys":true}')];
     $GX = ['1' => [351 => ['record_id' => '1', 'secret_code' => 'K7']],
@@ -500,6 +534,8 @@ namespace {
     $pw = pageRule(pageOf(mk($GX), '1'), 'bx');
     check('branches: the page settles [guess]=[secret_code] for a user who cannot read secret (got ' . json_encode($pw['branches'][0]['whenAst'] ?? null) . ')',
         ($pw['branches'][0]['whenAst'] ?? null) === ['const', false]);
+    check('branches: ...and defers both branches, so the page enforces neither (got ' . json_encode(array_column($pw['branches'] ?? [], 'deferred')) . ')',
+        !empty($pw['branches'][0]['deferred']) && !empty($pw['branches'][1]['deferred']));
     $got = [];
     foreach (['A1', 'K7', 'ZZ'] as $g) {
         $got['staff ' . $g] = verdict(ask(mk($GX), 'bx', ['bx' => 'S'], '1', 'nurse', null, ['cond' => ['guess' => $g]]));
@@ -507,8 +543,9 @@ namespace {
         $got['survey ' . $g] = verdict(mk($GX)->redcap_module_ajax('unique-check', ['field' => 'bx', 'values' => ['bx' => 'S'], 'cond' => ['guess' => $g]],
             149, '1', 'reg', 351, 1, 'sv-hash', null, null, '', '', null, null));
     }
-    check('branches: ...and the live check answers every guess from that branch, for staff and surveys (got ' . json_encode($got) . ')',
-        count(array_unique($got)) === 1 && $got['staff A1'] === 'used');
+    check('branches: ...and the live check refuses every guess alike, for staff and surveys (got ' . json_encode($got) . ')',
+        $got['staff A1'] === $got['staff K7'] && $got['staff K7'] === $got['staff ZZ'] && strpos($got['staff A1'], 'error') === 0
+        && $got['survey A1'] === $got['survey K7'] && $got['survey K7'] === $got['survey ZZ'] && strpos($got['survey A1'], 'error') === 0);
     \REDCap::$rights['coord']['forms']['secret'] = '1';
     $hit = verdict(ask(mk($GX), 'bx', ['bx' => 'S'], '1', 'coord', null, ['cond' => ['guess' => 'K7']]));
     $miss = verdict(ask(mk($GX), 'bx', ['bx' => 'S'], '1', 'coord', null, ['cond' => ['guess' => 'A1']]));
@@ -517,14 +554,67 @@ namespace {
     unset(\REDCap::$rights['coord']['forms']['secret']);
     check('branches: a user who may read secret is answered from the guess on the page, as the page does (got ' . json_encode([$hit, $miss]) . ')',
         $hit === want('free') && $miss === 'used');
-    check('branches: ...but not on a survey, whose page settles the comparison for everyone (got ' . json_encode($onSurvey) . ')',
-        $onSurvey === 'used');
+    check('branches: ...but not on a survey, whose page defers the rule for everyone (got ' . json_encode($onSurvey) . ')',
+        strpos($onSurvey, 'error') === 0);
+
+    // A condition on a field the server could not read, here one of a form
+    // that repeats on its own (which instance is meant cannot be told), is
+    // never worked out from a blank: the page defers every branch, and the
+    // live check chooses none, as it would otherwise pick the max-5 branch.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'vtype' => uvf('visits'),
+        'hun' => uvf('reg', '@UVUNIQUE={"when":"[vtype]<>\'1\'","max":5} @UVUNIQUE={"message":"plain"}')];
+    \REDCap::$repeating = [351 => ['visits' => '']];
+    $UN = ['1' => [351 => ['record_id' => '1', 'hun' => 'S']], '2' => [351 => ['record_id' => '2', 'hun' => 'S']]];
+    $GLOBALS['__TEST_USER'] = 'nurse';
+    $pu = pageRule(pageOf(mk($UN), '1'), 'hun');
+    $r = ask(mk($UN), 'hun', ['hun' => 'S'], '1', 'nurse');
+    \REDCap::$repeating = null;
+    check('branches: a condition on a field that cannot be read defers both branches on the page (got ' . json_encode(array_column($pu['branches'] ?? [], 'deferred')) . ')',
+        !empty($pu['branches'][0]['deferred']) && !empty($pu['branches'][1]['deferred']));
+    check('branches: ...and the live check chooses no branch from a blank (got ' . json_encode($r) . ')',
+        isset($r['error']) && !isset($r['used']));
+
+    // On a survey shown one section per page, a field of another page of
+    // the same form is off-page, as on the page (surveyPageFields): a
+    // comparison of it with a field of another form the respondent cannot
+    // read has no live side there, so it is settled and a branch is chosen,
+    // where on the data entry form, which shows both, it is deferred.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'secret_code' => uvf('secret'),
+        'pguess' => uvf('reg'),
+        'pbx' => uvf('reg', '@UVUNIQUE={"when":"[pguess]=[secret_code]","max":2,"surveys":true} @UVUNIQUE={"surveys":true}')];
+    \REDCap::$dictionary['pbx']['section_header'] = 'Page two';
+    $GLOBALS['__BY_SECTION'] = true;
+    $PG = ['1' => [351 => ['record_id' => '1', 'secret_code' => 'K7', 'pguess' => 'A1']],
+           '2' => [351 => ['record_id' => '2', 'pbx' => 'S']]];
+    $GLOBALS['__TEST_USER'] = null;
+    $onPageTwo = mk($PG)->redcap_module_ajax('unique-check', ['field' => 'pbx', 'values' => ['pbx' => 'S'], 'cond' => ['pguess' => 'K7']],
+        149, '1', 'reg', 351, 1, 'sv-hash', null, null, '', '', null, null);
+    unset($GLOBALS['__BY_SECTION']);
+    check('branches: on page two of a survey a field of page one is off-page, so the branch is chosen without the value sent for it (got ' . json_encode($onPageTwo) . ')',
+        verdict($onPageTwo) === 'used');
 
     // The page carries the number.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'p3' => uvf('reg', '@UVUNIQUE={"max":3}'),
                             'p1' => uvf('reg', '@UVUNIQUE={"max":1}')];
     $cfg = pageOf(mk([]), '1');
     check('page: a rule with "max" carries uniqueMax', (pageRule($cfg, 'p3')['uniqueMax'] ?? null) === 3);
+    // A survey checks only a rule opted into surveys, so the survey page of
+    // one that is not carries no "max" (modes.json surveyOptInKeys).
+    \REDCap::$dictionary['p3s'] = uvf('reg', '@UVUNIQUE={"max":3,"surveys":true}');
+    \REDCap::$dictionary['p3b'] = uvf('reg', '@UVUNIQUE={"when":"[p1]=\'1\'","max":3} @UVUNIQUE={"max":4,"surveys":true}');
+    $GLOBALS['__TEST_USER'] = null;
+    ob_start();
+    mk([])->redcap_survey_page_top(149, '1', 'reg', 351, null, 'sv-hash', null, 1);
+    preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', (string) ob_get_clean(), $mm);
+    $scfg = json_decode(isset($mm[1]) ? $mm[1] : 'null', true);
+    $b = pageRule($scfg, 'p3b');
+    check('page: a survey page drops the "max" of a rule not opted into surveys, and keeps it for one that is (got '
+        . json_encode([pageRule($scfg, 'p3'), pageRule($scfg, 'p3s')]) . ')',
+        is_array(pageRule($scfg, 'p3')) && !array_key_exists('uniqueMax', pageRule($scfg, 'p3'))
+        && (pageRule($scfg, 'p3s')['uniqueMax'] ?? null) === 3);
+    check('page: ...and a rule with one opted-in branch keeps each branch\'s (got ' . json_encode($b) . ')',
+        array_column($b['branches'] ?? [], 'uniqueMax') === [3, 4]);
+    unset(\REDCap::$dictionary['p3s'], \REDCap::$dictionary['p3b']);
     check('page: a "max":1 rule carries none', is_array(pageRule($cfg, 'p1')) && !array_key_exists('uniqueMax', pageRule($cfg, 'p1')));
 
     // ---- 2) settings rows -------------------------------------------------------------
@@ -594,8 +684,10 @@ namespace {
             count($c) === 1 && $c[0]['kind'] === 'field' && $c[0]['field'] === 'spec' && $c[0]['after'] === '');
         check('index: the page asks for the holders still needed, the slack and the record checked: 3 + 16 + 1',
             ($c[0]['limit'] ?? null) === 3 + UniversalValidator::HOLDER_PAGE_SLACK + 1 && UniversalValidator::HOLDER_PAGE_SLACK === 16);
-        check('index: one getData confirms the page, naming its records (got ' . json_encode(\REDCap::$recordReads) . ')',
-            \REDCap::$recordReads === [$c[0]['page']] && $GLOBALS['__TABLE_READS'] === []);
+        check('index: one read of the page\'s rows turns down the record that holds nothing, and one getData confirms the rest (got '
+            . json_encode([$c[0]['page'], \REDCap::$recordReads]) . ')',
+            count($c[0]['page']) === 4 && \REDCap::$recordReads === [['1', '2', '3']]
+            && count($GLOBALS['__AMONG_READS']) === 1 && $GLOBALS['__TABLE_READS'] === []);
         $m = mk($LIVE);
         ask($m, 'spec', ['spec' => 'B'], '9', 'nurse', null, ['newRecord' => true]);
         $c = $FAKE->callsOf();
@@ -645,8 +737,8 @@ namespace {
         $c = $FAKE->callsOf('field');
         check('index: each searched field is read, a short page ending it (got ' . json_encode($c) . ')',
             count($c) === 2 && $c[0]['field'] === 'typed_id' && $c[1]['field'] === 'scan_id');
-        check('index: a record already counted is not read again for the next field',
-            count(\REDCap::$recordReads) === 2 && !in_array('1', \REDCap::$recordReads[1], true));
+        check('index: a record already counted is not read again for the next field (got ' . json_encode(\REDCap::$recordReads) . ')',
+            count(array_keys(array_merge(...\REDCap::$recordReads), '1', true)) === 1);
     }
 
     // ---- 6) scope "dag" ----------------------------------------------------------------
@@ -1045,7 +1137,31 @@ namespace {
         check('pages: a page of records that hold nothing is followed by the next, after its last record (got '
             . json_encode(array_map(function ($x) { return [$x['after'], $x['limit']]; }, $c)) . ')',
             verdict($r) === 'used' && count($c) === 2 && $c[0]['after'] === '' && $c[1]['after'] === '!pad-0020'
-            && $c[1]['limit'] === 20 && count(\REDCap::$recordReads) === 2);
+            && $c[1]['limit'] === 20);
+        check('pages: ...and costs one read of its rows and no getData (got ' . json_encode([count($GLOBALS['__AMONG_READS']), \REDCap::$recordReads]) . ')',
+            count($GLOBALS['__AMONG_READS']) === 2 && count(\REDCap::$recordReads) === 1
+            && !preg_grep('/^!pad-/', \REDCap::$recordReads[0]));
+        // The index ignores letter case, so it names the records holding the
+        // Missing Data Code "NA" for "na"; their rows turn them down, so a
+        // survey pays no record read for them.
+        Project::$codes = 'NA, Not applicable';
+        \REDCap::$dictionary['cdx'] = uvf('reg', '@UVUNIQUE={"max":3,"surveys":true}');
+        $cv = [];
+        for ($i = 1; $i <= 60; $i++) $cv[sprintf('c%03d', $i)] = 'NA';
+        $m = mk(rows('cdx', $cv));
+        $r = surveyAsk($m, 'cdx', ['cdx' => 'na'], '999');
+        Project::$codes = '';
+        check('pages: 60 records holding the Missing Data Code NA leave room for "na", none of them read back on a survey (got '
+            . json_encode([$r, count($FAKE->callsOf()), \REDCap::$recordReads]) . ')',
+            verdict($r) === 'free' && \REDCap::$recordReads === []);
+        // A read of a page's rows that fails is no page of non-holders: the
+        // data table finishes the count, never "free".
+        $m = mk($BIG);
+        $GLOBALS['__FAIL_AMONG'] = 'big';
+        $r = ask($m, 'big', ['big' => 'H'], '999');
+        $GLOBALS['__FAIL_AMONG'] = null;
+        check('pages: a page whose rows cannot be read leaves the count to the data table (got ' . json_encode([$r, count($GLOBALS['__TABLE_READS'])]) . ')',
+            verdict($r) === 'used' && count($GLOBALS['__TABLE_READS']) === 1);
         $m = mk($BIG);
         $FAKE->pad = 30;
         $r = ask($m, 'big30', ['big30' => 'H'], '999');
@@ -1106,7 +1222,7 @@ namespace {
     $m->redcap_save_record(149, '3', 'reg', 351, null, null, null, 1);
     $unc = logged($m, 'uvalidate-unconfigurable');
     check('audit: a max above the live limit is a rule problem that names the scan (got ' . json_encode($unc) . ')',
-        logged($m, 'invalid-id-saved') === [] && count($unc) === 1 && $unc[0]['why'] === AUDIT_WHY . WHY_LIMIT);
+        logged($m, 'invalid-id-saved') === [] && count($unc) === 1 && $unc[0]['why'] === AUDIT_WHY . WHY_LIMIT_SAVE);
 
     // The shared read of the save (PRF-1) is for the rules without "max".
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'p_plain' => uvf('reg', '@UVUNIQUE'),
@@ -1283,6 +1399,33 @@ namespace {
     $r = ask($m, 'hown', ['hown' => 'V'], 'a1', 'alice', 11);
     \REDCap::$confineTo = null;
     check('hidden: ...and with it handed back, both fill the max (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+
+    // A record deleted between the reads has no rows, so its group is not
+    // read either: a failed read of the groups cannot spoil the answer.
+    $m = mk($HID, 'alice');
+    \REDCap::$confineTo = 11;
+    \REDCap::$hide = ['b1', 'b2'];
+    $GLOBALS['__FAIL_AMONG'] = '__GROUPID__';
+    $r = ask($m, 'hmax', ['hmax' => 'V'], 'a1', 'alice', 11);
+    $GLOBALS['__FAIL_AMONG'] = null;
+    \REDCap::$confineTo = null;
+    check('hidden: records deleted between the reads have no group to read, so a group read that would fail is never made (got ' . json_encode($r) . ')',
+        verdict($r) === want('free'));
+
+    // Under scope dag a record getData left out is compared with its group
+    // from its __GROUPID__ row: one that joined alice's group after getData
+    // read counts there.
+    \REDCap::$dictionary['hdlate'] = uvf('reg', '@UVUNIQUE={"scope":"dag","max":2}');
+    $HLATE = rows('hdlate', ['a2' => 'V', 'a3' => 'V', 'b1' => 'V', 'a1' => ''],
+                  ['a2' => ['redcap_data_access_group' => 'site_a'], 'a3' => ['redcap_data_access_group' => 'site_a'],
+                   'b1' => ['redcap_data_access_group' => 'site_b'], 'a1' => ['redcap_data_access_group' => 'site_a']]);
+    $m = mk($HLATE, 'alice');
+    \REDCap::$confineTo = 11;
+    \REDCap::$lateJoin = ['a2'];
+    $r = ask($m, 'hdlate', ['hdlate' => 'V'], 'a1', 'alice', 11);
+    \REDCap::$confineTo = null;
+    check('hidden: under scope dag a record that joined alice\'s group after getData read counts there with a3: 2 of 2 (got ' . json_encode($r) . ')',
+        verdict($r) === want('used'));
 
     // Scope event: a record of another group counts in the event it holds
     // the value in, and only there.
@@ -1545,6 +1688,45 @@ namespace {
         check('repeats: ...and that ev repeats with the whole of event 352 (got ' . json_encode($c[0]['def']['rep'] ?? null) . ')',
             count($c) === 1 && ($c[0]['def']['rep'] ?? null) === ['ev' => ['352' => '']]);
     }
+    // A record getData leaves out is built from its rows entry by entry
+    // (beyondReachNodes), and holds the value only where one entry has it
+    // with the "with" values. The data table's tests let these records
+    // through, since they look at rows, not entries: the value in one entry
+    // and the site, or the visit's site, in another. Under scope event only
+    // the event's entries count, though another event has the value and the
+    // site together.
+    \REDCap::$dictionary['pw'] = uvf('reg', '@UVUNIQUE={"with":["site"],"max":2}');
+    \REDCap::$dictionary['vs'] = uvf('visits');
+    \REDCap::$dictionary['rw'] = uvf('visits', '@UVUNIQUE={"scope":"event","with":["vs"],"max":2}');
+    $SPLIT = [];
+    foreach (['p1', 'p2'] as $p) {
+        $SPLIT[$p] = [351 => ['record_id' => $p, 'pw' => 'P', 'site' => '1'],
+                      'repeat_instances' => [352 => ['' => [1 => ['site' => '2']]]]];
+    }
+    foreach (['w1', 'w2'] as $p) {
+        $SPLIT[$p] = [351 => ['record_id' => $p],
+                      'repeat_instances' => [351 => ['visits' => [1 => ['rw' => 'R', 'vs' => '1'], 2 => ['rw' => 'Q', 'vs' => '2']]],
+                                             352 => ['' => [1 => ['rw' => 'R', 'vs' => '2']]]]];
+    }
+    $SPLIT['z1'] = [351 => ['record_id' => 'z1']];
+    $m = mk($SPLIT);
+    \REDCap::$lateJoin = ['p1', 'p2'];
+    $r = ask($m, 'pw', ['pw' => 'P', 'site' => '2'], 'z1', 'nurse', null, [], 351, 'reg');
+    check('split entries: records getData leaves out, with the value at one visit and site 2 at another, hold nothing at site 2 (got ' . json_encode($r) . ')',
+        verdict($r) === ($TABLE ? 'free' : 'unknown'));
+    $m = mk($SPLIT);
+    \REDCap::$lateJoin = ['p1', 'p2'];
+    $r = ask($m, 'pw', ['pw' => 'P', 'site' => '1'], 'z1', 'nurse', null, [], 351, 'reg');
+    check('split entries: ...and fill a max of 2 at site 1 (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+    $m = mk($SPLIT);
+    \REDCap::$lateJoin = ['w1', 'w2'];
+    $r = ask($m, 'rw', ['rw' => 'R', 'vs' => '2'], 'z1', 'nurse', null, [], 351, 'visits');
+    check('split entries: under scope event, records whose instances in the event part the value from the site hold nothing there, though event 352 has both (got ' . json_encode($r) . ')',
+        verdict($r) === ($TABLE ? 'free' : 'unknown'));
+    $m = mk($SPLIT);
+    \REDCap::$lateJoin = ['w1', 'w2'];
+    $r = ask($m, 'rw', ['rw' => 'R', 'vs' => '2'], 'z1', 'nurse', null, [], 352, 'visits');
+    check('split entries: ...and in event 352 they fill a max of 2 (got ' . json_encode($r) . ')', verdict($r) === want('used'));
     // A signed-in user is answered only about a field of the form they have
     // open, as a survey is: the branch and the "with" values are read in that
     // page's event and instance, which a form not open there has not shown.

@@ -35,9 +35,9 @@
     "survey": "This value is already recorded."
   },
   "unique/over-limit": {
-    "staff":  "More records hold this value than this rule allows.",
+    "staff":  "This value is held more often than this rule allows.",
     "survey": "This value is no longer available.",
-    "detail": "At most {uniqueMax} records may share this value."
+    "detail": "At most {uniqueMax} may hold this value."
   },
   "unique/duplicate": {
     "staff":  "This value is recorded more than once where this rule requires it to be unique.",

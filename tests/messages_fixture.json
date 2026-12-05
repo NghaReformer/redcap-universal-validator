@@ -54,7 +54,7 @@
       "rule": {"type": "unique", "fields": ["kit_id"], "uniqueMax": 40, "uniqueSurveys": true},
       "finding": {"type": "unique", "reason": "over-limit", "field": "kit_id"},
       "form": {"values": {"kit_id": "K-17"}, "field": "kit_id", "replies": {"staff": {"used": true, "record": null, "max": 40}, "survey": {"used": true, "record": null, "max": 40}}},
-      "staff":  {"catalogue": "More records hold this value than this rule allows. At most 40 records may share this value.", "engine": "All 40 places for this value are taken.", "parity": "differs"},
+      "staff":  {"catalogue": "This value is held more often than this rule allows. At most 40 may hold this value.", "engine": "All 40 places for this value are taken.", "parity": "differs"},
       "survey": {"catalogue": "This value is no longer available.", "engine": "All 40 places for this value are taken.", "parity": "differs"}
     },
     {

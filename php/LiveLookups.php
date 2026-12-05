@@ -1212,14 +1212,35 @@ trait LiveLookups
             // (foldRuleConditions): a comparison that reads only fields of
             // the rendered instrument takes the values the page sent; one
             // that also reads another form's field takes them only when the
-            // caller may read that field (its saved value baked in), and is
-            // otherwise settled from the saved values. Taking the sent value
-            // there let a caller choose the on-page side of a comparison with
-            // a field they cannot read, and test value after value against it.
-            $onPage = $this->fieldsOnInstrument($pid, $instrument) ?: [];
+            // caller may read that field (its saved value baked in). With a
+            // field the caller may not read it has no answer on the page
+            // (Logic::fold, RT-S1), which defers every branch there, and no
+            // branch is chosen here either. Taking the sent value there let a
+            // caller choose the on-page side of a comparison with a field
+            // they cannot read, and test value after value against it.
+            //
+            // The page could not tell what it shows when the instrument is
+            // unknown, and deferred every branch: so does this answer. A
+            // survey shown one section per page shows only the page that
+            // holds $field, and a field of another of its pages is off-page
+            // there, as on the page (surveyPageFields).
+            $onPage = $this->fieldsOnInstrument($pid, $instrument);
+            if ($onPage === null) return null;
+            if ($context === 'survey') {
+                foreach ($this->surveyPages($pid, $instrument) as $pageFields) {
+                    if (isset($pageFields[$field])) { $onPage = array_intersect_key($onPage, $pageFields); break; }
+                }
+            }
             $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+            // A field whose value could not be read is never baked in and
+            // never evaluated: the page defers every branch of a rule whose
+            // conditions name one, and so does this answer.
+            $unresolved = [];
             foreach ($resolution as $f => $state) {
-                if ($state !== 'ok') unset($disclosable[$f]);
+                if ($state !== 'ok') {
+                    $unresolved[$f] = $state;
+                    unset($disclosable[$f]);
+                }
             }
             $sent = $values;
             foreach ($live as $lf => $lv) {
@@ -1237,8 +1258,12 @@ trait LiveLookups
                 $frozen = false;
                 $blocked = [];
                 $snapshot = [];
-                $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, [], $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
+                $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, $unresolved, $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
                     false, $charge, $arithMemo);
+                // A condition the page could not settle (a field not read, or
+                // a live side given up for a field the caller may not read)
+                // defers every branch there, so no branch is chosen here.
+                if ($blocked || $frozen) return null;
                 $on = Logic::evaluate($folded, $sent, Logic::BLANK_INERT, $cs, $numbers, $codes, false, $charge, $limited);
                 // arithmetic not worked out: no branch can be chosen, as for a conflict
                 if ($limited) return null;

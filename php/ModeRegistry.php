@@ -104,6 +104,14 @@ final class ModeRegistry
                     throw new \RuntimeException('mode "' . $m['mode'] . '" has a staffOnlyKeys that is not a list of its clientKeys');
                 }
             }
+            if (isset($m['surveyOptInKeys'])) {
+                // keys the page gets, except on a survey for a rule not opted into surveys (clientShape)
+                $oi = $m['surveyOptInKeys'];
+                if (!is_array($oi) || array_values($oi) !== $oi
+                        || array_filter($oi, function ($k) use ($m) { return !is_string($k) || !in_array($k, $m['clientKeys'], true); })) {
+                    throw new \RuntimeException('mode "' . $m['mode'] . '" has a surveyOptInKeys that is not a list of its clientKeys');
+                }
+            }
             if (isset($m['scan']['reasonMessages'])) {
                 // reason => one of the mode's text keys: the report explains a
                 // finding of that reason with it (ScanDimensions, MessageCatalog).
@@ -453,6 +461,9 @@ final class ModeRegistry
             ];
         }
         $drop = $survey ? array_merge(self::serverKeys(), self::staffOnlyKeys(), self::surveyShape()['drop']) : self::serverKeys();
+        // A rule that does not answer survey respondents (surveyOptIn) is
+        // never checked there: the keys only an opted-in rule's page uses go too.
+        if ($survey && !self::surveyOptIn($r)) $drop = array_merge($drop, self::surveyOptInKeys(isset($r['type']) ? $r['type'] : ''));
         $whole = $survey && !empty($r['deferred']) && empty($r['deferredOnSave']);
         $strip = function (array $x) use ($drop, $survey, $whole) {
             foreach ($drop as $k) unset($x[$k]);
@@ -529,6 +540,23 @@ final class ModeRegistry
     }
 
     /** The branch-group key of $type's mode when its values are hidden on a survey, or null. */
+    /**
+     * The keys a survey page's config drops from a rule of $type that does
+     * not answer survey respondents (surveyOptIn): modes.json
+     * "surveyOptInKeys", the keys only an opted-in rule's page uses. A survey
+     * never checks such a rule, so what it would count is no business of
+     * the page (@UVUNIQUE "max").
+     */
+    private static function surveyOptInKeys($type)
+    {
+        $mode = self::modeOfType($type);
+        foreach (self::all() as $m) {
+            if ($m['mode'] !== $mode) continue;
+            return (isset($m['surveyOptInKeys']) && is_array($m['surveyOptInKeys'])) ? array_values($m['surveyOptInKeys']) : [];
+        }
+        return [];
+    }
+
     private static function surveyOpaqueGroup($type)
     {
         $mode = self::modeOfType($type);
