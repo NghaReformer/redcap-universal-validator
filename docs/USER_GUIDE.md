@@ -1265,8 +1265,9 @@ window unchecked; `notFuture` and `notPast` still apply. A
 this one is open. On a survey, or for a user without rights to that form, the
 `from` date is not sent to the page; the page then checks only `notFuture` and
 `notPast`, and
-the window is checked when the record is saved. To check it live for every
-user, name the `from` field in the project setting **Shared reference fields**. The same tag checks dates
+the window is checked when the record is saved. To check it live on data-entry
+forms for users without rights to that form, name the `from` field in the
+project setting **Shared reference fields**, which never applies on surveys. The same tag checks dates
 counted from today (`"from":"today","window":[-7,0]`), calendar periods
 (`"period":"month","offset":-1` for last month) and `"notPast":true`; those parts
 judge a saved value against the day it was saved, so an old record never turns

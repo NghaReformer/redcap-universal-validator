@@ -204,7 +204,7 @@ jobs:
           php tests/collection_index_php.php
           php tests/docs_examples_php.php
           python3 tests/temporal_mutations.py
-      # 28 defects of @UVEXISTS "where" and of reading a condition whole, each
+      # The defects of @UVEXISTS "where" and of reading a condition whole, each
       # applied to a disposable copy and required to fail the suite named
       # beside it. About 45 seconds; Node is on the runner image.
       - name: '@UVEXISTS where mutations'
@@ -288,7 +288,7 @@ jobs:
         run: php tests/numeric_php.php
       - name: PHP exact rationals for condition arithmetic vs a digit-at-a-time reference
         run: php tests/exact_rational_php.php
-      - name: PHP condition arithmetic vs fixture, the limit and the budget, the parse option, the walks, fold, grammar, the setting, the kinds of field, page, audit, scan, and 158 mutations the suites must kill
+      - name: PHP condition arithmetic vs fixture, the limit and the budget, the parse option, the walks, fold, grammar, the setting, the kinds of field, page, audit, scan, and every mutation the suites must kill
         run: |
           php tests/arith_php.php
           php tests/arith_module_php.php
@@ -332,19 +332,19 @@ jobs:
         run: |
           php tests/range_php.php
           php tests/range_module_php.php
-      - name: PHP @UVDELTA verdict vs fixture, budget, grammar, hooks, page, audit (events, instances), scan, the live run sheet's answers, and 265 mutations the suites must kill
+      - name: PHP @UVDELTA verdict vs fixture, budget, grammar, hooks, page, audit (events, instances), scan, the live run sheet's answers, and every mutation the suites must kill
         run: |
           php tests/delta_php.php
           php tests/delta_module_php.php
           php tests/delta_live_twin_php.php
           python3 tests/delta_mutations.py
-      - name: PHP @UVWRITEONCE verdict vs fixture, the log reader, grammar, roles, hooks, page, audit, scan, the live run sheet's answers, and 257 mutations the suites must kill (the 12 of the SQL run where UV_DB_HOST names a server; the 2 of the composed form of role names run here, with intl)
+      - name: PHP @UVWRITEONCE verdict vs fixture, the log reader, grammar, roles, hooks, page, audit, scan, the live run sheet's answers, and every mutation the suites must kill (those of the SQL run where UV_DB_HOST names a server; the 2 of the composed form of role names run here, with intl)
         run: |
           php tests/writeonce_php.php
           php tests/writeonce_module_php.php
           php tests/writeonce_live_twin_php.php
           python3 tests/writeonce_mutations.py
-      - name: PHP @UVJUSTIFY reason given vs fixture, grammar, pairing with the rules it stands for, hooks, audit, legacy and durable scan, the live run sheet's answers, and 91 mutations the suites must kill (the 7 of the SQL run where UV_DB_HOST names a server)
+      - name: PHP @UVJUSTIFY reason given vs fixture, grammar, pairing with the rules it stands for, hooks, audit, legacy and durable scan, the live run sheet's answers, and every mutation the suites must kill (those of the SQL run where UV_DB_HOST names a server)
         run: |
           php tests/justify_php.php
           php tests/justify_module_php.php
@@ -453,9 +453,9 @@ jobs:
         run: php tests/unique_also_scan_php.php
       - name: Scheduled scan maintenance is declared and wired (crons -> methods)
         run: php tests/scan_cron_php.php
-      # The value index's mutations: the 4 PHP ones run here; the 30 of the SQL
+      # The value index's mutations: the PHP ones run here; those of the SQL
       # run where UV_DB_HOST names a server and are reported as skipped here.
-      - name: Value index mutations (the 30 of the SQL run where UV_DB_HOST names a server)
+      - name: Value index mutations (those of the SQL run where UV_DB_HOST names a server)
         run: PHP_BIN=php python3 tests/lookup_index_mutations.py
       - name: Durable scan worker (phases, stable reads, catch-up, promotion)
         run: php tests/scan_worker_php.php

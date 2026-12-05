@@ -517,7 +517,8 @@ Turn on "Enable arithmetic in conditions" in the module's project settings
   field in it is on another instrument, keeps its rule off. On the server
   the record's arithmetic budget can stop it too: 100,000 units per record,
   kept apart from the budget for event and instance reads, where an
-  operation on two numbers of 14 digits or fewer costs nothing. The page has
+  operation on two numbers written in 15 characters or fewer each, sign and
+  decimal point counted, costs nothing. The page has
   no budget of its own and gives its own verdict. The audit and the scan
   report a comparison they could not work out as a rule problem
   (`uvalidate-unconfigurable`) instead of judging the field.
@@ -2867,7 +2868,7 @@ check-character primitive, but the full runtime path the module actually uses:
   numbers in both `@UVEXISTS` and `@UVUNIQUE`.
   `tests/exists_dom_js.cjs` drives the browser rule: asks on change and blur
   only, never blocks on *could not check*, the cache and stale replies, and
-  Save asking again after a cached *not found*.
+  Save asking nothing: a cached *not found* still blocks, however old.
   `tests/exists_where_php.php` and `tests/exists_where_dom_js.cjs` cover
   `where`: the grammar, the dictionary checks, the test of each entry (AND,
   OR, letter case, blanks, checkboxes, dates, decimal commas), the read that

@@ -203,6 +203,11 @@ right after enabling it and leave `scan-system-enable-durable` off. A database u
 gets no table: the module still validates in the browser and audits after each
 save, the lookups read the data table, and lookups from surveys are refused.
 
+The module's database user needs a plain `CREATE` grant to make these tables
+and `ALTER` to upgrade them. `CREATE TEMPORARY TABLES`, `CREATE VIEW` and
+`CREATE ROUTINE` do not suffice; the scan page's health check says so by name
+if the grant is missing.
+
 ### What stays when the module is disabled
 
 - **Disabled in one project:** that project's rows of the value index are
@@ -242,11 +247,6 @@ once, the `uv_lookup_index` cron deletes them at its next pass (every 5
 minutes) and builds each field again when a lookup next asks for it. Until a
 field is built the lookups read the data table, as they do on a new
 installation.
-
-The module's database user needs a plain `CREATE` grant to make them and
-`ALTER` to upgrade them. `CREATE TEMPORARY TABLES`, `CREATE VIEW` and
-`CREATE ROUTINE` do not suffice; the scan page's health check says so by name
-if the grant is missing.
 
 ### REDCap internals this module reads
 
@@ -507,9 +507,11 @@ Disabling the module on the server does three things, in order.
    pressed on its project, or the reap cron finishes it once it is past
    `scan-system-stale-run-hours`.
 3. It deletes nothing, unless `scan-system-drop-tables-on-disable` is on. With
-   that opt-in on, it drops every table listed above, `uv_schema_version`
-   last, which deletes every stored scan, finding and audit row and the value
-   index of the live lookups, and forgets where the crons stopped.
+   that opt-in on, it drops every table listed above except the four of the
+   `@UVCOUNTER` ledger, `uv_schema_version` last, which deletes every stored
+   scan, finding and audit row and the value index of the live lookups, and
+   forgets where the crons stopped. The ledger stays so that a counter made
+   again does not give its numbers again.
 
 The disable never fails because of the scan; each step is logged
 (`scan-disable`, `scan-disable-dropped`, `scan-disable-failed`). Enabling the
