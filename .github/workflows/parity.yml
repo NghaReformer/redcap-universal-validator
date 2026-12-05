@@ -486,7 +486,7 @@ jobs:
           cd "/tmp/pkg/${DIR}"
           echo "--- package contents ---"
           find . -type f | sort
-          for f in config.json UniversalValidator.php README.md CHANGELOG.md LICENSE js/engine.js php/Autoload.php php/RuleCache.php php/ReferenceBudget.php php/ProjectShape.php php/AddressResolver.php php/ExactDecimal.php php/CollectionIndex.php php/TemporalValue.php php/TemporalLogic.php php/TemporalRules.php php/TemporalMetadata.php php/TemporalIntegration.php php/CheckCharacter.php php/AnnotationRules.php php/Logic.php php/Branching.php php/ModeRegistry.php php/modes.json php/ScanPageView.php php/FindingSink.php php/ScanCapabilities.php php/ScanDimensions.php php/MessageCatalog.php php/ScanColumns.php php/Scan/Schema.php php/Scan/ScanStore.php php/Scan/ScanOutcome.php php/Scan/ScanAuthorization.php php/Scan/ScanPolicy.php php/Scan/Hmac.php php/Scan/ScanDb.php php/Scan/DbError.php php/Scan/ScanStoreUnavailable.php php/Scan/SqlScanStore.php php/Scan/WorkerSlots.php php/Scan/ScanRetention.php php/Scan/ScanPhase.php php/Scan/ScanPlanner.php php/Scan/RecordManifestSource.php php/Scan/FieldValues.php php/Scan/LookupIndex.php php/Scan/SourceFence.php php/Scan/WorkBudget.php php/Scan/ScanWorker.php php/Scan/UniqueFinalizer.php php/Scan/CatchUp.php php/Scan/RollupBuilder.php php/Scan/ScanPromotion.php php/Scan/ReasonCode.php php/Scan/ScanService.php php/Scan/ScanMaintenance.php php/Scan/FindingRowMapper.php php/Scan/ScanReport.php php/Faults.php js/scan.js php/messages/catalog.json pages/scan.php pages/export.php php/GrowthReference.php php/GrowthOutputs.php php/GrowthCurve.php php/growth_outputs.json php/ReturnedValues.php php/ValueStamps.php php/ClockZones.php php/timezone_links.json js/engine.min.js data/references/index.json data/references/README.md data/references/convert.php data/references/who/LICENSE data/references/who/README.md; do
+          for f in config.json UniversalValidator.php README.md CHANGELOG.md LICENSE js/engine.js php/Autoload.php php/RuleCache.php php/ReferenceBudget.php php/ProjectShape.php php/AddressResolver.php php/ExactDecimal.php php/CollectionIndex.php php/TemporalValue.php php/TemporalLogic.php php/TemporalRules.php php/TemporalMetadata.php php/TemporalIntegration.php php/CheckCharacter.php php/AnnotationRules.php php/Logic.php php/Branching.php php/ModeRegistry.php php/modes.json php/ScanPageView.php php/FindingSink.php php/ScanCapabilities.php php/ScanDimensions.php php/MessageCatalog.php php/ScanColumns.php php/Scan/Schema.php php/Scan/ScanStore.php php/Scan/ScanOutcome.php php/Scan/ScanAuthorization.php php/Scan/ScanPolicy.php php/Scan/Hmac.php php/Scan/ScanDb.php php/Scan/DbError.php php/Scan/ScanStoreUnavailable.php php/Scan/SqlScanStore.php php/Scan/WorkerSlots.php php/Scan/ScanRetention.php php/Scan/ScanPhase.php php/Scan/ScanPlanner.php php/Scan/RecordManifestSource.php php/Scan/FieldValues.php php/Scan/LookupIndex.php php/Scan/SourceFence.php php/Scan/WorkBudget.php php/Scan/ScanWorker.php php/Scan/UniqueFinalizer.php php/Scan/CatchUp.php php/Scan/RollupBuilder.php php/Scan/ScanPromotion.php php/Scan/ReasonCode.php php/Scan/ScanService.php php/Scan/ScanMaintenance.php php/Scan/FindingRowMapper.php php/Scan/ScanReport.php php/Faults.php js/scan.js php/messages/catalog.json pages/scan.php pages/export.php php/GrowthReference.php php/GrowthOutputs.php php/GrowthCurve.php php/growth_outputs.json php/ReturnedValues.php php/ValueStamps.php php/ClockZones.php php/timezone_links.json js/engine.min.js data/references/index.json data/references/README.md data/references/convert.php data/references/who/LICENSE data/references/who/README.md php/CodeScanner.php php/code_scanner.json php/scanner_text.json; do
             test -f "$f" || { echo "MISSING required file: $f"; exit 1; }
           done
           # Every bundled growth table ships, byte for byte as index.json pins it.
@@ -514,6 +514,30 @@ jobs:
           if (' crc32b ' + crc + '. ') not in open('js/engine.min.js', encoding='utf-8').readline():
               sys.exit('js/engine.min.js does not name the js/engine.js in the package')
           print('js/engine.min.js OK')
+          # The camera scanner: every file a page loads on the first press, as
+          # php/code_scanner.json names them (a page gets no button when one is
+          # missing), and every vendored file byte for byte as its VENDOR.json
+          # pins it, so a .wasm changed by line-ending conversion or an LFS
+          # pointer fails here, not on the first scan.
+          import glob, os
+          assets = json.load(open('php/code_scanner.json', encoding='utf-8'))['assets']
+          for name, rel in assets.items():
+              if not os.path.isfile(rel):
+                  sys.exit('the scanner file "' + name + '" is missing from the package: ' + rel)
+          print('scanner assets OK:', len(assets))
+          pins = sorted(glob.glob('js/vendor/*/VENDOR.json'))
+          if not pins:
+              sys.exit('no js/vendor/*/VENDOR.json in the package')
+          for pin in pins:
+              folder = os.path.dirname(pin)
+              for fname, want in json.load(open(pin, encoding='utf-8'))['files'].items():
+                  try:
+                      raw = open(os.path.join(folder, fname), 'rb').read()
+                  except OSError:
+                      sys.exit('a vendored file is missing from the package: ' + folder + '/' + fname)
+                  if len(raw) != want['bytes'] or hashlib.sha256(raw).hexdigest() != want['sha256']:
+                      sys.exit('a vendored file differs from its pin in ' + pin + ': ' + fname)
+          print('vendored files OK:', len(pins), 'libraries')
           PY
           for d in .github reports tools tests site CLAUDE.md .graphifyignore CHANGELOG-ARCHIVE.md docs/testbed; do
             test ! -e "$d" || { echo "development-only path shipped in the package: $d"; exit 1; }

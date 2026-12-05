@@ -48,13 +48,17 @@ value</em> or <em>Pooled</em>.</p>
 <tr><td><code>caseSensitive</code></td><td><code>false</code></td><td>Compare text in <code>when</code> with its letter case</td></tr>
 <tr><td><code>suggestFix</code></td><td><code>false</code></td><td>Show the "should end in X" hint (<a href="#hint">below</a>)</td></tr>
 <tr><td><code>note</code></td><td>none</td><td>The rule's label in the Validation scan report</td></tr>
+<tr><td><code>scan</code></td><td>button on</td><td>The camera Scan button: <code>true</code>, <code>false</code>, <code>"single"</code> or <code>"multiple"</code> (<a href="#scan">below</a>)</td></tr>
+<tr><td><code>enter</code></td><td><code>separator</code></td><td>Pooled rules: Enter adds the separator, or <code>save</code> keeps REDCap's Enter (<a href="#scan">below</a>)</td></tr>
 </tbody>
 </table>
 </div>
 
 <p><code>@UVALIDATE</code> takes no <code>message</code> and no
 <code>references</code>. Any other key, a key written twice, or a pooled-only key on a
-single-value rule is a configuration error shown under the field.
+single-value rule is a configuration error shown under the field. A wrong
+<code>scan</code> or <code>enter</code> value is a warning instead, and the rule keeps
+checking.
 <code>blockSave</code> holds saves made in the browser only. An API or Data Import Tool
 write is not held; the Validation scan checks it, and whether the post-save audit
 does depends on the REDCap version.</p>
@@ -216,6 +220,26 @@ one field branch, plus at most one tag without a condition as the fallback.
 <p>Two tags without a condition, or two whose conditions say the same thing, are
 refused. If two conditions are true at once, the field shows a conflict, checks
 nothing and never blocks the save.</p>
+
+<h2 id="scan">Camera scanning</h2>
+
+<p>Every Text or Notes field with an <code>@UVALIDATE</code> rule gets a Scan button
+that reads QR codes, Data Matrix codes and barcodes with the camera of the phone or
+computer in use. On a single-value rule one code replaces the value; on a pooled rule
+every code in view is added, in reading order, until <code>expectedIds</code> is
+reached. Typing and hand-held scanners work as before, and the value written is
+checked like a typed one.</p>
+
+<pre><code>@UVALIDATE={"algorithm":"3736"}                                  ← one code, replaces the value
+@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":12}    ← every code in view is added
+@UVALIDATE={"algorithm":"3736","scan":false}                     ← no button on this field
+@UVALIDATE={"type":"pooled","idLengths":[9],"enter":"save"}      ← Enter saves the form here</code></pre>
+
+<p>In a pooled Text field, Enter adds the separator between IDs, so a hand-held
+scanner that ends each code with Enter fills the field; <code>"enter":"save"</code>
+keeps REDCap's Enter. The camera needs an https page. The
+<a href="../camera-scan/">camera scanning page</a> covers the dialog, the settings
+and what the server must allow.</p>
 
 <h2 id="hint">The "should end in X" hint</h2>
 

@@ -189,7 +189,10 @@ function ask(sb, msg, want) {
       if (m.result) {
         check(c.name + ': js/scanner.js has a name for ' + m.result.format, scanner.formatName(m.result.format) !== m.result.format || m.result.format === 'ITF');
         const oneD = ['Code128', 'Code39', 'EAN13'].indexOf(c.expect.format) >= 0;
-        check(c.name + ': ' + m.result.format + (oneD ? ' needs two reads' : ' reads at once'), scanner.isLinear(m.result.format) === oneD);
+        check(c.name + ': ' + m.result.format + (oneD ? ' is a 1D format' : ' is a 2D format'), scanner.isLinear(m.result.format) === oneD);
+        /* review U-2: only a 1D code with no check character of its own waits for a second look */
+        const two = c.expect.format === 'Code39';
+        check(c.name + ': ' + m.result.format + (two ? ' needs two reads' : ' reads at once'), scanner.twoReads(m.result.format) === two);
       }
     }
   }
@@ -202,7 +205,7 @@ function ask(sb, msg, want) {
     const got = (m.results || []).map((r) => r.text).sort();
     const want = c.all.map((r) => r.text).sort();
     check(c.name + ': ' + c.note + ' -> all ' + want.length + ' codes (' + ms + ' ms)', JSON.stringify(got) === JSON.stringify(want), got);
-    check(c.name + ': each code comes with its place in the picture', (m.results || []).every((r) => typeof r.x === 'number' && typeof r.y === 'number' && r.w > 0 && r.h > 0));
+    check(c.name + ': each code comes with its place in the picture and its angle', (m.results || []).every((r) => typeof r.x === 'number' && typeof r.y === 'number' && r.w > 0 && r.h > 0 && typeof r.a === 'number' && Math.abs(r.a) <= Math.PI));
     check(c.name + ': result is the first of results', m.result && m.results && m.result.text === m.results[0].text);
     const ordered = scanner.order(m.results || []).map((r) => r.text);
     check(c.name + ': js/scanner.js puts them in reading order, row by row', JSON.stringify(ordered) === JSON.stringify(c.all.map((r) => r.text)), ordered);
@@ -265,6 +268,7 @@ function ask(sb, msg, want) {
     const a1 = (m.results || [])[0] || {};
     check('...a code with four corners gets its centre and size', a1.x === 20 && a1.y === 40 && a1.w === 20 && a1.h === 40, a1);
     check('...one without four corners gets no place', !('x' in ((m.results || [])[1] || {})), m.results);
+    check('P3W-3: ...and the angle of its top edge, 0 for an upright code', a1.a === 0, a1);
     check('W5: every read asks the reader to try harder (rotated, low-contrast labels)', Z.reads.every((r) => r.tryHarder === true) && Z.reads.length === 1, Z.reads);
     check('W4: the reader is asked for the codes the page asks for (8)', Z.reads[0].maxNumberOfSymbols === 8, Z.reads[0]);
     m = await ask(f.sb, { type: 'decode', id: 2, width: 2, height: 2, buffer: px(), max: 2 }, (x) => x.type === 'result');
@@ -276,6 +280,15 @@ function ask(sb, msg, want) {
     }
     m = await ask(f.sb, { type: 'decode', id: 4, width: 2, height: 2, buffer: px() }, (x) => x.type === 'result');
     check('without max: one code, the first sound one', (m.results || []).length === 1 && m.result && m.result.text === 'A1', m);
+    /* a code printed a quarter turn round, and one tilted 3 degrees: the top edge's angle comes back */
+    const t3 = 3 * Math.PI / 180;
+    f.sb.FAKE_LIST = [
+      { text: 'R90', format: 'QRCode', isValid: true, position: { topLeft: corner(30, 20), topRight: corner(30, 40), bottomRight: corner(10, 40), bottomLeft: corner(10, 20) } },
+      { text: 'T3', format: 'QRCode', isValid: true, position: { topLeft: corner(0, 0), topRight: corner(100 * Math.cos(t3), 100 * Math.sin(t3)), bottomRight: corner(90, 100), bottomLeft: corner(-5, 100) } },
+    ];
+    m = await ask(f.sb, { type: 'decode', id: 6, width: 2, height: 2, buffer: px(), max: 8 }, (x) => x.type === 'result');
+    const [r90, tt3] = m.results || [];
+    check('P3W-3: a code a quarter turn round reads at pi/2, one tilted 3 degrees at 3 degrees', r90 && Math.abs(r90.a - Math.PI / 2) < 1e-9 && tt3 && Math.abs(tt3.a - t3) < 1e-9, m.results);
     f.sb.FAKE_LIST = [];
     m = await ask(f.sb, { type: 'decode', id: 5, width: 2, height: 2, buffer: px(), max: 8 }, (x) => x.type === 'result');
     check('nothing read: result null, results empty', m.result === null && Array.isArray(m.results) && m.results.length === 0, m);

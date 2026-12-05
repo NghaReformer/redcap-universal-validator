@@ -6844,8 +6844,8 @@ class UniversalValidator extends AbstractExternalModule
      * A read-only or locked form is left to the page, which shows no button
      * on a box it cannot write (QRID_cannotEdit), so no lock is read here.
      *
-     * The warnings stay off a survey page, as configuration errors do: a
-     * respondent cannot act on them.
+     * The warnings and scannerTextProblems stay off a survey page, as
+     * configuration errors do: a respondent cannot act on them.
      *
      * @param array $rules the page's rules before clientShape, which drops "scan" and "enter"
      */
@@ -6874,7 +6874,8 @@ class UniversalValidator extends AbstractExternalModule
             $out['scanner'] = $urls;
             $words = CodeScanner::texts($this->projectText('camera-scan-text', $pid));
             if ($words['texts']) $out['scannerText'] = $words['texts'];
-            if ($words['problems']) $out['scannerTextProblems'] = $words['problems'];
+            // the project's own mistakes stay off a survey, as the warnings do (review P3W-20)
+            if ($words['problems'] && !$survey) $out['scannerTextProblems'] = $words['problems'];
             return $out;
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::scanButtons');

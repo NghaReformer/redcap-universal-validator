@@ -57,7 +57,24 @@ the tests hold them to R's results (`tests/growth_normal_golden.json`, written
 by `tools/normal_golden.R`). R is distributed under the GNU General Public
 License, version 2 or version 3.
 
-## 3. What the owner still has to confirm
+## 3. The code reader of the camera Scan button
+
+The Scan button on `@UVALIDATE` fields reads QR codes and barcodes with
+zxing-wasm 3.1.8, copied unchanged from its npm package into
+`js/vendor/zxing-wasm/`:
+
+| File | What it is | Licence |
+|---|---|---|
+| `zxing-reader.js` | The reader build of zxing-wasm, https://github.com/Sec-ant/zxing-wasm | MIT, Copyright (c) 2023 Ze-Zheng Wu (`LICENSE-zxing-wasm.txt`) |
+| `zxing_reader.wasm` | WebAssembly compiled from zxing-cpp commit `f66b8ab4909e2ce33a1dc68add372e8d2ef99007`, https://github.com/zxing-cpp/zxing-cpp | Apache License 2.0 (`LICENSE-zxing-cpp.txt`) |
+
+`js/vendor/zxing-wasm/NOTICE.md` names the sources, and
+`js/vendor/zxing-wasm/VENDOR.json` records the npm tarball, its integrity hash
+and the sha256 of every file. The CI package job refuses an archive whose
+copies differ from those hashes. Both licences allow shipping the files with
+the module; keep the two licence files and the notice beside them.
+
+## 4. What the owner still has to confirm
 
 Nobody has confirmed the points below. Until they are settled, treat the
 module as MIT code shipped together with GPL-3 data, not as MIT throughout.

@@ -18,8 +18,8 @@
  * slow link), {type:"ready"}, {type:"failed", error},
  * {type:"result", id, result, results}: results lists up to max codes found
  * in the picture (one when max is not given), each {text, format, x, y, w,
- * h} with x, y its centre and w, h its size in the picture's pixels;
- * result is the first of them, or null.
+ * h, a} with x, y its centre, w, h its size in the picture's pixels and a
+ * the angle of its top edge; result is the first of them, or null.
  */
 (function (root) {
   'use strict';
@@ -62,7 +62,9 @@
 
   /* The reader's own limit on codes in one picture. */
   var MAX_SYMBOLS = 255;
-  /* Where a code sits in the picture, from its four corners. */
+  /* Where a code sits in the picture, from its four corners, and the angle
+     of its top edge in radians (y down), which js/scanner.js reads to put a
+     rack held askew back in row order. */
   function placed(out, pos) {
     var c = pos ? [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft] : [];
     var xs = [], ys = [];
@@ -74,6 +76,7 @@
     out.y = (ys[0] + ys[1] + ys[2] + ys[3]) / 4;
     out.w = Math.max.apply(null, xs) - Math.min.apply(null, xs);
     out.h = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+    out.a = Math.atan2(ys[1] - ys[0], xs[1] - xs[0]);
     return out;
   }
   /* Up to max codes read in the picture (1 when max is not given), as the reader found them. */

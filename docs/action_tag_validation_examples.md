@@ -418,6 +418,95 @@ With `alternates`, the check runs over the lengths of every entry together; see
 - `note` names the rule: it is the rule's label in the Validation scan report, the
   same as the Configure dialog's *Rule label*.
 
+### Level 10 — the camera Scan button (`scan`, `enter`)
+
+Every Text or Notes field with an `@UVALIDATE` rule gets a Scan button after its
+box. It reads QR codes, Data Matrix codes and barcodes (Code 128, Code 39, EAN-13 and
+the other common 1D codes) with the camera of the phone or computer in use. Typing,
+pasting and hand-held scanners work in the box as before. The code reader runs in the
+browser from files in the module folder; no picture or code leaves the device.
+
+```text
+@UVALIDATE={"algorithm":"3736"}                                      one code, replaces the value
+@UVALIDATE={"algorithm":"3736","scan":false}                         no button on this field
+@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":12}        every code in view is added
+@UVALIDATE={"type":"pooled","idLengths":[9],"enter":"save"}          Enter saves the form from this field
+```
+
+| `scan`        | Meaning                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| *(absent)*    | The project decides: the button shows unless the project setting *Camera scan buttons — hide them* (`camera-scan-hide-all`) is ticked |
+| `true`        | The button shows, in the mode the rule's `type` gives                         |
+| `false`       | No button. One `false` among the rules on a field (branches, a dialog rule beside the tag) hides it |
+| `"single"`    | Same as `true`, for a single-value rule                                       |
+| `"multiple"`  | Same as `true`, for a pooled rule                                             |
+
+`true` and `false` are unquoted. Any other value (`"true"`, `1`, `"multiple"` on a
+single-value rule) hides the button and puts an amber warning under the field on
+staff pages, naming the values it takes. The rule's checks keep running: a wrong
+`scan` is a warning, not a configuration error. The other tags refuse the key.
+
+**Single mode** (a single-value rule). The button opens the camera. Only a code whose
+centre is inside the aiming frame counts, so the label beside the one aimed at is never
+written. A QR code, a Data Matrix code or a 1D barcode with its own check character
+(Code 128, Code 93, EAN, UPC) is taken on its first read; Code 39, Codabar and ITF after
+the same text on two looks in a row. With `idPattern` (or a `pattern` on each of the
+`alternates`), a code of another shape is refused and the camera stays on: a box's
+EAN-13 beside a tube's QR code does not count, and the QR code goes in. An ID of the
+right shape whose check character fails goes in, and the check under the box flags it.
+With two or more IDs inside the frame the picture holds still and numbers them; the
+person taps one, or picks it in the list under the picture. The code replaces the
+box's value, with the same events, calculations and branching logic as a typed value;
+the dialog says beforehand what the scan replaces. A green box shows on the code, the
+dialog closes a quarter of a second later, and the cursor goes back to the box.
+
+**Multiple mode** (a pooled rule). The camera stays on, and every code on the screen
+goes in, a rack of tubes at a time. The codes of one picture go in reading order:
+rows from the top, left to right in a row, as the labels face the camera. A code
+read only on a later picture (a scratched label, a tube read in the enlarged centre)
+goes in after the others, so the field holds the IDs in the order of their first
+read, not of their rack positions. The rows of a rack held at a slant keep their
+order. A code already in the field is not added again. The dialog lists the codes
+added, with Undo last and a Type a code box for a label the camera cannot read; on a
+computer it opens with the cursor in that box, so a hand-held scanner works there
+too. With `expectedIds` it counts "3 of 12 IDs in this field" and turns the camera
+off once the field holds that many. A picture holding more new codes than the field
+still takes adds none of them, and the dialog says how many are in view, how many the
+field takes, and to move closer; the next rack in view therefore never fills the
+field. Without `expectedIds` the scanner cannot tell two racks apart and takes both.
+After Done the line under the button says how many codes went in ("Added 12
+codes.").
+
+A code that fails its check goes in and is marked in the list, as a typed one would
+be. The scanner refuses a code the rule reads as two IDs and a code in which the
+rule reads no ID (a box's barcode, a URL). It also refuses a code holding a character
+outside printable ASCII, such as a Cyrillic letter that looks Latin, since the pooled
+parser would drop it unseen. On a field with no rule to read it, a code holding any
+character of the separator is refused.
+
+**The separator.** In multiple mode the module puts a separator between codes: the
+first of `", "`, `" "`, `","`, `";"` and `"|"` (a line break first in a Notes field)
+that the rule's pooled parser drops. A rule whose `keepChars` keeps all of them gets
+no button, since any separator would join two IDs.
+
+**`enter`** (pooled rules only). In a pooled Text field, Enter adds the separator at
+the cursor instead of saving the form, so a hand-held scanner that ends each code with
+Enter fills the field; set the scanner's suffix to Enter (CR), since a Tab suffix
+moves to the next field and a line feed sent as Ctrl+J opens the downloads page in
+Chrome. This holds with or without the Scan button, `"scan":false` included. The
+separator after the last code comes off when the cursor leaves the box, so the saved
+value does not end in one, and Enter adds none past the box's `maxlength`
+(`@CHARLIMIT`). `"enter":"save"` keeps REDCap's Enter on the field. `enter` takes
+`"separator"` (the default) or `"save"`; another value, or `enter` on a single-value
+rule, is a warning like a wrong `scan`. A Notes field keeps its own Enter, which
+starts a new line.
+
+The camera needs an https page; on http the button does not show. What the web server
+must allow (the `.wasm` file's type, a Content-Security-Policy, the camera permission)
+is in [INSTALL.md](INSTALL.md). The project setting *Camera scan wording*
+(`camera-scan-text`) gives the button and the dialog other words in each
+Multi-Language Management language.
+
 ### Several formats on one field (`alternates`)
 
 Use one `alternates` list when the entered ID itself shows which format it is.
@@ -932,7 +1021,7 @@ The save check cannot know your intent. These rules are accepted:
 
 Rule-level keys that work with `alternates`: `type`, `algorithm` (the default for
 entries that omit theirs), `source`, `strip`, `keepChars`, `expectedIds`,
-`blockSave`, `when`, `suggestFix`, `caseSensitive`, `note`. Rule-level `pattern`,
+`blockSave`, `when`, `suggestFix`, `caseSensitive`, `note`, `scan`, `enter`. Rule-level `pattern`,
 `idLengths`, `idMinLen` and `idMaxLen` are refused; put patterns and lengths inside
 the entries. A rule holds at most 8 entries. The pooled work limits and ambiguity
 checks apply as for any pooled rule.
@@ -957,8 +1046,9 @@ LB-1234566              =>  refused: count
 
 `type`, `algorithm`, `source`, `pattern`, `alternates`, `strip`, `keepChars`,
 `idLengths`, `idMinLen`, `idMaxLen`, `expectedIds`, `blockSave`, `when`, `suggestFix`,
-`note`, `caseSensitive`. Any other key, or a key given twice, is a configuration
-error: `@UVALIDATE` takes no `message` and no `references`.
+`note`, `caseSensitive`, `scan`, `enter`. Any other key, or a key given twice, is a
+configuration error: `@UVALIDATE` takes no `message` and no `references`. A wrong value
+of `scan` or `enter` is a warning instead ([Level 10](#level-10--the-camera-scan-button-scan-enter)).
 
 ---
 

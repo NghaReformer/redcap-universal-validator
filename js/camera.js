@@ -8,7 +8,7 @@
  * and stopping the camera whenever the dialog closes or the page is hidden.
  * Frames stay in the browser: nothing here sends, stores or logs a picture.
  *
- * Public: window.INSPIREUniversalValidator.camera = { open, messages, zoom, light }.
+ * Public: window.INSPIREUniversalValidator.camera = { open, messages, zoom, light, touch }.
  */
 (function () {
   'use strict';
@@ -27,16 +27,35 @@
   }
   /* What the dialog says when the camera does not open (plan, section 2). */
   var MESSAGES = {
-    refused: 'Camera access was refused. Allow the camera for this site in the browser settings, or use a photo.',
+    refused: 'Camera access was refused. Allow the camera for this site with the icon to the left of the address, then press Try again. Or use a photo.',
+    /* the steps differ by system (review U-18) */
+    refusedIos: 'Camera access was refused. In Safari, open the page menu beside the address, choose Website Settings and set Camera to Allow; in another browser, allow the camera for it in the Settings app. Then press Try again, or use a photo.',
+    refusedAndroid: 'Camera access was refused. Tap the icon to the left of the address, open Permissions and allow the camera. Then press Try again, or use a photo.',
     none: 'No camera was found on this device. Use a photo, or type the code.',
-    busy: 'The camera is in use by another app. Close it and try again.',
+    busy: 'The camera is in use by another app. Close that app, then press Try again.',
     noApi: 'This browser cannot use the camera here. Open the page in Safari or Chrome, or use a photo.',
     other: 'The camera did not open. Use a photo, or type the code.',
     /* the server's Permissions-Policy, or a site that shows the survey in a frame, forbids the camera */
     policy: 'This server does not let pages use the camera. Use a photo, or type the code.',
     frame: 'This page is inside another site that does not let it use the camera. Use a photo, or open the survey in its own tab.'
   };
-  function message(why) { return T('camera.' + why, MESSAGES[why]); }
+  /* 'Ios', 'Android' or '': the system whose camera settings a refusal names */
+  function system() {
+    var nav = typeof navigator !== 'undefined' ? navigator : {}, ua = String(nav.userAgent || '');
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return 'Ios';
+    return /Android/.test(ua) ? 'Android' : '';
+  }
+  function message(why) {
+    var k = why === 'refused' && MESSAGES['refused' + system()] ? 'refused' + system() : why;
+    return T('camera.' + k, MESSAGES[k]);
+  }
+  /* What the person can change before Try again: a refusal, an app holding
+     the camera, a camera that did not open for some other reason. */
+  var RETRY = { refused: 1, busy: 1, other: 1 };
+  /* A choice kept on this device (js/engine.js scanPref), or null. */
+  function pref(key, value) {
+    return typeof NS.scanPref === 'function' ? NS.scanPref(key, value) : null;
+  }
   var REASON_OF_ERROR = {
     NotAllowedError: 'refused', SecurityError: 'refused', PermissionDeniedError: 'refused',
     NotFoundError: 'none', DevicesNotFoundError: 'none', OverconstrainedError: 'none',
@@ -56,8 +75,8 @@
      after "Use a photo instead": the camera pauses then, and the dialog waits
      for the photo, instead of closing. */
   var PICK_MS = 30000;
-  /* The zoom chosen last, kept for the rest of the page visit. */
-  var keptZoom = 1;
+  /* The zoom chosen last, kept on this device for the next scan (review U-11). */
+  var keptZoom = clampZoom(pref('zoom') || 1);
   /* Whether the person turned the light on, kept for the rest of the page
      visit: the next scan in the dark starts with it on. */
   var keptLight = false;
@@ -84,24 +103,50 @@
     'border:2px solid rgba(255,255,255,.9);border-radius:6px;',
     'box-shadow:0 0 0 9999px rgba(0,0,0,.25);pointer-events:none;transition:border-color .15s}',
     '.uvcam-aim.uvcam-hit{border-color:#4caf50;border-width:4px}',
-    '.uvcam-off .uvcam-stage,.uvcam-paused .uvcam-stage,.uvcam-paused .uvcam-zoom{display:none}',
+    '@media (prefers-reduced-motion:reduce){.uvcam-aim{transition:none}}',
+    /* a code to tap in a still picture (several IDs in the aiming frame), and the code just read */
+    '.uvcam-pick,.uvcam-mark{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:6px}',
+    '.uvcam-pick{border:3px solid #ffeb3b;background:rgba(0,0,0,.2);padding:0;cursor:pointer;text-align:left;vertical-align:top}',
+    '.uvcam-pick span{position:absolute;left:0;top:0;background:#ffeb3b;color:#000;font:bold 15px/1 Arial,Helvetica,sans-serif;padding:3px 7px;border-radius:0 0 4px 0}',
+    '.uvcam-pick:focus-visible{outline:3px solid #fff;outline-offset:2px}',
+    '.uvcam-mark{border:4px solid #4caf50;box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none}',
+    '.uvcam-tally{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font:bold 18px/1.2 Arial,Helvetica,sans-serif;padding:4px 10px;border-radius:14px;pointer-events:none}',
+    '.uvcam-off .uvcam-stage,.uvcam-paused .uvcam-stage,.uvcam-paused .uvcam-zoom,.uvcam-frozen .uvcam-zoom{display:none}',
     '.uvcam-panel{padding:0 12px 8px}',
     '.uvcam-count{margin:0 0 4px;font-weight:bold}',
     '.uvcam-list{margin:0 0 8px;padding-left:22px;max-height:132px;overflow:auto;font-family:monospace;overflow-wrap:anywhere}',
     '.uvcam-list .uvcam-bad{color:#a94442}',
+    '.uvcam-choices{margin:0 0 8px;padding-left:26px}',
+    '.uvcam-choices li{margin:0 0 6px}',
+    '.uvcam-choice{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;font-family:monospace;font-size:15px}',
     '.uvcam-type{padding:0}',
     '.uvcam-type input{flex:1;min-width:140px;font-size:16px;padding:4px 6px}',
     '.uvcam-status{margin:0;padding:8px 12px;min-height:1.4em}',
     '.uvcam-status.uvcam-error{color:#a94442;font-weight:bold}',
     '.uvcam-row{display:flex;flex-wrap:wrap;align-items:center;padding:0 12px 10px}',
     '.uvcam-row>*{margin:0 6px 6px 0}',
-    '.uvcam-row input[type=range]{flex:1;min-width:120px}',
+    /* WCAG 2.2 target size: 24 px at least, 44 px for a finger (review P3W-17) */
+    '.uvcam-row input[type=range]{flex:1;min-width:120px;min-height:24px}',
     '.uvcam-btn{font-size:14px;padding:6px 10px;min-height:36px;cursor:pointer}',
     '.uvcam-btn[aria-pressed=true]{font-weight:bold}',
-    '@media (max-width:600px){.uvcam{width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0;margin:0}',
-    '.uvcam-box{min-height:100%}.uvcam-stage{height:55vh}}',
+    /* Close, Done and Undo last stay on screen however long the rest grows
+       (review U-1: below the screen on a 375 x 812 phone) */
+    '.uvcam-actions{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #e5e5e5;padding:8px 12px 4px}',
+    /* a phone held upright: the picture takes the room the controls leave */
+    '@media (max-width:600px){.uvcam{width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0;margin:0;overflow:hidden}',
+    '.uvcam-box{height:100%}.uvcam-stage{flex:1 1 0;height:auto;min-height:160px}',
+    '.uvcam-side{flex:0 1 auto;max-height:60%;overflow:auto}.uvcam-list{max-height:22vh}',
+    '.uvcam-off .uvcam-side,.uvcam-paused .uvcam-side{flex:1 1 auto;max-height:none}}',
+    /* a phone on its side: the picture on the left, the rest beside it */
+    '@media (max-height:500px) and (min-width:500px){.uvcam{width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0;margin:0;overflow:hidden}',
+    '.uvcam-box{display:grid;height:100%;grid-template-columns:minmax(0,3fr) minmax(240px,2fr);grid-template-rows:auto minmax(0,1fr)}',
+    '.uvcam-stage{grid-column:1;grid-row:1 / span 2;height:auto;min-height:0}',
+    '.uvcam-head{grid-column:2;grid-row:1}',
+    '.uvcam-side{grid-column:2;grid-row:2;max-height:none;overflow:auto;min-height:0}.uvcam-list{max-height:none}',
+    '.uvcam-off .uvcam-box,.uvcam-paused .uvcam-box{grid-template-columns:minmax(0,1fr)}',
+    '.uvcam-off .uvcam-head,.uvcam-off .uvcam-side,.uvcam-paused .uvcam-head,.uvcam-paused .uvcam-side{grid-column:1}}',
     /* a finger, perhaps in a glove, needs a bigger target than a mouse */
-    '@media (pointer:coarse){.uvcam-btn,.uvcam-x{min-height:44px;min-width:44px}}'
+    '@media (pointer:coarse){.uvcam-btn,.uvcam-x{min-height:44px;min-width:44px}.uvcam-row input[type=range]{min-height:44px}}'
   ].join('');
 
   function css() {
@@ -153,7 +198,9 @@
       for (var i = 0; i < kids.length; i++) {
         var k = kids[i], tag = String(k.tagName || '').toUpperCase();
         if (k.hidden || (k.style && k.style.display === 'none')) continue;
+        /* a code to tap on the picture is also a button in the list under it: Tab reaches that one */
         if ((tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') && !k.disabled
+            && !(k.getAttribute && k.getAttribute('tabindex') === '-1')
             && !(tag === 'INPUT' && String(k.type).toLowerCase() === 'file')) out.push(k);
         walk(k);
       }
@@ -168,14 +215,26 @@
    * null when the browser has no camera interface), photo (offer a photo),
    * closeLabel (the close button's word, 'Close' when unset), panel (an
    * element of the caller's, shown under the status line), actions (buttons
-   * of the caller's, put before the close button), onPhoto(file),
-   * onStart(info), onClose(reason). onStart runs again after resume().
+   * of the caller's, put before the close button), privacy (a line under
+   * the title, or ''), onPhoto(file), onStart(info), onClose(reason), focus
+   * (an element of the caller's that takes focus first, instead of Close).
+   * onStart runs again after resume() and after Try again.
    */
   function open(opts) {
     css();
     var n = ++dialogs;
     var closed = false, paused = false, stream = null, track = null, hwZoom = null, mirror = false, cams = [], torchOn = false, torchCap = false;
+    /* the picture held still while the person taps a code on it (freeze) */
+    var frozen = false;
+    /* the codes drawn on the picture: {geo, items, onPick}, and their elements */
+    var markSet = null, markEls = [];
+    /* sound after a read, the person's choice kept on this device (review U-7) */
+    var soundOn = pref('sound') !== 'off';
     var focusCap = false, lastDevice = null, broken = false, wantLight = keptLight;
+    /* the camera now running refused its light: no Light button until another camera */
+    var torchBroken = false;
+    /* the track a request is open on, and whether another was asked meanwhile (apply) */
+    var applyingOn = null, applyAgain = false;
     var level = keptZoom;
     var listeners = [];
     var canvas = null, ctx2d = null;
@@ -205,6 +264,7 @@
     title.id = 'uvcam-title-' + n;
     titles.appendChild(title);
     if (opts.note) titles.appendChild(el('p', 'uvcam-note', opts.note));
+    if (opts.privacy) titles.appendChild(el('p', 'uvcam-note uvcam-privacy', opts.privacy));
     var xBtn = el('button', 'uvcam-x', '×');
     xBtn.type = 'button';
     xBtn.setAttribute('aria-label', T('camera.close', 'Close'));
@@ -219,8 +279,14 @@
     video.muted = true;
     video.playsInline = true;
     var aim = el('div', 'uvcam-aim');
+    /* multiple mode: how many codes the field holds, on the picture itself */
+    var tallyEl = el('div', 'uvcam-tally');
+    tallyEl.setAttribute('aria-hidden', 'true');
+    tallyEl.hidden = true;
+    tallyEl.style.display = 'none';
     stage.appendChild(video);
     stage.appendChild(aim);
+    stage.appendChild(tallyEl);
 
     var status = el('p', 'uvcam-status');
     status.id = 'uvcam-status-' + n;
@@ -243,8 +309,14 @@
       zoomRow.appendChild(b);
       return b;
     });
+    var soundBtn = button(T('camera.sound', 'Sound'));
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    zoomRow.appendChild(soundBtn);
 
     var actions = el('div', 'uvcam-row uvcam-actions');
+    /* after a refusal or a busy camera, once the person has changed what stopped it */
+    var retryBtn = button(T('camera.retry', 'Try again'));
+    retryBtn.hidden = true;
     var lightBtn = button(T('camera.light', 'Light'));
     lightBtn.setAttribute('aria-pressed', 'false');
     lightBtn.hidden = true;
@@ -258,18 +330,22 @@
     file.hidden = true;
     file.style.display = 'none';
     var closeBtn = button(opts.closeLabel || T('camera.close', 'Close'));
+    actions.appendChild(retryBtn);
     actions.appendChild(lightBtn);
     actions.appendChild(switchBtn);
     if (opts.photo !== false) { actions.appendChild(photoBtn); actions.appendChild(file); }
     (opts.actions || []).forEach(function (b) { actions.appendChild(b); });
     actions.appendChild(closeBtn);
 
+    /* everything under the picture: beside it on a phone held sideways (review U-1) */
+    var side = el('div', 'uvcam-side');
+    side.appendChild(status);
+    side.appendChild(zoomRow);
+    if (opts.panel) side.appendChild(opts.panel);
+    side.appendChild(actions);
     box.appendChild(head);
     box.appendChild(stage);
-    box.appendChild(status);
-    box.appendChild(zoomRow);
-    if (opts.panel) box.appendChild(opts.panel);
-    box.appendChild(actions);
+    box.appendChild(side);
     dlg.appendChild(box);
     if (shade) document.body.appendChild(shade);
     document.body.appendChild(dlg);
@@ -293,29 +369,66 @@
       if (mirror) t.push('scaleX(-1)');
       video.style.transform = t.join(' ');
     }
-    function setZoom(z) {
+    /* The zoom level and what shows it, without asking the camera. */
+    function zoomTo(z) {
       level = clampZoom(z);
       keptZoom = level;
       slider.value = String(level);
       zoomBtns.forEach(function (b, i) { b.setAttribute('aria-pressed', [1, 2, 4][i] === level ? 'true' : 'false'); });
-      if (hwZoom && track && typeof track.applyConstraints === 'function') {
-        track.applyConstraints(settingsNow()).then(null, function () {
-          /* the camera refused its own zoom: zoom the picture instead */
-          hwZoom = null;
-          showTransform();
-        });
-      }
       showTransform();
     }
-    /* The zoom, the light and the focus asked for together: each
-       applyConstraints replaces the settings asked for before it, so a zoom
-       asked alone would turn the light off. */
+    function setZoom(z) {
+      zoomTo(z);
+      if (hwZoom) apply();
+    }
+    /* The zoom, the light and the focus asked for in one request, each in a
+       set of its own. One request: each applyConstraints replaces the
+       settings asked for before it, so a zoom asked alone would turn the
+       light off. A set each: a set of advanced constraints is met whole or
+       skipped whole, without an error, so one set for all three dropped all
+       three when one of them could not be met (review P3W-12). */
     function settingsNow() {
-      var a = {};
-      if (hwZoom) a.zoom = Math.max(hwZoom.min, Math.min(hwZoom.max, level));
-      if (torchCap) a.torch = wantLight;
-      if (focusCap) a.focusMode = 'continuous';
-      return { advanced: [a] };
+      var sets = [];
+      if (hwZoom) sets.push({ zoom: Math.max(hwZoom.min, Math.min(hwZoom.max, level)) });
+      if (torchCap) sets.push({ torch: wantLight });
+      if (focusCap) sets.push({ focusMode: 'continuous' });
+      return { advanced: sets };
+    }
+    /* Ask the camera for settingsNow(). One request at a time: a slider
+       dragged or a pinch asks dozens of times a second, which a slow camera
+       queues; while one request is open only the latest wish waits for it
+       (review P3W-13). A request refused as a whole is asked again without
+       one setting at a time: the focus first, then the light, then the
+       camera's own zoom (the picture zooms instead). */
+    function apply() {
+      if (!track || typeof track.applyConstraints !== 'function' || closed) return;
+      if (applyingOn === track) { applyAgain = true; return; }
+      var asked = settingsNow();
+      if (!asked.advanced.length) return;
+      applyAgain = false;
+      var t = applyingOn = track, light = !!(torchCap && wantLight), p;
+      try { p = t.applyConstraints(asked); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then(function () {
+        if (t !== track || !torchCap) return;
+        torchOn = light;
+        lightBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
+      }, function () {
+        if (t !== track) return;
+        if (focusCap) focusCap = false;
+        else if (light) {
+          torchBroken = true; torchCap = false; torchOn = false;
+          lightBtn.hidden = true;
+          lightBtn.setAttribute('aria-pressed', 'false');
+          wantLight = keptLight = false;
+        } else if (hwZoom) {
+          hwZoom = null;
+          showTransform();
+        } else return;
+        applyAgain = true;
+      }).then(function () {
+        if (applyingOn === t) applyingOn = null;
+        if (applyAgain && t === track) apply();
+      });
     }
     function describe() {
       var s = track && typeof track.getSettings === 'function' ? track.getSettings() : {};
@@ -325,39 +438,30 @@
       focusCap = !!(c && c.focusMode && typeof c.focusMode.indexOf === 'function' && c.focusMode.indexOf('continuous') >= 0);
       /* A webcam faces the person: its picture is mirrored, as in a call. */
       mirror = s.facingMode === 'user' || (!s.facingMode && !touchDevice());
-      torchOn = false; torchCap = false;
+      torchOn = false; torchBroken = false;
+      applyAgain = false;                       /* a wish for the camera before is asked of this one below */
       lightBtn.setAttribute('aria-pressed', 'false');
-      lightCheck();
-      setZoom(level);
-      /* setZoom asked already when the camera zooms, setLight when the light goes on */
-      if (focusCap && !hwZoom && !(torchCap && wantLight) && track && typeof track.applyConstraints === 'function') {
-        track.applyConstraints(settingsNow()).then(null, function () { focusCap = false; });
-      }
+      lightShow();
+      zoomTo(level);
+      /* one request for the zoom, the light the person wants and the focus */
+      apply();
       return { settings: s, zoom: hwZoom ? 'camera' : 'digital', mirror: mirror };
     }
-    /* The Light button for the camera now running: shown when it has a
-       torch, and the torch put back on when the person wants it (a new
-       camera after Switch camera, or after the camera was paused). */
-    function lightCheck() {
+    /* The Light button for the camera now running: shown when it lists a
+       torch that has not refused. */
+    function lightShow() {
       var c = track && typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
-      var has = !!(c && c.torch) && !paused && !closed;
+      var has = !!(c && c.torch) && !torchBroken && !paused && !closed;
       torchCap = has;
       lightBtn.hidden = !has;
-      if (has && wantLight && !torchOn) setLight();
+      return has;
     }
-    /* The light as the person wants it (wantLight). */
-    function setLight() {
-      if (!track || typeof track.applyConstraints !== 'function') return;
-      var t = track, want = wantLight;
-      t.applyConstraints(settingsNow()).then(function () {
-        if (t !== track) return;
-        torchOn = want;
-        lightBtn.setAttribute('aria-pressed', want ? 'true' : 'false');
-      }, function () {
-        if (t !== track) return;
-        lightBtn.hidden = true;
-        wantLight = keptLight = false;
-      });
+    /* Asked again a moment after the camera opens (some phones list the
+       torch only once the picture runs): the torch put back on when the
+       person wants it (a new camera after Switch camera, or after the
+       camera was paused). */
+    function lightCheck() {
+      if (lightShow() && wantLight && !torchOn) apply();
     }
     function attach(s) {
       if (closed || paused) { stopStream(s); return null; }   /* closed or paused while the camera opened */
@@ -385,11 +489,34 @@
       if (closed) return;
       var why = err === 'noApi' ? 'noApi' : reasonOf(err);
       broken = true;
-      dlg.className += ' uvcam-off';
+      if (!/\buvcam-off\b/.test(dlg.className)) dlg.className += ' uvcam-off';
       zoomRow.hidden = true; zoomRow.style.display = 'none';
       lightBtn.hidden = true; switchBtn.hidden = true;
+      retryBtn.hidden = !RETRY[why];
       say(message(why), true);
       if (opts.onStart) opts.onStart({ ok: false, reason: why, error: err && err.name });
+    }
+    /* A button hidden under the person's focus drops it out of the dialog:
+       focus goes to Close instead (review P3W-15). */
+    function hideButton(b) {
+      var had = !b.hidden && document.activeElement === b;
+      b.hidden = true;
+      if (had) { try { closeBtn.focus(); } catch (e) { /* focus is best effort */ } }
+    }
+    /* Try again: ask for the camera again, in this press, once the person
+       allowed it or closed the app that held it (review U-18). */
+    function retry() {
+      var md = navigator.mediaDevices;
+      if (closed || !broken || !md || typeof md.getUserMedia !== 'function') return;
+      broken = false;
+      hideButton(retryBtn);
+      dlg.className = dlg.className.replace(/\s*\buvcam-off\b/g, '');
+      zoomRow.hidden = false; zoomRow.style.display = '';
+      var p;
+      try {
+        p = md.getUserMedia({ audio: false, video: lastDevice ? deviceVideo(lastDevice) : opts.video });
+      } catch (e) { p = Promise.reject(e); }
+      start(p);
     }
     function start(p) {
       var mine = ++req;
@@ -414,7 +541,8 @@
       return v;
     }
     function switchCamera() {
-      if (paused || cams.length < 2 || !navigator.mediaDevices) return;
+      /* a held picture keeps its camera: its codes are drawn on it */
+      if (paused || frozen || cams.length < 2 || !navigator.mediaDevices) return;
       var cur = track && track.getSettings ? track.getSettings().deviceId : null;
       var at = -1;
       cams.forEach(function (d, i) { if (d.deviceId === cur) at = i; });
@@ -427,6 +555,7 @@
        resume() opens the same camera again. */
     function pause() {
       if (closed || paused || broken) return;   /* a camera that did not open stays as it is */
+      thaw();
       paused = true;
       stopStream(stream);
       stream = null; track = null;
@@ -446,13 +575,17 @@
       } catch (e) { p = Promise.reject(e); }
       start(p);
     }
+    /* the person's last wish, not the torch's state: a second press while
+       the first is still on its way turns it back off */
     function toggleLight() {
-      wantLight = keptLight = !torchOn;
-      setLight();
+      wantLight = keptLight = !wantLight;
+      apply();
     }
     function close(reason) {
       if (closed) return;
       closed = true;
+      /* the zoom for the next scan on this device; 1 needs no keeping */
+      pref('zoom', level > ZOOM_MIN ? String(level) : null);
       stopStream(stream);
       stream = null; track = null;
       if (pickTimer) { clearTimeout(pickTimer); pickTimer = null; }
@@ -505,11 +638,100 @@
       }
       img.aim = region(AIM_X, AIM_Y);
       img.view = region(0, 0);
+      /* what place() needs to find a point of this picture on the screen */
+      img.geo = { w: w, h: h, ow: ow, oh: oh, z: z, l: hwZoom ? 1 : level, mirror: mirror };
       return img;
     }
     function flash() {
       aim.className = 'uvcam-aim uvcam-hit';
       setTimeout(function () { aim.className = 'uvcam-aim'; }, 400);
+    }
+    /* A point (x, y) of a picture frame() handed over, in the picture box's
+       CSS pixels, from its geo: back through the crop to the camera's frame,
+       then as the box shows it (object-fit: cover, the digital zoom about
+       the middle, the mirror). k: box pixels a picture pixel. Null when the
+       box has no size. */
+    function place(geo, x, y) {
+      var sw = stage.clientWidth || 0, sh = stage.clientHeight || 0;
+      if (!geo || !sw || !sh || typeof x !== 'number' || typeof y !== 'number') return null;
+      var s = Math.max(sw / geo.w, sh / geo.h);
+      var kx = geo.w / (geo.z * geo.ow) * s * geo.l, ky = geo.h / (geo.z * geo.oh) * s * geo.l;
+      var px = sw / 2 + (x - geo.ow / 2) * kx, py = sh / 2 + (y - geo.oh / 2) * ky;
+      if (geo.mirror) px = sw - px;
+      /* a target stays wholly on the box */
+      return { x: Math.max(22, Math.min(sw - 22, px)), y: Math.max(22, Math.min(sh - 22, py)), kx: kx, ky: ky };
+    }
+    function drawMarks() {
+      markEls.forEach(function (m) { if (m.parentNode) m.parentNode.removeChild(m); });
+      markEls = [];
+      if (!markSet) return;
+      markSet.items.forEach(function (it, i) {
+        var p = place(markSet.geo, it.x, it.y);
+        if (!p) return;
+        var pick = typeof markSet.onPick === 'function', m;
+        if (pick) {
+          m = el('button', 'uvcam-pick');
+          m.type = 'button';
+          m.appendChild(el('span', null, String(i + 1)));
+          /* the list under the picture is the way for a keyboard and a screen reader */
+          m.setAttribute('tabindex', '-1');
+          m.setAttribute('aria-hidden', 'true');
+          m.addEventListener('click', function () { if (markSet && markSet.onPick) markSet.onPick(i); });
+        } else {
+          m = el('div', 'uvcam-mark');
+          m.setAttribute('aria-hidden', 'true');
+        }
+        m.style.left = Math.round(p.x) + 'px';
+        m.style.top = Math.round(p.y) + 'px';
+        m.style.width = Math.round(Math.max(44, (it.w || 0) * p.kx + 12)) + 'px';
+        m.style.height = Math.round(Math.max(44, (it.h || 0) * p.ky + 12)) + 'px';
+        stage.appendChild(m);
+        markEls.push(m);
+      });
+    }
+    /* Codes drawn on the picture, numbered from 1: items [{x, y, w, h}] in
+       the pixels of the picture whose geo is given. With onPick(i) each is a
+       target to tap; without, a green box around the code just read. */
+    function marks(geo, items, onPick) {
+      markSet = geo && items && items.length ? { geo: geo, items: items, onPick: onPick || null } : null;
+      drawMarks();
+    }
+    function clearMarks() {
+      markSet = null;
+      drawMarks();
+    }
+    /* The picture held still, the camera still on: the codes drawn on it stay
+       over their labels while the person chooses (review U-4). False when
+       there is no picture to hold. */
+    function freeze() {
+      if (closed || paused || broken || !stream) return false;
+      if (frozen) return true;
+      frozen = true;
+      try { if (typeof video.pause === 'function') video.pause(); } catch (e) { /* the picture runs on */ }
+      dlg.className += ' uvcam-frozen';
+      return true;
+    }
+    /* the codes off the picture and the hold let go, without playing it (pause() stops it next) */
+    function thaw() {
+      clearMarks();
+      if (!frozen) return false;
+      frozen = false;
+      dlg.className = dlg.className.replace(/\s*\buvcam-frozen\b/g, '');
+      return true;
+    }
+    function unfreeze() {
+      if (!thaw() || closed || paused || typeof video.play !== 'function') return;
+      try {
+        var played = video.play();
+        if (played && typeof played.then === 'function') played.then(null, function () { /* shown once allowed */ });
+      } catch (e) { /* the next frame shows it */ }
+    }
+    /* The short count on the picture, '' for none. */
+    function tally(text) {
+      text = text ? String(text) : '';
+      tallyEl.textContent = text;
+      tallyEl.hidden = !text;
+      tallyEl.style.display = text ? '' : 'none';
     }
 
     /* two fingers on the picture zoom the camera, not the page */
@@ -523,7 +745,7 @@
       if (Object.keys(pts).length === 2) { startDist = spread(); startLevel = level; }
     });
     on(stage, 'pointermove', function (e) {
-      if (!pts[e.pointerId]) return;
+      if (!pts[e.pointerId] || frozen) return;   /* a held picture keeps its scale: its codes are drawn on it */
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (Object.keys(pts).length === 2 && startDist > 0) setZoom(startLevel * spread() / startDist);
     });
@@ -531,6 +753,14 @@
       on(stage, t, function (e) { delete pts[e.pointerId]; startDist = 0; });
     });
     on(slider, 'input', function () { setZoom(slider.value); });
+    on(soundBtn, 'click', function () {
+      soundOn = !soundOn;
+      soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      pref('sound', soundOn ? null : 'off');
+    });
+    on(retryBtn, 'click', retry);
+    /* a phone turned: the codes drawn on the picture move with it */
+    on(window, 'resize', function () { if (markSet) drawMarks(); });
     on(lightBtn, 'click', toggleLight);
     on(video, 'loadedmetadata', function () { lightCheck(); });
     on(switchBtn, 'click', switchCamera);
@@ -602,13 +832,25 @@
       flash: flash,
       frame: frame,
       close: close,
+      /* focus on Close (Done), when a control of the caller's that had it goes away */
+      focusClose: function () { try { closeBtn.focus(); } catch (e) { /* focus is best effort */ } },
       zoom: function () { return level; },
       pause: pause,
       resume: resume,
+      freeze: freeze,
+      unfreeze: unfreeze,
+      marks: marks,
+      clearMarks: clearMarks,
+      tally: tally,
+      /* the camera that read a code: the next press on this device asks for it first (review U-11) */
+      remember: function () { if (lastDevice) pref('camera', lastDevice); },
       element: dlg,
       get running() { return !closed && !!stream; },
       get paused() { return paused; },
-      get closed() { return closed; }
+      get frozen() { return frozen; },
+      get closed() { return closed; },
+      /* whether the person wants a sound after a read */
+      get sound() { return soundOn; }
     };
     /* a page hidden while the scripts loaded: no dialog, and the camera asked for in the press stops */
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
@@ -629,11 +871,12 @@
         k.inert = true;
       }
     }
-    try { closeBtn.focus(); } catch (e) { /* focus is best effort */ }
+    /* the caller's first control (the box for a typed code), else Close */
+    try { (opts.focus && opts.focus.parentNode ? opts.focus : closeBtn).focus(); } catch (e) { /* focus is best effort */ }
     if (opts.stream && typeof opts.stream.then === 'function') start(opts.stream);
     else failed('noApi');
 
     return api;
   }
-  NS.camera = { open: open, messages: MESSAGES, zoom: function () { return keptZoom; }, light: function () { return keptLight; } };
+  NS.camera = { open: open, messages: MESSAGES, zoom: function () { return keptZoom; }, light: function () { return keptLight; }, touch: touchDevice };
 })();

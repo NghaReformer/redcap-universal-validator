@@ -6012,7 +6012,12 @@ function QRIDSingleInit(QRID_CONFIG){
   }
   function nameOf(A, i){ return QRID_escapeHtml(A.label ? A.label : "format " + (i + 1)); }
   function verdict(v, isFinal){
-    /* returns {ok: true|false|"info", html} for a non-empty value.
+    /* returns {ok: true|false|"info", html} for a non-empty value; a value
+       that fails also says why in kind: "check" (a format's shape matched,
+       or the rule has no shape, and the check character failed), "shape"
+       (no format's shape matched) or "chars" (a character no ID holds). The
+       camera scanner refuses a code that fails by its shape or its
+       characters, since it is not an ID for the field at all.
        Three passes, in the order that tells the fielder WHICH kind of mistake
        they made: 1) does any format accept it, 2) did a format's SHAPE match
        but its check character fail, 3) no shape matched — guide the typing.
@@ -6050,7 +6055,7 @@ function QRIDSingleInit(QRID_CONFIG){
        reads as a check-character typo below; name it instead (LIVE-5). No
        format accepted the value, and every ID alphabet is printable ASCII. */
     if(/[^\x20-\x7E]/.test(String(v).trim())){
-      return { ok: false, html: "&#10007; This value contains a character that is not allowed in an ID, such " +
+      return { ok: false, kind: "chars", html: "&#10007; This value contains a character that is not allowed in an ID, such " +
         "as a full-width or accented letter or digit, or an invisible character that a copy and paste can " +
         "leave. Please re-type it." };
     }
@@ -6059,10 +6064,10 @@ function QRIDSingleInit(QRID_CONFIG){
     if(shapeFailed.length){
       var only = shapeFailed.length === 1 ? shapeFailed[0] : null;
       if(only && !only.re){
-        return { ok: false, html: "&#10007; This ID's check character does <b>not</b> match &mdash; " +
+        return { ok: false, kind: "check", html: "&#10007; This ID's check character does <b>not</b> match &mdash; " +
           "probably a typo or mis-scan. Please re-scan or re-type it." + suggestion(v, only) };
       }
-      return { ok: false, html: "&#10007; The format is correct, but the CHECK character does " +
+      return { ok: false, kind: "check", html: "&#10007; The format is correct, but the CHECK character does " +
         "<b>not</b> match &mdash; one of the characters is mistyped. Please re-scan or re-type it." +
         suggestion(v, only) };
     }
@@ -6082,8 +6087,8 @@ function QRIDSingleInit(QRID_CONFIG){
         var rem = QRID_escapeHtml(remainingText(live[0].a.atoms, live[0].w.atomIdx, live[0].w.needed));
         var who = MIXED || ALTS.length > 1 ? nameOf(live[0].a, live[0].i) + " &mdash; remaining: "
                                            : "remaining: ";
-        if(!isFinal) return { ok: "info", html: "&#8230; format OK so far &mdash; " + who + "<b>" + rem + "</b>." };
-        return { ok: false, html: "&#10007; FORMAT error &mdash; the ID is incomplete. Still " +
+        if(!isFinal) return { ok: "info", kind: "shape", html: "&#8230; format OK so far &mdash; " + who + "<b>" + rem + "</b>." };
+        return { ok: false, kind: "shape", html: "&#10007; FORMAT error &mdash; the ID is incomplete. Still " +
           (MIXED || ALTS.length > 1 ? "matching " + nameOf(live[0].a, live[0].i) + ", remaining: "
                                     : "remaining: ") + "<b>" + rem + "</b>." };
       }
@@ -6091,13 +6096,13 @@ function QRIDSingleInit(QRID_CONFIG){
         /* Several formats are still possible, so no single remaining-characters
            hint is true yet. Name the candidates instead of guessing one. */
         var names = live.map(function(x){ return nameOf(x.a, x.i); }).join(", ");
-        if(!isFinal) return { ok: "info",
+        if(!isFinal) return { ok: "info", kind: "shape",
           html: "&#8230; format OK so far &mdash; still matching: <b>" + names + "</b>." };
-        return { ok: false, html: "&#10007; FORMAT error &mdash; the ID is incomplete. Still " +
+        return { ok: false, kind: "shape", html: "&#10007; FORMAT error &mdash; the ID is incomplete. Still " +
           "matching: <b>" + names + "</b>." };
       }
       if(mism && ALTS.length === 1){
-        return { ok: false, html: "&#10007; FORMAT error at character " + (mism.pos + 1) +
+        return { ok: false, kind: "shape", html: "&#10007; FORMAT error at character " + (mism.pos + 1) +
           ": expected " + QRID_escapeHtml(mism.expected) + ", got <b style=\"font-family:monospace\">" +
           QRID_escapeHtml(mism.got) + "</b>." +
           (CHECK_MODE ? " (The check character is only tested once the format is right.)" : "") };
@@ -6105,10 +6110,10 @@ function QRIDSingleInit(QRID_CONFIG){
     }
     if(ALTS.length > 1){
       var all = ALTS.map(function(x, k){ return nameOf(x, k); }).join(", ");
-      return { ok: false, html: "&#10007; FORMAT error &mdash; this matches none of this field's " +
+      return { ok: false, kind: "shape", html: "&#10007; FORMAT error &mdash; this matches none of this field's " +
         "accepted ID formats (<b>" + all + "</b>). Please re-scan or re-type it." };
     }
-    return { ok: false, html: "&#10007; FORMAT error &mdash; this does <b>not</b> match this " +
+    return { ok: false, kind: "shape", html: "&#10007; FORMAT error &mdash; this does <b>not</b> match this " +
       "project's ID format. Please re-scan or re-type it." };
   }
 
@@ -6206,7 +6211,7 @@ function QRIDSingleInit(QRID_CONFIG){
   function judge(V, v, isFinal){
     v = String(v == null ? "" : v).trim();
     if(!v || QRID_isMissingCode(v)) return null;
-    if(v.length > QRID_MAX_SINGLE_LEN) return { ok: false };
+    if(v.length > QRID_MAX_SINGLE_LEN) return { ok: false, kind: "long" };
     return V.verdict(v, isFinal !== false);
   }
   (QRID_CONFIG.fields || []).forEach(function(f){
@@ -11692,6 +11697,49 @@ function QRID_scanPooled(name){
   var V = act[0];
   return (V && !V.deferred && !V.configError && typeof V.parse === "function") ? V : null;
 }
+/* What the single-value rule of a field that applies now makes of text:
+   its verdict ({ok, kind, html}: kind says why a value fails), or null when
+   the field has no single-value rule, none or two of its branches apply, or
+   the rule cannot judge (a configuration error). Single mode reads it to
+   refuse a code that is not an ID for the field at all (review U-4). */
+function QRID_scanVerdict(name, text){
+  var e = UV_validators[name];
+  if(!e) return null;
+  var s = e.byMode ? e.byMode.single : (e.type === "single" ? e : null);
+  if(!s || typeof s.test !== "function") return null;
+  var r;
+  try { r = s.test(String(text == null ? "" : text), true); } catch(x){ return null; }
+  return (r && typeof r === "object" && Object.prototype.hasOwnProperty.call(r, "ok")) ? r : null;
+}
+/* A choice of the person's kept on this device for the scan dialog: the
+   camera that last read a code ("camera"), the zoom ("zoom") and the sound
+   ("sound"), in localStorage under "uv.scan.<key>". No picture and no value
+   of a field is ever kept. Read with value undefined (a string, or null),
+   remove with null. Storage that is off or full changes nothing. */
+function QRID_scanPref(key, value){
+  if(!/^[a-z]+$/.test(String(key))) return null;
+  var ls = null;
+  try { ls = (typeof window !== "undefined") ? window.localStorage : null; } catch(e){ return null; }
+  if(!ls || typeof ls.getItem !== "function") return null;
+  try {
+    if(value === undefined){ var v = ls.getItem("uv.scan." + key); return v === null || v === undefined ? null : String(v); }
+    if(value === null) ls.removeItem("uv.scan." + key);
+    else ls.setItem("uv.scan." + key, String(value));
+  } catch(e2){}
+  return null;
+}
+/* What the first press asks of the camera: QRID_SCAN_VIDEO, with the camera
+   that last read a code on this device as an ideal, never exact: a camera
+   that is gone gives way to another (review U-11). The direction goes
+   then: the front camera a person chose would tie with the back camera
+   the direction asks for, and the browser could take either. */
+function QRID_scanVideo(){
+  var v = {}, k;
+  for(k in QRID_SCAN_VIDEO) if(Object.prototype.hasOwnProperty.call(QRID_SCAN_VIDEO, k)) v[k] = QRID_SCAN_VIDEO[k];
+  var id = QRID_scanPref("camera");
+  if(id && id.length <= 512){ v.deviceId = { ideal: id }; delete v.facingMode; }
+  return v;
+}
 /* The IDs the rule that applies now reads in text: [{id, valid}], or null. */
 function QRID_scanMembers(name, text){
   var V = QRID_scanPooled(name);
@@ -11714,30 +11762,83 @@ function QRID_scanAtBreak(text, sep){
    bare Enter in a box the person may write; a textarea's Enter is already a
    line break. A separator added fires "input" and "change", as a scan
    does, so calculations, branching and REDCap's unsaved-changes prompt see
-   it (review P3-5). */
+   it (review P3-5). No separator goes past the box's maxlength (REDCap's
+   @CHARLIMIT, review P3W-10); Enter still does not save there.
+   A hand-held scanner ends every code with Enter, so the last code of a
+   rack leaves a separator at the end. When the box loses focus, or an Enter
+   with a modifier goes on to REDCap, that separator comes off again if
+   nothing followed it (QRID_enterTrim); a key typed at the end of the
+   unchanged box later puts it back first (QRID_enterResume), so a code
+   scanned after a pause does not run into the last one (review P3W-6). */
 function QRID_scanEnter(e){
   if(!e || e.defaultPrevented) return;
-  if(!(e.key === "Enter" || e.keyCode === 13)) return;
-  if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.keyCode === 229) return;
-  var t = e.target, name = null;
-  for(var n in QRID_enterMade){
-    if(QRID_enterMade[n].input === t){ name = n; break; }
-  }
-  if(name === null || !QRID_scanEditable(t, name)) return;
+  var t = e.target, name = t ? t.__qridEnterField : null;
+  if(typeof name !== "string" || !QRID_enterMade[name] || QRID_enterMade[name].input !== t) return;
+  var m = QRID_enterMade[name];
+  if(!(e.key === "Enter" || e.keyCode === 13)){ QRID_enterResume(name, e); return; }
+  if(e.isComposing || e.keyCode === 229) return;
+  if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey){ QRID_enterTrim(name); return; }
+  if(!QRID_scanEditable(t, name)) return;
   if(typeof e.preventDefault === "function") e.preventDefault();
   if(typeof e.stopPropagation === "function") e.stopPropagation();
   /* at the end of any selection: Enter never deletes what was typed */
-  var sep = QRID_enterMade[name].separator, v = String(t.value || "");
+  var sep = m.separator, v = String(t.value || "");
   var at = typeof t.selectionEnd === "number" ? t.selectionEnd : v.length;
   var before = v.slice(0, at), after = v.slice(at);
   var add = QRID_scanAtBreak(before, sep) ? "" : sep;      /* nothing to separate, or a separator is there */
+  var max = typeof t.maxLength === "number" && t.maxLength > 0 ? t.maxLength : 0;
+  if(add && max && v.length + add.length > max) add = "";
   if(add) t.value = before + add + after;
   at += add.length;
   try { if(typeof t.setSelectionRange === "function") t.setSelectionRange(at, at); } catch(x){}
-  if(add && typeof t.dispatchEvent === "function" && typeof Event === "function"){
-    try { t.dispatchEvent(new Event("input", { bubbles: true })); } catch(x2){}
-    try { t.dispatchEvent(new Event("change", { bubbles: true })); } catch(x3){}
+  if(add){
+    m.tail = after === "" ? t.value : null;
+    m.trimmed = null;
+    QRID_scanAnnounce(t);
   }
+}
+/* input and change on a box the module wrote, as typing would fire them */
+function QRID_scanAnnounce(t){
+  if(typeof t.dispatchEvent !== "function" || typeof Event !== "function") return;
+  try { t.dispatchEvent(new Event("input", { bubbles: true })); } catch(x2){}
+  try { t.dispatchEvent(new Event("change", { bubbles: true })); } catch(x3){}
+}
+/* The separator the last Enter put at the end of the box, off again when
+   nothing followed it (the box is as that Enter left it). */
+function QRID_enterTrim(name){
+  var m = QRID_enterMade[name];
+  if(!m || !m.tail) return;
+  var t = m.input, v = String(t.value || ""), sep = m.separator;
+  var mine = v === m.tail;
+  m.tail = null;
+  if(!mine || !QRID_scanEditable(t, name) || v.slice(v.length - sep.length) !== sep) return;
+  t.value = v.slice(0, v.length - sep.length);
+  m.trimmed = t.value;
+  QRID_scanAnnounce(t);
+}
+/* A key that types one character at the end of a box QRID_enterTrim took
+   the separator from, unchanged since: the separator goes back first, and
+   the character then lands after it. A separator character typed by hand,
+   a key with Ctrl or Cmd (a paste), a key mid-composition or a caret
+   elsewhere leaves the box alone. */
+function QRID_enterResume(name, e){
+  var m = QRID_enterMade[name], t = m.input;
+  if(m.trimmed == null) return;
+  var v = String(t.value || "");
+  if(v !== m.trimmed){ m.trimmed = null; return; }
+  var k = e.key;
+  if(typeof k !== "string" || !(k.length === 1 || /^[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(k))) return;
+  if((e.ctrlKey && !e.altKey) || e.metaKey || e.isComposing || e.keyCode === 229) return;
+  var a = typeof t.selectionStart === "number" ? t.selectionStart : v.length;
+  var b = typeof t.selectionEnd === "number" ? t.selectionEnd : v.length;
+  if(a !== v.length || b !== v.length) return;
+  var sep = m.separator;
+  m.trimmed = null;
+  if(sep.indexOf(k) >= 0 || !QRID_scanEditable(t, name)) return;
+  var max = typeof t.maxLength === "number" && t.maxLength > 0 ? t.maxLength : 0;
+  if(max && v.length + sep.length + k.length > max) return;
+  t.value = v + sep;
+  try { if(typeof t.setSelectionRange === "function") t.setSelectionRange(t.value.length, t.value.length); } catch(x){}
 }
 var QRID_scanEnterOn = false;
 /* Bind Enter in every text box config.enterFields names, once per field.
@@ -11750,13 +11851,19 @@ function QRID_enterBoot(){
     if(typeof ef[name] !== "string" || ef[name] === "") continue;
     var input = QRID_scanInput(name);
     if(!input || (input.tagName || "").toLowerCase() !== "input") continue;
-    QRID_enterMade[name] = { input: input, separator: ef[name] };
+    QRID_enterBind(name, input, ef[name]);
     if(!QRID_scanEnterOn){
       QRID_scanEnterOn = true;
       var host = (typeof window !== "undefined" && typeof window.addEventListener === "function") ? window : document;
       host.addEventListener("keydown", QRID_scanEnter, true);
     }
   }
+}
+/* One pooled box: its separator, and the trim when it loses focus. */
+function QRID_enterBind(name, input, separator){
+  QRID_enterMade[name] = { input: input, separator: separator, tail: null, trimmed: null };
+  input.__qridEnterField = name;
+  if(typeof input.addEventListener === "function") input.addEventListener("blur", function(){ QRID_enterTrim(name); });
 }
 /* A line under each field whose "scan" or "enter" is wrong
    (config.scanWarnings: field => [sentence, ...]). Amber, not the red of a
@@ -11776,7 +11883,7 @@ function QRID_scanWarnBoot(){
     msg.className = "uv-scan-warning";
     msg.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
       "font-size:13px;font-family:inherit;border:1px solid #e6c88a;background:#fff8e6;color:#7a4f00";
-    msg.textContent = "\u26A0 Validator configuration warning: " + sw[name].join(" ");
+    msg.textContent = "\u26A0 " + QRID_scanText("engine.configWarning", "Validator configuration warning:") + " " + sw[name].join(" ");
     var made = QRID_scanMade[name], after = (made && made.hint && made.hint.parentNode === input.parentNode) ? made.hint : input;
     input.parentNode.insertBefore(msg, after.nextSibling);
     if(input.setAttribute && input.getAttribute){
@@ -11825,6 +11932,8 @@ function QRID_scanSay(m, text, ok){
   }
   m.note.style.cssText = "display:block;font-size:12px;margin-top:2px;color:" + (ok ? "#3c763d" : "#a94442");
   m.note.textContent = text;
+  /* said of this value: the next edit of the box clears it (review P3W-18) */
+  m.noteFor = typeof m.input.value === "string" ? m.input.value : "";
 }
 /* Whether the page may use the camera at all: false where its permissions
    policy forbids it (a Permissions-Policy header, or an iframe without
@@ -11844,7 +11953,7 @@ function QRID_scanOpen(name){
   QRID_scanSync();
   if(!QRID_scanEditable(m.input, name)) return false;
   var md = (typeof navigator !== "undefined" && navigator) ? navigator.mediaDevices : null;
-  var stream = null;
+  var stream = null, video = QRID_scanVideo();
   if(md && typeof md.getUserMedia === "function"){
     if(!QRID_scanCameraAllowed()){
       /* asking would only fail as "refused", and the settings cannot change that */
@@ -11853,7 +11962,7 @@ function QRID_scanOpen(name){
       try { pe.inFrame = window.top !== window; } catch(x){ pe.inFrame = true; }
       stream = Promise.reject(pe);
     } else {
-      try { stream = md.getUserMedia({ audio: false, video: QRID_SCAN_VIDEO }); } catch(e){ stream = Promise.reject(e); }
+      try { stream = md.getUserMedia({ audio: false, video: video }); } catch(e){ stream = Promise.reject(e); }
     }
     /* the scanner reads the refusal; this only stops an unhandled-rejection report meanwhile */
     if(stream && typeof stream.then === "function") stream.then(null, function(){});
@@ -11870,7 +11979,9 @@ function QRID_scanOpen(name){
   if(m.note) m.note.textContent = "";
   var spec = sc.fields[name];
   var ended = false;
-  var finish = function(reason, read){
+  /* read: the code single mode wrote; many: how many codes multiple mode
+     left in the field (review CF-1) */
+  var finish = function(reason, read, many){
     if(ended) return;
     ended = true;
     m.busy = false;
@@ -11880,6 +11991,10 @@ function QRID_scanOpen(name){
     /* back into the box, on every device (plan, section 2) */
     try { m.input.focus(); } catch(e){}
     if(typeof read === "string" && read !== "") QRID_scanSay(m, QRID_scanText("engine.read", "Read {code}.", { code: read }), true);
+    else if(typeof many === "number" && many > 0){
+      QRID_scanSay(m, many === 1 ? QRID_scanText("engine.addedOne", "Added 1 code.")
+        : QRID_scanText("engine.added", "Added {n} codes.", { n: many }), true);
+    }
   };
   var fail = function(err){
     if(stream && typeof stream.then === "function"){
@@ -11899,7 +12014,7 @@ function QRID_scanOpen(name){
         textarea: (m.input.tagName || "").toLowerCase() === "textarea",
         /* REDCap's @CHARLIMIT: a longer code would be cut by the browser */
         maxLength: typeof m.input.maxLength === "number" && m.input.maxLength > 0 ? m.input.maxLength : null,
-        survey: QRID_IS_SURVEY, assets: sc.assets, video: QRID_SCAN_VIDEO,
+        survey: QRID_IS_SURVEY, assets: sc.assets, video: video,
         stream: stream, audio: audio,
         write: function(text){ return QRID_writeReturned(name, text, true, true); },
         value: function(){ return typeof m.input.value === "string" ? m.input.value : ""; },
@@ -11909,6 +12024,8 @@ function QRID_scanOpen(name){
           return V && typeof V.expectedIds === "number" && V.expectedIds > 0 ? V.expectedIds : null;
         },
         editable: function(){ return QRID_scanEditable(m.input, name); },
+        /* single mode: the field's rule on a code before it goes in (review U-4) */
+        verdict: function(text){ return QRID_scanVerdict(name, text); },
         done: finish
       });
     } catch(err){
@@ -11976,6 +12093,11 @@ function QRID_scanButton(name, input, mode){
     if(typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
     if(typeof e.stopPropagation === "function") e.stopPropagation();
   }, true);
+  /* the line under the button speaks of the value it was written for */
+  input.addEventListener("input", function(){
+    var m = QRID_scanMade[name];
+    if(m && m.note && m.note.textContent && input.value !== m.noteFor) m.note.textContent = "";
+  });
   return { button: b, hint: hint };
 }
 function QRID_scanBoot(){
@@ -11999,11 +12121,13 @@ function QRID_scanBoot(){
     QRID_scanLabel(QRID_scanMade[name]);
   }
   QRID_scanSync();
-  /* wording of the project's for other languages: follow Multi-Language Management */
-  var st = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scannerText;
-  if(st && typeof st === "object"){
+  /* Follow Multi-Language Management: the button's name holds the field's
+     label, which MLM translates, so with or without the project's own
+     wording (review P3W-14). */
+  for(var made in QRID_scanMade){
     UV_relabelHooks.push(QRID_scanRelabel);
     QRID_watchLang();
+    break;
   }
   var probs = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scannerTextProblems;
   if(Array.isArray(probs) && probs.length && typeof console !== "undefined" && console.warn){
@@ -12043,6 +12167,7 @@ window.INSPIREUniversalValidator = {
   alternatesOf: QRID_alternatesOf,
   configErrorNotice: QRID_configErrorNotice, /* exercised by tests/config_notice_js.cjs */
   scanText: QRID_scanText,                  /* the camera dialog's words in the page's language (js/camera.js, js/scanner.js) */
+  scanPref: QRID_scanPref,                  /* the scan dialog's choices kept on this device: camera, zoom, sound (js/camera.js, js/scanner.js) */
   whenLogic: {                               /* "when" twins, locked by tests/when_js.cjs */
     parse: QRID_whenParse,
     refKey: QRID_whenRefKey, qualifiedRefs: QRID_whenQualifiedRefs,

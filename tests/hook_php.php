@@ -4507,6 +4507,9 @@ namespace {
         $cfg = $pageCfg(newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => '{"fr":{"engine.button":"Scanner","engine.nope":"X"}}']));
         check('camera: a key it refuses is named in scannerTextProblems, the rest still sent',
             ($cfg['scannerText'] ?? null) === ['fr' => ['engine.button' => 'Scanner']] && count($cfg['scannerTextProblems'] ?? []) === 1);
+        $cfg = $pageCfg(newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => '{"fr":{"engine.button":"Scanner","engine.nope":"X"}}']), true);
+        check('camera: a survey page gets the wording but not its problems, which are for the project\'s designers (review P3W-20)',
+            ($cfg['scannerText'] ?? null) === ['fr' => ['engine.button' => 'Scanner']] && !isset($cfg['scannerTextProblems']), $cfg['scannerTextProblems'] ?? null);
         $cfg = $pageCfg(newModule([], $camDict, [], 149));
         check('camera: no wording set: no scannerText', is_array($cfg) && !isset($cfg['scannerText']) && !isset($cfg['scannerTextProblems']));
         $cfg = $pageCfg(newModule([], $noneDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => $words]));
