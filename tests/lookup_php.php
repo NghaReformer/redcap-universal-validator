@@ -69,6 +69,37 @@ check('the trim takes a long run of space and no-break spaces off each end',
 check('the trim keeps a long run of space inside a value', Logic::lookupTrim('A' . $sp . 'B') === 'A' . $sp . 'B');
 check('the trim leaves nothing of a value that is all space', Logic::lookupTrim($sp . $nb) === '');
 check('the trim keeps a lone C2 or A0 byte at an end', Logic::lookupTrim("\xA0x\xC2") === "\xA0x\xC2");
+// lookupTrim takes each run of spaces with strspn. It must give what the
+// walk one byte at a time gave (the code before 2.6.0, kept here as the
+// reference) on short strings of every mix of the space set, the halves of a
+// no-break space, whole no-break spaces and other characters.
+function lookupTrimByByte($s)
+{
+    $s = (string) $s;
+    $n = strlen($s);
+    $i = 0;
+    while ($i < $n) {
+        if (strpos(Logic::LOOKUP_SPACE, $s[$i]) !== false) $i++;
+        elseif ($s[$i] === "\xC2" && $i + 1 < $n && $s[$i + 1] === "\xA0") $i += 2;
+        else break;
+    }
+    $j = $n;
+    while ($j > $i) {
+        if (strpos(Logic::LOOKUP_SPACE, $s[$j - 1]) !== false) $j--;
+        elseif ($j - 2 >= $i && $s[$j - 1] === "\xA0" && $s[$j - 2] === "\xC2") $j -= 2;
+        else break;
+    }
+    return ($i === 0 && $j === $n) ? $s : (string) substr($s, $i, $j - $i);
+}
+mt_srand(20261205);
+$parts = [' ', "\t", "\r", "\n", "\0", "\x0B", "\xC2", "\xA0", "\xC2\xA0", 'a', '1', "\xE0\xA0"];
+$differ = 0;
+for ($k = 0; $k < 30000; $k++) {
+    $str = '';
+    for ($len = mt_rand(0, 10), $q = 0; $q < $len; $q++) $str .= $parts[mt_rand(0, count($parts) - 1)];
+    if (Logic::lookupTrim($str) !== lookupTrimByByte($str)) $differ++;
+}
+check('the trim gives what the walk one byte at a time gave, on 30,000 random strings (' . $differ . ' differ)', $differ === 0);
 
 // REQ-8: the one blank test of @UVREQUIRED, row by row (tests/blank_fixture.json;
 // required_dom_js.cjs runs the same rows through the page).
