@@ -462,3 +462,59 @@ $rN1b = Schema::migrate($ca);
 $after = [];
 foreach ($n1runs as $rr) $after[] = $markOf($rr[0]);
 check('rvfix-N1: run again, the step changes nothing', $rN1b['ok'] === true && $after === $before);
+
+// -- VERSIONS 9 AND 10: the @UVUNIQUE "max" cap ------------------------------
+//
+// uv_unique_candidate.cap (version 10) is how many records may share a
+// candidate's value. DEFAULT 1, so a candidate written before it still means
+// a duplicate at two records. The ALTER is skipped when the column is there,
+// and version 10 is not recorded without it. Version 9 (uv_lookup_def) is
+// recorded on its own, so an installation that ran the build of version 9
+// without the column (b3a1721) gets it from version 10.
+$capCol = function () use ($ca) {
+    $r = $ca->query('SELECT data_type, column_type, is_nullable, column_default FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', [Schema::table('unique_candidate'), 'cap']);
+    return isset($r[0]) ? [strtolower((string) $r[0][0]), strtolower((string) $r[0][1]), (string) $r[0][2], (string) $r[0][3]] : null;
+};
+$capOk = function ($c) {
+    return is_array($c) && $c[0] === 'smallint' && strpos($c[1], 'unsigned') !== false && $c[2] === 'NO' && $c[3] === '1';
+};
+foreach (array_reverse(Schema::tables()) as $t) $A->query('DROP TABLE IF EXISTS ' . $t);
+$r9 = Schema::migrate($ca);
+check('v10: a fresh install has uv_unique_candidate.cap, SMALLINT UNSIGNED NOT NULL DEFAULT 1 (got ' . json_encode($capCol()) . ')',
+    $r9['ok'] === true && $r9['to'] === 10 && $capOk($capCol()));
+
+foreach (array_reverse(Schema::tables()) as $t) $A->query('DROP TABLE IF EXISTS ' . $t);
+for ($v8 = 1; $v8 <= 8; $v8++) {
+    foreach (Schema::statements($v8) as $item) $A->query(is_array($item) ? $item['sql'] : $item);
+}
+$A->query('INSERT INTO ' . Schema::table('schema_version') . ' (version, applied_at) VALUES (8, NOW())');
+$A->query('INSERT INTO ' . Schema::table('unique_candidate') . "
+    (project_id, generation_id, rule_source_id, rule_revision, group_hmac, scope_key,
+     record_hash, record_id_bin, event_id, instance, host_form, field, version_scanned)
+    VALUES (" . $PID . ", 1, 'r1', REPEAT('c', 64), UNHEX(REPEAT('ab', 32)), 'project', UNHEX(REPEAT('cd', 32)),
+            'R1', 1, 1, 'f', 'code', NULL)");
+check('v10 upgrade: the fixture is at version 8, with a candidate and no cap column',
+    Schema::currentVersion($ca) === 8 && $capCol() === null);
+// A server that answered the ALTER without adding the column.
+$noCap = new class($ca) {
+    private $inner;
+    public function __construct($c) { $this->inner = $c; }
+    public function query($sql, $params = []) {
+        if (stripos($sql, 'ADD COLUMN cap') !== false) return [];
+        return $this->inner->query($sql, $params);
+    }
+};
+$r9n = Schema::migrate($noCap);
+check('v10 upgrade: an ALTER that left no cap column records version 9 and not 10, and says so (got ' . json_encode($r9n) . ')',
+    $r9n['ok'] === false && strpos((string) $r9n['why'], 'version 10 did not verify') !== false
+    && strpos((string) $r9n['why'], 'no cap column') !== false
+    && Schema::currentVersion($ca) === 9 && $capCol() === null);
+$r9u = Schema::migrate($ca);
+$capOld = $ca->query('SELECT cap FROM ' . Schema::table('unique_candidate') . ' WHERE project_id = ? AND record_id_bin = ?', [$PID, 'R1']);
+check('v10 upgrade: then an installation at version 9 without the column moves to version 10, and the candidate already there has cap 1 (got '
+    . json_encode(array($r9u, $capCol(), $capOld)) . ')',
+    $r9u['ok'] === true && $r9u['from'] === 9 && $r9u['applied'] === 1 && Schema::currentVersion($ca) === 10 && $capOk($capCol())
+    && isset($capOld[0][0]) && (int) $capOld[0][0] === 1);
+$r9b = Schema::migrate($ca);
+check('v10 upgrade: migrating again applies nothing', $r9b['ok'] === true && $r9b['applied'] === 0);

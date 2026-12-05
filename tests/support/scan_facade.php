@@ -466,8 +466,12 @@ function scan_project(UniversalValidator $m, $pid, $dagFilter = null, $chunkSize
         $emitted = [];
         foreach ($uniqueSeen as $entries) {
             $records = [];
-            foreach ($entries as $e) $records[$e['record']] = true;
-            if (count($records) < 2) continue;
+            $cap = 1;   // @UVUNIQUE "max": the same in every entry of a group (uniqueShape)
+            foreach ($entries as $e) {
+                $records[$e['record']] = true;
+                if (isset($e['cap'])) $cap = max($cap, (int) $e['cap']);
+            }
+            if (count($records) <= $cap) continue;
             foreach ($entries as $e) {
                 if (!empty($e['lookup'])) continue;
                 // One row, one finding. Host scoping already stops a rule being
@@ -483,7 +487,7 @@ function scan_project(UniversalValidator $m, $pid, $dagFilter = null, $chunkSize
                 $sink->violation([
                     'record' => $this->reportRecordId($plan, $e['record']), 'event_id' => $e['event_id'],
                     'instance' => $e['instance'], 'field' => $e['field'],
-                    'type' => 'unique', 'reason' => 'duplicate-value', 'rule' => $e['rule'],
+                    'type' => 'unique', 'reason' => $cap > 1 ? 'over-limit' : 'duplicate-value', 'rule' => $e['rule'],
                     'value' => ($rv === false) ? null : $rv,
                     'valueWithheld' => ($rv === false),
                     'instrument' => isset($e['instrument']) ? $e['instrument'] : null,

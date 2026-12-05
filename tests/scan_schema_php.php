@@ -63,7 +63,11 @@ namespace {
             $m->columns[] = 'uv_unique_candidate.branch';
             $m->indexes[] = 'uv_unique_candidate.ix_record';
         }
+        if ($from <= 11) $m->columns[] = 'uv_unique_candidate.cap';
     }
+
+    /** Version 11's ALTER: uv_unique_candidate.cap (@UVUNIQUE "max"). */
+    const UV_V11_CAP = 'ALTER TABLE uv_unique_candidate ADD COLUMN cap SMALLINT UNSIGNED NOT NULL DEFAULT 1';
 
     /**
      * A framework stand-in whose query() can be told to fail, and which records
@@ -433,7 +437,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         check('v3: an installation at version 2 applies the as_of column',
             $r['ok'] === true && $r['from'] === 2 && $r['to'] === Schema::VERSION
             && $r['applied'] === count(Schema::statements(3)) + count(Schema::statements(4)) + count(Schema::statements(5))
-                + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10))
+                + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11))
             && (bool) array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE uv_finding ADD COLUMN as_of') === 0; }));
         check('v3: and records version 3', (bool) array_filter($m->sql, function ($q) {
             return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
@@ -443,7 +447,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $r = Schema::migrate($m);
         check('v3: a column already there is not added twice', $r['ok'] === true
             && $r['applied'] === count(Schema::statements(4)) + count(Schema::statements(5)) + count(Schema::statements(6))
-                + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10))
+                + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11))
             && !array_filter($m->sql, function ($q) { return strpos($q, 'ADD COLUMN as_of') !== false; }));
         $m = new \FakeModule();
         $m->version = '2';
@@ -786,7 +790,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $r = Schema::migrate($m);
         check('v6: an installation at version 5 takes those four statements on its way to the current version',
             $r['ok'] === true && $r['from'] === 5 && $r['to'] === Schema::VERSION
-            && $r['applied'] === 4 + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10))
+            && $r['applied'] === 4 + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11))
             && !array_diff($creates, $m->sql) && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0; }));
         check('v6: and records version 6',
             (bool) array_filter($m->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
@@ -794,8 +798,8 @@ namespace INSPIRE\UniversalValidator\Scan {
             strpos(implode(' ;; ', Schema::plan(0)), 'CREATE TABLE IF NOT EXISTS uv_lookup_key') !== false);
         $e = new \FakeModule();
         $ok = Schema::ensureLookupIndex($e);
-        check('v6: ensureLookupIndex() runs the same four statements, then version 9\'s, and nothing else',
-            $ok === true && $e->sql === array_merge($creates, array_map(function ($i) { return $i['sql']; }, Schema::statements(9))));
+        check('v6: ensureLookupIndex() runs the same four statements, then version 9\'s CREATE TABLE, and nothing else',
+            $ok === true && $e->sql === array_merge($creates, [Schema::statements(9)[0]['sql']]));
         $e = new \FakeModule();
         $e->failOn = 'uv_lookup_sync';
         check('v6: ensureLookupIndex() is false when a statement fails', Schema::ensureLookupIndex($e) === false);
@@ -893,8 +897,8 @@ namespace INSPIRE\UniversalValidator\Scan {
         $alters = array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         check('v8: an installation at version 7 moves past version 8',
             $r['ok'] === true && $r['from'] === 7 && $r['to'] === Schema::VERSION && Schema::VERSION >= 8);
-        check('v8: by adding each table\'s columns in one ALTER, then the index (got '
-            . json_encode($alters) . ')', $alters === $v8);
+        check('v8: by adding each table\'s columns in one ALTER, then the index, then version 11\'s column (got '
+            . json_encode($alters) . ')', $alters === array_merge($v8, [UV_V11_CAP]));
         check('rvc1-3: and no default is set on the run counts, so a run the previous build starts mid-migration stays NULL',
             !array_filter(Schema::plan(7), function ($q) { return stripos($q, 'DEFAULT 0') !== false
                 && stripos($q, 'open_') !== false; }));
@@ -914,9 +918,9 @@ namespace INSPIRE\UniversalValidator\Scan {
                           'uv_scan_record.stored_justified', 'uv_scan_record.unstored_justified'];
         $rh = Schema::migrate($half);
         check('v8: interrupted after the record columns, the resumed run adds the rest and nothing else',
-            $rh['ok'] === true && $rh['applied'] === 3 + count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === 3 + count(Schema::statements(9)) + count(Schema::statements(10)) + 1
             && array_values(array_filter($half->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }))
-               === [$v8[1], $v8[2], $v8[3]]);
+               === [$v8[1], $v8[2], $v8[3], UV_V11_CAP]);
         $odd = new \FakeModule();
         $odd->version = '7';
         $odd->columns = ['uv_scan_record.unstored', 'uv_scan_record.stored_findings'];
@@ -1015,27 +1019,60 @@ namespace INSPIRE\UniversalValidator\Scan {
 
     /* =====================================================================
      * V9  uv_lookup_def, the value index's composite entries
+     * V11 uv_unique_candidate.cap, how many records may share a value
      *
-     * One CREATE TABLE IF NOT EXISTS, which ensureLookupIndex() runs too, so
-     * an installation that never turns the scan on has it. No data step.
+     * Version 9 is one CREATE TABLE IF NOT EXISTS, which ensureLookupIndex()
+     * runs too, so an installation that never turns the scan on has it. It
+     * is frozen as 2.5.0 shipped it: a change added to it later would never
+     * reach an installation that recorded it (review of 2026-10-31).
+     * Version 11 is one ALTER, skipped when the column is there. No data
+     * step: DEFAULT 1 is what every candidate written before the column
+     * meant.
      * ===================================================================== */
     {
         $v9 = array_map(function ($i) { return $i['sql']; }, Schema::statements(9));
-        check('v9: one CREATE TABLE IF NOT EXISTS uv_lookup_def, skipped by nothing',
+        check('v9: one CREATE TABLE IF NOT EXISTS uv_lookup_def, skipped by nothing, and nothing else',
             count($v9) === 1 && strpos($v9[0], 'CREATE TABLE IF NOT EXISTS uv_lookup_def (') === 0
             && Schema::statements(9)[0]['skipIf'] === null && in_array('uv_lookup_def', Schema::tables(), true));
         check('v9: keyed by project and entry, with a definition and where a paused build stands',
             strpos($v9[0], 'PRIMARY KEY (project_id, field_name)') !== false && strpos($v9[0], 'def MEDIUMBLOB NOT NULL') !== false
             && strpos($v9[0], "build_cursor VARBINARY(401) NOT NULL DEFAULT ''") !== false
             && strpos($v9[0], 'build_gen INT UNSIGNED NOT NULL DEFAULT 0') !== false);
+        $v11 = Schema::statements(11);
+        check('v11: one ALTER that adds uv_unique_candidate.cap, 1 for every existing row, skipped when it is there',
+            Schema::VERSION === 11 && count($v11) === 1 && $v11[0]['sql'] === UV_V11_CAP
+            && $v11[0]['skipIf'] === ['column', 'uv_unique_candidate', 'cap']);
         $m = new \FakeModule();
         $m->version = '8';
         $r = Schema::migrate($m);
-        check('v9: an installation at version 8 takes that one statement, then version 10\'s, and records the current version',
+        check('v9: an installation at version 8 takes that one statement, then version 10\'s and 11\'s, and records the current version',
             $r['ok'] === true && $r['from'] === 8 && $r['to'] === Schema::VERSION
-            && $r['applied'] === 1 + count(Schema::statements(10)) && in_array($v9[0], $m->sql, true)
+            && $r['applied'] === 1 + count(Schema::statements(10)) + count(Schema::statements(11)) && in_array($v9[0], $m->sql, true)
             && (bool) array_filter($m->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; })
-            && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0 || strpos($q, 'ALTER TABLE') === 0; }));
+            && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0; })
+            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]);
+        $ten = new \FakeModule();
+        $ten->version = '10';
+        $r10 = Schema::migrate($ten);
+        check('v11: an installation at version 10 (2.5.0) gets the ALTER and records version 11 (got ' . json_encode($r10) . ')',
+            $r10['ok'] === true && $r10['from'] === 10 && $r10['to'] === 11 && $r10['applied'] === 1
+            && array_values(array_filter($ten->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]
+            && (bool) array_filter($ten->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
+        $have = new \FakeModule();
+        $have->version = '10';
+        $have->columns[] = 'uv_unique_candidate.cap';
+        $rh = Schema::migrate($have);
+        check('v11: one at version 10 with the column there (a test build of @UVUNIQUE "max") adds nothing and records version 11',
+            $rh['ok'] === true && $rh['applied'] === 0
+            && !array_filter($have->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })
+            && (bool) array_filter($have->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
+        $inert = new \FakeModule();
+        $inert->version = '10';
+        $inert->inertAlter = 'ADD COLUMN cap';
+        $ri = Schema::migrate($inert);
+        check('v11: an ALTER that did not take is not recorded', $ri['ok'] === false
+            && strpos((string) $ri['why'], 'version 11 did not verify') !== false
+            && !array_filter($inert->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
         $e = new \FakeModule();
         $e->failOn = 'uv_lookup_def';
         check('v9: ensureLookupIndex() is false when the definitions table cannot be made', Schema::ensureLookupIndex($e) === false);
@@ -1068,10 +1105,11 @@ namespace INSPIRE\UniversalValidator\Scan {
         $m = new \FakeModule();
         $m->version = '9';
         $r = Schema::migrate($m);
-        check('v10: an installation at version 9 takes those four statements and records version 10',
-            $r['ok'] === true && $r['from'] === 9 && $r['to'] === 10 && $r['applied'] === 4
+        check('v10: an installation at version 9 takes those four statements, then the ALTER of version 11, and records the current version',
+            $r['ok'] === true && $r['from'] === 9 && $r['to'] === Schema::VERSION && $r['applied'] === 4 + count(Schema::statements(11))
             && !array_diff($v10, $m->sql)
-            && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0 || strpos($q, 'ALTER TABLE') === 0; }));
+            && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0; })
+            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]);
         $m = new \FakeModule();
         check('v10: ensureCounterTables() runs the four statements and nothing else',
             Schema::ensureCounterTables($m) === true && $m->sql === $v10);
@@ -1103,7 +1141,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         check('v2: and applies only the versions after 1, not version 1 again',
             $r['applied'] === count(Schema::statements(2)) + count(Schema::statements(3))
                              + count(Schema::statements(4)) + count(Schema::statements(5))
-                             + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)));
+                             + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11)));
 
         foreach ($m->sql as $q) if (strpos($q, 'DELETE FROM uv_') === 0) $deletes++;
         // Four tables gain a project_id their existing rows cannot be given.
@@ -1150,7 +1188,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         check('v2: and skips exactly the statements already applied',
             $rh['applied'] === count(Schema::statements(2)) - 3 + count(Schema::statements(3))
                                + count(Schema::statements(4)) + count(Schema::statements(5))
-                               + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)));
+                               + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(8)) + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11)));
 
         // THE VERIFICATION IS NOT DECORATION. migrate() used to report ok on the
         // strength of having executed statements without an error; with

@@ -3248,8 +3248,13 @@ final class ScanService
      *             buckets with two wordings, and a summary its group's reader
      *             counted short. The revision ends such a run, so the rule
      *             above reads "a verdict, or the form a report reads it in".
+     *   engine-10 @UVUNIQUE "max": a rule with "max" keys its duplicate
+     *             groups with it and stores it with each candidate
+     *             (uv_unique_candidate.cap), and a group over its cap is
+     *             reported as `over-limit`. A run that spanned the upgrade
+     *             would hold groups keyed both ways and candidates with no cap.
      */
-    const ENGINE_REVISION = 'engine-9';
+    const ENGINE_REVISION = 'engine-10';
 
     /** The older name of ENGINE_REVISION, kept for code that still reads it. */
     const ENGINE_VERSION = self::ENGINE_REVISION;

@@ -166,17 +166,21 @@ namespace {
      */
     function finalized(array $cand, $id, $ord = 0, $dag = null) {
         $ev = $cand['event_id'];
+        $reason = (isset($cand['cap']) && (int) $cand['cap'] > 1)
+            ? \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON_OVER
+            : \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON;
         return [
             'finding_id' => $id, 'project_id' => $cand['project_id'], 'record_id_bin' => $cand['record_id_bin'],
             // UniqueFinalizer::eventOrNull(): the candidate's 0 sentinel is undone.
             'event_id' => ($ev === null || $ev === '' || (int) $ev === 0) ? null : $ev,
             'instance' => (int) $cand['instance'], 'host_form' => $cand['host_form'], 'field' => $cand['field'],
             'rule_source_id' => $cand['rule_source_id'], 'rule_ord' => (int) $ord, 'check_type' => 'unique',
-            'reason_code' => \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON,
+            // UniqueFinalizer::emit(): "over-limit" for a group of a rule with "max".
+            'reason_code' => $reason,
             // UniqueFinalizer::emit(): the branch the candidate was stored
             // with (rv11a2-2), 0 when it was stored with none.
             'reason_bits' => \INSPIRE\UniversalValidator\Scan\ReasonCode::bits(
-                \INSPIRE\UniversalValidator\Scan\ReasonCode::split(\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON),
+                \INSPIRE\UniversalValidator\Scan\ReasonCode::split($reason),
                 isset($cand['branch']) ? (int) $cand['branch'] : null),
             'dag_key' => $dag,
             'value_bin' => null, 'value_len' => null, 'value_truncated' => 0, 'value_expires_at' => null,
@@ -422,15 +426,18 @@ namespace {
             $insMarks = array_map('trim', explode(',', end($mm[1])));
         }
         $written = (count($insCols) === count($insMarks) && $insCols) ? array_combine($insCols, $insMarks) : [];
-        // Since W7-R4 the ordinal and the group are bound per row and the
-        // reason is UniqueFinalizer::REASON, which finalized() writes.
+        // Since W7-R4 the ordinal and the group are bound per row, and the
+        // reason is UniqueFinalizer::REASON, or REASON_OVER for a group whose
+        // cap is above 1, as finalized() writes them.
         check('differential: the duplicate fixture is the row the finalizer writes - no value column',
             $written !== []
             && array_intersect(['value_bin', 'value_len', 'value_truncated', 'value_expires_at'],
                                array_keys($written)) === []
             && $written['rule_ord'] === '?' && $written['dag_key'] === '?' && $written['reason_bits'] === '?'
-            && strpos($fin, "\$ord, 'unique', self::REASON, \$bits, \$dag, \$g['group_hmac']") !== false
-            && \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON === 'duplicate-value');
+            && strpos($fin, "\$ord, 'unique', \$reason, \$bits, \$dag, \$g['group_hmac']") !== false
+            && strpos($fin, "\$reason = self::capOf(isset(\$r[10]) ? \$r[10] : null) > 1 ? self::REASON_OVER : self::REASON;") !== false
+            && \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON === 'duplicate-value'
+            && \INSPIRE\UniversalValidator\Scan\UniqueFinalizer::REASON_OVER === 'over-limit');
 
         // The group a duplicate is given is read off the record node by
         // ScanService::dagOfNode(), every other finding's by the module's own

@@ -845,6 +845,8 @@ trait ScanRuns
                     // The branch that judged the value; the finalizer turns it
                     // into the duplicate's reason bits (review rv11a2-2).
                     'branch' => isset($row['branch']) ? (int) $row['branch'] : null,
+                    // How many records may share the group's value (@UVUNIQUE "max").
+                    'cap' => isset($row['cap']) ? (int) $row['cap'] : 1,
                 ];
             }
         }
@@ -1277,14 +1279,23 @@ trait ScanRuns
             foreach ($live as $i => $r) {
                 $mode = ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '');
                 if ($mode === 'unique') {
-                    $scope = isset($r['uniqueScope']) ? strtolower((string) $r['uniqueScope']) : 'project';
-                    if ($scope !== 'project') continue;      // 'dag' and 'event' ARE evaluable here
+                    // Scope "event" compares the records of every group in the
+                    // event, as "project" does in the project; only "dag" and
+                    // "record" stay inside what one group's scan reads. Each
+                    // branch carries its own scope.
+                    $across = null;
+                    foreach (self::uniqueVariants($r) as $v) {
+                        $scope = isset($v['uniqueScope']) ? strtolower((string) $v['uniqueScope']) : 'project';
+                        if ($scope !== 'dag' && $scope !== 'record') { $across = $scope; break; }
+                    }
+                    if ($across === null) continue;
                     $unconf[$i . '|dag-scoped-unique'] = [
                         'rule' => $i + 1,
                         'fields' => (isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [],
-                        'why' => 'this rule requires values to be unique across the WHOLE project, but this scan '
-                               . 'is confined to one Data Access Group - a duplicate in another group cannot be '
-                               . 'seen from here, so the rule was NOT evaluated. Run the scan without a group '
+                        'why' => 'this rule requires values to be unique across ' . ($across === 'event'
+                                   ? 'every record of an event' : 'the WHOLE project')
+                               . ', but this scan is confined to one Data Access Group - a duplicate in another group '
+                               . 'cannot be seen from here, so the rule was NOT evaluated. Run the scan without a group '
                                . 'scope to check it.',
                     ];
                 } elseif ($mode === 'exists' && !self::existsConfinedToDag($r)) {
@@ -2138,6 +2149,7 @@ trait ScanRuns
         }
         $with  = (isset($cfg['uniqueWith']) && is_array($cfg['uniqueWith'])) ? $cfg['uniqueWith'] : [];
         $scope = isset($cfg['uniqueScope']) ? $cfg['uniqueScope'] : 'project';
+        $max   = isset($cfg['uniqueMax']) ? max(1, (int) $cfg['uniqueMax']) : 1;
         // A composite key is only meaningful when every part of it was actually
         // read for THIS row. One unreadable part makes the whole tuple undefined.
         foreach ($with as $w) {
@@ -2178,7 +2190,7 @@ trait ScanRuns
             // rule that build keys differently never share a group.
             $fold = empty($cfg['caseSensitive']);
             $marks = (isset($plan['numberMarks']) && is_array($plan['numberMarks'])) ? $plan['numberMarks'] : [];
-            $keyParts = [(string) $ruleIndex, self::uniqueShape($with, $scope, $fold), $field,
+            $keyParts = [(string) $ruleIndex, self::uniqueShape($with, $scope, $fold, $max), $field,
                          Logic::lookupKey($v, $fold, isset($marks[$field]) ? $marks[$field] : null)];
             foreach ($with as $w) {
                 $wv = (isset($ctx['values'][$w]) && !is_array($ctx['values'][$w])) ? Logic::lookupTrim($ctx['values'][$w]) : '';
@@ -2203,7 +2215,8 @@ trait ScanRuns
                              // expensive thing in the scan.
                              'value' => self::reportValue(['field' => $field, 'value' => $v], $plan),
                              'instrument' => $hostForm, 'dag' => $recDag, 'scope' => (string) $scope]
-                           + ($branch !== null ? ['branch' => (int) $branch] : []);
+                           + ($branch !== null ? ['branch' => (int) $branch] : [])
+                           + ($max > 1 ? ['cap' => $max] : []);
         }
     }
 
@@ -2213,10 +2226,16 @@ trait ScanRuns
      * branches of one rule can build keys differently, and a value keyed one
      * way is no evidence about a value keyed another way: an exact "ABC" must
      * not meet a case-folded "abc", as findCollision would never pair them.
+     *
+     * A "max" above 1 is part of it too, so the records of a group all share
+     * one cap (uv_unique_candidate.cap). A rule without "max" keys its groups
+     * exactly as before.
      */
-    private static function uniqueShape(array $with, $scope, $fold)
+    private static function uniqueShape(array $with, $scope, $fold, $max = 1)
     {
-        return json_encode([array_map('strval', array_values($with)), (string) $scope, $fold ? 1 : 0]);
+        $shape = [array_map('strval', array_values($with)), (string) $scope, $fold ? 1 : 0];
+        if ($max > 1) $shape[] = (int) $max;
+        return json_encode($shape);
     }
 
     /** A unique rule's branches, or the rule itself when it has none. */
@@ -2248,7 +2267,8 @@ trait ScanRuns
                 if ($scope === 'record') continue;
                 $with = (isset($b['uniqueWith']) && is_array($b['uniqueWith'])) ? array_values($b['uniqueWith']) : [];
                 $fold = empty($b['caseSensitive']);
-                $shapes[self::uniqueShape($with, $scope, $fold)] = [$with, $scope, $fold];
+                $max = isset($b['uniqueMax']) ? max(1, (int) $b['uniqueMax']) : 1;
+                $shapes[self::uniqueShape($with, $scope, $fold, $max)] = [$with, $scope, $fold, $max];
                 foreach ((isset($b['uniqueAlso']) && is_array($b['uniqueAlso'])) ? $b['uniqueAlso'] : [] as $a) {
                     if (isset($dd[$a]['form_name']) && $dd[$a]['form_name'] !== '') $also[(string) $a] = (string) $dd[$a]['form_name'];
                 }
@@ -2295,10 +2315,12 @@ trait ScanRuns
         $codes = isset($plan['missingCodes']) ? $plan['missingCodes'] : [];
         $rec = (string) $rec;
         $done = [];
-        foreach ($spec['shapes'] as list($with, $scope, $fold)) {
+        foreach ($spec['shapes'] as $sh) {
+            list($with, $scope, $fold) = $sh;
+            $max = isset($sh[3]) ? (int) $sh[3] : 1;
             // A record in no group shares a value with the other records in
             // none ('' below), as collectUniqueCandidates keys them (UNQ-1).
-            $shape = self::uniqueShape($with, $scope, $fold);
+            $shape = self::uniqueShape($with, $scope, $fold, $max);
             foreach ($ctxAll as $ctx) {
                 $row = $ctx['values'];
                 $tail = [];
@@ -2332,7 +2354,7 @@ trait ScanRuns
                         $seen[$key][] = ['record' => $rec, 'event_id' => $ctx['event_id'],
                                          'instance' => $inst, 'field' => (string) $s, 'rule' => $ruleIndex + 1,
                                          'lookup' => true, 'instrument' => $form, 'dag' => $recDag,
-                                         'scope' => (string) $scope];
+                                         'scope' => (string) $scope] + ($max > 1 ? ['cap' => $max] : []);
                     }
                 }
             }
