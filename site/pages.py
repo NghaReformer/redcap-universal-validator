@@ -17,7 +17,7 @@ GUIDE_FILE = "action_tag_validation_examples.md"
 
 SITE_NAME = "Universal REDCap Validation Toolkit"
 FORMER_NAME = "Universal Field Validator"   # the module's name up to 2.4.x, kept for search
-TAGLINE = "Twelve action tags that check REDCap data as it is entered"
+TAGLINE = "Thirteen action tags that check REDCap data as it is entered"
 AUTHOR = "Bamenda Center for Health Promotion and Research (CHPR)"
 LICENSE_URL = f"{REPO_URL}/blob/main/LICENSE"
 
@@ -54,16 +54,17 @@ class Page:
 # Ordered as they appear in the nav.
 
 TAG_SLUGS = ("uvalidate", "uvassert", "uvrequired", "uvunique", "uvchoices", "uvwindow", "uvexists",
-             "uvrange", "uvdelta", "uvwriteonce", "uvjustify", "uvcounter")
+             "uvrange", "uvdelta", "uvwriteonce", "uvjustify", "uvcounter", "uvconfirm")
 
 PAGES = [
     Page(
         slug="index",
-        title=f"{SITE_NAME} — twelve REDCap action tags that check data as it is entered",
+        title=f"{SITE_NAME} — thirteen REDCap action tags that check data as it is entered",
         heading=SITE_NAME,
         description=(
-            "A REDCap external module with twelve action tags: ID checks, cross-field rules, "
-            "uniqueness and lookups, dates, growth references, locked values, reasons and counters."
+            "A REDCap external module with thirteen action tags: ID checks, cross-field rules, "
+            "uniqueness and lookups, dates, growth references, locked values, reasons, counters "
+            "and double entry."
         ),
         nav_label="Overview",
         keywords=("REDCap", "external module", "action tag", "field validation", "data quality",
@@ -235,6 +236,19 @@ PAGES = [
         keywords=("@UVCOUNTER", "REDCap action tag", "systematic sampling", "consecutive enrolment",
                   "sequence number", "screening log", "every nth"),
         related=("uvunique", "uvassert", "index"),
+    ),
+    Page(
+        slug="uvconfirm",
+        title="@UVCONFIRM — double data entry of a REDCap field, typed twice and compared",
+        heading="@UVCONFIRM",
+        description=(
+            "@UVCONFIRM is a REDCap action tag for double entry: a value such as a phone number or "
+            "an ID is typed twice, the first entry is hidden, and the save is held until the two match."
+        ),
+        nav_label="@UVCONFIRM",
+        keywords=("@UVCONFIRM", "REDCap action tag", "double data entry", "re-enter field",
+                  "confirm phone number", "typing errors", "data quality"),
+        related=("uvalidate", "uvunique", "index"),
     ),
     Page(
         slug="install",

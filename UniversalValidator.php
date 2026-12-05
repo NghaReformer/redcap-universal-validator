@@ -6398,6 +6398,267 @@ class UniversalValidator extends AbstractExternalModule
         return ['invalid' => [], 'unconfigurable' => []];
     }
 
+    // ---- @UVCONFIRM ----------------------------------------------------------
+
+    /**
+     * The field a @UVCONFIRM rule confirms (its "of"), read from the rule or,
+     * on a field with several such tags, from its first branch (php/modes.json
+     * uniformBranchKeys keeps every branch on one "of"); null when there is
+     * none.
+     */
+    private static function confirmOfOf(array $r)
+    {
+        foreach (array_merge([$r], (isset($r['branches']) && is_array($r['branches'])) ? $r['branches'] : []) as $n) {
+            if (is_array($n) && isset($n['confirmOf'][0]) && is_string($n['confirmOf'][0]) && $n['confirmOf'][0] !== '') return $n['confirmOf'][0];
+        }
+        return null;
+    }
+
+    /** What Logic::confirmVerdict needs of a (flat) @UVCONFIRM rule. */
+    private static function confirmSpec(array $r)
+    {
+        return ['mark' => isset($r['confirmMark']) ? $r['confirmMark'] : null,
+                'caseSensitive' => !empty($r['caseSensitive']),
+                'digits' => (isset($r['confirmCompare']) ? $r['confirmCompare'] : null) === 'digits'];
+    }
+
+    /** The text validations whose entries @UVCONFIRM compares as numbers. */
+    const CONFIRM_NUMBER_VALIDATIONS = '/^(?:int|integer|float|number(?:_[1-9]dp)?(?:_comma_decimal)?)$/D';
+
+    /**
+     * @UVCONFIRM "field" hook: "of" cannot name the field itself.
+     */
+    private function annotateConfirmField(array $frag, $name, array $meta, $pid)
+    {
+        if (self::confirmOfOf($frag) === $name) {
+            return ['error' => '"of" names this field itself — put ' . AnnotationRules::TAG_CONFIRM . ' on a second field where the value is typed again, e.g. '
+                . AnnotationRules::TAG_CONFIRM . '=[' . $name . '] on "' . $name . '_confirm".', '_tag' => AnnotationRules::TAG_CONFIRM];
+        }
+        return $frag;
+    }
+
+    /**
+     * @UVCONFIRM "dictionary" hook: the field "of" names must exist, be a
+     * Text field on the same form (so in the same event, and repeating with
+     * it or not at all) and carry the same validation, so the two entries
+     * are typed and compared alike. A number validation makes the entries
+     * compare as numbers (confirmMark point or comma), and then "compare":
+     * "digits" is refused. A field marked Identifier needs its second entry
+     * marked too, or an export that leaves identifiers out still carries the
+     * copy. Both fields must be typed by the person (confirmFieldProblem),
+     * and nothing around this field may show the first entry: its label,
+     * note, section header or @PLACEHOLDER piping "of". Whether each field is
+     * confirmed once, whether a save writes either, and whether both are on
+     * one survey page is asked once every rule is known (confirmPairs).
+     */
+    private function annotateConfirmDictionary(array $frag, $name, $types, $choices, $pid = null)
+    {
+        $of = self::confirmOfOf($frag);
+        $dd = $this->dataDictionary($pid) ?: [];
+        if ($of === null || !$dd || !isset($dd[$name])) return $frag;
+        $tag = AnnotationRules::TAG_CONFIRM;
+        $err = function ($why) use ($tag) { return ['error' => $why, '_tag' => $tag]; };
+        $ofRef = '"of" names "[' . $of . ']"';
+        if (!isset($dd[$of])) return $err($ofRef . ', which is not a field of this project.');
+        $type = isset($dd[$of]['field_type']) ? (string) $dd[$of]['field_type'] : '';
+        if ($type !== 'text') return $err($ofRef . ', a "' . $type . '" field — ' . $tag . ' compares two Text fields.');
+        $form = isset($dd[$name]['form_name']) ? (string) $dd[$name]['form_name'] : '';
+        $there = isset($dd[$of]['form_name']) ? (string) $dd[$of]['form_name'] : '';
+        if ($form !== $there) {
+            return $err($ofRef . ', which is on the form "' . $there . '", not on "' . $form
+                . '" with this field — the two entries are typed on one form.');
+        }
+        $pk = $this->recordIdFieldOf($pid);
+        foreach ([$of => $ofRef . ', the record ID field', $name => 'this field is the record ID field'] as $f => $what) {
+            if ($f === $pk) return $err($what . ' — the record ID is given before the form opens and cannot be typed again there.');
+        }
+        $va = self::validationOf($dd[$of]);
+        $vb = self::validationOf($dd[$name]);
+        if ($va !== $vb) {
+            return $err($ofRef . ', which has ' . ($va === '' ? 'no validation' : 'the validation "' . $va . '"')
+                . ', and this field has ' . ($vb === '' ? 'none' : '"' . $vb . '"')
+                . ' — give both the same validation, so the two entries are typed and compared alike.');
+        }
+        unset($frag['confirmMark']);
+        if (preg_match(self::CONFIRM_NUMBER_VALIDATIONS, $va)) {
+            if ((isset($frag['confirmCompare']) ? $frag['confirmCompare'] : null) === 'digits') {
+                return $err('"compare":"digits" compares only the digits of a text, such as a phone number typed with spaces or dashes; "['
+                    . $of . ']" has the number validation "' . $va . '", so its entries are compared as numbers — leave "compare" out.');
+            }
+            $frag['confirmMark'] = substr($va, -strlen('_comma_decimal')) === '_comma_decimal' ? 'comma' : 'point';
+        }
+        $marked = function ($f) use ($dd) { return strtolower(trim(isset($dd[$f]['identifier']) ? (string) $dd[$f]['identifier'] : '')) === 'y'; };
+        if ($marked($of) && !$marked($name)) {
+            return $err($ofRef . ', which is marked Identifier, and this field is not — mark this field Identifier too,'
+                . ' or an export that leaves identifiers out would still carry the second entry.');
+        }
+        foreach ([$name => 'this field', $of => '"of" field "[' . $of . ']"'] as $f => $who) {
+            $why = self::confirmFieldProblem($dd[$f], $who);
+            if ($why !== null) return $err($why);
+        }
+        $pipe = '/\[' . preg_quote($of, '/') . '(?=[\]:(])/';
+        $where = ['field_label' => 'label', 'field_note' => 'field note', 'section_header' => 'section header'];
+        foreach ($where as $col => $words) {
+            if (isset($dd[$name][$col]) && preg_match($pipe, (string) $dd[$name][$col])) {
+                return $err('this field\'s ' . $words . ' pipes "[' . $of . ']" — it would show the first entry beside the box where it is typed again; take the piping out.');
+            }
+        }
+        // @PLACEHOLDER='...' or "...": REDCap pipes into the text it shows in the empty box
+        $raw = isset($dd[$name]['field_annotation']) ? (string) $dd[$name]['field_annotation'] : '';
+        if (stripos($raw, '@PLACEHOLDER') !== false && preg_match_all('/@PLACEHOLDER\s*=\s*(["\'])(.*?)\1/is', $raw, $mm)) {
+            foreach ($mm[2] as $text) {
+                if (preg_match($pipe, $text)) {
+                    return $err('this field\'s @PLACEHOLDER pipes "[' . $of . ']" — it would show the first entry in the box where it is typed again; take the piping out.');
+                }
+            }
+        }
+        return $frag;
+    }
+
+    /**
+     * Why a field cannot hold one of the two entries of a @UVCONFIRM pair
+     * ($who names it in the refusal), or null: the person must type it. Not
+     * a field REDCap or an app fills in itself (JUSTIFY_FILLED_TAGS and
+     * families), a read-only one, one @HIDDEN, @HIDDEN-FORM or @HIDDEN-SURVEY
+     * hides, one that searches an ontology (its search box writes its pick
+     * into the field), one the module numbers (@UVCOUNTER), nor one locked
+     * after its first save (@UVWRITEONCE), since a slip in either entry
+     * could not be put right. @PASSWORDMASK is allowed. REDCap's tags are
+     * looked for in the annotation as written, the module's own as its
+     * parser reads them, as annotateJustifyDictionary reads them.
+     */
+    private static function confirmFieldProblem(array $meta, $who)
+    {
+        $raw = isset($meta['field_annotation']) ? (string) $meta['field_annotation'] : '';
+        $ann = AnnotationRules::maskValues($raw);
+        $inValue = function ($t) use ($ann) {
+            return preg_match('/@' . preg_quote($t, '/') . '(?![\w-])/i', $ann) ? ''
+                : ' (inside another tag\'s value, where REDCap may still read it)';
+        };
+        $t = self::fillTagIn($raw, self::JUSTIFY_FILLED_TAGS);
+        if ($t !== null) return $who . ' has @' . strtoupper($t) . $inValue($t) . ' — REDCap fills it in, so it is no entry the person typed.';
+        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\w-])/i', $raw, $m)) {
+            return $who . ' has @' . strtoupper($m[1]) . $inValue($m[1]) . ' — the person cannot type there.';
+        }
+        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', $raw, $m)) {
+            $t = 'HIDDEN' . (isset($m[1]) ? strtoupper($m[1]) : '');
+            return $who . ' has @' . $t . $inValue($t) . ' — the person cannot type an entry into a hidden field.';
+        }
+        $enum = isset($meta['select_choices_or_calculations']) ? ltrim((string) $meta['select_choices_or_calculations']) : '';
+        if (preg_match('/^[A-Za-z][A-Za-z0-9_-]*:/', $enum)) {
+            return $who . ' searches an ontology — its search box writes its pick into the field, so it is no entry the person typed.';
+        }
+        foreach ([AnnotationRules::TAG_COUNTER => 'the module writes a number there, so it is no entry the person typed',
+                  AnnotationRules::TAG_WRITEONCE => 'it is locked after its first save, so a slip in either entry could not be put right'] as $mt => $why) {
+            if (preg_match('/' . preg_quote($mt, '/') . '(?![\w-])/i', $ann)) return $who . ' carries ' . $mt . ' — ' . $why . '.';
+        }
+        return null;
+    }
+
+    /**
+     * @UVCONFIRM across the project, once every rule is known. A field is
+     * confirmed by one field only, and only by a first entry: each field of
+     * a live confirm rule is refused when another field confirms the same
+     * "of", when its "of" is itself a second entry (has a confirm rule of
+     * its own), or when the two are on different pages of a survey that
+     * shows one section per page (surveyPageNumbers), where the second could
+     * never be judged on the page. Each refused field gets a rule of its own
+     * carrying its refusal, as justifyAcrossPages splits one. The fields of
+     * one rule all name the same "of", so a rule with two or more fields is
+     * refused whole (each confirms what the others confirm), and a rule with
+     * one field is kept or refused whole; no rule keeps part of its fields.
+     * A field another rule returns a value to needs no check here: the
+     * returning rule refuses a target that can be typed into, and the
+     * @READONLY it asks for is refused by confirmFieldProblem.
+     */
+    private function confirmPairs(array $rules, $pid)
+    {
+        $byOf = [];         // "of" => the fields that confirm it
+        $confirming = [];   // field => the "of" it confirms
+        foreach ($rules as $r) {
+            if (!is_array($r) || !empty($r['configError'])) continue;
+            if (ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'confirm') continue;
+            $of = self::confirmOfOf($r);
+            if ($of === null) continue;
+            foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+                $byOf[$of][] = (string) $f;
+                $confirming[(string) $f] = $of;
+            }
+        }
+        if (!$byOf) return $rules;
+        $dd = $this->dataDictionary($pid) ?: [];
+        $pagesOf = [];
+        $split = [];
+        foreach ($rules as $i => $r) {
+            if (!is_array($r) || !empty($r['configError']) || ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'confirm') continue;
+            $of = self::confirmOfOf($r);
+            if ($of === null) continue;
+            $fields = isset($r['fields']) && is_array($r['fields']) ? $r['fields'] : [];
+            $mine = [];
+            foreach ($fields as $f) {
+                $f = (string) $f;
+                $others = array_values(array_diff($byOf[$of], [$f]));
+                $why = null;
+                if ($others) {
+                    $why = '"of" names "[' . $of . ']", which ' . (count($others) === 1 ? 'the field "' . $others[0] . '" confirms' : 'the fields "' . implode('", "', $others) . '" confirm')
+                        . ' too — keep one ' . AnnotationRules::TAG_CONFIRM . ' for each first entry.';
+                } elseif (isset($confirming[$of])) {
+                    $why = '"of" names "[' . $of . ']", which is itself a second entry (it confirms "[' . $confirming[$of] . ']") — name the first entry.';
+                } else {
+                    $form = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : '';
+                    if ($form !== '' && !isset($pagesOf[$form])) $pagesOf[$form] = $this->surveyPageNumbers($pid, $form);
+                    $p = $form === '' ? [] : $pagesOf[$form];
+                    if (isset($p[$f], $p[$of]) && $p[$f] !== $p[$of]) {
+                        $why = '"of" names "[' . $of . ']", which is on page ' . $p[$of] . ' of the survey "' . $form . '", not on page ' . $p[$f]
+                            . ' with this field — the survey shows one section per page, and both entries are typed on one page; put both fields in one section.';
+                    }
+                }
+                if ($why === null) continue;
+                $mine[] = array_merge($r, ['fields' => [$f], 'configError' => AnnotationRules::TAG_CONFIRM . ' on "' . $f . '": ' . $why]);
+            }
+            if (!$mine) continue;
+            $rules[$i] = array_shift($mine);
+            foreach ($mine as $x) $split[] = $x;
+        }
+        foreach ($split as $x) $rules[] = $x;
+        return $rules;
+    }
+
+    /**
+     * Confirm mode (@UVCONFIRM): the field holds the second entry of the
+     * value saved in its "of" field, and the two must be equal
+     * (Logic::confirmVerdict, with the rule's compare, case and number mark).
+     * A first entry with no second is "missing", any other difference
+     * "differs"; nothing is found while the first is blank or holds a
+     * Missing Data Code and the second is blank or a code too. An "of" that
+     * this context could not read is a rule problem, never a finding. The
+     * module never changes either value.
+     */
+    private function findingsConfirm(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
+    {
+        $out = ['invalid' => [], 'unconfigurable' => []];
+        $of = self::confirmOfOf($rule);
+        if ($of === null) return $out;
+        $state = isset($resolution[$of]) ? $resolution[$of] : 'ok';
+        $spec = self::confirmSpec($rule);
+        $codes = null;
+        foreach ($rule['fields'] as $field) {
+            if (isset($dupes[$field])) continue;
+            if ($onForm !== null && !isset($onForm[$field])) continue;
+            if ($state !== 'ok') {
+                $out['unconfigurable'][] = ['fields' => [$field], 'why' => '"of" ' . self::resolutionProblem($state, $of)];
+                continue;
+            }
+            if ($codes === null) $codes = $this->missingDataCodes($project_id);
+            $second = isset($values[$field]) ? $values[$field] : null;
+            $verdict = Logic::confirmVerdict($spec, isset($values[$of]) ? $values[$of] : null, $second, $codes);
+            if ($verdict !== 'missing' && $verdict !== 'differs') continue;
+            $out['invalid'][] = ['field' => $field, 'value' => is_scalar($second) ? (string) $second : '',
+                'algo' => 'confirm', 'type' => 'confirm', 'reason' => $verdict];
+        }
+        return $out;
+    }
+
     /**
      * Whether $user holds one of $roles in project $pid: true, false (also for
      * a user with no rights row in the project, such as a survey respondent or
@@ -9095,8 +9356,8 @@ class UniversalValidator extends AbstractExternalModule
             }
         }
         unset($candidate);
-        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),
-            $this->dataDictionary($pid) ?: [])), $pid);
+        $resolved = $this->confirmPairs($this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),
+            $this->dataDictionary($pid) ?: [])), $pid), $pid);
         if ($this->dataDictionary($pid)) $this->rulesMemo[$key] = $resolved;
         return $resolved;
     }

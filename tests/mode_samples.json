@@ -10,6 +10,11 @@
     "own, the rule keys they are kept under."
   ],
   "modes": {
+    "confirm": {
+      "tagForm": "@UVCONFIRM={\"of\":\"[src]\",\"when\":\"[a]='x'\",%s}",
+      "fragment": {"confirmOf": ["src"]},
+      "client": {"confirmOf": ["src"]}
+    },
     "counter": {
       "tagForm": "@UVCOUNTER={\"from\":1,%s}",
       "ownWhen": {"when": "counterWhen", "caseSensitive": "counterCase"},

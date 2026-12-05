@@ -111,6 +111,10 @@ jobs:
           node tests/justify_live_twin_js.cjs
       - name: JS counter (@UVCOUNTER) page contract (read-only box, the placeholder, never holds the save, reads as a field the person cannot change)
         run: node tests/counter_dom_js.cjs
+      - name: JS double entry (@UVCONFIRM) verdict vs fixture, and its DOM contract (the first entry hidden once typed, paste and drop refused into the second, copy out of the hidden first refused, Show, the fallback mask, the verdict on leaving the second, the save held, a survey page turn not held)
+        run: |
+          node tests/confirm_js.cjs
+          node tests/confirm_dom_js.cjs
       - name: JS silent value changes (calc, slider, Today button are judged) and the save dialog's field labels
         run: node tests/silent_change_dom_js.cjs
       - name: JS under Multi-Language Management (hidden choices translated, dialog labels read live, survey labels)
@@ -352,6 +356,11 @@ jobs:
           php tests/counter_module_php.php
           php tests/counter_history_php.php
           python3 tests/counter_mutations.py
+      - name: PHP @UVCONFIRM verdict vs fixture, grammar, registry, report wording, the module's hooks, pairing, audit and scan, and 99 mutations the suites must kill
+        run: |
+          php tests/confirm_php.php
+          php tests/confirm_module_php.php
+          python3 tests/confirm_mutations.py
       - name: PHP growth references (z-scores vs fixture, WHO golden, R pnorm/qnorm, parity hashes, output catalog, extra folder, grammar, hooks, page, audit, scan, returned values, chart curves and their error bound, "show" grammar, payload and cap, converter)
         run: |
           php tests/growth_php.php

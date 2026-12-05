@@ -452,6 +452,31 @@
       "survey": {"catalogue": "This answer no longer meets the condition it was numbered under.", "engine": null}
     },
     {
+      "key": "confirm/differs",
+      "rule": {"type": "confirm", "fields": ["phone_confirm"], "confirmOf": ["phone"], "blockSave": "hard"},
+      "finding": {"type": "confirm", "reason": "differs", "field": "phone_confirm"},
+      "form": {"values": {"phone": "677123456", "phone_confirm": "677123465"}, "field": "phone_confirm"},
+      "staff":  {"catalogue": "The value typed again differs from the first entry.", "engine": "The two entries differ. Check the source and type the second one again.", "parity": "differs"},
+      "survey": {"catalogue": "The two entries of this answer differ.", "engine": "The two entries differ. Check the source and type the second one again.", "parity": "differs"}
+    },
+    {
+      "key": "confirm/missing",
+      "rule": {"type": "confirm", "fields": ["phone_confirm"], "confirmOf": ["phone"], "blockSave": "hard"},
+      "finding": {"type": "confirm", "reason": "missing", "field": "phone_confirm"},
+      "form": {"values": {"phone": "677123456", "phone_confirm": ""}, "field": "phone_confirm"},
+      "staff":  {"catalogue": "The first entry has not been typed again.", "engine": "Type “phone” again here, from the source. The first entry is hidden until the two match.", "parity": "differs"},
+      "survey": {"catalogue": "This answer has not been typed a second time.", "engine": "Type “phone” again here, from the source. The first entry is hidden until the two match.", "parity": "differs"}
+    },
+    {
+      "key": "confirm/*",
+      "rule": {"type": "confirm", "fields": ["phone_confirm"], "confirmOf": ["phone"]},
+      "finding": {"type": "confirm", "reason": "confirm", "field": "phone_confirm"},
+      "form": null,
+      "formAbsent": "The report's line for a reason of this check that has no line of its own. The form has no such fallback: it words each reason it judges.",
+      "staff":  {"catalogue": "The value typed again differs from the first entry.", "engine": null},
+      "survey": {"catalogue": "The two entries of this answer differ.", "engine": null}
+    },
+    {
       "key": "single/too-long",
       "rule": {"type": "single", "fields": ["sid"], "algorithm": "iso7064_mod37_36", "idPattern": "[0-9A-Z]{9}", "idLengths": [9]},
       "finding": {"type": "single", "reason": "too-long", "field": "sid"},

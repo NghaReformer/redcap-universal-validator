@@ -178,6 +178,18 @@
     "staff":  "A reason given in another field stands for this field's broken rules.",
     "survey": "A reason was given for this answer."
   },
+  "confirm/differs": {
+    "staff":  "The value typed again differs from the first entry.",
+    "survey": "The two entries of this answer differ."
+  },
+  "confirm/missing": {
+    "staff":  "The first entry has not been typed again.",
+    "survey": "This answer has not been typed a second time."
+  },
+  "confirm/*": {
+    "staff":  "The value typed again differs from the first entry.",
+    "survey": "The two entries of this answer differ."
+  },
   "counter/not-numbered": {
     "staff":  "This entry meets the counter's condition, but the counter has given it no number yet. Saving the form again gives it one.",
     "survey": "This answer has not been given its number yet."

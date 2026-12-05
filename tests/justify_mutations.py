@@ -71,6 +71,14 @@ REASON_SET = ('    var set = (codes && typeof codes === "object") ? codes : QRID
 JUSTIFY_SPLIT = ("' . $why]);\n            }\n            if (count($keep) === count($fields)) continue;\n"
                  "            if ($keep) {\n")
 
+# The line after (or before) an anchor that @UVCONFIRM's checks share
+# (UniversalValidator::confirmFieldProblem, annotateConfirmDictionary), so
+# each anchor stays one place in annotateJustifyDictionary
+J_NEXT_FORM = "\n            return $err('\"reason\" names \"[' . $reason . ']\", which is on the form"
+J_NEXT_READONLY = "\n            return $err('\"reason\" names \"[' . $reason . ']\", which has @' . strtoupper($m[1])"
+J_NEXT_HIDDEN = "\n            $where = !isset($m[1])"
+J_BEFORE_MASK = "        $raw = isset($dd[$reason]['field_annotation']) ? (string) $dd[$reason]['field_annotation'] : '';\n"
+
 # (name, file, original, replacement, suite)
 MUTATIONS = [
     # ---- whether a reason was given (Logic::reasonGiven and its browser twin) ----
@@ -156,8 +164,8 @@ MUTATIONS = [
 
     # ---- pairing a reason with the rules it stands for (applyJustify) ----
     ('applyJustify never run', UV,
-     '        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),',
-     '        $resolved = $this->justifyAcrossPages((self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),', MODULE),
+     '        $resolved = $this->confirmPairs($this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),',
+     '        $resolved = $this->confirmPairs($this->justifyAcrossPages((self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),', MODULE),
     ('a refused rule paired with a reason', UV,
      "            if ($by && empty($r['configError'])) $rules[$i]['justifyBy'] = $by;",
      "            if ($by) $rules[$i]['justifyBy'] = $by;", MODULE),
@@ -177,8 +185,8 @@ MUTATIONS = [
      "        if (!isset($dd[$reason])) return $err(",
      '        if (false) return $err(', MODULE),
     ('a reason field on another form accepted', UV,
-     '        if ($form !== $there) {',
-     '        if (false) {', MODULE),
+     '        if ($form !== $there) {' + J_NEXT_FORM,
+     '        if (false) {' + J_NEXT_FORM, MODULE),
     ('a reason field of another type accepted', UV,
      '        if (!in_array($type, self::JUSTIFY_REASON_TYPES, true)) {',
      '        if (false) {', MODULE),
@@ -195,14 +203,14 @@ MUTATIONS = [
      "        'LANGUAGE-CURRENT-FORM', 'LANGUAGE-CURRENT-SURVEY'];",
      '        ];', MODULE),
     ('a read-only reason field accepted', UV,
-     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/i', $raw, $m)) {",
-     '        if (false) {', MODULE),
+     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/i', $raw, $m)) {" + J_NEXT_READONLY,
+     '        if (false) {' + J_NEXT_READONLY, MODULE),
     ('a reason field with bare @HIDDEN accepted (J2-4)', UV,
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {",
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)(?![\\w-])/i', $raw, $m)) {", MODULE),
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN,
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN, MODULE),
     ('a reason field with @HIDDEN-APP or -PDF refused (J2-4)', UV,
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {",
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?!\\w)/i', $raw, $m)) {", MODULE),
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN,
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?!\\w)/i', $raw, $m)) {" + J_NEXT_HIDDEN, MODULE),
     ('a reason field that carries @UVJUSTIFY itself accepted', UV,
      "        if (preg_match('/' . preg_quote(AnnotationRules::TAG_JUSTIFY, '/') . '(?![\\w-])/i', $ann)) {",
      '        if (false) {', MODULE),
@@ -214,11 +222,11 @@ MUTATIONS = [
      "        if (preg_match('/@(' . $families . '|' . $filled . ')(?![\\w-])/i', $raw, $m)) {",
      "        if (preg_match('/@(' . $families . '|' . $filled . ')(?![\\w-])/', $raw, $m)) {", MODULE),
     ('the read-only refusal reads upper case only', UV,
-     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/i', $raw, $m)) {",
-     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/', $raw, $m)) {", MODULE),
+     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/i', $raw, $m)) {" + J_NEXT_READONLY,
+     "        if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\\w-])/', $raw, $m)) {" + J_NEXT_READONLY, MODULE),
     ('the @HIDDEN refusal reads upper case only', UV,
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {",
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/', $raw, $m)) {", MODULE),
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN,
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/', $raw, $m)) {" + J_NEXT_HIDDEN, MODULE),
     ('the @UVJUSTIFY refusal reads upper case only', UV,
      "        if (preg_match('/' . preg_quote(AnnotationRules::TAG_JUSTIFY, '/') . '(?![\\w-])/i', $ann)) {",
      "        if (preg_match('/' . preg_quote(AnnotationRules::TAG_JUSTIFY, '/') . '(?![\\w-])/', $ann)) {", MODULE),
@@ -227,8 +235,8 @@ MUTATIONS = [
      "        if (preg_match('/' . preg_quote(AnnotationRules::TAG_WRITEONCE, '/') . '(?![\\w-])/', $ann)) {", MODULE),
     # a tag name inside another tag's value is text (J2-5)
     ("the reason-field refusals read a tag name inside another tag's value", UV,
-     "        $ann = AnnotationRules::maskValues($raw);",
-     "        $ann = $raw;", MODULE),
+     J_BEFORE_MASK + "        $ann = AnnotationRules::maskValues($raw);",
+     J_BEFORE_MASK + "        $ann = $raw;", MODULE),
     ('maskValues blanks the tag names with their values', RULES,
      "            $out .= substr($ann, $at, $sp[2] - $at) . str_repeat(' ', $sp[1] - $sp[2]);",
      "            $out .= substr($ann, $at, $sp[0] - $at) . str_repeat(' ', $sp[1] - $sp[0]);", MODULE),
@@ -513,11 +521,11 @@ MUTATIONS = [
     # anchored on the section after @UVJUSTIFY: since @UVCOUNTER sits between
     # it and @UVREQUIRED, an anchor on the @UVREQUIRED header mutated the counter
     ('@UVJUSTIFY never attaches to a field drawn after load (J3A-5, J3A-8)', ENGINE,
-     '    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- counter (@UVCOUNTER)',
-     '    pending.filter(function(f){ return !attach(f); });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- counter (@UVCOUNTER)', DOM),
+     '    QRID_lateAttach(function(){ pending = pending.filter(function(f){ return !attach(f); }); return !pending.length; });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- confirm (@UVCONFIRM)',
+     '    pending.filter(function(f){ return !attach(f); });\n  }\n  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);\n  else boot();\n}\n/* ---- confirm (@UVCONFIRM)', DOM),
     ('a reason field with @HIDDEN-FORM or @HIDDEN-SURVEY accepted (J3A-6)', UV,
-     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {",
-     "        if (preg_match('/@HIDDEN()?(?![\\w-])/i', $raw, $m)) {", MODULE),
+     "        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN,
+     "        if (preg_match('/@HIDDEN()?(?![\\w-])/i', $raw, $m)) {" + J_NEXT_HIDDEN, MODULE),
     ("a return target locked by a tag name inside another tag's value (J3A-9)", UV,
      "        $note = AnnotationRules::maskValues(isset($dd[$t]['field_annotation']) ? (string) $dd[$t]['field_annotation'] : '');",
      "        $note = isset($dd[$t]['field_annotation']) ? (string) $dd[$t]['field_annotation'] : '';", 'tests/exists_return_php.php'),
@@ -635,8 +643,8 @@ MUTATIONS = [
      "            foreach ($this->justifyBranchingRefs($pid, $r) as $f) $readSet[$f] = true;\n",
      '', MODULE),
     ('a reason field on another page of the survey kept (JUS-5)', UV,
-     "        $resolved = $this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: [])), $pid);",
-     "        $resolved = self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: []));", MODULE),
+     "        $resolved = $this->confirmPairs($this->justifyAcrossPages(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: [])), $pid), $pid);",
+     "        $resolved = $this->confirmPairs(self::applyJustify(self::markCounterChains(self::markReturnClashes(Branching::resolve($out)),\n            $this->dataDictionary($pid) ?: [])), $pid);", MODULE),
     ('a refused pair across survey pages still releasing in the audit (JUS-5)', UV,
      "            $by = array_diff_key($r['justifyBy'], $refused);",
      "            $by = $r['justifyBy'];", MODULE),

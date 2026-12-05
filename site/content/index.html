@@ -1,8 +1,8 @@
-<p>The toolkit adds twelve action tags to REDCap forms and surveys. They check IDs
+<p>The toolkit adds thirteen action tags to REDCap forms and surveys. They check IDs
 and formats, conditions across fields, dates, numbers and growth references. They
 look a value up in other records or another project, lock a value after its first
-save, accept a value that breaks a rule once a reason is written, and number the
-records that meet a condition. Tags combine on one field, and a rule that finds a
+save, accept a value that breaks a rule once a reason is written, number the
+records that meet a condition, and compare a value typed twice. Tags combine on one field, and a rule that finds a
 problem shows a message, asks before saving, or holds the save, while the person
 who typed the value is still looking at the field.</p>
 
@@ -64,6 +64,9 @@ Injector dependency, and nothing is sent outside the REDCap server.</p>
 <tr><td><a href="uvcounter/"><code>@UVCOUNTER</code></a></td>
     <td>Numbers the records that meet a condition, for consecutive enrolment or systematic sampling</td>
     <td>Record auto-numbering counts every record, not only the ones that qualify</td></tr>
+<tr><td><a href="uvconfirm/"><code>@UVCONFIRM</code></a></td>
+    <td>Compares a value typed twice, with the first entry hidden while the second is typed</td>
+    <td>REDCap's double data entry needs two people and two copies of the record</td></tr>
 </tbody>
 </table>
 </div>

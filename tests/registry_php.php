@@ -61,11 +61,12 @@ check('tag map equals the old AnnotationRules::TAGS, in order, then the new tags
     '@UVWRITEONCE' => 'writeonce',
     '@UVJUSTIFY'  => 'justify',
     '@UVCOUNTER'  => 'counter',
+    '@UVCONFIRM'  => 'confirm',     // 2.6.0
 ]);
 foreach (['TAG' => 'check', 'TAG_ASSERT' => 'constraint', 'TAG_REQUIRED' => 'required',
           'TAG_UNIQUE' => 'unique', 'TAG_CHOICES' => 'choices', 'TAG_WINDOW' => 'window',
           'TAG_EXISTS' => 'exists', 'TAG_RANGE' => 'range', 'TAG_DELTA' => 'delta',
-          'TAG_WRITEONCE' => 'writeonce', 'TAG_JUSTIFY' => 'justify'] as $const => $mode) {
+          'TAG_WRITEONCE' => 'writeonce', 'TAG_JUSTIFY' => 'justify', 'TAG_CONFIRM' => 'confirm'] as $const => $mode) {
     check('AnnotationRules::' . $const . ' is the ' . $mode . ' tag',
         constant(AnnotationRules::class . '::' . $const) === ModeRegistry::tag($mode));
 }
@@ -133,6 +134,9 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     // context, the first number and the text written (never on the page)
     'counterWhen', 'counterKey', 'counterDistinct', 'counterRepeat', 'counterCase', 'counterScope',
     'counterWith', 'counterEach', 'counterFrom', 'counterFormat',
+    // @UVCONFIRM: the first entry, the compare and paste settings, and the
+    // number mark the dictionary hook writes
+    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark',
 ]);
 
 // The engine's DEFAULT_KEYS, in order.
@@ -198,15 +202,17 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
     // @UVJUSTIFY: the field that holds the reason; from the page hook: the
     // fields whose saved reason is older than their saved value (JUS-1)
     'justifyReason', 'justifyStale',
+    // @UVCONFIRM: the first entry, the compare and paste settings, the number mark
+    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark',
 ]);
 // Which modes a reason (@UVJUSTIFY) stands for (php/modes.json "justify"). A
-// duplicate is about two records, a lock does not give a role, and a reason
-// does not stand for itself.
+// duplicate is about two records, a lock does not give a role, a reason does
+// not make two entries agree, and a reason does not stand for itself.
 $covers = [];
 foreach (ModeRegistry::all() as $m) $covers[$m['mode']] = ModeRegistry::justifies($m['mode']);
-check('a reason stands for the ID checks, assert, required, choices, window, exists, range and delta, not for unique, writeonce, justify or counter (got ' . json_encode($covers) . ')',
+check('a reason stands for the ID checks, assert, required, choices, window, exists, range and delta, not for unique, writeonce, justify, counter or confirm (got ' . json_encode($covers) . ')',
     $covers === ['check' => true, 'constraint' => true, 'required' => true, 'unique' => false, 'choices' => true, 'window' => true,
-        'exists' => true, 'range' => true, 'delta' => true, 'writeonce' => false, 'justify' => false, 'counter' => false]);
+        'exists' => true, 'range' => true, 'delta' => true, 'writeonce' => false, 'justify' => false, 'counter' => false, 'confirm' => false]);
 // justifyBy, the server's map of field => reason field, never reaches the page.
 check('justifyBy is a server key', in_array('justifyBy', ModeRegistry::serverKeys(), true)
     && !in_array('justifyBy', ModeRegistry::clientKeys(), true));
@@ -673,10 +679,11 @@ check('surveySave: @UVREQUIRED waits for a complete survey response', ModeRegist
 $allTypes = []; foreach (ModeRegistry::all() as $m) foreach ($m['types'] as $t) $allTypes[] = $t;
 $waiting = array_values(array_filter($allTypes, function ($t) { return ModeRegistry::waitsForCompleteSurvey($t); }));
 check('surveySave: @UVCOUNTER numbers a survey response only once it is complete', ModeRegistry::waitsForCompleteSurvey('counter') === true);
-check('surveySave: no other mode waits (got ' . json_encode($waiting) . ')', $waiting === ['required', 'counter']);
+check('surveySave: @UVCONFIRM holds a survey save only once it is complete', ModeRegistry::waitsForCompleteSurvey('confirm') === true);
+check('surveySave: no other mode waits (got ' . json_encode($waiting) . ')', $waiting === ['required', 'counter', 'confirm']);
 check('surveySave: an unknown type does not wait', ModeRegistry::waitsForCompleteSurvey('nope') === false);
 check('partialSave: the two survey buttons and the waiting types',
-    ModeRegistry::partialSave() === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter']]);
+    ModeRegistry::partialSave() === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter', 'confirm']]);
 
 echo "registry_php: $n checks, $fails failure(s)\n";
 exit($fails ? 1 : 0);

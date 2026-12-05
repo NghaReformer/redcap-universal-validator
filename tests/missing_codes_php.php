@@ -149,8 +149,8 @@ namespace {
     foreach (ModeRegistry::all() as $m) $policies[$m['mode']] = ModeRegistry::missingCodes($m['mode']);
     check('every mode declares a policy', count($policies) === count(ModeRegistry::all()));
     // @UVREQUIRED counts a code as an answer; @UVWRITEONCE must see a code saved over a locked value, and
-    // @UVCOUNTER one saved over a number
-    check('only @UVREQUIRED, @UVWRITEONCE and @UVCOUNTER are given a code', array_keys(array_filter($policies, function ($p) { return $p === 'answer'; })) === ['required', 'writeonce', 'counter']);
+    // @UVCOUNTER one saved over a number, and @UVCONFIRM one typed again against a value
+    check('only @UVREQUIRED, @UVWRITEONCE, @UVCOUNTER and @UVCONFIRM are given a code', array_keys(array_filter($policies, function ($p) { return $p === 'answer'; })) === ['required', 'writeonce', 'counter', 'confirm']);
 
     // ---- the project -----------------------------------------------------------------
     function f($form, $ann = '', $validation = '', $type = 'text') {

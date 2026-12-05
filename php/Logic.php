@@ -1777,18 +1777,25 @@ class Logic
     {
         $s = (string) $s;
         $n = strlen($s);
+        // strspn takes each run of one-byte spaces in one call, so a long run
+        // costs one pass in C, not a PHP step per byte; the right end is
+        // walked the same way on the string reversed (U+00A0 reads A0 C2)
         $i = 0;
         while ($i < $n) {
-            if (strpos(self::LOOKUP_SPACE, $s[$i]) !== false) $i++;
-            elseif ($s[$i] === "\xC2" && $i + 1 < $n && $s[$i + 1] === "\xA0") $i += 2;
+            $i += strspn($s, self::LOOKUP_SPACE, $i);
+            if ($i + 1 < $n && $s[$i] === "\xC2" && $s[$i + 1] === "\xA0") $i += 2;
             else break;
         }
-        $j = $n;
-        while ($j > $i) {
-            if (strpos(self::LOOKUP_SPACE, $s[$j - 1]) !== false) $j--;
-            elseif ($j - 2 >= $i && $s[$j - 1] === "\xA0" && $s[$j - 2] === "\xC2") $j -= 2;
+        if ($i >= $n) return '';
+        $r = strrev($s);
+        $lim = $n - $i;
+        $k = 0;
+        while ($k < $lim) {
+            $k += strspn($r, self::LOOKUP_SPACE, $k, $lim - $k);
+            if ($k + 1 < $lim && $r[$k] === "\xA0" && $r[$k + 1] === "\xC2") $k += 2;
             else break;
         }
+        $j = $n - $k;
         return ($i === 0 && $j === $n) ? $s : (string) substr($s, $i, $j - $i);
     }
 
@@ -1832,6 +1839,51 @@ class Logic
             if ($n !== null) return '#' . $n;
         }
         return '=' . ($fold ? self::foldAscii($v) : $v);
+    }
+
+    /**
+     * The @UVCONFIRM verdict for a pair of entries: $first is the value of
+     * the field "of" names, $second the value typed again. 'none' when there
+     * is nothing to confirm (the first is blank or holds one of the
+     * project's Missing Data Codes, $codes: code => true, and the second is
+     * blank or a code too), 'missing' when the first holds a value and the
+     * second is blank, 'differs' when the two are not equal (a second entry
+     * with no first, a code typed against a value), 'match' when they are.
+     * Blank is isBlank, as @UVREQUIRED reads it; a code is compared once
+     * PHP's trim() set is taken from both ends, as reasonGiven compares it.
+     * $spec: 'mark' ('point' or 'comma' on a number field, else absent),
+     * 'caseSensitive' and 'digits' (confirmKey). A checkbox map, a null or a
+     * boolean reads as blank. The browser's twin is QRID_confirmVerdict;
+     * both read tests/confirm_fixture.json.
+     */
+    public static function confirmVerdict(array $spec, $first, $second, array $codes = [])
+    {
+        $a = (is_string($first) || is_int($first) || is_float($first)) ? (string) $first : '';
+        $b = (is_string($second) || is_int($second) || is_float($second)) ? (string) $second : '';
+        if (!self::isBlank($a) && isset($codes[trim($a)])) return 'none';
+        if (self::isBlank($a)) return (self::isBlank($b) || isset($codes[trim($b)])) ? 'none' : 'differs';
+        if (self::isBlank($b)) return 'missing';
+        return self::confirmKey($spec, $a) === self::confirmKey($spec, $b) ? 'match' : 'differs';
+    }
+
+    /**
+     * The form one @UVCONFIRM entry is compared in. With 'digits' the digits
+     * 0-9 alone, for a phone or mobile-money number typed with or without
+     * spaces, dashes or brackets; an entry with no digit at all is compared
+     * as text. Otherwise lookupKey: trimmed, a number in one written form on
+     * a number field ('mark'), else the text, A-Z folded unless
+     * 'caseSensitive'. The leading "%", "#" and "=" keep the three forms
+     * apart. Twin: QRID_confirmKey.
+     */
+    public static function confirmKey(array $spec, $value)
+    {
+        $v = (string) $value;
+        if (!empty($spec['digits'])) {
+            $d = preg_replace('/[^0-9]+/', '', $v);
+            if (is_string($d) && $d !== '') return '%' . $d;
+        }
+        $mark = isset($spec['mark']) && ($spec['mark'] === 'point' || $spec['mark'] === 'comma') ? $spec['mark'] : null;
+        return self::lookupKey($v, empty($spec['caseSensitive']), $mark);
     }
 
     /**
