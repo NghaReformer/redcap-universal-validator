@@ -4098,16 +4098,21 @@ class UniversalValidator extends AbstractExternalModule
 
     /**
      * The fields the branching logic of a @UVREQUIRED rule's fields reads,
-     * for the audit's and the scan's read sets. Other modes judge a value,
-     * and a hidden field has none once REDCap erased it.
+     * for the audit's and the scan's read sets, and of both fields of a
+     * @UVCONFIRM pair, whose "missing" judges a blank second entry as
+     * @UVREQUIRED judges a blank (findingsConfirm). Other modes judge a
+     * value, and a hidden field has none once REDCap erased it.
      *
      * @return string[]
      */
     private function requiredBranchingRefs($pid, array $r)
     {
-        if (!empty($r['configError']) || ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'required') return [];
+        $mode = ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '');
+        if (!empty($r['configError']) || ($mode !== 'required' && $mode !== 'confirm')) return [];
+        $fields = (isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [];
+        if ($mode === 'confirm' && ($of = self::confirmOfOf($r)) !== null) $fields[] = $of;
         $out = [];
-        foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+        foreach ($fields as $f) {
             $b = $this->branchingOf($pid, $f);
             if ($b === null || !is_array($b['ast'])) continue;
             foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
@@ -6435,13 +6440,27 @@ class UniversalValidator extends AbstractExternalModule
     const CONFIRM_NUMBER_VALIDATIONS = '/^(?:int|integer|float|number(?:_[1-9]dp)?(?:_comma_decimal)?)$/D';
 
     /**
-     * @UVCONFIRM "field" hook: "of" cannot name the field itself.
+     * @UVCONFIRM "field" hook: "of" cannot name the field itself, and the
+     * "when" may read neither entry. A condition on the second entry turns
+     * the check off as soon as something is typed there ("[phone2]=''"),
+     * and one on the first decides from the very value being confirmed.
      */
     private function annotateConfirmField(array $frag, $name, array $meta, $pid)
     {
-        if (self::confirmOfOf($frag) === $name) {
+        $of = self::confirmOfOf($frag);
+        if ($of === $name) {
             return ['error' => '"of" names this field itself — put ' . AnnotationRules::TAG_CONFIRM . ' on a second field where the value is typed again, e.g. '
                 . AnnotationRules::TAG_CONFIRM . '=[' . $name . '] on "' . $name . '_confirm".', '_tag' => AnnotationRules::TAG_CONFIRM];
+        }
+        if (isset($frag['when']) && is_string($frag['when']) && $frag['when'] !== '') {
+            $p = Logic::parse($frag['when'], ModeRegistry::condOptions('when', ['arith' => true]));
+            foreach (!empty($p['ok']) ? Logic::referencedFields($p['ast']) : [] as $ref) {
+                $f = (string) $ref[0];
+                if ($f !== $name && $f !== $of) continue;
+                return ['error' => '"when" reads [' . $f . '], ' . ($f === $name ? 'the second entry' : 'the first entry')
+                    . ' — a condition on either entry turns the comparison on or off by the values being compared; base it on another field.',
+                    '_tag' => AnnotationRules::TAG_CONFIRM];
+            }
         }
         return $frag;
     }
@@ -6456,7 +6475,9 @@ class UniversalValidator extends AbstractExternalModule
      * marked too, or an export that leaves identifiers out still carries the
      * copy. Both fields must be typed by the person (confirmFieldProblem),
      * and nothing around this field may show the first entry: its label,
-     * note, section header or @PLACEHOLDER piping "of". Whether each field is
+     * note, section header or @PLACEHOLDER piping "of", or a field REDCap
+     * works out from it (confirmEchoes; the page hides those, named in
+     * confirmEcho, while it hides the first entry). Whether each field is
      * confirmed once, whether a save writes either, and whether both are on
      * one survey page is asked once every rule is known (confirmPairs).
      */
@@ -6505,19 +6526,28 @@ class UniversalValidator extends AbstractExternalModule
             $why = self::confirmFieldProblem($dd[$f], $who);
             if ($why !== null) return $err($why);
         }
-        $pipe = '/\[' . preg_quote($of, '/') . '(?=[\]:(])/';
+        // the fields on this form that REDCap works out from the first entry
+        // and shows; the page hides them while it hides the first entry
+        unset($frag['confirmEcho']);
+        $echoes = self::confirmEchoes($dd, $form, $of, $name);
+        if ($echoes) $frag['confirmEcho'] = $echoes;
+        $shown = array_merge([$of], $echoes);
+        $pipe = '/\[(' . implode('|', array_map(function ($f) { return preg_quote($f, '/'); }, $shown)) . ')(?=[\]:(])/';
+        $what = function ($f) use ($of) {
+            return '"[' . $f . ']"' . ($f === $of ? '' : ' (worked out from "[' . $of . ']")');
+        };
         $where = ['field_label' => 'label', 'field_note' => 'field note', 'section_header' => 'section header'];
         foreach ($where as $col => $words) {
-            if (isset($dd[$name][$col]) && preg_match($pipe, (string) $dd[$name][$col])) {
-                return $err('this field\'s ' . $words . ' pipes "[' . $of . ']" — it would show the first entry beside the box where it is typed again; take the piping out.');
+            if (isset($dd[$name][$col]) && preg_match($pipe, (string) $dd[$name][$col], $pm)) {
+                return $err('this field\'s ' . $words . ' pipes ' . $what($pm[1]) . ' — it would show the first entry beside the box where it is typed again; take the piping out.');
             }
         }
         // @PLACEHOLDER='...' or "...": REDCap pipes into the text it shows in the empty box
         $raw = isset($dd[$name]['field_annotation']) ? (string) $dd[$name]['field_annotation'] : '';
         if (stripos($raw, '@PLACEHOLDER') !== false && preg_match_all('/@PLACEHOLDER\s*=\s*(["\'])(.*?)\1/is', $raw, $mm)) {
             foreach ($mm[2] as $text) {
-                if (preg_match($pipe, $text)) {
-                    return $err('this field\'s @PLACEHOLDER pipes "[' . $of . ']" — it would show the first entry in the box where it is typed again; take the piping out.');
+                if (preg_match($pipe, $text, $pm)) {
+                    return $err('this field\'s @PLACEHOLDER pipes ' . $what($pm[1]) . ' — it would show the first entry in the box where it is typed again; take the piping out.');
                 }
             }
         }
@@ -6525,11 +6555,64 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * The fields on $form, other than the pair, whose shown value REDCap
+     * works out from the first entry $of: a calc field whose equation reads
+     * it, a @CALCTEXT or @CALCDATE whose expression reads it, a @DEFAULT,
+     * @SETVALUE or @PREFILL whose text pipes it, and, in turn, any such field
+     * that reads one of those. REDCap recalculates the calcs as the first
+     * entry is typed, so they would show it while its box is hidden; the
+     * page hides them with it (confirmEcho). Reads are looked for in those
+     * expressions only, not in the rest of the annotation. In dictionary
+     * order, each once.
+     *
+     * @return string[]
+     */
+    private static function confirmEchoes(array $dd, $form, $of, $name)
+    {
+        $reads = [];
+        foreach ($dd as $g => $meta) {
+            $g = (string) $g;
+            if ($g === $name || $g === $of || !is_array($meta)) continue;
+            if ((isset($meta['form_name']) ? (string) $meta['form_name'] : '') !== $form) continue;
+            $text = '';
+            if ((isset($meta['field_type']) ? (string) $meta['field_type'] : '') === 'calc') {
+                $text .= ' ' . (isset($meta['select_choices_or_calculations']) ? (string) $meta['select_choices_or_calculations'] : '');
+            }
+            $ann = isset($meta['field_annotation']) ? (string) $meta['field_annotation'] : '';
+            if ($ann !== '' && preg_match('/@(?:CALCTEXT|CALCDATE|DEFAULT|SETVALUE|PREFILL)(?![\w-])/i', $ann)) {
+                foreach (self::annotationTags($ann, ['CALCTEXT', 'CALCDATE']) as $t) $text .= ' ' . (string) $t[1];
+                if (preg_match_all('/@(?:DEFAULT|SETVALUE|PREFILL)\s*=\s*(["\'])(.*?)\1/is', $ann, $vm)) $text .= ' ' . implode(' ', $vm[2]);
+            }
+            if (strpos($text, '[') === false) continue;
+            if (preg_match_all('/\[([a-z][a-z0-9_]*)(?=[\]:(])/', $text, $m)) $reads[$g] = array_unique($m[1]);
+        }
+        $echo = [$of => true];
+        $out = [];
+        do {
+            $grew = false;
+            foreach ($reads as $g => $refs) {
+                if (isset($echo[$g])) continue;
+                foreach ($refs as $r) {
+                    if (!isset($echo[$r])) continue;
+                    $echo[$g] = true;
+                    $out[] = $g;
+                    $grew = true;
+                    break;
+                }
+            }
+        } while ($grew);
+        $order = array_flip(array_map('strval', array_keys($dd)));
+        usort($out, function ($x, $y) use ($order) { return $order[$x] - $order[$y]; });
+        return $out;
+    }
+
+    /**
      * Why a field cannot hold one of the two entries of a @UVCONFIRM pair
      * ($who names it in the refusal), or null: the person must type it. Not
      * a field REDCap or an app fills in itself (JUSTIFY_FILLED_TAGS and
-     * families), a read-only one, one @HIDDEN, @HIDDEN-FORM or @HIDDEN-SURVEY
-     * hides, one that searches an ontology (its search box writes its pick
+     * families), a read-only one, one @HIDDEN, @HIDDEN-FORM, @HIDDEN-SURVEY or
+     * @HIDDEN-APP hides (@HIDDEN-PDF hides nothing on a page, and is allowed),
+     * one that searches an ontology (its search box writes its pick
      * into the field), one the module numbers (@UVCOUNTER), nor one locked
      * after its first save (@UVWRITEONCE), since a slip in either entry
      * could not be put right. @PASSWORDMASK is allowed. REDCap's tags are
@@ -6549,7 +6632,7 @@ class UniversalValidator extends AbstractExternalModule
         if (preg_match('/@(READONLY(?:-[A-Z]+)?)(?![\w-])/i', $raw, $m)) {
             return $who . ' has @' . strtoupper($m[1]) . $inValue($m[1]) . ' — the person cannot type there.';
         }
-        if (preg_match('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', $raw, $m)) {
+        if (preg_match('/@HIDDEN(-FORM|-SURVEY|-APP)?(?![\w-])/i', $raw, $m)) {
             $t = 'HIDDEN' . (isset($m[1]) ? strtoupper($m[1]) : '');
             return $who . ' has @' . $t . $inValue($t) . ' — the person cannot type an entry into a hidden field.';
         }
@@ -6638,10 +6721,15 @@ class UniversalValidator extends AbstractExternalModule
      * value saved in its "of" field, and the two must be equal
      * (Logic::confirmVerdict, with the rule's compare, case and number mark).
      * A first entry with no second is "missing", any other difference
-     * "differs"; nothing is found while the first is blank or holds a
-     * Missing Data Code and the second is blank or a code too. An "of" that
-     * this context could not read is a rule problem, never a finding. The
-     * module never changes either value.
+     * "differs"; nothing is found while the first is blank and the second is
+     * blank or a Missing Data Code, or the first holds a code and the second
+     * is blank or the same code. A pair whose row REDCap's branching logic
+     * hides, either field's, is not judged, as on the page; a branching
+     * logic the module cannot read the way REDCap does makes the pair a rule
+     * problem (branchingShows), and so do Missing Data Codes that could not
+     * be read, since a code would then read as a value. An "of" that this
+     * context could not read is a rule problem, never a finding. The module
+     * never changes either value.
      */
     private function findingsConfirm(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
@@ -6658,10 +6746,30 @@ class UniversalValidator extends AbstractExternalModule
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => '"of" ' . self::resolutionProblem($state, $of)];
                 continue;
             }
-            if ($codes === null) $codes = $this->missingDataCodes($project_id);
+            if ($codes === null) {
+                $codes = $this->missingDataCodes($project_id);
+                $unread = isset($this->configUnread[(int) $project_id]) ? $this->configUnread[(int) $project_id] : [];
+                if (isset($unread['the missing data codes']) || isset($unread['the project\'s design'])) $codes = false;
+            }
+            if ($codes === false) {
+                $out['unconfigurable'][] = ['fields' => [$field], 'why' => 'the project\'s Missing Data Codes could not be read, so a code'
+                    . ' would read as a value; the two entries are not compared here.'];
+                continue;
+            }
             $second = isset($values[$field]) ? $values[$field] : null;
             $verdict = Logic::confirmVerdict($spec, isset($values[$of]) ? $values[$of] : null, $second, $codes);
             if ($verdict !== 'missing' && $verdict !== 'differs') continue;
+            $hidden = false;
+            foreach ([$field, $of] as $f) {
+                $shown = $this->branchingShows($project_id, $f, $values, $resolution);
+                if ($shown === false) { $hidden = true; break; }
+                if (is_string($shown)) { $hidden = str_replace('the requirement is not checked here', 'the two entries are not compared here', $shown); break; }
+            }
+            if (is_string($hidden)) {
+                $out['unconfigurable'][] = ['fields' => [$field], 'why' => $hidden];
+                continue;
+            }
+            if ($hidden) continue;
             $out['invalid'][] = ['field' => $field, 'value' => is_scalar($second) ? (string) $second : '',
                 'algo' => 'confirm', 'type' => 'confirm', 'reason' => $verdict];
         }

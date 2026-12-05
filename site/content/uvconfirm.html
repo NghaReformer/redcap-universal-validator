@@ -27,25 +27,28 @@ refused.</p>
     with the same validation, and cannot be the field itself or the record ID field. Both
     fields must be typed by the person, so the module refuses a field REDCap or MyCap
     fills in itself, a field with any form of <code>@READONLY</code>, a field with
-    <code>@HIDDEN</code>, <code>@HIDDEN-FORM</code> or <code>@HIDDEN-SURVEY</code>, a
+    <code>@HIDDEN</code>, <code>@HIDDEN-FORM</code>, <code>@HIDDEN-SURVEY</code> or
+    <code>@HIDDEN-APP</code>, a
     field that searches an ontology, and a field with <code>@UVCOUNTER</code> or
     <code>@UVWRITEONCE</code>. A first field marked Identifier needs the second marked
     too. One field confirms each first entry, and a second entry cannot be the first
     entry of another pair. On a survey shown one section per page, both fields must be
     in one section</td></tr>
 <tr><td><code>compare</code></td><td><code>"exact"</code> (the default) or
-    <code>"digits"</code>, which compares only the digits 0 to 9, so
-    <code>677 12 34 56</code> and <code>677-123-456</code> match. Not on a field with a
+    <code>"digits"</code>, which compares only the digits, so
+    <code>677 12 34 56</code> and <code>677-123-456</code> match; a digit of another
+    script is kept as typed. Not on a field with a
     number validation, whose entries compare as numbers already</td></tr>
 <tr><td><code>paste</code></td><td><code>"refuse"</code> (the default) turns off paste,
-    drag and drop and autocomplete in the second field; <code>"allow"</code> lets them
-    through. Copy, cut and drag out of the hidden first entry are refused either
-    way</td></tr>
+    drag and drop and suggested text in the second field while the first entry holds a
+    value, and autocomplete in both fields; <code>"allow"</code> lets them through. Copy, cut and drag out
+    of either entry are refused until the two match, either way</td></tr>
 <tr><td><code>blockSave</code></td><td><code>"hard"</code> (the default) holds the save
     while the entries differ; <code>"confirm"</code> asks first; <code>"off"</code> only
     shows the note</td></tr>
 <tr><td><code>when</code></td><td>The entries are compared only while the condition
-    holds</td></tr>
+    holds. It may not read either entry, and paste stays refused while it is
+    false</td></tr>
 <tr><td><code>message</code></td><td>Replaces the note shown while the entries differ.
     It may be a map of language ids to texts</td></tr>
 <tr><td><code>caseSensitive</code></td><td>Letter case counts. Without it, A to Z
@@ -55,8 +58,9 @@ refused.</p>
 </div>
 
 <p>The tag takes no <code>references</code>. The second field's label, field note,
-section header and <code>@PLACEHOLDER</code> may not pipe the first entry, which would
-show it beside the box where it is typed again.</p>
+section header and <code>@PLACEHOLDER</code> may not pipe the first entry, nor a field
+REDCap works out from it, which would show it beside the box where it is typed
+again.</p>
 
 <h2>How the entries are compared</h2>
 
@@ -65,27 +69,34 @@ show it beside the box where it is typed again.</p>
     <code>compare</code> is <code>"digits"</code>.</li>
 <li>On a field with an integer or number validation the entries compare as numbers:
     <code>5</code>, <code>5.0</code> and <code>05.00</code> match.</li>
-<li>Nothing is compared while the first entry is blank or holds a missing data code.
-    A second entry typed with no first entry is a difference, and so is a missing
-    data code typed second against a value. A first entry with no second entry is
-    not confirmed, and the save is held as for a difference.</li>
+<li>A code in one entry is matched only by the same code or a blank in the other:
+    a value typed second against a missing data code is a difference, and so is a
+    code typed second against a value. A second entry typed with no first entry is a
+    difference. A first entry with no second entry is not confirmed, and the save is
+    held as for a difference.</li>
 </ul>
 
 <h2>On the form</h2>
 
 <ul>
-<li>Once the first field holds a value, it shows as dots with a Show button beside
-    it, and a note under the second field asks for the value again, from the source.
-    The field's type is never changed, so REDCap's validation, date picker and
-    branching logic go on working. REDCap's live piping of the first entry elsewhere
-    on the page is hidden too.</li>
+<li>Once the person leaves the first field holding a value the second does not
+    match, it shows as dots with a Show button beside it, and a note under the second
+    field asks for the value again, from the source. A second entry typed before the
+    first is hidden the same way until the first is typed. Show reveals the text
+    until the value changes. The field's type is never changed, so REDCap's
+    validation, date picker and branching logic go on working.</li>
+<li>What would show the first entry elsewhere on the page is hidden with it:
+    REDCap's live piping of it, also when drawn later, and the fields REDCap works
+    out from it, such as a calc field or <code>@CALCTEXT</code> that reads it.</li>
+<li>Copy, cut and drag out of either entry are refused until the two match, so a
+    value typed once cannot be copied into the other box.</li>
 <li>The entries are compared when the person leaves either field and at save, never
     while a field is being typed in. A match shows the first entry again with "The two
     entries match." A difference keeps it hidden and holds the save. When three second
     entries in a row differ, the note adds that the first entry may be the wrong
     one.</li>
 <li>A first field with <code>@PASSWORDMASK</code> is a password box already and gets
-    no Show button.</li>
+    no Show button; its live piping is hidden all the same.</li>
 <li>On a survey, Previous Page and Save &amp; Return Later are not held.</li>
 <li>WCAG 2.2 success criterion 3.3.7 (Redundant Entry) allows asking for information
     twice where typing it again is essential. Double entry to catch typing slips is
@@ -96,6 +107,7 @@ show it beside the box where it is typed again.</p>
 
 <p>The post-save audit logs a pair that differs, or a first entry with no second, as a
 finding on the second field, and the Validation scan lists it as "Entries differ" or
-"Not confirmed". A reason given under <code>@UVJUSTIFY</code> does not stand for
+"Not confirmed". A pair where branching logic hides either field is not judged
+there, as on the form. A reason given under <code>@UVJUSTIFY</code> does not stand for
 <code>@UVCONFIRM</code>, since a reason does not make two different entries
 agree.</p>

@@ -529,6 +529,49 @@ namespace INSPIRE\UniversalValidator\Scan {
     }
     check('config.json: the description names every action tag (not: ' . json_encode($unnamed) . ')',
         count($config['action-tags']) >= 11 && $unnamed === []);
+
+    /* TD-7: the counts of tags the docs give, from php/modes.json. "The other
+       N" before "action tags only" or "exist only as action tags" counts the
+       tags the Configure dialog cannot set up, and a list in brackets after it
+       names exactly those; the README's heading "The other N tags." counts
+       every tag but @UVALIDATE. */
+    $modeList = json_decode((string) $read('php/modes.json'), true);
+    $allTags = [];
+    $actionOnly = [];
+    foreach (isset($modeList['modes']) ? $modeList['modes'] : [] as $md) {
+        $allTags[] = (string) $md['tag'];
+        if (empty($md['dialog'])) $actionOnly[] = (string) $md['tag'];
+    }
+    sort($actionOnly);
+    check('build: php/modes.json names each action tag of config.json once',
+        count($allTags) === count($config['action-tags']) && count(array_unique($allTags)) === count($allTags));
+    $wordRe = implode('|', array_keys($numberWords));
+    $counted = 0;
+    foreach ($docs as $doc => $text) {
+        if ($text === null) continue;
+        $flat = preg_replace('/\s+/', ' ', $text);
+        if (preg_match_all('/\bother (' . $wordRe . ') (?:tags )?(?:\(([^)]*)\) )?(?:are action tags only|exist only as action tags)/i', $flat, $mm, PREG_SET_ORDER)) {
+            foreach ($mm as $m) {
+                $counted++;
+                check($doc . ': "the other ' . $m[1] . '" tags that are action tags only are ' . count($actionOnly),
+                    $numberWords[strtolower($m[1])] === count($actionOnly));
+                if (isset($m[2]) && $m[2] !== '') {
+                    preg_match_all('/`(@UV[A-Z]+)`/', $m[2], $tm);
+                    $listed = $tm[1];
+                    sort($listed);
+                    check($doc . ': the list after "the other ' . $m[1] . '" names every tag that is an action tag only', $listed === $actionOnly);
+                }
+            }
+        }
+        if (preg_match_all('/\*\*The other (' . $wordRe . ') tags\.\*\*/i', $flat, $mm, PREG_SET_ORDER)) {
+            foreach ($mm as $m) {
+                $counted++;
+                check($doc . ': "The other ' . $m[1] . ' tags" counts every tag but @UVALIDATE',
+                    $numberWords[strtolower($m[1])] === count($allTags) - 1);
+            }
+        }
+    }
+    check('docs: the tag counts are found to check (' . $counted . ')', $counted >= 5);
     check('config.json: the description is under 1,500 characters and has no long dash (it is ' . strlen($cdesc) . ')',
         strlen($cdesc) < 1500 && preg_match('/[\x{2013}\x{2014}]/u', $cdesc) === 0);
     $outbound = [];

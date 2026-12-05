@@ -176,6 +176,7 @@ namespace {
         'UniversalValidator::findingsConstraint' => 'cond',
         'UniversalValidator::annotateCounterDictionary' => 'cond',
         'UniversalValidator::counterInputs' => 'cond',
+        'UniversalValidator::annotateConfirmField' => 'cond',
         'UniversalValidator::foldRuleConditions' => 'cond',
         'UniversalValidator::settingRowToRule' => 'cond',
         'UniversalValidator::getAnnotationRules' => 'cond',

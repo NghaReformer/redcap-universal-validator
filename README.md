@@ -98,7 +98,7 @@ here, in Excel, and in the browser (same verified engine).
   work as before, and the pictures never leave the device
   ([Camera scanning](#camera-scanning--qr-codes-and-barcodes-into-uvalidate-fields)).
 
-**The other eleven tags.**
+**The other twelve tags.**
 
 - **Cross-field, required and choice rules** — `@UVASSERT` holds a condition
   across fields, `@UVREQUIRED` makes a field required while a condition holds,
@@ -2376,54 +2376,71 @@ record:
   alone. Not the field itself and not the record ID field. Both fields must
   be typed by the person, so the module refuses a field REDCap or MyCap fills
   in itself (the same list as for `@UVJUSTIFY`), a field with any form of
-  `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM` or `@HIDDEN-SURVEY`, a
-  field that searches an ontology, a field with `@UVCOUNTER`, which the module
-  writes a number into, and a field with `@UVWRITEONCE`, where a slip in
-  either entry could not be put right. A first field marked Identifier needs
-  the second marked Identifier too, or an export that leaves identifiers out
-  would still carry the copy. The second field's label, field note, section
-  header and `@PLACEHOLDER` may not pipe the first entry. One field confirms
-  each first entry, a second entry cannot be the first entry of another pair,
-  and on a survey shown one section per page both fields must be in one
-  section.
+  `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or
+  `@HIDDEN-APP`, a field that searches an ontology, a field with
+  `@UVCOUNTER`, which the module writes a number into, and a field with
+  `@UVWRITEONCE`, where a slip in either entry could not be put right. A
+  first field marked Identifier needs the second marked Identifier too, or
+  an export that leaves identifiers out would still carry the copy. The
+  second field's label, field note, section header and `@PLACEHOLDER` may
+  not pipe the first entry, nor a field REDCap works out from it. One field
+  confirms each first entry, a second entry cannot be the first entry of
+  another pair, and on a survey shown one section per page both fields must
+  be in one section.
 - **`compare`**: `"exact"` (the default) compares the two entries trimmed at
   both ends, with A to Z folded unless `caseSensitive` is true. On a field
   with an integer or number validation they compare as numbers, so `5`,
-  `5.0` and `05.00` match. `"digits"` compares only the digits 0 to 9, so
-  `677 12 34 56` and `677-123-456` match; it is refused on a number field.
+  `5.0` and `05.00` match. `"digits"` compares only the digits, so
+  `677 12 34 56` and `677-123-456` match; a digit of another script is kept
+  as typed, so a full-width `１` does not match `1`. It is refused on a
+  number field.
 - **`paste`**: `"refuse"` (the default) turns off paste, drag and drop,
-  the browser's other insertions of text the person did not type, and
-  autocomplete in the second field. `"allow"` lets them through. A barcode
-  reader that types the value as keys works either way. Copy, cut and drag
-  out of the hidden first entry are refused either way.
+  and the browser's other insertions of text the person did not type,
+  suggested text among them, in the second field while the first entry
+  holds a value, and turns autocomplete off in both fields. `"allow"` lets them
+  through. A barcode reader that types the value as keys works either way.
+  Copy, cut and drag out of either entry are refused until the two match,
+  either way.
 - **`blockSave`**: `"hard"` (the default), `"confirm"` or `"off"`, while the
   entries differ or the second is missing. **`when`** compares the entries
-  only while the condition holds. **`message`** replaces the note shown while
-  they differ (a map of language ids to texts is accepted).
-- **On the page.** Once the first field holds a value it shows as dots with a
-  Show button beside it, and a note under the second field asks for the value
-  again, from the source. The field's type is never changed, so REDCap's
-  validation, date picker and branching logic go on working; REDCap's live
-  piping of the first entry elsewhere on the page is hidden too, and a screen
-  reader is told why the field is hidden. A first field with `@PASSWORDMASK`
-  gets no Show button. The entries are compared when the person leaves either
-  field and at save, never while a field is being typed in. A match shows the
-  first entry again with "✓ The two entries match."; a difference keeps it
-  hidden and holds the save, and when three second entries in a row differ
-  the note adds that the first entry may be the wrong one. On a survey,
-  Previous Page and Save & Return Later are not held.
-- **Blank entries and missing data codes.** Nothing is compared while the
-  first entry is blank or holds a missing data code. A second entry typed with
-  no first entry is a difference, and so is a missing data code typed second
-  against a value. A first entry with no second is "not confirmed" and holds
-  the save as a difference does.
+  only while the condition holds; it may not read either entry, and paste
+  stays refused while it is false. **`message`** replaces the note shown
+  while they differ (a map of language ids to texts is accepted).
+- **On the page.** Once the person leaves the first field holding a value
+  the second does not match, it shows as dots with a Show button beside it,
+  and a note under the second field asks for the value again, from the
+  source. A record that opens with a first entry and no matching second
+  shows it hidden from the start. A second entry typed before the first is
+  hidden the same way until the first is typed. Show reveals the text until
+  the value changes. The field's type is never changed, so REDCap's
+  validation, date picker and branching logic go on working. What would
+  show the first entry elsewhere on the page is hidden with it: REDCap's
+  live piping of it, also when drawn later, and the fields REDCap works out
+  from it, such as a calc field or `@CALCTEXT` that reads it. A screen
+  reader is told why the field is hidden. A first field with
+  `@PASSWORDMASK` gets no Show button. The entries are compared when the
+  person leaves either field and at save, never while a field is being typed
+  in. A match shows the first entry again with "✓ The two entries match."; a
+  difference keeps it hidden and holds the save, and when three second entries
+  in a row differ the note adds that the first entry may be the wrong one. On
+  a survey, Previous Page and Save & Return Later are not held.
+- **Blank entries and missing data codes.** A first entry that is blank or
+  holds a missing data code is never hidden. A code in one entry is matched
+  only by the same code or a blank in the other, so a value typed second
+  against a code is a difference, and so is a code typed second against a
+  value. A second entry typed with no first entry is a difference. A first
+  entry with no second is "not confirmed" and holds the save as a
+  difference does.
 - **Accessibility.** WCAG 2.2 success criterion 3.3.7 (Redundant Entry) asks
   that a form not make a person type the same information twice, except where
   typing it again is essential. Double entry to catch typing slips is that
   exception, so use the tag where the second typing is the check.
 - **Audited.** The post-save audit logs a pair that differs, or a first entry
   with no second, as `invalid-id-saved` on the second field, and the
-  Validation scan lists it as "Entries differ" or "Not confirmed". A reason
+  Validation scan lists it as "Entries differ" or "Not confirmed". A pair
+  where branching logic hides either field is not judged there, as on the
+  page. When the project's missing data codes cannot be read, the pair is
+  reported as a rule that could not be checked, and not compared. A reason
   given under `@UVJUSTIFY` does not stand for `@UVCONFIRM`. Configure via
   field annotation only.
 
@@ -3065,9 +3082,10 @@ check-character primitive, but the full runtime path the module actually uses:
   curves and their cap, and `tests/growth_chart_dom_js.cjs` the chart and
   table the browser draws from them.
 - `tests/missing_codes_dom_js.cjs` / `tests/missing_codes_php.php` — a field
-  marked with a missing data code is not judged by any mode, on the page, in
-  the audit, in the scan or by the lookup endpoints; `@UVREQUIRED` counts it
-  as an answer.
+  marked with a missing data code is not judged, on the page, in the audit,
+  in the scan or by the lookup endpoints; `@UVREQUIRED` counts it as an
+  answer. `@UVWRITEONCE`, `@UVCOUNTER` and `@UVCONFIRM` read the code as
+  written, and their own suites test that.
 - `tests/required_dom_js.cjs` and `tests/required_pages_php.php` —
   `@UVREQUIRED`: the notice on a blank field, the gate and composition on the
   page, branching logic in the audit and the scan, and conditions across the

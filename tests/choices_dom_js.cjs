@@ -729,12 +729,22 @@ function r17chk(field, code) {
 {
   const method = makeEl('select'); method.name = 'method';
   ['', '1', '2', '9'].forEach((v) => method.appendChild(option(v)));
-  method.value = '9' + ' '.repeat(50000) + '9';
-  const t0 = Date.now();
+  method.value = '9';
   const env = boot([method], { singleFields: [], pooledFields: [], rules: [{ type: 'choices', fields: ['method'], choicesHide: ['9'], choicesAll: ['1', '2', '9'] }] });
-  env.NS.validators.method.test();
-  const ms = Date.now() - t0;
-  check('50,000 spaces in a choice value: checked in under 250 ms (took ' + ms + ' ms)', ms < 250);
+  // One value with 50,000 spaces is timed against 100 values with 500, the
+  // same characters in all: a trim that retried from every space would take
+  // about 100 times as long for the long one. The best of three runs of each
+  // is taken, so a busy machine slows both alike.
+  function best(fn){
+    let low = Infinity;
+    for(let k = 0; k < 3; k++){ const t0 = process.hrtime.bigint(); fn(); low = Math.min(low, Number(process.hrtime.bigint() - t0) / 1e6); }
+    return low;
+  }
+  const longValue = '9' + ' '.repeat(50000) + '9', shortValue = '9' + ' '.repeat(500) + '9';
+  const tLong = best(() => { method.value = longValue; env.NS.validators.method.test(); });
+  const tShort = best(() => { method.value = shortValue; for(let k = 0; k < 100; k++) env.NS.validators.method.test(); });
+  check('50,000 spaces in a choice value cost no more than ten times 100 values of 500 (took ' + tLong.toFixed(1)
+        + ' ms against ' + tShort.toFixed(1) + ' ms)', tLong < 10 * tShort + 20);
 }
 
 // ---- enhanced survey choices (CHO-ENH) and display kept (CHO-4) -------------

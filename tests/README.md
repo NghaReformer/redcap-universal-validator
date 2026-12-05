@@ -67,6 +67,8 @@ php  tests/confirm_php.php        # @UVCONFIRM verdict vs confirm_fixture.json, 
 node tests/confirm_js.cjs         # @UVCONFIRM verdict, browser twin, same fixture
 node tests/confirm_dom_js.cjs     # @UVCONFIRM page (mask, Show, paste refused, verdict on leaving, save guard)
 php  tests/confirm_module_php.php # @UVCONFIRM hooks, pairing across the project, audit and scan
+php  tests/confirm_live_twin_php.php  # @UVCONFIRM live run sheet: every answer, from the module
+node tests/confirm_live_twin_js.cjs   # @UVCONFIRM live run sheet: every note, hold and refusal, from the engine
 python3 tests/confirm_mutations.py  # @UVCONFIRM: every mutation must make a named suite fail
 php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger
 php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
@@ -1047,26 +1049,64 @@ the project's Missing Data Codes, and the verdict for each: `none`, `match`,
 `missing` or `differs`. `confirm_php.php` holds `Logic::confirmVerdict` to it
 and `confirm_js.cjs` holds `QRID_confirmVerdict` to it, so the page and the
 audit agree on every pair, including trimmed spaces, letter case, digits only,
-numbers in more than one written form, and a long run of spaces, which each
-side must compare in one pass. `confirm_php.php` also covers the grammar, the
-registry entry and the report's sentences.
+numbers in more than one written form, digits of other scripts, Missing Data
+Codes in either entry, and a long run of spaces, which each side must compare
+in one pass: the long run is timed against many short ones, best of three, so
+a busy machine slows both alike. `confirm_php.php` also covers the grammar,
+the registry entry and the report's sentences.
 
 - `confirm_module_php.php` runs the field and dictionary hooks and the project
   pass on data dictionaries built for each refusal: an `of` that is missing,
-  of another type, on another form or the field itself, the record ID field,
-  two validations, an unmarked Identifier copy, fill tags, read-only and
-  hidden fields, ontology search, `@UVCOUNTER` and `@UVWRITEONCE`, piping of
-  the first entry, a first entry confirmed twice, a chain of second entries,
-  and a pair on two survey pages. It then runs the audit and the scan on
-  saved pairs.
+  of another type, on another form or the field itself, the record ID field
+  as either entry, two validations (`integer` among the number ones), an
+  unmarked Identifier copy, fill tags, any form of `@READONLY`, `@HIDDEN`,
+  `@HIDDEN-FORM`, `@HIDDEN-SURVEY` and `@HIDDEN-APP`, ontology search,
+  `@UVCOUNTER` and `@UVWRITEONCE`, piping of the first entry or of a field
+  REDCap works out from it, a `when` that reads either entry, a first entry
+  confirmed twice, a chain of second entries, and a pair on two survey
+  pages. It checks the fields worked out from the first entry the page is
+  told to hide (`confirmEcho`): calc fields, `@CALCTEXT`, `@CALCDATE`,
+  `@DEFAULT`, `@SETVALUE` and `@PREFILL`, in chains and in dictionary order.
+  It then runs the audit and the scan on saved pairs, in a longitudinal
+  project and on a repeating form too, with branching logic hiding either
+  field, Missing Data Codes that cannot be read, and each log mode.
 - `confirm_dom_js.cjs` boots `js/engine.js` on the two fields and checks the
-  four verdicts, the mask (natively and with the overlay), the Show button,
-  live piping hidden, `@PASSWORDMASK`, paste, drop and the browser's other
-  insertions refused and typing let through, copy and cut out of the hidden
-  entry refused, the count of misses, the tick, the save guard at each
-  `blockSave`, a second entry never left judged at save, `when`, hidden rows,
-  partial survey saves, and the rule's message escaped.
-- `confirm_mutations.py` applies 99 mutations to a copy of the code, one at
+  four verdicts, the mask through the browser's style methods and through
+  the fallback overlay (placed only while it hides, selected text kept
+  transparent), the Show button and its name, a new value pressing it off,
+  the second entry hidden while it is typed before the first, live piping
+  and the fields worked out from the first hidden, also when drawn later,
+  `@PASSWORDMASK`, paste, drop and the browser's suggested text refused while
+  the first holds a value and typing let through, copy, cut and drag out of
+  either entry refused until the two match, whatever the `when` gate says,
+  the count of misses, the tick, the save guard at each `blockSave`, a
+  second entry typed and saved without leaving it, the Enter key, a Missing
+  Data Code from REDCap's menu that makes the box read-only, branch
+  conflicts and deferred branches, values changed with no event and
+  branching logic run again, hidden rows, partial survey saves, status
+  regions written only when their text changes, and the rule's message
+  escaped. It never sees either value changed by the module.
+- `confirm_live_twin_php.php` runs the module over
+  `docs/testbed/uvconfirm_test_fields.csv` on a copy of pid 149's events and
+  forms, with REDCap's data and log kept as each save and import of
+  `docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md` leaves them, in the default
+  (hashed) log mode. It checks the 17 configuration errors word for word, the
+  rules each page carries, every `uvalidate-unconfigurable` and
+  `invalid-id-saved` entry of each save (the keyed hash, never the value),
+  that a pair hidden by branching logic is left out, both scans, and the
+  record ID refusal on a scratch project. It writes the page configs to
+  `tests/confirm_live_pages.json` with `--write`, and fails when that file
+  differs from what the module builds now.
+- `confirm_live_twin_js.cjs` boots `js/engine.js` with those configs on a
+  page shaped as REDCap renders the fixture: text boxes, a calc, `@CALCTEXT`
+  and `@DEFAULT` boxes, live piping in labels, a yes/no field, a
+  `@PASSWORDMASK` box, a Missing Data Code set with the box read-only or not,
+  and rows hidden by branching logic. It replays the sheet's typing, pastes,
+  drops, copies, Show clicks, language switches and saves, and checks each
+  line under each field, each hold, each refusal and each line of the alert
+  and the "Save anyway?" dialog. Of section L's device checks it covers the
+  engine's side only, the dot overlay and which `inputType` values are refused.
+- `confirm_mutations.py` applies 174 mutations to a copy of the code, one at
   a time, and fails if the named suite still passes on any of them.
 
 ## `counter_*` — numbering the records that qualify (`@UVCOUNTER`)
