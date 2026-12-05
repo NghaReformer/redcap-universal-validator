@@ -84,6 +84,8 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     'uniqueWith', 'uniqueScope', 'uniqueSurveys',
     // @UVUNIQUE "also" (must be the same on every branch: uniformBranchKeys)
     'uniqueAlso',
+    // @UVUNIQUE "max": how many records may share the value
+    'uniqueMax',
     'choicesShow', 'choicesHide', 'choicesAll',
     // 2.2.0 @UVWINDOW
     'windowFrom', 'windowLo', 'windowHi', 'windowUnit', 'windowNotFuture',
@@ -147,6 +149,8 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
     // a rule message's other languages (modes.json textKeys)
     'i18n',
     'uniqueWith', 'uniqueScope', 'uniqueSurveys', 'uniqueRecordAsts',
+    // @UVUNIQUE "max": how many records may share the value
+    'uniqueMax',
     'choicesShow', 'choicesHide', 'choicesAll',
     // 2.2.0 @UVWINDOW
     'windowFrom', 'windowFromOp', 'windowFromOpWhy', 'windowLo', 'windowHi', 'windowUnit', 'windowNotFuture',

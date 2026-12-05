@@ -9974,6 +9974,8 @@ function QRIDUniqueInit(QRID_CONFIG){
              i18n: (cfg.i18n && typeof cfg.i18n === "object") ? cfg.i18n : null,
              localAsts: cfg.uniqueRecordAsts || {},
              uniqueWith: (cfg.uniqueWith && cfg.uniqueWith.length) ? cfg.uniqueWith.slice() : [],
+             /* "max": how many records may share the value (1: none may) */
+             max: (typeof cfg.uniqueMax === "number" && cfg.uniqueMax > 1) ? Math.floor(cfg.uniqueMax) : 1,
              surveys: !!cfg.uniqueSurveys,
              when: (typeof cfg.when === "string" && cfg.when !== "") ? cfg.when : null,
              mode: { unique: true } };
@@ -10049,6 +10051,7 @@ function QRIDUniqueInit(QRID_CONFIG){
         QRID_setModeState(input, "q", "bad");
         /* resp.field: the "also" field the value was found in (staff only). */
         msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
+            : V.max > 1 ? "All " + V.max + " places for this " + (V.uniqueWith.length ? "combination" : "value") + " are taken."
             : "This value is already recorded" +
               (resp.field ? " in field <b>" + QRID_escapeHtml(String(resp.field)) + "</b>" : "") +
               (resp.record ? " (record <b>" + QRID_escapeHtml(String(resp.record)) + "</b>)" : "") + ".");
@@ -10057,7 +10060,7 @@ function QRIDUniqueInit(QRID_CONFIG){
         QRID_setModeState(input, "q", "ok");
         setGuard(false);
         QRID_setModeState(input, "q", "ok");
-        msg.innerHTML = "&#10003; Not used before.";
+        msg.innerHTML = V.max > 1 ? "&#10003; Fewer than " + V.max + " other records hold this value." : "&#10003; Not used before.";
       }
     }
     var activeVariant = null;
@@ -10095,7 +10098,8 @@ function QRIDUniqueInit(QRID_CONFIG){
           if(!QRID_IS_SURVEY) QRID_renderDeferralNotice(msg,input,["Current values cannot resolve record uniqueness. Save and reload to refresh other entries."],"q");
         } else {
           renderResp({used:!valid},V);
-          if(valid) msg.innerHTML = "&#10003; No duplicate among the other saved entries in this record.";
+          if(valid) msg.innerHTML = V.max > 1 ? "&#10003; Fewer than " + V.max + " other saved entries in this record hold this value."
+                                              : "&#10003; No duplicate among the other saved entries in this record.";
         }
         return;
       }
@@ -11330,10 +11334,10 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "blockSave", "when", "whenAst", "assert", "assertAst", "caseSensitive",
                       "exact", "message", "deferred", "deferredWhy", "deferredChecked",
                       "snapshotFields", "i18n", "uniqueWith", "uniqueScope", "uniqueSurveys",
-                      "uniqueRecordAsts", "choicesShow", "choicesHide", "choicesAll",
-                      "windowFrom", "windowFromOp", "windowFromOpWhy", "windowLo", "windowHi",
-                      "windowUnit", "windowNotFuture", "dateType", "dateFormat", "fromType",
-                      "fromFormat", "windowAnchor", "windowPeriod", "windowOffLo",
+                      "uniqueRecordAsts", "uniqueMax", "choicesShow", "choicesHide",
+                      "choicesAll", "windowFrom", "windowFromOp", "windowFromOpWhy", "windowLo",
+                      "windowHi", "windowUnit", "windowNotFuture", "dateType", "dateFormat",
+                      "fromType", "fromFormat", "windowAnchor", "windowPeriod", "windowOffLo",
                       "windowOffHi", "windowWeekStart", "windowNotPast", "snapshotGate",
                       "windowNotFutureOff", "existsLocal", "existsSelfIn", "existsSurveys",
                       "existsReturnFields", "existsReturnNumbers", "whereMessage",

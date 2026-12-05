@@ -166,6 +166,9 @@ class AnnotationRules
      *  each one widens every lookup's read by one field. */
     const MAX_UNIQUE_ALSO = 5;
 
+    /** Highest @UVUNIQUE "max": the most records that may share a value. */
+    const MAX_UNIQUE_MAX = 10000;
+
     /** Safety bound on the show/hide code list, checked before the field's
      *  own choice list is at hand. The real limit is that list: every code
      *  must be one of the field's (annotateChoicesDictionary). The page's work
@@ -653,10 +656,14 @@ class AnnotationRules
      *   @UVUNIQUE=event                 pick a scope (project | dag | event)
      *   @UVUNIQUE={"with":["site"],"scope":"event","when":"...",
      *              "message":"...","blockSave":"hard","surveys":true,
-     *              "also":["typed_id"]}
+     *              "also":["typed_id"],"max":40}
      * "with" makes the key composite (value + those fields together must be
      * unique). "also" looks for the value in those other fields of the other
      * records too, so a value saved in either field counts as used.
+     * "max" lets up to that many records share the value: the rule is broken
+     * when max other records hold it. "max":1 is the rule without it and is
+     * dropped, so such a rule, its revision and its scan groups stay exactly
+     * what they were. "{max}" in the message is filled in here.
      * "surveys" is an explicit OPT-IN: a live used/free answer is
      * record-derived information, so survey respondents only get the check
      * when the designer decides the trade-off is acceptable (the server
@@ -688,13 +695,20 @@ class AnnotationRules
             return ['error' => self::TAG_UNIQUE . ' JSON does not parse ('
                 . json_last_error_msg() . ') — use double quotes around keys and string values.'];
         }
-        $allowed = ['with', 'also', 'scope', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'references'];
+        $allowed = ['with', 'also', 'scope', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'references', 'max'];
         $unknown = array_diff(array_keys($cfg), $allowed);
         if ($unknown) {
             return ['error' => 'unknown ' . self::TAG_UNIQUE . ' option(s): ' . implode(', ', $unknown)
                 . ' — valid: ' . implode(', ', $allowed) . '.'];
         }
         $out = ['type' => 'unique'];
+        if (array_key_exists('max', $cfg)) {
+            if (!is_int($cfg['max']) || $cfg['max'] < 1 || $cfg['max'] > self::MAX_UNIQUE_MAX) {
+                return ['error' => '"max" must be a whole number from 1 to ' . self::MAX_UNIQUE_MAX
+                    . ', unquoted, e.g. "max":40.'];
+            }
+            if ($cfg['max'] > 1) $out['uniqueMax'] = $cfg['max'];
+        }
         if (isset($cfg['with'])) {
             if (!is_array($cfg['with'])) return ['error' => '"with" must be a list of field names, e.g. ["site"].'];
             // Field names are lowercase in REDCap — normalize here so the rule,
@@ -725,8 +739,26 @@ class AnnotationRules
             }
         }
         self::takeCaseSensitive($cfg, $out);
+        self::fillUniqueMax($out);
         $errs = self::checkFragment($out, $opts);
         return $errs ? ['error' => implode(' ', $errs)] : $out;
+    }
+
+    /**
+     * "{max}" in a @UVUNIQUE rule's message, in every language, replaced by
+     * its "max", so the page, the audit and the report show the number
+     * without filling it in themselves. A rule with no "max" keeps its text.
+     */
+    public static function fillUniqueMax(array &$rule)
+    {
+        if (!isset($rule['uniqueMax']) || !is_int($rule['uniqueMax'])) return;
+        $n = (string) $rule['uniqueMax'];
+        if (isset($rule['message']) && is_string($rule['message'])) $rule['message'] = str_replace('{max}', $n, $rule['message']);
+        if (isset($rule['i18n']['message']) && is_array($rule['i18n']['message'])) {
+            foreach ($rule['i18n']['message'] as $lang => $text) {
+                if (is_string($text)) $rule['i18n']['message'][$lang] = str_replace('{max}', $n, $text);
+            }
+        }
     }
 
     /**
@@ -4476,6 +4508,11 @@ class AnnotationRules
         }
         if (isset($frag['uniqueSurveys']) && !is_bool($frag['uniqueSurveys'])) {
             $errors[] = '"surveys" must be true or false (unquoted).';
+        }
+        // 1 never gets here: the parser and the settings row drop it.
+        if (isset($frag['uniqueMax'])
+            && (!is_int($frag['uniqueMax']) || $frag['uniqueMax'] < 2 || $frag['uniqueMax'] > self::MAX_UNIQUE_MAX)) {
+            $errors[] = '"max" must be a whole number from 1 to ' . self::MAX_UNIQUE_MAX . '.';
         }
         return array_merge($errors, self::checkCommon($frag, $opts));
     }

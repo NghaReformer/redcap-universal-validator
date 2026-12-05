@@ -13,6 +13,9 @@
  *   - stale responses are discarded (only the latest request renders),
  *   - surveys: rule inert without the surveys opt-in, active with it,
  *   - a "when" gate turns the whole check on/off live,
+ *   - "max": used and free name the number and never a record, "with" says
+ *     "combination", record scope speaks of the record's entries, and a max
+ *     of 1 keeps the old sentences,
  *   - MODE COMPOSITION: @UVUNIQUE + a check rule on the same field keep
  *     independent block state.
  *
@@ -275,6 +278,127 @@ const JSMO = 'EMStub.UV';
   typed.value = 'P-003';
   typed.fire('change');
   check('also: no field and no record -> the plain message', /This value is already recorded\.$/.test(msg.innerHTML));
+}
+
+// ---- 1c) @UVUNIQUE "max": the wording gives the number, never a record ------
+{
+  const stub = makeTransportStub();
+  const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'M-1';
+  stub.next = { used: true, record: null, max: 40 };
+  const env = boot([pid], {
+    singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['pid'], uniqueMax: 40, blockSave: 'hard' }],
+  }, stub);
+  const msg = uMsg(env, 'pid');
+  check('max used: the places are all taken', /All 40 places for this value are taken\.$/.test(msg.innerHTML)
+    && !/already recorded/.test(msg.innerHTML));
+  check('max used: marked invalid', pid.getAttribute('aria-invalid') === 'true');
+  check('max: the request carries the value only, not the limit', stub.calls.length === 1
+    && Object.keys(stub.calls[0].payload.values).join() === 'pid' && !('max' in stub.calls[0].payload));
+  let ev = submitEv(); env.doc.fire('submit', ev);
+  check('max used: a hard rule traps the save', ev._prevented === true);
+  stub.next = { used: false, record: null, max: 40 };
+  pid.value = 'M-2'; pid.fire('change');
+  check('max free: fewer than 40 other records hold the value', /Fewer than 40 other records hold this value\.$/.test(msg.innerHTML)
+    && !/Not used before/.test(msg.innerHTML));
+  ev = submitEv(); env.doc.fire('submit', ev);
+  check('max free: the save goes through', ev._prevented === false);
+  // A record or a field in the answer is not shown under "max".
+  stub.next = { used: true, record: '7', field: 'scan_id' };
+  pid.value = 'M-3'; pid.fire('change');
+  check('max used: no record and no field is named, whatever the answer carries',
+    /All 40 places for this value are taken\.$/.test(msg.innerHTML) && !/record/.test(msg.innerHTML) && !/scan_id/.test(msg.innerHTML));
+}
+{
+  // With "with" the places are those of the combination.
+  const stub = makeTransportStub();
+  const spec = makeEl('input'); spec.name = 'spec'; spec.value = 'S-1';
+  const site = makeEl('select'); site.name = 'site'; site.value = '2';
+  stub.next = { used: true, record: null, max: 3 };
+  const env = boot([spec, site], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['spec'], uniqueWith: ['site'], uniqueMax: 3, blockSave: 'confirm' }] }, stub);
+  check('max with "with": all places for the combination are taken',
+    /All 3 places for this combination are taken\.$/.test(uMsg(env, 'spec').innerHTML));
+  check('max with "with": the site still travels', stub.calls[0].payload.values.site === '2');
+  stub.next = { used: false, record: null, max: 3 };
+  site.value = '1'; site.fire('change');
+  check('max with "with": the free note is the same as without it',
+    /Fewer than 3 other records hold this value\.$/.test(uMsg(env, 'spec').innerHTML));
+}
+{
+  // The rule's own message wins over the sentence.
+  const stub = makeTransportStub();
+  const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'K-1';
+  stub.next = { used: true, record: null, max: 3 };
+  const env = boot([pid], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['pid'], uniqueMax: 3, message: 'Only 3 kits per site', blockSave: 'hard' }] }, stub);
+  check('max: the rule message wins', /Only 3 kits per site/.test(uMsg(env, 'pid').innerHTML) && !/places/.test(uMsg(env, 'pid').innerHTML));
+}
+{
+  // "max" 1, or anything that is not a number above 1, keeps the old sentences.
+  for (const [label, max] of [['1', 1], ['"5" (a string)', '5'], ['0', 0], ['absent', undefined]]) {
+    const stub = makeTransportStub();
+    const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'O-1';
+    stub.next = { used: true, record: '7' };
+    const rule = { type: 'unique', fields: ['pid'], blockSave: 'hard' };
+    if (max !== undefined) rule.uniqueMax = max;
+    const env = boot([pid], { singleFields: [], pooledFields: [], jsmoName: JSMO, rules: [rule] }, stub);
+    check('max ' + label + ': used keeps "already recorded" with the record',
+      /This value is already recorded \(record <b>7<\/b>\)\.$/.test(uMsg(env, 'pid').innerHTML));
+    stub.next = { used: false, record: null };
+    pid.value = 'O-2'; pid.fire('change');
+    check('max ' + label + ': free keeps "Not used before"', /Not used before\.$/.test(uMsg(env, 'pid').innerHTML));
+  }
+  const stub = makeTransportStub();
+  const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'O-3';
+  stub.next = { used: true, record: null };
+  const env = boot([pid], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['pid'], uniqueMax: 2.7, blockSave: 'hard' }] }, stub);
+  check('max 2.7: read as 2', /All 2 places for this value are taken\.$/.test(uMsg(env, 'pid').innerHTML));
+}
+{
+  // Branches with different limits: the active branch's number is shown.
+  const stub = makeTransportStub();
+  const spec = makeEl('input'); spec.name = 'spec'; spec.value = 'B-1';
+  const arm = makeEl('select'); arm.name = 'arm'; arm.value = '1';
+  stub.next = { used: true, record: null };
+  const env = boot([spec, arm], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['spec'], branches: [
+      { when: "[arm]='1'", uniqueMax: 2, blockSave: 'hard' }, { when: "[arm]='2'", uniqueMax: 5, blockSave: 'hard' }] }] }, stub);
+  check('max branches: the first branch says 2', /All 2 places for this value are taken\.$/.test(uMsg(env, 'spec').innerHTML));
+  arm.value = '2'; arm.fire('change');
+  check('max branches: the second says 5', stub.calls.length === 2 && stub.calls[1].payload.cond.arm === '2'
+    && /All 5 places for this value are taken\.$/.test(uMsg(env, 'spec').innerHTML));
+}
+{
+  // Record scope: the page compares with the other entries itself. The server
+  // sends a clause only for a value max other entries already hold.
+  const stub = makeTransportStub();
+  const field = makeEl('input'); field.name = 'a_val'; field.value = '12';
+  const same = (d) => ['not', ['and', [['cmp', 'same:fold:text', ['ref', 'a_val', null], ['lit', d]]]]];
+  const env = boot([field], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', uniqueMax: 2, blockSave: 'off',
+              uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
+  const msg = uMsg(env, 'a_val');
+  check('max record scope: a value two other entries hold is taken', field.getAttribute('aria-invalid') === 'true'
+    && /All 2 places for this value are taken\.$/.test(msg.innerHTML));
+  field.value = '10'; field.fire('change');
+  check('max record scope: another value has room, said of this record\'s entries',
+    field.getAttribute('aria-invalid') !== 'true' && /Fewer than 2 other saved entries in this record hold this value\.$/.test(msg.innerHTML));
+  check('max record scope: the page asks the server nothing', stub.calls.length === 0);
+  const f1 = makeEl('input'); f1.name = 'a_val'; f1.value = '10';
+  const env1 = boot([f1], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', blockSave: 'off',
+              uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
+  check('record scope without "max": the old free note', /No duplicate among the other saved entries in this record\.$/.test(uMsg(env1, 'a_val').innerHTML));
+  // The server's default message names the number.
+  const f2 = makeEl('input'); f2.name = 'a_val'; f2.value = '12';
+  const env2 = boot([f2], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', uniqueMax: 2, blockSave: 'off',
+              message: 'This value is already held by 2 other events or repeats in this record.',
+              uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
+  check('max record scope: the server\'s message is shown when taken',
+    /already held by 2 other events or repeats in this record\./.test(uMsg(env2, 'a_val').innerHTML));
 }
 
 // ---- 2) custom message wins; composite "with" values travel -----------------
