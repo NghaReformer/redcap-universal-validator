@@ -798,6 +798,7 @@ enforcement:
 @UVUNIQUE=event                                          scope: project | dag | event | record
 @UVUNIQUE={"with":["site"],"message":"Specimen already registered","blockSave":"hard"}
 @UVUNIQUE={"also":["study_id_scan"]}                     also look in other fields
+@UVUNIQUE={"with":["site"],"max":40}                     up to 40 records per site
 ```
 
 - `with` makes the key **composite** — the value plus those fields together
@@ -836,7 +837,39 @@ enforcement:
   they get an answer only when they may open the forms that hold the `also`
   fields. The list of `also` fields is not sent to the page. Each `also` field
   adds entries to the Validation scan's duplicate groups, one per tagged field
-  and per `with`/scope/letter-case combination of the tag's branches.
+  and per `with`/scope/letter-case/`max` combination of the tag's branches.
+- `max` is how many records may share the value (1 to 10000; 1 is the rule
+  without it). The rule is broken once `max` other records hold the value, so
+  `{"with":["site"],"max":40}` takes 40 records per site and refuses a 41st.
+  `with`, `also` and the scope count the way they match, a record counts once
+  however many of its fields or instances hold the value, and
+  `"scope":"record"` counts the record's other entries. `{max}` in the
+  message shows the number. The page says all places are taken, or that fewer
+  than `max` other records hold the value; it never names a record or shows a
+  count, on staff forms or surveys. The live check and the save audit count
+  from the value index a page at a time and stop at `max`: once the field's
+  index entry is built, about `max` keys and `max` records read, whatever the
+  project's size (a composite entry keys the `with` values and the event or
+  group, so another stratum is never read). An entry of more than 20,000
+  values is built by the cron after its first lookup. Under `caseSensitive`, or
+  where a Missing Data Code fills the pages, the index also names records
+  the rule turns down; after 10 such pages the data table finishes the count.
+  Without an index (turned off, or not built yet) they read the field's rows
+  in the data table, up to 50,000 of them (a larger field answers *could not
+  check* and the audit logs it as not checked, as for a duplicate), narrow
+  them to the stratum there, and confirm the
+  records in a few reads that double in size; turning down 5,000 records
+  (system setting `unique-max-table-limit`) without reaching `max` is *could
+  not check*, and so is a value more than ten times that many records hold
+  when a `with` value or scope `dag` would narrow them (telling the stratum
+  reads each of those records' rows). Missing Data Codes are dropped when
+  the field's rows are read. A `max` above 500 (`unique-max-live-limit`) is counted by the
+  Validation scan only. The answer never carries `max`; on a survey, branches
+  with different `max` values on fields of the survey let the respondent
+  test each of those limits, as changing their answers would. The scan reports every record of a value held
+  by more than `max` records as `over-limit`; under `"blockSave":"hard"`
+  each of them holds its next save until the extra records are fixed, as both
+  records of a duplicate do without `max`.
 - **A record is never compared with itself.** Two instances of a repeating
   form, or two events, of one record do not collide under any scope: `SP-1` in
   instances 1 and 2 of a specimen form of one participant is not a duplicate.
@@ -851,10 +884,37 @@ enforcement:
   A record not saved yet belongs to its user's group, so a new record made by a
   user in no group is compared with the ungrouped records. Up to 2.3.0-rc.2 the page
   and the audit compared an ungrouped record with every group, and the scan
-  refused the rule.
+  refused the rule. A Validation scan confined to one Data Access Group reports
+  a rule under `project` or `event` scope as not evaluated, since a duplicate
+  in another group is out of its sight; up to 2.5.0 it checked `event` scope
+  inside the group and could report a clean result.
 - **Privacy posture.** The endpoint answers only for fields carrying a unique
   rule (it cannot be used to probe arbitrary fields for value existence).
   Staff see the colliding record id only when it is inside their own DAG.
+  They are answered only about a field of the form they have open, and only
+  when they may open the forms of the tagged field and the `with` and
+  `also` fields.
+- **Branches.** The answer can tell which branch of a rule applies
+  (branches differ in what they search, how they count and whom they
+  answer), so the server picks the branch as the page does. The page gets a
+  condition on fields it does not show settled on the server (SEC-005). A
+  comparison of a field on the page with a field of a form the user may open
+  stays live there, that field's saved value written in; with a field the
+  user may not read (and on a survey, with any field of another form) it is
+  settled as no answer, never worked out from the saved value (RT-S1). The
+  server folds the conditions the same way and only then reads the values
+  the page sent for its own fields, so a value sent for a field on the page
+  is never tried against a saved field the user cannot read. A rule whose
+  conditions name another event or instance is answered only to a signed-in
+  user who may open every form it reads, and never on a survey.
+- **`max` counts the records of other groups too.** A record REDCap does
+  not hand a group user is compared from its rows in the data table, as for
+  a duplicate (see "Data Access Groups" below): it counts toward `max` when
+  it holds the value, and the `with` values in the same entry, in scope, and
+  it is never named. A read of those rows that fails is *could not check*,
+  unless the records the user can read already fill `max`. Under `dag` such
+  a record is outside the group the rule looks in. A record deleted between
+  the module's reads holds nothing.
 - **A new record is compared with every saved one.** On a new-record page with
   auto-numbering, the record id is REDCap's guess until the save. When another
   user saves a record under that id first, REDCap saves this page under the
@@ -1185,7 +1245,11 @@ the specimen ID on the collection form.
   *could not check* and the save goes through.
 - **Branches.** With several `when` branches, the page sends the values its
   conditions read, so the server answers from the branch the page is enforcing,
-  also on a record not saved yet.
+  also on a record not saved yet. The server folds the conditions as the page
+  does first, as for `@UVUNIQUE`: a value sent for a field on the page counts
+  only where the page reads it live, never against a saved field the user
+  cannot read. A rule whose conditions name another event or instance gets no
+  live answer.
 - **The page config does not say where the rule looks.** `in`, `event`, `scope`,
   `match` and `where` stay on the server, which reads them from the stored rule.
   One exception: when the searched field is on the tagged field's own form,
@@ -1195,7 +1259,8 @@ the specimen ID on the collection form.
   named. On a
   survey a misconfigured rule shows only a general notice, and the "no access"
   reason staff see does not name a form or field.
-- **Who gets an answer.** Signed-in users are answered only when they may open
+- **Who gets an answer.** Signed-in users are answered only about a field of
+  the form they have open, and only when they may open
   every form the lookup reads (the tagged field's own form, the searched
   field, the `match` fields, the `where` fields and the fields `return` copies
   from; a record-ID lookup without `where` needs no extra form), and at most 120 values a minute that the
@@ -2636,8 +2701,8 @@ and a table made by the first lookup would be made inside a person's request.
 - **When the index cannot work** (its tables cannot be read, or the database
   refuses its lock), the cron's summary line says so and the module log gets
   one `uv-lookup-index-unavailable` row a day.
-- **Keys of several fields.** Groundwork for a planned `@UVUNIQUE` count cap.
-  No tag uses it in this release. A value can be kept as one key together with
+- **Keys of several fields.** For `@UVUNIQUE` with `max` and `with`, or
+  with scope `dag` or `event`. A value can be kept as one key together with
   other fields of the same entry (an arm code at one site, say), and with the
   event or the Data Access Group, so a count reads the records of that stratum
   and no others. The entries keyed are the ones the Validation scan reads: an

@@ -90,6 +90,9 @@ node tests/value_parity_dom_js.cjs      # browser half of value_parity_fixture.j
 php  tests/value_parity_php.php         # server half of the same rows, plus browserTrim / jsLength / dialectSplits
 php  tests/required_pages_php.php       # @UVREQUIRED: branching logic in the audit and scan, multi-page survey conditions
 php  tests/unique_scope_php.php         # @UVUNIQUE: "dag" scope, "with" placement, throttle answer, new records, the data-table read, a value another group holds, the bound on whole-field reads, the survey budget and throttle; runs again without the table and through a fake value index
+php  tests/unique_max_php.php           # @UVUNIQUE "max": parse, settings rows, branches and what the answer tells of them, the live count and its limits, the value index's pages, the stratum and chunks of the table read, records a group user's reads leave out, repeating entries, the save audit; runs again without the table and through a fake value index
+php  tests/unique_max_scan_php.php      # @UVUNIQUE "max" in the scan: groups over the cap, group shapes, a scan confined to one group, durable candidates, UniqueFinalizer, the store's cap column
+python tests/unique_max_mutations.py   # @UVUNIQUE "max": 79 mutations of the count, its limits and pages, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4)
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
@@ -370,6 +373,26 @@ holding the value plus one that does not. Every answer must be the same in the
 three runs. `tests/mysql/cases/field_values.php` runs the reader on a real
 server over a table with REDCap's own indexes and asserts each statement's
 plan.
+
+A rule with `"max"` counts the other holders instead, a page at a time
+(`LookupIndex::fieldCandidates`, `LookupIndex::compositeCandidates`), and has
+no export to fall back on. `unique_max_php.php` runs the same three ways: in
+the `--no-table` run no count can be made, so every count answers "could not
+check". The fake index pages its records in byte order after `$after`, at
+most `$limit`, records each call in `$calls`, and can be told to answer
+nothing (`mode = 'null'`), to fill every page with records that hold nothing
+(`mode = 'strangers'`), to put such records first (`pad`), or to name
+records on every page whatever they hold, as keys the index has not dropped
+yet (`extra`). It keys a
+composite entry with the real index's own code (`LookupIndex::compositeMaterials`)
+from the rows the data table would hold, so the repeat map the module hands
+it decides which instances are keyed, as in the real index. The REDCap
+stand-in can confine `getData` to one group (`REDCap::$confineTo`), as REDCap
+does for a user in a Data Access Group, while its data table stays whole, and
+can leave chosen records out of every `getData` (`REDCap::$hide`) or fail the
+reads of named records' rows of one field (`$GLOBALS['__FAIL_AMONG']`). Those
+reads match record names whatever their letter case, as the data table's
+collation does (`uv_among_rows`).
 
 `tests/mysql/cases/lookup_index.php` runs the real index on a real server: the
 first lookup builds a field, one build a request, numbers and letter case,
@@ -1320,7 +1343,7 @@ layout (required files present, development-only trees excluded, namespace
 matching). On each PHP version it also runs the mutation runners,
 `tests/temporal_mutations.py`, `tests/exists_where_mutations.py`,
 `tests/delta_mutations.py`, `tests/writeonce_mutations.py`,
-`tests/justify_mutations.py` and `tests/lookup_index_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/justify_mutations.py`, `tests/lookup_index_mutations.py` and `tests/unique_max_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

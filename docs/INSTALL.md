@@ -322,6 +322,20 @@ system configuration once. The module finds the changes already made, skips
 them, runs the steps that are not DDL (the version-2 and version-8 data
 steps below), verifies the result and records the version.
 
+### Upgrading from 2.5.0 (schema version 11)
+
+Version 11 is one statement: it adds `uv_unique_candidate.cap`, how many
+records may share a value of a `@UVUNIQUE` rule with `"max"`, with an
+`ALTER TABLE ... ADD COLUMN` whose time grows with the rows of
+`uv_unique_candidate` on MySQL 5.7 and on MySQL 8.0 before 8.0.12 (later 8.0
+releases, and MariaDB from 10.3, add the column in place). The statement is
+skipped when the column is already there.
+
+The scan page's health check reports the scan off until the installation is at
+version 11 with `uv_unique_candidate.cap` in place. The scan engine revision is
+`engine-10`: a scan in progress at the upgrade ends at its next work request;
+start it again.
+
 ### Upgrading from 2.4 (schema versions 9 to 10)
 
 Version 9 creates `uv_lookup_def`, the definitions of the value index's

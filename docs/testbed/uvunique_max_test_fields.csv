@@ -1,0 +1,13 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+um_kit,uv_unique_max_test,A. A value up to N records may share,text,Kit ID,,At most 2 records may share a kit. Blocks the third.,,,,,,,,,,,"@UVUNIQUE={""max"":2,""message"":""This kit is already issued to {max} participants"",""blockSave"":""hard""}"
+um_site,uv_unique_max_test,,dropdown,Site,"1, Site A | 2, Site B",,,,,,,,,,,,
+um_arm,uv_unique_max_test,,radio,Arm,"1, Arm 1 | 2, Arm 2",3 places per arm at each site. Asks before saving a fourth.,,,,,,,,,,,"@UVUNIQUE={""with"":[""um_site""],""max"":3,""blockSave"":""confirm""}"
+um_voucher,uv_unique_max_test,,text,Voucher code,,Used at most twice in each Data Access Group.,,,,,,,,,,,"@UVUNIQUE={""scope"":""dag"",""max"":2}"
+um_typed,uv_unique_max_test,,text,Typed ID,,At most 2 records hold it here or in Scanned ID.,,,,,,,,,,,"@UVUNIQUE={""also"":[""um_scanned""],""max"":2}"
+um_scanned,uv_unique_max_test,,text,Scanned ID,,No tag.,,,,,,,,,,,
+um_big,uv_unique_max_test,,text,Large limit,,"A max above 500, so the page does not count it.",,,,,,,,,,,"@UVUNIQUE={""max"":600}"
+um_one,uv_unique_max_test,,text,Max of one,,"""max"":1 is a plain unique rule.",,,,,,,,,,,"@UVUNIQUE={""max"":1}"
+um_bad_zero,uv_unique_max_test,B. Broken tags,text,Max of zero,,Configuration error.,,,,,,,,,,,"@UVUNIQUE={""max"":0}"
+um_bad_text,uv_unique_max_test,,text,Max in quotes,,Configuration error.,,,,,,,,,,,"@UVUNIQUE={""max"":""3""}"
+um_bad_frac,uv_unique_max_test,,text,Max with a fraction,,Configuration error.,,,,,,,,,,,"@UVUNIQUE={""max"":2.5}"
+um_bad_high,uv_unique_max_test,,text,Max above 10000,,Configuration error.,,,,,,,,,,,"@UVUNIQUE={""max"":10001}"
