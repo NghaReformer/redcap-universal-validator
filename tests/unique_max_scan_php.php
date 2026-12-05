@@ -219,14 +219,27 @@ namespace {
         . json_encode($notEvaluated) . ')', $notEvaluated === ['ev1: event', 'ev: event', 'mix: event']);
     check('scan: ...not the scope dag ones, whose duplicates it can see (got ' . json_encode($part['unconfigurable']) . ')',
         !preg_grep('/^dvb?: /', $notEvaluated));
+    $mixWhy = [];
+    foreach ($part['unconfigurable'] as $u) {
+        if (in_array('mix', (array) ($u['fields'] ?? []), true)) $mixWhy[] = (string) ($u['why'] ?? '');
+    }
+    check('scan: ...and of the branched rule it names the branch, not the rule, as not evaluated (got ' . json_encode($mixWhy) . ')',
+        count($mixWhy) === 1 && strpos($mixWhy[0], 'a branch of this rule') === 0
+        && strpos($mixWhy[0], 'the entries that branch applies to were NOT evaluated') !== false);
     // Not evaluated means no finding either, even for the duplicates the
-    // group's own records show.
+    // group's own records show. A branch under scope dag is still checked:
+    // record 1's branch keeps to site_a, where records 2 and 3 hold the value
+    // too, and the scope event branch of records 2 and 3 gives no finding.
     $inA = rows('ev', ['1' => 'E', '2' => 'E', '3' => 'E', '4' => 'E'],
                 ['1' => $g('site_a') + ['ev1' => 'Q', 'mix' => 'M'], '2' => $g('site_a') + ['ev1' => 'Q', 'mix' => 'M'],
-                 '3' => $g('site_a'), '4' => $g('site_b')]);
+                 '3' => $g('site_a') + ['mix' => 'M'], '4' => $g('site_b')]);
     $partA = mk($dict, $inA)->scanProject(149, 11);
-    check('scan: ...and reports no finding for them, though three site_a records share the value (got ' . json_encode(hits($partA)) . ')',
-        hits($partA) === []);
+    check('scan: ...and reports no finding for them, though three site_a records share the value, but finds the duplicate of the scope dag branch (got ' . json_encode(hits($partA)) . ')',
+        hits($partA) === ['1:mix:duplicate-value']);
+    $wholeA = mk($dict, $inA)->scanProject(149);
+    check('scan: ...as the whole project\'s scan finds it, beside the ones a group cannot see (got ' . json_encode(hits($wholeA)) . ')',
+        in_array('1:mix:duplicate-value', hits($wholeA), true) && in_array('2:mix:duplicate-value', hits($wholeA), true)
+        && in_array('3:mix:duplicate-value', hits($wholeA), true));
     // The report's label for each reason (modes.json issueLabels).
     check('scan: a value held more often than "max" allows has its own label, a duplicate keeps its own (got '
         . json_encode([\INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'over-limit'), \INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'duplicate-value')]) . ')',
