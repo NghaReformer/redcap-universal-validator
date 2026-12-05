@@ -1118,6 +1118,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -1583,6 +1605,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -2041,6 +2085,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -2505,6 +2571,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -2969,6 +3057,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -3387,6 +3497,28 @@
                 "configError": "this check is not set up correctly; the study team can see the details on the data entry form."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -3872,6 +4004,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",
@@ -4339,6 +4493,28 @@
                 "configError": "@UVJUSTIFY on \"uj_bad_none\": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)."
             }
         ],
+        "enterFields": {
+            "uj_pool": ", "
+        },
+        "scanFields": {
+            "uj_id": {
+                "mode": "single"
+            },
+            "uj_pool": {
+                "mode": "multiple",
+                "separator": ", "
+            },
+            "uj_code": {
+                "mode": "single"
+            }
+        },
+        "scanner": {
+            "camera": "/x/js/camera.js?v=stamp",
+            "scanner": "/x/js/scanner.js?v=stamp",
+            "worker": "/x/js/scanner-worker.js?v=stamp",
+            "decoder": "/x/js/vendor/zxing-wasm/zxing-reader.js?v=stamp",
+            "wasm": "/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=stamp"
+        },
         "clock": {
             "today": "2026-10-26",
             "now": "2026-10-26 12:00:00",

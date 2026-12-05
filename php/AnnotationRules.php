@@ -17,9 +17,12 @@
  * keepChars, idLengths (list or "10, 12"), idMinLen, idMaxLen, expectedIds,
  * blockSave ("off"|"confirm"|"hard"), when (a REDCap-style condition — the
  * rule validates only while it is true, see php/Logic.php), suggestFix
- * (boolean; opt IN to the "should end in X" check-character hint), note. A
- * malformed value becomes a visible per-field configuration error — never a
- * silently skipped rule.
+ * (boolean; opt IN to the "should end in X" check-character hint), note, scan
+ * (the camera scan button: true, false, "single" or "multiple"; on by default)
+ * and enter (pooled: "separator" or "save"), both read by php/CodeScanner.php.
+ * A malformed value becomes a visible per-field configuration error — never a
+ * silently skipped rule — except in "scan" and "enter", where it is a warning
+ * and the rule keeps checking.
  *
  * Pure static class with no REDCap dependency, unit-tested by
  * tests/annotation_php.php; UniversalValidator::getAnnotationRules() is the thin
@@ -29,6 +32,7 @@
 namespace INSPIRE\UniversalValidator;
 
 require_once __DIR__ . '/CheckCharacter.php';
+require_once __DIR__ . '/CodeScanner.php';
 require_once __DIR__ . '/Logic.php';
 require_once __DIR__ . '/ModeRegistry.php';
 require_once __DIR__ . '/TemporalLogic.php';
@@ -218,7 +222,7 @@ class AnnotationRules
     /** Keys accepted in the JSON form ("pattern" maps to the engine's idPattern). */
     const JSON_KEYS = ['type', 'algorithm', 'source', 'pattern', 'alternates', 'strip', 'keepChars',
                        'idLengths', 'idMinLen', 'idMaxLen', 'expectedIds', 'blockSave', 'when',
-                       'suggestFix', 'note', 'caseSensitive'];
+                       'suggestFix', 'note', 'caseSensitive', 'scan', 'enter'];
 
     /** Keys accepted INSIDE one entry of the "alternates" list. */
     const ALT_KEYS = ['pattern', 'algorithm', 'source', 'strip', 'lengths', 'label'];
@@ -2642,6 +2646,13 @@ class AnnotationRules
             }
             $out['suggestFix'] = $cfg['suggestFix'];
         }
+        // The camera button and Enter in a pooled box: kept as written. A
+        // wrong value is a warning that CodeScanner::fields() reads, not an
+        // error: a typo in an input aid leaves the rule's checks running
+        // (review SR-32).
+        foreach ([CodeScanner::KEY, CodeScanner::ENTER_KEY] as $k) {
+            if (array_key_exists($k, $cfg)) $out[$k] = $cfg[$k];
+        }
         self::takeCaseSensitive($cfg, $out);
 
         foreach (['strip', 'keepChars', 'when', 'note'] as $k) {
@@ -2740,6 +2751,8 @@ class AnnotationRules
             && !in_array($frag['blockSave'], ['off', 'confirm', 'hard'], true)) {
             $errors[] = '"blockSave" must be off, confirm or hard.';
         }
+        // "scan" and "enter" are not checked here: a wrong value is a
+        // warning (CodeScanner::warnings), and the rule keeps checking.
         // Optional "when" condition: syntax, caps, and dialect-subset gating all
         // live in Logic::parse (the normative spec). Dictionary-dependent ref
         // checks (does the field exist, is the checkbox code real) happen in the

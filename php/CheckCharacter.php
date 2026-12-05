@@ -2155,6 +2155,40 @@ class CheckCharacter
         return is_numeric($x) && $x > 0 && floor($x) == $x;
     }
 
+    /**
+     * The one config array both check verdicts read (validateSingleField,
+     * validatePooledField), built from a check rule or one of its branches,
+     * with the module's defaults for the keys it leaves out. The post-save
+     * audit and the scan button's separator (CodeScanner::fields) both build
+     * it here, so the two cannot read a rule differently.
+     */
+    public static function ruleConfig(array $rule)
+    {
+        return [
+            'algorithm'   => isset($rule['algorithm']) && $rule['algorithm'] !== '' ? $rule['algorithm'] : 'iso7064_mod37_36',
+            'source'      => isset($rule['source']) && $rule['source'] !== '' ? $rule['source'] : 'normalized_id',
+            'strip'       => isset($rule['strip']) ? $rule['strip'] : "-/ _|\\",
+            'idPattern'   => isset($rule['idPattern']) ? $rule['idPattern'] : null,
+            'alternates'  => isset($rule['alternates']) ? $rule['alternates'] : null,
+            'keepChars'   => isset($rule['keepChars']) ? $rule['keepChars'] : '',
+            'idLengths'   => isset($rule['idLengths']) ? $rule['idLengths'] : null,
+            'idMinLen'    => isset($rule['idMinLen']) ? $rule['idMinLen'] : null,
+            'idMaxLen'    => isset($rule['idMaxLen']) ? $rule['idMaxLen'] : null,
+            'expectedIds' => isset($rule['expectedIds']) ? $rule['expectedIds'] : null,
+        ];
+    }
+
+    /**
+     * The characters the pooled parser keeps when it cleans a value of the
+     * rule $cfg (a ruleConfig() array), or null when the rule cannot be
+     * parsed. Every other character is dropped before the value is split.
+     */
+    public static function pooledKeep(array $cfg)
+    {
+        $st = self::pooledState($cfg);
+        return $st === null ? null : $st['KEEP'];
+    }
+
     /** Resolve LENS / KEEP / regex from a pooled rule config, or null if unsafe. */
     private static function pooledState(array $cfg)
     {

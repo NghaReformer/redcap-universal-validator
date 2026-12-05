@@ -28,7 +28,7 @@ Validation Toolkit, with every project's settings, rules and log kept.</p>
 <a href="https://github.com/NghaReformer/redcap-universal-validator/releases">releases
 page</a> and unzip it into the server's <code>modules/</code> folder. It holds one folder,
 <code>universal_validator_vX.Y.Z</code>, with <code>config.json</code> at its top level,
-for example <code>redcap/modules/universal_validator_v2.5.0/</code>. Keep that folder
+for example <code>redcap/modules/universal_validator_v2.5.1/</code>. Keep that folder
 name: External Modules reads the module's version from it.</li>
 <li>Go to <strong>Control Center → External Modules → Manage</strong>. The module
 appears as available. Click <strong>Enable</strong>.</li>
@@ -163,6 +163,12 @@ starts:</p>
     <code>@UVEXISTS</code> project aliases and the projects that may look values up here,
     shared reference fields, quiet mode, the notice after a save, and the scan's report
     and retention settings.</li>
+<li>The camera Scan button is on by default on every <code>@UVALIDATE</code> field.
+    <code>camera-scan-hide-all</code> hides it except on rules that ask for it, and
+    <code>camera-scan-text</code> gives its words in other languages. The camera needs
+    https, the <code>.wasm</code> file served as <code>application/wasm</code>, and a
+    server that allows WebAssembly and the camera; the
+    <a href="../camera-scan/">camera scanning page</a> lists what to check.</li>
 </ul>
 
 <p>The examples guide's

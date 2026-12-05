@@ -32,7 +32,7 @@ change with the new name.
 
 | Tag | What it does | Examples |
 |---|---|---|
-| [`@UVALIDATE`](#three-ways-to-configure-pick-per-rule--they-mix-freely) | Checks an ID's check character (ISO 7064, Damm, Verhoeff, Luhn, GS1, ABA, MRZ, ISBN-10) and/or its format pattern, one ID per field or several | [guide](docs/action_tag_validation_examples.md#uvalidate--check-characters-and-format) |
+| [`@UVALIDATE`](#three-ways-to-configure-pick-per-rule--they-mix-freely) | Checks an ID's check character (ISO 7064, Damm, Verhoeff, Luhn, GS1, ABA, MRZ, ISBN-10) and/or its format pattern, one ID per field or several; a [Scan button](#camera-scanning--qr-codes-and-barcodes-into-uvalidate-fields) reads QR codes and barcodes into the field with the camera | [guide](docs/action_tag_validation_examples.md#uvalidate--check-characters-and-format) |
 | [`@UVASSERT`](#cross-field-constraints--the-uvassert-tag) | Checks that a condition across fields holds (end date on or after start date, dose at most the maximum) | [guide](docs/action_tag_validation_examples.md#uvassert--cross-field-constraints) |
 | [`@UVREQUIRED`](#conditional-required--the-uvrequired-tag) | Requires the field, optionally only while a condition holds | [guide](docs/action_tag_validation_examples.md#uvrequired--conditional-required) |
 | [`@UVUNIQUE`](#no-duplicates-across-records--the-uvunique-tag) | Checks that no other record holds the value | [guide](docs/action_tag_validation_examples.md#uvunique--no-duplicates-across-records) |
@@ -91,6 +91,12 @@ here, in Excel, and in the browser (same verified engine).
   jammed together with no separator) into individual IDs at the boundaries where
   the check character verifies, then shows one chip per member with warnings for
   leftover junk, duplicates, and wrong pool size.
+- **Camera scanning**: a Scan button after the box reads a QR code, Data
+  Matrix code or barcode with the camera of the phone or computer in use. On a
+  single-value field one code replaces the value; on a pooled field every code
+  in view is added, a rack of tubes at a time. Typing and hand-held scanners
+  work as before, and the pictures never leave the device
+  ([Camera scanning](#camera-scanning--qr-codes-and-barcodes-into-uvalidate-fields)).
 
 **The other eleven tags.**
 
@@ -588,6 +594,99 @@ Rules worth knowing:
 - The branch semantics are specified normatively in
   [`php/Branching.php`](php/Branching.php); browser and audit implement the
   same table (see Verification).
+
+## Camera scanning — QR codes and barcodes into `@UVALIDATE` fields
+
+REDCap's `@BARCODE-APP` reads a code only in the REDCap Mobile App. Here every
+Text or Notes field with an `@UVALIDATE` rule gets a Scan button in the
+browser, on forms and surveys, with a phone camera or a computer webcam. It
+reads QR codes, Data Matrix codes and the common 1D barcodes (Code 128, Code 39,
+EAN-13 and others). The value it writes is checked like a typed one, so a
+misread code with a check character is caught at once. (Camera scanning is not
+the Validation scan, the project page that checks saved records.)
+
+```text
+@UVALIDATE={"algorithm":"3736"}                                      one code replaces the value
+@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":12}        every code in view is added
+@UVALIDATE={"algorithm":"3736","scan":false}                         no button on this field
+```
+
+- **Single-value fields.** The button opens the camera. Only a code whose
+  centre is inside the aiming frame counts, so the label beside the one aimed
+  at is never written. A 2D code, or a 1D barcode with its own check character
+  (Code 128, Code 93, EAN, UPC), is taken on its first read; Code 39, Codabar
+  and ITF once the same text comes back within three looks. When the rule
+  that applies gives the shape of its IDs (`idPattern`, or a `pattern` on its
+  `alternates`), a code of another shape (a box's EAN-13, a URL) is refused
+  and the camera stays on. With two or more IDs
+  inside the frame, the picture holds still with each ID numbered on it: tap
+  the one to put in, or choose it in the list under the picture. The code
+  replaces the value, with the events, calculations and branching logic of a
+  typed value; a green box shows on the code, the dialog closes a quarter of a
+  second later, and the cursor goes back to the box.
+- **Pooled fields.** The camera stays on and every code on the screen goes in,
+  in reading order (rows from the top, left to right as the labels face the
+  camera), after a separator the module chooses so that it never joins two IDs.
+  The order holds within one picture: a code read only on a later one (a
+  scratched label) goes in after the others, so the field lists IDs in the
+  order they were read, not by rack position; a rack held at a slant keeps its
+  rows. A code already in the field is not added twice. With `expectedIds` the
+  dialog counts "3 of 12 IDs in this field" and turns the camera off when the
+  field is full, and a picture holding more new codes than the field still
+  takes adds none of them and says to move closer, so the next rack in view
+  never fills the field. Without `expectedIds` the scanner cannot tell two racks
+  apart and takes every code it sees. A code in which the rule reads no ID (a
+  box's barcode, a URL), a code holding a character outside printable ASCII,
+  and a code the rule reads as two IDs are refused. The dialog lists the codes
+  added, with Undo last and a box to type a code the camera cannot read; on a
+  computer the dialog opens with the cursor in that box, so a hand-held
+  scanner works there too. After Done the line under the button says how many
+  codes went in.
+- **In the dialog**: zoom from 1× to 4× (the camera's own zoom where it has
+  one, otherwise the picture is enlarged), Light where the camera has a torch,
+  Switch camera, and Use a photo instead. A code going in sounds one high
+  tone, a code already in the field two middle tones, a refused code one low
+  tone; a phone vibrates to match, and the Sound button turns the tones off.
+  A pooled field shows its count on the picture ("3 / 12"). With no code in
+  view for 4 seconds the dialog gives a hint on distance and light, and after
+  a minute with nothing read or pressed the camera turns off until "Turn the
+  camera on". A refused or busy camera gets a Try again button in the dialog,
+  and a code reader that did not load or stopped answering gets Reload the
+  code reader. The device keeps the camera that last read a code, the way it
+  faces, the zoom and the Sound choice for the next scan (in `localStorage`,
+  never a value or a picture). On a phone the buttons stay at
+  the bottom of the screen, and a phone held sideways shows the picture on the
+  left. Escape, Close, leaving the page or hiding the tab stop the camera.
+- **Hand-held scanners.** In a pooled Text field, Enter adds the separator
+  instead of saving the form, so a scanner that ends each code with Enter fills
+  the field. This holds without the camera too. `"enter":"save"` on the rule
+  keeps REDCap's Enter. The separator after the last code comes off when the
+  cursor leaves the box, so the saved value does not end in one, and Enter adds
+  none past the box's `@CHARLIMIT`. Set the scanner's suffix to Enter (CR): a
+  Tab suffix moves to the next field after each code, and a line feed sent as
+  Ctrl+J opens the downloads page in Chrome.
+- **Loaded on first use.** A form page loads nothing new until a button is
+  pressed. The reader (zxing-wasm 3.1.8, MIT, built from zxing-cpp under
+  Apache-2.0; a 946 KB `.wasm`) runs in a Web Worker from the module folder,
+  and no file comes from a CDN. The pictures stay in the browser.
+
+Who decides whether a field shows the button:
+
+| Where | Setting | Effect |
+|---|---|---|
+| Rule | `"scan"`: `true`, `false`, `"single"`, `"multiple"` | `false` hides it; one `false` among the rules on a field wins. A wrong value hides it and shows an amber warning; the rule keeps checking |
+| Configure dialog rule | *Single value and Pooled rules only: hide the camera scan button on this rule's fields* | Writes `"scan":false` |
+| Project | `camera-scan-hide-all` | Only rules that ask for the button with `true`, `"single"` or `"multiple"` keep it |
+| System | `camera-scan-disabled` | No button on any page |
+
+The browser gives the camera only to https pages, so a page on plain http shows
+no button. The server must serve the `.wasm` file as `application/wasm` and
+allow WebAssembly and the camera; [`docs/INSTALL.md`](docs/INSTALL.md) lists
+what to check. The words of the button and the dialog can be changed, per
+Multi-Language Management language, in the project setting *Camera scan
+wording* (`camera-scan-text`); the keys and their English are in
+[`php/scanner_text.json`](php/scanner_text.json). Every option is in the
+[examples guide](docs/action_tag_validation_examples.md#level-10--the-camera-scan-button-scan-enter).
 
 ## Cross-field constraints — the `@UVASSERT` tag
 
@@ -2845,6 +2944,19 @@ check-character primitive, but the full runtime path the module actually uses:
   and junk red, duplicates amber) with their non-color marks.
 - `tests/annotation_php.php` — the `@UVALIDATE` parser and the shared rule
   validator (`checkFragment`) used by every configuration channel.
+- `tests/code_scanner_php.php` — which fields get a camera Scan button and in
+  which mode (`"scan":false` winning across branches and channels, the project
+  and system settings), the separator chosen against the pooled parser, the
+  `enter` key, the wording setting and its catalog. `tests/scanner_dom_js.cjs`
+  drives the button and the dialog on a fake camera and a fake reader: the
+  aiming frame, one read for a 2D code or Code 128 and two for Code 39, the
+  choice between two IDs in the frame, the write with its events, a rack in
+  reading order, Undo last, `expectedIds`, Enter as the separator, the light,
+  the sounds, the idle switch-off, Try again and Reload the code reader,
+  every failure message, and locked or read-only boxes;
+  it also passes on `js/engine.min.js`. `tests/scan_decoder_js.cjs` reads the
+  pictures of `tests/scan_corpus/` with the vendored reader, in a worker and in
+  the page, and checks that nothing is fetched from outside the module.
 - `tests/hook_php.php` — the whole `redcap_save_record` audit path against a
   framework mock that refuses settings reads without an explicit project id:
   privacy modes on success AND exception paths, event/instrument scoping,
@@ -3157,6 +3269,11 @@ under that licence, whose text is
 commits are in [`data/references/who/README.md`](data/references/who/README.md).
 The module reads them as data. If you redistribute the module, keep those
 files, their README and that licence together.
+
+The code reader of the camera Scan button, in
+[`js/vendor/zxing-wasm/`](js/vendor/zxing-wasm/), is zxing-wasm under the MIT
+licence, with its `.wasm` built from zxing-cpp under the Apache License 2.0;
+both licence texts sit beside the files.
 
 What else the module ships from elsewhere, and the licensing questions still
 open, are in [`data/NOTICE.md`](data/NOTICE.md).

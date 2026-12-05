@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  tools/temporal_fake_redcap_form.html - camera scan spike (2026-12-04). TEMPORARY.
+  A stand-in for a REDCap data entry form with one File Upload field, for
+  checking the spike's upload driver on a desktop with no REDCap. It copies
+  only the shape the research found in REDCap 15-17 pages: a field row
+  "<field>-tr" with a hidden input named after the field and an
+  a.fileuploadlink calling filePopUp(field,0,0); filePopUp builds
+  #file_upload holding form#form_file_upload with input[name=myfile];
+  uploadFilePreProcess() "uploads" after 600 ms and, like stopUpload, puts a
+  doc_id in the hidden input and shows the file name. It is not REDCap.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Fake REDCap form</title></head>
+<body>
+<form name="form" id="form">
+  <table><tr id="consent_scan-tr"><td>Consent scan</td><td>
+    <input type="hidden" name="consent_scan" value="">
+    <span id="consent_scan-linknew"><a class="fileuploadlink" href="javascript:;" onclick="filePopUp('consent_scan',0,0);return false;">Upload file</a></span>
+    <span id="consent_scan-link"></span>
+  </td></tr></table>
+</form>
+<input type="hidden" id="field_validation_error_state" value="0">
+<div id="file_upload" style="display:none"></div>
+<script>
+  var restricted_upload_file_types = 'exe,bat';
+  var dataEntryFormValuesChanged = false;
+  var uploadField = null;
+  function filePopUp(field, sig, replace) {
+    uploadField = field;
+    var box = document.getElementById('file_upload');
+    box.innerHTML = '<div>Select a file then click Upload File. Max file size: 32 MB</div>' +
+      '<form id="form_file_upload" method="post" enctype="multipart/form-data" onsubmit="return false;">' +
+      '<input name="myfile" type="file" size="40"><input type="hidden" name="field_name" value="' + field + '"></form>';
+    box.style.display = 'block';
+  }
+  function uploadFilePreProcess() {
+    var input = document.querySelector('#form_file_upload input[name="myfile"]');
+    var f = input && input.files && input.files[0];
+    if (!f) { alert('no file'); return; }
+    setTimeout(function () {
+      window.__lastUpload = { name: f.name, type: f.type, size: f.size };
+      document.forms.form[uploadField].value = '9' + Math.floor(Math.random() * 1000);
+      document.getElementById(uploadField + '-linknew').style.display = 'none';
+      var shown = f.name.length > 34 ? f.name.slice(0, 31) + '...' : f.name;
+      document.getElementById(uploadField + '-link').innerHTML = '<a href="file_download.php" title="' + f.name + '">' + shown + '</a>';
+      document.getElementById('file_upload').style.display = 'none';
+      dataEntryFormValuesChanged = true;
+    }, 600);
+  }
+</script>
+</body></html>

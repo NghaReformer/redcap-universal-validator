@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!--
+  tools/temporal_scan_e2e.html - camera scan, phase 2 (2026-12-04). TEMPORARY.
+  A stand-in for a REDCap form for checking the scan button in a real browser.
+  It uses the real camera (Chrome treats http://localhost as secure; a phone
+  needs https). With ?scene=<name> or ?seq=a,b,c (?every=ms apart) there is
+  no camera: getUserMedia answers a canvas stream that shows pictures from
+  tests/scan_corpus/, for a browser with no camera. ?expect=N sets the Rack
+  rule's expectedIds (3 by default). The engine, the
+  camera dialog, the scanner, the worker and the vendored decoder are the
+  real files. Serve the module folder (python -m http.server) and open
+  /tools/temporal_scan_e2e.html. Not REDCap.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Scan e2e stand-in</title>
+<style>body{font:14px Arial,sans-serif;margin:20px} td{padding:6px;vertical-align:top} input,textarea{width:220px}</style>
+</head><body>
+<form name="form" id="form" onsubmit="return false">
+  <table>
+    <tr id="sid-tr"><td><label id="label-sid">Specimen ID</label></td><td><input type="text" name="sid" value=""></td></tr>
+    <tr id="note-tr"><td><label id="label-note_code">Code on the form</label></td><td><textarea name="note_code"></textarea></td></tr>
+    <tr id="rack-tr"><td><label id="label-rack">Rack</label></td><td><input type="text" name="rack" value=""></td></tr>
+    <tr id="plain-tr"><td><label id="label-plain">No rule</label></td><td><input type="text" name="plain"></td></tr>
+  </table>
+</form>
+<pre id="log"></pre>
+<script>
+  var q = new URLSearchParams(location.search);
+  window.__e2e = { calcs: [], gum: [], fake: q.has('scene') || q.has('seq'), scene: q.get('scene') || 'qr_label', seq: (q.get('seq') || '').split(',').filter(Boolean), every: +(q.get('every') || 1200), shown: [] };
+  window.calculate = function (f) { __e2e.calcs.push('calc:' + f); };
+  window.doBranching = function (f) { __e2e.calcs.push('branch:' + f); };
+  window.dataEntrySubmit = function () { __e2e.calcs.push('save'); };
+  if (__e2e.fake) (function () {
+    var canvas = document.createElement('canvas');
+    canvas.width = 1280; canvas.height = 720;
+    var g = canvas.getContext('2d');
+    var names = __e2e.seq.length ? __e2e.seq : [__e2e.scene];
+    var imgs = names.map(function (n) { var im = new Image(); im.src = '../tests/scan_corpus/' + n + '.png'; return im; });
+    var t0 = null, img = imgs[0];
+    function draw() {
+      if (t0 !== null) { var k = Math.floor((performance.now() - t0) / __e2e.every); img = k < imgs.length ? imgs[k] : null; if (__e2e.shown[__e2e.shown.length - 1] !== k) __e2e.shown.push(k); }
+      g.fillStyle = '#ddd'; g.fillRect(0, 0, canvas.width, canvas.height);
+      if (img && img.complete && img.naturalWidth) {
+        var s = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+        var w = img.naturalWidth * s, h = img.naturalHeight * s;
+        g.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+    var md = navigator.mediaDevices || {};
+    md.getUserMedia = function (c) {
+      __e2e.gum.push(JSON.stringify(c));
+      if (t0 === null) t0 = performance.now();
+      return Promise.resolve(canvas.captureStream(15));
+    };
+    md.enumerateDevices = function () { return Promise.resolve([{ kind: 'videoinput', deviceId: 'canvas' }]); };
+    if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: md });
+  })();
+  window.INSPIRE_VALIDATOR_CONFIG = {
+    singleFields: [], pooledFields: [],
+    rules: [{ type: 'pooled', fields: ['rack'], algorithm: 'iso7064_mod37_36', source: 'normalized_id', strip: '-/ _|\\', idLengths: [8], expectedIds: +(q.get('expect') || 3) },
+            { type: 'single', fields: ['sid'], algorithm: 'iso7064_mod37_36',
+               source: 'normalized_id', strip: '-/ _|\\', blockSave: 'confirm' }],
+    scanFields: { sid: { mode: 'single' }, note_code: { mode: 'single' }, rack: { mode: 'multiple', separator: ', ' } },
+    scanner: {
+      camera: '../js/camera.js?v=e2e', scanner: '../js/scanner.js?v=e2e', worker: '../js/scanner-worker.js?v=e2e',
+      decoder: '../js/vendor/zxing-wasm/zxing-reader.js?v=e2e', wasm: '../js/vendor/zxing-wasm/zxing_reader.wasm?v=e2e'
+    }
+  };
+</script>
+<script src="../js/engine.js?v=e2e"></script>
+</body></html>

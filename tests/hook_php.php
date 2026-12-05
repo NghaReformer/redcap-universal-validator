@@ -4320,6 +4320,214 @@ namespace {
             count($fl) === 1 && ($fl[0]['UniversalValidator::runPageHook|RuntimeException'] ?? 0) === 1);
     }
 
+    // ---- camera scan buttons: the page config (php/CodeScanner.php) ----
+    // The rules' "scan" votes stay on the server; the page gets scanFields
+    // (field => mode, separator) and scanner (asset URLs) only where a field
+    // has a button, and nothing new where none has.
+    {
+        $camDict = [
+            'record_id' => ['field_type' => 'text', 'field_annotation' => '', 'form_name' => 'f'],
+            'sid'       => ['field_type' => 'text', 'field_annotation' => '@UVALIDATE', 'form_name' => 'f'],
+            'rack'      => ['field_type' => 'notes', 'field_annotation' => '@UVALIDATE={"type":"pooled","idLengths":[9]}', 'form_name' => 'f'],
+            'tubes'     => ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"type":"pooled","idLengths":[9],"keepChars":","}', 'form_name' => 'f'],
+            'off'       => ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"scan":false}', 'form_name' => 'f'],
+            'ask'       => ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"scan":true}', 'form_name' => 'f'],
+            'plain'     => ['field_type' => 'text', 'field_annotation' => '', 'form_name' => 'f'],
+            'elsewhere' => ['field_type' => 'text', 'field_annotation' => '@UVALIDATE', 'form_name' => 'other_form'],
+        ];
+        $pageCfg = function ($m, $survey = false) {
+            ob_start();
+            if ($survey) $m->redcap_survey_page_top(149, '2', 'f', 351, null, 'h', null, 1);
+            else $m->redcap_data_entry_form_top(149, '2', 'f', 351, null, 1);
+            $html = ob_get_clean();
+            if (!preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', $html, $mm)) return null;
+            return json_decode($mm[1], true);
+        };
+        $m = newModule([], $camDict, [], 149);
+        $cfg = $pageCfg($m);
+        $sf = $cfg['scanFields'] ?? null;
+        check('camera: a bare @UVALIDATE Text field reads one code', is_array($sf) && ($sf['sid'] ?? null) === ['mode' => 'single']);
+        check('camera: a pooled Notes field reads several, a line break between them', ($sf['rack'] ?? null) === ['mode' => 'multiple', 'separator' => "\n"]);
+        check('camera: a pooled Text field that keeps commas gets a space between codes', ($sf['tubes'] ?? null) === ['mode' => 'multiple', 'separator' => ' ']);
+        check('camera: "scan":false has no button, "scan":true has one', !isset($sf['off']) && isset($sf['ask']));
+        check('camera: a field with no rule, and one on another form, have none', !isset($sf['plain']) && !isset($sf['elsewhere']));
+        $sc = $cfg['scanner'] ?? null;
+        check('camera: the page names the decoder and its .wasm, each with a ?v= stamp',
+            is_array($sc) && isset($sc['decoder'], $sc['wasm'])
+            && strpos($sc['decoder'], '/x/js/vendor/zxing-wasm/zxing-reader.js?v=') === 0
+            && strpos($sc['wasm'], '/x/js/vendor/zxing-wasm/zxing_reader.wasm?v=') === 0);
+        $carries = false;
+        foreach ($cfg['rules'] as $r) {
+            if (array_key_exists('scan', $r)) $carries = true;
+            foreach ($r['branches'] ?? [] as $b) if (array_key_exists('scan', $b)) $carries = true;
+        }
+        check('camera: no rule on the page carries its own "scan" (a server key)', !$carries);
+        $cfg = $pageCfg($m, true);
+        check('camera: a survey page gets the same buttons (D3)', isset($cfg['scanFields']['sid'], $cfg['scanFields']['rack'], $cfg['scanner']['decoder']));
+
+        // the project setting hides the buttons except where a rule asks
+        $m = newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-hide-all' => true]);
+        $cfg = $pageCfg($m);
+        check('camera: hide-all leaves only the field whose rule asks', array_keys($cfg['scanFields'] ?? []) === ['ask']);
+        $m = newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-hide-all' => '1']);
+        check('camera: hide-all read as "1" too', array_keys($pageCfg($m)['scanFields'] ?? []) === ['ask']);
+        // every form a ticked box arrives in (review 2026-12-04, mutants P15 and P15b)
+        foreach ([[1, 'integer 1'], ['true', 'string "true"']] as $c) {
+            $m = newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-hide-all' => $c[0]]);
+            check('camera: hide-all read as ' . $c[1] . ' too', array_keys($pageCfg($m)['scanFields'] ?? []) === ['ask']);
+        }
+        foreach ([[false, 'false'], ['', 'blank'], ['0', 'string "0"'], [0, 'integer 0'], ['false', 'string "false"']] as $c) {
+            $m = newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-hide-all' => $c[0]]);
+            check('camera: hide-all ' . $c[1] . ' leaves the buttons', isset($pageCfg($m)['scanFields']['sid']));
+        }
+        foreach ([[true, 'true'], ['1', 'string "1"'], [1, 'integer 1'], ['true', 'string "true"']] as $c) {
+            $m = newModule([], $camDict, [], 149);
+            $m->systemSettings['camera-scan-disabled'] = $c[0];
+            check('camera: the system setting read as ' . $c[1] . ' removes the buttons', !isset($pageCfg($m)['scanFields']));
+        }
+        foreach ([[false, 'false'], ['0', 'string "0"'], ['', 'blank']] as $c) {
+            $m = newModule([], $camDict, [], 149);
+            $m->systemSettings['camera-scan-disabled'] = $c[0];
+            check('camera: the system setting ' . $c[1] . ' leaves the buttons', isset($pageCfg($m)['scanFields']['sid']));
+        }
+
+        // a deploy that lost one of the scanner's files: no button, no scanner (mutant P25)
+        $m = newModule([], $camDict, [], 149);
+        $dirProp = new \ReflectionProperty($m, 'scanAssetDir');
+        $dirProp->setAccessible(true);
+        $dirProp->setValue($m, sys_get_temp_dir() . '/uv-no-scanner-' . getmypid());
+        $cfg = $pageCfg($m);
+        check('camera: a missing scanner file leaves no scanFields and no scanner', is_array($cfg) && !isset($cfg['scanFields']) && !isset($cfg['scanner']) && !empty($cfg['rules']));
+        // no project: no button (mutant P27)
+        $sb = new \ReflectionMethod($m, 'scanButtons');
+        $sb->setAccessible(true);
+        $someRules = [['type' => 'single', 'fields' => ['sid']]];
+        check('camera: scanButtons with no project id gives nothing', $sb->invoke(newModule([], $camDict, [], 149), $someRules, null, 'f') === []);
+        check('camera: scanButtons with a project id gives the button (the same rules)', isset($sb->invoke(newModule([], $camDict, [], 149), $someRules, 149, 'f')['scanFields']['sid']));
+
+        // the system setting turns every button off and loads nothing
+        $m = newModule([], $camDict, [], 149);
+        $m->systemSettings['camera-scan-disabled'] = true;
+        $cfg = $pageCfg($m);
+        check('camera: the system setting removes every button, "scan":true too, and names no file',
+            is_array($cfg) && !isset($cfg['scanFields']) && !isset($cfg['scanner']) && !empty($cfg['rules']));
+
+        // no button anywhere: the page carries nothing new
+        $noneDict = $camDict;
+        foreach ($noneDict as $k => $v) if (strpos($v['field_annotation'], '@UVALIDATE') === 0) $noneDict[$k]['field_annotation'] = '@UVALIDATE={"scan":false}';
+        $cfg = $pageCfg(newModule([], $noneDict, [], 149));
+        check('camera: a page with no button has no scanFields and no scanner', is_array($cfg) && !isset($cfg['scanFields']) && !isset($cfg['scanner']));
+
+        // the dialog: the box writes "scan":false, and beats a tag on the same field
+        $camRow = function ($fields, $extra = []) {
+            return array_merge([
+                'rule-type' => 'single', 'fields' => $fields, 'fields-csv' => '',
+                'algorithm' => 'iso7064_mod37_36', 'source' => '', 'pattern' => '', 'strip' => '',
+                'keep-chars' => '', 'id-lengths' => '', 'id-min-len' => '', 'id-max-len' => '',
+                'expected-count' => '', 'block-save' => 'off',
+            ], $extra);
+        };
+        $dlgDict = $camDict;
+        $dlgDict['d1'] = ['field_type' => 'text', 'field_annotation' => '', 'form_name' => 'f'];
+        $dlgDict['d2'] = ['field_type' => 'text', 'field_annotation' => '', 'form_name' => 'f'];
+        foreach ([[true, 'bool true'], ['true', 'string "true"'], ['1', 'string "1"']] as $c) {
+            $m = newModule([$camRow(['d1'], ['camera-scan-hide' => $c[0]])], $dlgDict, [], 149);
+            check('camera: the dialog box (' . $c[1] . ') hides the button', !isset($pageCfg($m)['scanFields']['d1']));
+        }
+        $m = newModule([$camRow(['d1', 'd2'])], $dlgDict, [], 149);
+        $sf = $pageCfg($m)['scanFields'] ?? [];
+        check('camera: a dialog rule without the box ticked gives each of its fields a button', isset($sf['d1'], $sf['d2']));
+        $m = newModule([$camRow(['d1'], ['camera-scan-hide' => ''])], $dlgDict, [], 149);
+        check('camera: an unticked box leaves the button', isset($pageCfg($m)['scanFields']['d1']));
+        $both = $dlgDict;
+        $both['d1']['field_annotation'] = '@UVALIDATE={"when":"[record_id]=\'1\'","algorithm":"luhn"}';
+        $m = newModule([$camRow(['d1'], ['camera-scan-hide' => true])], $both, [], 149);
+        $cfg = $pageCfg($m);
+        $branched = false;
+        foreach ($cfg['rules'] as $r) if (($r['fields'] ?? null) === ['d1'] && !empty($r['branches'])) $branched = true;
+        check('camera: a ticked dialog rule beside a tag on one field: branches, and no button (false wins)',
+            $branched && !isset($cfg['scanFields']['d1']));
+        $m = newModule([$camRow(['d1'], ['rule-type' => 'pooled', 'camera-scan-hide' => true, 'id-lengths' => '9'])], $dlgDict, [], 149);
+        $flat = modeFlat([['rule-type' => 'pooled', 'fields' => ['d1'], 'algorithm' => 'iso7064_mod37_36', 'block-save' => 'off', 'id-lengths' => '9']]);
+        $flat['camera-scan-hide'] = [true];   // modeFlat predates the box
+        check('camera: validateSettings accepts the box on a pooled rule', $m->validateSettings($flat) === null);
+
+        // Enter in a pooled text box (review P3-5): enterFields, with or without a button
+        $enterDict = $camDict;
+        $enterDict['rack_off']  = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"type":"pooled","idLengths":[9],"scan":false}', 'form_name' => 'f'];
+        $enterDict['rack_save'] = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"type":"pooled","idLengths":[9],"enter":"save"}', 'form_name' => 'f'];
+        $cfg = $pageCfg(newModule([], $enterDict, [], 149));
+        $ef = $cfg['enterFields'] ?? null;
+        check('camera: every pooled field gets its separator on Enter, "scan":false too; "enter":"save" and single fields do not',
+            $ef === ['rack' => "\n", 'tubes' => ' ', 'rack_off' => ', '], $ef);
+        check('camera: "enter":"save" keeps the button', isset($cfg['scanFields']['rack_save']) && !isset($cfg['scanFields']['rack_off']));
+        $carries = false;
+        foreach ($cfg['rules'] as $r) if (array_key_exists('enter', $r)) $carries = true;
+        check('camera: no rule on the page carries its own "enter" (a server key)', !$carries);
+        $m = newModule([], $enterDict, [], 149);
+        $m->systemSettings['camera-scan-disabled'] = true;
+        $cfg = $pageCfg($m);
+        check('camera: the system setting removes the buttons but not Enter', !isset($cfg['scanFields']) && ($cfg['enterFields'] ?? null) === $ef);
+        $cfg = $pageCfg(newModule([], $enterDict, [], 149, false, ['log-values' => '', 'camera-scan-hide-all' => true]));
+        check('camera: hide-all leaves Enter as it is', ($cfg['enterFields'] ?? null) === $ef);
+        $m = newModule([$camRow(['d1'], ['rule-type' => 'pooled', 'id-lengths' => '9', 'enter-saves' => true]),
+                        $camRow(['d2'], ['rule-type' => 'pooled', 'id-lengths' => '9'])], $dlgDict, [], 149);
+        $cfg = $pageCfg($m);
+        check('camera: the dialog box "Enter saves the form" leaves Enter to REDCap on its fields only',
+            !isset($cfg['enterFields']['d1']) && ($cfg['enterFields']['d2'] ?? null) === ', ' && isset($cfg['scanFields']['d1']), $cfg['enterFields'] ?? null);
+        $m = newModule([$camRow(['d1'], ['enter-saves' => true])], $dlgDict, [], 149);
+        $cfg = $pageCfg($m);
+        check('camera: the box ticked on a single-value rule is ignored, with no warning',
+            !isset($cfg['enterFields']['d1']) && !isset($cfg['scanWarnings']['d1']) && isset($cfg['scanFields']['d1']));
+
+        // review SR-32: a wrong "scan" is a warning on staff pages, and the rule keeps checking
+        $warnDict = $camDict;
+        $warnDict['typo'] = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"scan":"yes"}', 'form_name' => 'f'];
+        $warnDict['mixed'] = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"type":"pooled","idLengths":[9],"scan":"single","enter":"Save"}', 'form_name' => 'f'];
+        $cfg = $pageCfg(newModule([], $warnDict, [], 149));
+        $typoRule = null;
+        foreach ($cfg['rules'] as $r) if (($r['fields'] ?? null) === ['typo']) $typoRule = $r;
+        check('camera: a wrong "scan" leaves the rule checking: no configuration error', is_array($typoRule) && empty($typoRule['configError']), $typoRule);
+        check('camera: ...no button, and a warning for the field', !isset($cfg['scanFields']['typo'])
+            && strpos($cfg['scanWarnings']['typo'][0] ?? '', '"scan" must be') !== false, $cfg['scanWarnings'] ?? null);
+        check('camera: a wrong word and a wrong "enter" on one field: two warnings, no button, Enter is REDCap\'s',
+            count($cfg['scanWarnings']['mixed'] ?? []) === 2 && !isset($cfg['scanFields']['mixed']) && !isset($cfg['enterFields']['mixed']), $cfg['scanWarnings'] ?? null);
+        $cfg = $pageCfg(newModule([], $warnDict, [], 149), true);
+        check('camera: a survey page gets no warning', is_array($cfg) && !isset($cfg['scanWarnings']) && isset($cfg['scanFields']['sid']));
+        $m = newModule([], $warnDict, [], 149);
+        $m->systemSettings['camera-scan-disabled'] = true;
+        check('camera: the warnings show with the buttons off for the system too', isset($pageCfg($m)['scanWarnings']['typo']));
+
+        // review SR-9: the project's wording (camera-scan-text)
+        $words = '{"FR":{"engine.button":"Scanner"},"default":{"camera.close":"Shut"}}';
+        $cfg = $pageCfg(newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => $words]));
+        check('camera: the project wording goes to the page, language ids lower-cased',
+            ($cfg['scannerText'] ?? null) === ['fr' => ['engine.button' => 'Scanner'], 'default' => ['camera.close' => 'Shut']] && !isset($cfg['scannerTextProblems']),
+            $cfg['scannerText'] ?? null);
+        $cfg = $pageCfg(newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => '{"fr":{"engine.button":"Scanner","engine.nope":"X"}}']));
+        check('camera: a key it refuses is named in scannerTextProblems, the rest still sent',
+            ($cfg['scannerText'] ?? null) === ['fr' => ['engine.button' => 'Scanner']] && count($cfg['scannerTextProblems'] ?? []) === 1);
+        $cfg = $pageCfg(newModule([], $camDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => '{"fr":{"engine.button":"Scanner","engine.nope":"X"}}']), true);
+        check('camera: a survey page gets the wording but not its problems, which are for the project\'s designers (review P3W-20)',
+            ($cfg['scannerText'] ?? null) === ['fr' => ['engine.button' => 'Scanner']] && !isset($cfg['scannerTextProblems']), $cfg['scannerTextProblems'] ?? null);
+        $cfg = $pageCfg(newModule([], $camDict, [], 149));
+        check('camera: no wording set: no scannerText', is_array($cfg) && !isset($cfg['scannerText']) && !isset($cfg['scannerTextProblems']));
+        $cfg = $pageCfg(newModule([], $noneDict, [], 149, false, ['log-values' => '', 'camera-scan-text' => $words]));
+        check('camera: a page with no button gets no wording', is_array($cfg) && !isset($cfg['scannerText']));
+        $flat = modeFlat([['rule-type' => 'single', 'fields' => ['d1'], 'algorithm' => 'iso7064_mod37_36', 'block-save' => 'off']]);
+        $m = newModule([], $dlgDict, [], 149);
+        $flat['camera-scan-text'] = $words;
+        check('camera: validateSettings accepts sound wording', $m->validateSettings($flat) === null);
+        $flat['camera-scan-text'] = '{"fr":{"scanner.titleOne":"Scanner un code"}}';
+        $msg = $m->validateSettings($flat);
+        check('camera: validateSettings refuses a text that drops a placeholder, naming it',
+            is_string($msg) && strpos($msg, 'camera-scan-text') !== false && strpos($msg, '{field}') !== false, $msg);
+        $flat['camera-scan-text'] = '{not json';
+        check('camera: validateSettings refuses wording that is not JSON', is_string($m->validateSettings($flat)));
+        $flat['camera-scan-text'] = '';
+        check('camera: validateSettings accepts blank wording', $m->validateSettings($flat) === null);
+    }
+
     echo sprintf("hook_php: %d checks, %d failure(s)\n", $n, $fail);
     exit($fail === 0 ? 0 : 1);
 }

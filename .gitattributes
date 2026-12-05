@@ -11,6 +11,11 @@
 *.json text eol=lf
 *.md   text eol=lf
 *.yml  text eol=lf
+# Third-party files are kept byte for byte as tools/vendor.cjs copied them:
+# js/vendor/*/VENDOR.json records their sha256 and `node tools/vendor.cjs
+# --check` fails on any change, line endings included.
+*.wasm binary
+js/vendor/** -text
 
 # Development-only trees stay out of `git archive`: the release package holds
 # what a REDCap server needs and nothing else, because REDCap serves every file
@@ -32,6 +37,9 @@ CLAUDE.md      export-ignore
 PLAN-*.md      export-ignore
 *.pdf          export-ignore
 /*temporal*    export-ignore
+# A temporary file in any folder (js/temporal_*.js, pages/temporal_*.php),
+# matching tools/package_rules.json's "temporal_" rule.
+*temporal_*    export-ignore
 # Release notes before 1.10.0, the slide deck, the development diagram, a
 # superseded plan and the live test sheets with their fixtures (FRM-15).
 CHANGELOG-ARCHIVE.md export-ignore
