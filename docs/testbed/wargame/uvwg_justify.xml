@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ODM xmlns="http://www.cdisc.org/ns/odm/v1.3" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:redcap="https://projectredcap.org" xsi:schemaLocation="http://www.cdisc.org/ns/odm/v1.3 schema/odm/ODM1-3-1.xsd" ODMVersion="1.3.1" FileOID="000-00-0000" FileType="Snapshot" Description="UV WARGAME JUSTIFY 2.5.0" AsOfDateTime="2026-12-03T12:00:00" CreationDateTime="2026-12-03T12:00:00" SourceSystem="REDCap" SourceSystemVersion="17.0.6">
+<Study OID="Project.UVWARGAMEJUSTIFY">
+<GlobalVariables>
+	<StudyName>UV WARGAME JUSTIFY 2.5.0</StudyName>
+	<StudyDescription>Wargame test project for the Universal REDCap Validation Toolkit 2.5.0. Delete after the run.</StudyDescription>
+	<ProtocolName>UV WARGAME JUSTIFY 2.5.0</ProtocolName>
+	<redcap:RecordAutonumberingEnabled>0</redcap:RecordAutonumberingEnabled>
+	<redcap:CustomRecordLabel></redcap:CustomRecordLabel>
+	<redcap:SecondaryUniqueField></redcap:SecondaryUniqueField>
+	<redcap:SecondaryUniqueFieldDisplayValue>0</redcap:SecondaryUniqueFieldDisplayValue>
+	<redcap:SecondaryUniqueFieldDisplayLabel>0</redcap:SecondaryUniqueFieldDisplayLabel>
+	<redcap:SchedulingEnabled>0</redcap:SchedulingEnabled>
+	<redcap:SurveysEnabled>1</redcap:SurveysEnabled>
+	<redcap:SurveyInvitationEmailField></redcap:SurveyInvitationEmailField>
+	<redcap:SurveyParticipantIdentifiers>0</redcap:SurveyParticipantIdentifiers>
+	<redcap:RandomizationEnabled>0</redcap:RandomizationEnabled>
+	<redcap:DisplayTodayNowButton>1</redcap:DisplayTodayNowButton>
+	<redcap:PreventBranchingEraseValues>0</redcap:PreventBranchingEraseValues>
+	<redcap:RequireChangeReason>0</redcap:RequireChangeReason>
+	<redcap:DataHistoryPopup>1</redcap:DataHistoryPopup>
+	<redcap:OrderRecordsByField></redcap:OrderRecordsByField>
+	<redcap:taskCompleteStatus>2</redcap:taskCompleteStatus>
+	<redcap:DataResolutionWorkflowEnabled>0</redcap:DataResolutionWorkflowEnabled>
+	<redcap:FieldCommentLogOptionEditDelete>1</redcap:FieldCommentLogOptionEditDelete>
+	<redcap:DataResolutionWorkflowHideClosedQueries>0</redcap:DataResolutionWorkflowHideClosedQueries>
+	<redcap:MyCapEnabled>0</redcap:MyCapEnabled>
+	<redcap:Purpose>0</redcap:Purpose>
+	<redcap:PurposeOther></redcap:PurposeOther>
+	<redcap:ProjectNotes></redcap:ProjectNotes>
+	<redcap:MissingDataCodes>UNK, Unknown&#10;NA, Not applicable</redcap:MissingDataCodes>
+	<redcap:RepeatingInstrumentsAndEvents>
+		<redcap:RepeatingInstruments>
+			<redcap:RepeatingInstrument redcap:UniqueEventName="visit_a_arm_1" redcap:RepeatInstrument="wj_rep" redcap:CustomLabel=""/>
+		</redcap:RepeatingInstruments>
+	</redcap:RepeatingInstrumentsAndEvents>
+	<redcap:SurveysGroup>
+		<redcap:Surveys form_name="wj_svy_paged" title="Wj Svy Paged" instructions="" offline_instructions="" acknowledgement="" stop_action_acknowledgement="" stop_action_delete_response="0" question_by_section="1" display_page_number="0" question_auto_numbering="0" survey_enabled="1" save_and_return="0" save_and_return_code_bypass="0" logo="" hide_title="0" view_results="0" min_responses_view_results="10" check_diversity_view_results="0" end_survey_redirect_url="" survey_expiration="" promis_skip_question="0" survey_auth_enabled_single="0" edit_completed_response="0" hide_back_button="0" show_required_field_text="1" confirmation_email_subject="" confirmation_email_content="" confirmation_email_from="" confirmation_email_from_display="" confirmation_email_attach_pdf="0" confirmation_email_attachment="" text_to_speech="0" text_to_speech_language="en" end_survey_redirect_next_survey="0" end_survey_redirect_redcap_share_before_next_survey="0" end_survey_redirect_next_survey_logic="" theme="" text_size="1" font_family="16" custom_css="" theme_text_buttons="" theme_bg_page="" theme_text_title="" theme_bg_title="" theme_text_sectionheader="" theme_bg_sectionheader="" theme_text_question="" theme_bg_question="" enhanced_choices="0" repeat_survey_enabled="0" repeat_survey_btn_text="" repeat_survey_btn_location="BEFORE_SUBMIT" response_limit="" response_limit_include_partials="1" response_limit_custom_text="" survey_time_limit_days="" survey_time_limit_hours="" survey_time_limit_minutes="" email_participant_field="" end_of_survey_pdf_download="0" pdf_save_to_field="" pdf_save_to_event_id="" pdf_save_translated="0" pdf_auto_archive="0" pdf_econsent_version="" pdf_econsent_type="" pdf_econsent_firstname_field="" pdf_econsent_firstname_event_id="" pdf_econsent_lastname_field="" pdf_econsent_lastname_event_id="" pdf_econsent_dob_field="" pdf_econsent_dob_event_id="" pdf_econsent_allow_edit="0" pdf_econsent_signature_field1="" pdf_econsent_signature_field2="" pdf_econsent_signature_field3="" pdf_econsent_signature_field4="" pdf_econsent_signature_field5="" survey_width_percent="" survey_show_font_resize="1" survey_btn_text_prev_page="" survey_btn_text_next_page="" survey_btn_text_submit="" survey_btn_hide_submit="0" survey_btn_hide_submit_logic=""/>
+		<redcap:Surveys form_name="wj_svy_flat" title="Wj Svy Flat" instructions="" offline_instructions="" acknowledgement="" stop_action_acknowledgement="" stop_action_delete_response="0" question_by_section="0" display_page_number="0" question_auto_numbering="0" survey_enabled="1" save_and_return="0" save_and_return_code_bypass="0" logo="" hide_title="0" view_results="0" min_responses_view_results="10" check_diversity_view_results="0" end_survey_redirect_url="" survey_expiration="" promis_skip_question="0" survey_auth_enabled_single="0" edit_completed_response="0" hide_back_button="0" show_required_field_text="1" confirmation_email_subject="" confirmation_email_content="" confirmation_email_from="" confirmation_email_from_display="" confirmation_email_attach_pdf="0" confirmation_email_attachment="" text_to_speech="0" text_to_speech_language="en" end_survey_redirect_next_survey="0" end_survey_redirect_redcap_share_before_next_survey="0" end_survey_redirect_next_survey_logic="" theme="" text_size="1" font_family="16" custom_css="" theme_text_buttons="" theme_bg_page="" theme_text_title="" theme_bg_title="" theme_text_sectionheader="" theme_bg_sectionheader="" theme_text_question="" theme_bg_question="" enhanced_choices="0" repeat_survey_enabled="0" repeat_survey_btn_text="" repeat_survey_btn_location="BEFORE_SUBMIT" response_limit="" response_limit_include_partials="1" response_limit_custom_text="" survey_time_limit_days="" survey_time_limit_hours="" survey_time_limit_minutes="" email_participant_field="" end_of_survey_pdf_download="0" pdf_save_to_field="" pdf_save_to_event_id="" pdf_save_translated="0" pdf_auto_archive="0" pdf_econsent_version="" pdf_econsent_type="" pdf_econsent_firstname_field="" pdf_econsent_firstname_event_id="" pdf_econsent_lastname_field="" pdf_econsent_lastname_event_id="" pdf_econsent_dob_field="" pdf_econsent_dob_event_id="" pdf_econsent_allow_edit="0" pdf_econsent_signature_field1="" pdf_econsent_signature_field2="" pdf_econsent_signature_field3="" pdf_econsent_signature_field4="" pdf_econsent_signature_field5="" survey_width_percent="" survey_show_font_resize="1" survey_btn_text_prev_page="" survey_btn_text_next_page="" survey_btn_text_submit="" survey_btn_hide_submit="0" survey_btn_hide_submit_logic=""/>
+	</redcap:SurveysGroup>
+</GlobalVariables>
+<MetaDataVersion OID="Metadata.UVWARGAMEJUSTIFY_2026-12-03_1200" Name="UV WARGAME JUSTIFY 2.5.0" redcap:RecordIdField="record_id">
+	<Protocol>
+		<StudyEventRef StudyEventOID="Event.visit_a_arm_1" OrderNumber="1" Mandatory="No"/>
+		<StudyEventRef StudyEventOID="Event.visit_b_arm_1" OrderNumber="2" Mandatory="No"/>
+	</Protocol>
+	<StudyEventDef OID="Event.visit_a_arm_1" Name="Visit A (Arm 1)" Type="Common" Repeating="No" redcap:EventName="Visit A" redcap:CustomEventLabel="" redcap:UniqueEventName="visit_a_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="1" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wj_enrol" OrderNumber="1" Mandatory="No" redcap:FormName="wj_enrol"/>
+		<FormRef FormOID="Form.wj_main" OrderNumber="2" Mandatory="No" redcap:FormName="wj_main"/>
+		<FormRef FormOID="Form.wj_rep" OrderNumber="3" Mandatory="No" redcap:FormName="wj_rep"/>
+		<FormRef FormOID="Form.wj_svy_paged" OrderNumber="4" Mandatory="No" redcap:FormName="wj_svy_paged"/>
+		<FormRef FormOID="Form.wj_svy_flat" OrderNumber="5" Mandatory="No" redcap:FormName="wj_svy_flat"/>
+		<FormRef FormOID="Form.wj_bad" OrderNumber="6" Mandatory="No" redcap:FormName="wj_bad"/>
+	</StudyEventDef>
+	<StudyEventDef OID="Event.visit_b_arm_1" Name="Visit B (Arm 1)" Type="Common" Repeating="No" redcap:EventName="Visit B" redcap:CustomEventLabel="" redcap:UniqueEventName="visit_b_arm_1" redcap:ArmNum="1" redcap:ArmName="Arm 1" redcap:DayOffset="2" redcap:OffsetMin="0" redcap:OffsetMax="0">
+		<FormRef FormOID="Form.wj_main" OrderNumber="1" Mandatory="No" redcap:FormName="wj_main"/>
+	</StudyEventDef>
+	<FormDef OID="Form.wj_enrol" Name="Wj Enrol" Repeating="No" redcap:FormName="wj_enrol">
+		<ItemGroupRef ItemGroupOID="wj_enrol.record_id" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_enrol.wj_enrol_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wj_main" Name="Wj Main" Repeating="No" redcap:FormName="wj_main">
+		<ItemGroupRef ItemGroupOID="wj_main.jm_wt" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.jm_max" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.jm_wt0" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.jm_mother" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.jm_sys" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.jm_wo" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_main.wj_main_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wj_rep" Name="Wj Rep" Repeating="Yes" redcap:FormName="wj_rep">
+		<ItemGroupRef ItemGroupOID="wj_rep.jr_wt" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_rep.wj_rep_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wj_svy_paged" Name="Wj Svy Paged" Repeating="No" redcap:FormName="wj_svy_paged">
+		<ItemGroupRef ItemGroupOID="wj_svy_paged.js_wt" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_svy_paged.js_far" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_svy_paged.js_far_why" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_svy_paged.wj_svy_paged_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wj_svy_flat" Name="Wj Svy Flat" Repeating="No" redcap:FormName="wj_svy_flat">
+		<ItemGroupRef ItemGroupOID="wj_svy_flat.jf_wt" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_svy_flat.jf_wt_why" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_svy_flat.wj_svy_flat_complete" Mandatory="No"/>
+	</FormDef>
+	<FormDef OID="Form.wj_bad" Name="Wj Bad" Repeating="No" redcap:FormName="wj_bad">
+		<ItemGroupRef ItemGroupOID="wj_bad.wb_intro" Mandatory="No"/>
+		<ItemGroupRef ItemGroupOID="wj_bad.wj_bad_complete" Mandatory="No"/>
+	</FormDef>
+	<ItemGroupDef OID="wj_enrol.record_id" Name="Wj Enrol" Repeating="No">
+		<ItemRef ItemOID="record_id" Mandatory="No" redcap:Variable="record_id"/>
+		<ItemRef ItemOID="we_name" Mandatory="No" redcap:Variable="we_name"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_enrol.wj_enrol_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_enrol_complete" Mandatory="No" redcap:Variable="wj_enrol_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_wt" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_wt" Mandatory="No" redcap:Variable="jm_wt"/>
+		<ItemRef ItemOID="jm_wt_why" Mandatory="No" redcap:Variable="jm_wt_why"/>
+		<ItemRef ItemOID="jm_bw" Mandatory="No" redcap:Variable="jm_bw"/>
+		<ItemRef ItemOID="jm_bw_why" Mandatory="No" redcap:Variable="jm_bw_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_max" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_max" Mandatory="No" redcap:Variable="jm_max"/>
+		<ItemRef ItemOID="jm_dose" Mandatory="No" redcap:Variable="jm_dose"/>
+		<ItemRef ItemOID="jm_dose_why" Mandatory="No" redcap:Variable="jm_dose_why"/>
+		<ItemRef ItemOID="jm_score_a" Mandatory="No" redcap:Variable="jm_score_a"/>
+		<ItemRef ItemOID="jm_score_b" Mandatory="No" redcap:Variable="jm_score_b"/>
+		<ItemRef ItemOID="jm_total_why" Mandatory="No" redcap:Variable="jm_total_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_wt0" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_wt0" Mandatory="No" redcap:Variable="jm_wt0"/>
+		<ItemRef ItemOID="jm_wt1" Mandatory="No" redcap:Variable="jm_wt1"/>
+		<ItemRef ItemOID="jm_delta_why" Mandatory="No" redcap:Variable="jm_delta_why"/>
+		<ItemRef ItemOID="jm_wt_prev" Mandatory="No" redcap:Variable="jm_wt_prev"/>
+		<ItemRef ItemOID="jm_prev_why" Mandatory="No" redcap:Variable="jm_prev_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_mother" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_mother" Mandatory="No" redcap:Variable="jm_mother"/>
+		<ItemRef ItemOID="jm_mother_why" Mandatory="No" redcap:Variable="jm_mother_why"/>
+		<ItemRef ItemOID="jm_uid" Mandatory="No" redcap:Variable="jm_uid"/>
+		<ItemRef ItemOID="jm_uid_why" Mandatory="No" redcap:Variable="jm_uid_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_sys" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_sys" Mandatory="No" redcap:Variable="jm_sys"/>
+		<ItemRef ItemOID="jm_dia" Mandatory="No" redcap:Variable="jm_dia"/>
+		<ItemRef ItemOID="jm_bp_why" Mandatory="No" redcap:Variable="jm_bp_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.jm_wo" Name="Wj Main" Repeating="No">
+		<ItemRef ItemOID="jm_wo" Mandatory="No" redcap:Variable="jm_wo"/>
+		<ItemRef ItemOID="jm_wo_why" Mandatory="No" redcap:Variable="jm_wo_why"/>
+		<ItemRef ItemOID="jm_off" Mandatory="No" redcap:Variable="jm_off"/>
+		<ItemRef ItemOID="jm_off_why" Mandatory="No" redcap:Variable="jm_off_why"/>
+		<ItemRef ItemOID="jm_temp" Mandatory="No" redcap:Variable="jm_temp"/>
+		<ItemRef ItemOID="jm_temp_why" Mandatory="No" redcap:Variable="jm_temp_why"/>
+		<ItemRef ItemOID="jm_hr_show" Mandatory="No" redcap:Variable="jm_hr_show"/>
+		<ItemRef ItemOID="jm_hr" Mandatory="No" redcap:Variable="jm_hr"/>
+		<ItemRef ItemOID="jm_hr_why" Mandatory="No" redcap:Variable="jm_hr_why"/>
+		<ItemRef ItemOID="jm_xss" Mandatory="No" redcap:Variable="jm_xss"/>
+		<ItemRef ItemOID="jm_xss_why" Mandatory="No" redcap:Variable="jm_xss_why"/>
+		<ItemRef ItemOID="jm_mlm" Mandatory="No" redcap:Variable="jm_mlm"/>
+		<ItemRef ItemOID="jm_mlm_why" Mandatory="No" redcap:Variable="jm_mlm_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_main.wj_main_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_main_complete" Mandatory="No" redcap:Variable="wj_main_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_rep.jr_wt" Name="Wj Rep" Repeating="No">
+		<ItemRef ItemOID="jr_wt" Mandatory="No" redcap:Variable="jr_wt"/>
+		<ItemRef ItemOID="jr_wt_why" Mandatory="No" redcap:Variable="jr_wt_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_rep.wj_rep_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_rep_complete" Mandatory="No" redcap:Variable="wj_rep_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_paged.js_wt" Name="Wj Svy Paged" Repeating="No">
+		<ItemRef ItemOID="js_wt" Mandatory="No" redcap:Variable="js_wt"/>
+		<ItemRef ItemOID="js_wt_why" Mandatory="No" redcap:Variable="js_wt_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_paged.js_far" Name="Wj Svy Paged" Repeating="No">
+		<ItemRef ItemOID="js_far" Mandatory="No" redcap:Variable="js_far"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_paged.js_far_why" Name="Wj Svy Paged" Repeating="No">
+		<ItemRef ItemOID="js_far_why" Mandatory="No" redcap:Variable="js_far_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_paged.wj_svy_paged_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_svy_paged_complete" Mandatory="No" redcap:Variable="wj_svy_paged_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_flat.jf_wt" Name="Wj Svy Flat" Repeating="No">
+		<ItemRef ItemOID="jf_wt" Mandatory="No" redcap:Variable="jf_wt"/>
+		<ItemRef ItemOID="jf_req" Mandatory="No" redcap:Variable="jf_req"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_flat.jf_wt_why" Name="Wj Svy Flat" Repeating="No">
+		<ItemRef ItemOID="jf_wt_why" Mandatory="No" redcap:Variable="jf_wt_why"/>
+		<ItemRef ItemOID="jf_req_why" Mandatory="No" redcap:Variable="jf_req_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_svy_flat.wj_svy_flat_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_svy_flat_complete" Mandatory="No" redcap:Variable="wj_svy_flat_complete"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_bad.wb_intro" Name="Wj Bad" Repeating="No">
+		<ItemRef ItemOID="wb_intro" Mandatory="No" redcap:Variable="wb_intro"/>
+		<ItemRef ItemOID="wb_def" Mandatory="No" redcap:Variable="wb_def"/>
+		<ItemRef ItemOID="wb_def_why" Mandatory="No" redcap:Variable="wb_def_why"/>
+		<ItemRef ItemOID="wb_ro" Mandatory="No" redcap:Variable="wb_ro"/>
+		<ItemRef ItemOID="wb_ro_why" Mandatory="No" redcap:Variable="wb_ro_why"/>
+		<ItemRef ItemOID="wb_hid" Mandatory="No" redcap:Variable="wb_hid"/>
+		<ItemRef ItemOID="wb_hid_why" Mandatory="No" redcap:Variable="wb_hid_why"/>
+		<ItemRef ItemOID="wb_hpdf" Mandatory="No" redcap:Variable="wb_hpdf"/>
+		<ItemRef ItemOID="wb_hpdf_why" Mandatory="No" redcap:Variable="wb_hpdf_why"/>
+		<ItemRef ItemOID="wb_ct" Mandatory="No" redcap:Variable="wb_ct"/>
+		<ItemRef ItemOID="wb_ct_why" Mandatory="No" redcap:Variable="wb_ct_why"/>
+		<ItemRef ItemOID="wb_rt" Mandatory="No" redcap:Variable="wb_rt"/>
+		<ItemRef ItemOID="wb_rt_why" Mandatory="No" redcap:Variable="wb_rt_why"/>
+		<ItemRef ItemOID="wb_wo" Mandatory="No" redcap:Variable="wb_wo"/>
+		<ItemRef ItemOID="wb_wo_why" Mandatory="No" redcap:Variable="wb_wo_why"/>
+		<ItemRef ItemOID="wb_calc" Mandatory="No" redcap:Variable="wb_calc"/>
+		<ItemRef ItemOID="wb_calc_why" Mandatory="No" redcap:Variable="wb_calc_why"/>
+		<ItemRef ItemOID="wb_cb" Mandatory="No" redcap:Variable="wb_cb"/>
+		<ItemRef ItemOID="wb_cb_why___1" Mandatory="No" redcap:Variable="wb_cb_why"/>
+		<ItemRef ItemOID="wb_cb_why___2" Mandatory="No" redcap:Variable="wb_cb_why"/>
+		<ItemRef ItemOID="wb_yn" Mandatory="No" redcap:Variable="wb_yn"/>
+		<ItemRef ItemOID="wb_yn_why" Mandatory="No" redcap:Variable="wb_yn_why"/>
+		<ItemRef ItemOID="wb_ph" Mandatory="No" redcap:Variable="wb_ph"/>
+		<ItemRef ItemOID="wb_ph_why" Mandatory="No" redcap:Variable="wb_ph_why"/>
+		<ItemRef ItemOID="wb_rid" Mandatory="No" redcap:Variable="wb_rid"/>
+		<ItemRef ItemOID="wb_oth" Mandatory="No" redcap:Variable="wb_oth"/>
+		<ItemRef ItemOID="wb_self" Mandatory="No" redcap:Variable="wb_self"/>
+		<ItemRef ItemOID="wb_twice" Mandatory="No" redcap:Variable="wb_twice"/>
+		<ItemRef ItemOID="wb_twice_why" Mandatory="No" redcap:Variable="wb_twice_why"/>
+		<ItemRef ItemOID="wb_none" Mandatory="No" redcap:Variable="wb_none"/>
+		<ItemRef ItemOID="wb_none_why" Mandatory="No" redcap:Variable="wb_none_why"/>
+		<ItemRef ItemOID="wb_short" Mandatory="No" redcap:Variable="wb_short"/>
+		<ItemRef ItemOID="wb_short_why" Mandatory="No" redcap:Variable="wb_short_why"/>
+		<ItemRef ItemOID="wb_when" Mandatory="No" redcap:Variable="wb_when"/>
+		<ItemRef ItemOID="wb_when_why" Mandatory="No" redcap:Variable="wb_when_why"/>
+		<ItemRef ItemOID="wb_bs" Mandatory="No" redcap:Variable="wb_bs"/>
+		<ItemRef ItemOID="wb_bs_why" Mandatory="No" redcap:Variable="wb_bs_why"/>
+		<ItemRef ItemOID="wb_ev" Mandatory="No" redcap:Variable="wb_ev"/>
+		<ItemRef ItemOID="wb_ev_why" Mandatory="No" redcap:Variable="wb_ev_why"/>
+	</ItemGroupDef>
+	<ItemGroupDef OID="wj_bad.wj_bad_complete" Name="Form Status" Repeating="No">
+		<ItemRef ItemOID="wj_bad_complete" Mandatory="No" redcap:Variable="wj_bad_complete"/>
+	</ItemGroupDef>
+	<ItemDef OID="record_id" Name="record_id" DataType="text" Length="999" redcap:Variable="record_id" redcap:FieldType="text">
+		<Question><TranslatedText>Record ID</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="we_name" Name="we_name" DataType="text" Length="999" redcap:Variable="we_name" redcap:FieldType="text">
+		<Question><TranslatedText>Participant name (test data)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_enrol_complete" Name="wj_enrol_complete" DataType="text" Length="1" redcap:Variable="wj_enrol_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_enrol_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="jm_wt" Name="jm_wt" DataType="float" Length="999" redcap:Variable="jm_wt" redcap:FieldType="text" redcap:TextValidationType="float" redcap:SectionHeader="Range and reason" redcap:FieldAnnotation='@UVRANGE={"hard":[30,250],"unit":"kg"} @UVJUSTIFY={"reason":"[jm_wt_why]"}'>
+		<Question><TranslatedText>Weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_wt_why" Name="jm_wt_why" DataType="text" Length="999" redcap:Variable="jm_wt_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why this weight</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_bw" Name="jm_bw" DataType="float" Length="999" redcap:Variable="jm_bw" redcap:FieldType="text" redcap:TextValidationType="float" redcap:FieldAnnotation='@UVRANGE={"soft":[2.5,4.5],"hard":[0.5,6],"unit":"kg"} @UVJUSTIFY={"reason":"[jm_bw_why]"}'>
+		<Question><TranslatedText>Birth weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_bw_why" Name="jm_bw_why" DataType="text" Length="1" redcap:Variable="jm_bw_why" redcap:FieldType="select">
+		<Question><TranslatedText>Why this birth weight</TranslatedText></Question>
+		<CodeListRef CodeListOID="jm_bw_why.choices"/>
+	</ItemDef>
+	<ItemDef OID="jm_max" Name="jm_max" DataType="integer" Length="999" redcap:Variable="jm_max" redcap:FieldType="text" redcap:TextValidationType="int" redcap:SectionHeader="Assertions">
+		<Question><TranslatedText>Maximum dose (mg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_dose" Name="jm_dose" DataType="integer" Length="999" redcap:Variable="jm_dose" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVASSERT={"assert":"[jm_dose]&lt;=[jm_max]","blockSave":"hard"} @UVJUSTIFY={"reason":"[jm_dose_why]"}'>
+		<Question><TranslatedText>Dose (mg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_dose_why" Name="jm_dose_why" DataType="text" Length="999" redcap:Variable="jm_dose_why" redcap:FieldType="textarea">
+		<Question><TranslatedText>Why this dose</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_score_a" Name="jm_score_a" DataType="integer" Length="999" redcap:Variable="jm_score_a" redcap:FieldType="text" redcap:TextValidationType="int">
+		<Question><TranslatedText>Score A</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_score_b" Name="jm_score_b" DataType="integer" Length="999" redcap:Variable="jm_score_b" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVASSERT={"assert":"[jm_score_a] + [jm_score_b] &lt;= 20","blockSave":"hard"} @UVJUSTIFY={"reason":"[jm_total_why]"}'>
+		<Question><TranslatedText>Score B</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_total_why" Name="jm_total_why" DataType="text" Length="1" redcap:Variable="jm_total_why" redcap:FieldType="radio">
+		<Question><TranslatedText>Why the total is right</TranslatedText></Question>
+		<CodeListRef CodeListOID="jm_total_why.choices"/>
+	</ItemDef>
+	<ItemDef OID="jm_wt0" Name="jm_wt0" DataType="float" Length="999" redcap:Variable="jm_wt0" redcap:FieldType="text" redcap:TextValidationType="float" redcap:SectionHeader="Change from a reference">
+		<Question><TranslatedText>Screening weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_wt1" Name="jm_wt1" DataType="float" Length="999" redcap:Variable="jm_wt1" redcap:FieldType="text" redcap:TextValidationType="float" redcap:FieldAnnotation='@UVDELTA={"vs":"[jm_wt0]","max":5,"unit":"kg","blockSave":"confirm"} @UVJUSTIFY={"reason":"[jm_delta_why]"}'>
+		<Question><TranslatedText>Weight now (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_delta_why" Name="jm_delta_why" DataType="text" Length="999" redcap:Variable="jm_delta_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the weights differ</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_wt_prev" Name="jm_wt_prev" DataType="float" Length="999" redcap:Variable="jm_wt_prev" redcap:FieldType="text" redcap:TextValidationType="float" redcap:FieldAnnotation='@UVDELTA={"vs":"previous-event","max":5,"unit":"kg","blockSave":"hard"} @UVJUSTIFY={"reason":"[jm_prev_why]"}'>
+		<Question><TranslatedText>Visit weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_prev_why" Name="jm_prev_why" DataType="text" Length="999" redcap:Variable="jm_prev_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the visit weight changed</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_mother" Name="jm_mother" DataType="text" Length="999" redcap:Variable="jm_mother" redcap:FieldType="text" redcap:SectionHeader="Lookups" redcap:FieldAnnotation='@UVEXISTS={"in":"record","blockSave":"hard"} @UVJUSTIFY={"reason":"[jm_mother_why]"}'>
+		<Question><TranslatedText>Mother's record ID</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_mother_why" Name="jm_mother_why" DataType="text" Length="999" redcap:Variable="jm_mother_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the mother has no record</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_uid" Name="jm_uid" DataType="text" Length="999" redcap:Variable="jm_uid" redcap:FieldType="text" redcap:FieldAnnotation='@UVALIDATE={"algorithm":"none","pattern":"WG-[0-9]{3}","blockSave":"hard"} @UVUNIQUE={"blockSave":"hard"} @UVJUSTIFY={"reason":"[jm_uid_why]"}'>
+		<Question><TranslatedText>Participant code</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_uid_why" Name="jm_uid_why" DataType="text" Length="999" redcap:Variable="jm_uid_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the code is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_sys" Name="jm_sys" DataType="integer" Length="999" redcap:Variable="jm_sys" redcap:FieldType="text" redcap:TextValidationType="int" redcap:SectionHeader="One reason for two fields" redcap:FieldAnnotation='@UVRANGE={"hard":[70,200]} @UVJUSTIFY={"reason":"[jm_bp_why]"}'>
+		<Question><TranslatedText>Systolic pressure (mmHg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_dia" Name="jm_dia" DataType="integer" Length="999" redcap:Variable="jm_dia" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[40,130]} @UVJUSTIFY={"reason":"[jm_bp_why]"}'>
+		<Question><TranslatedText>Diastolic pressure (mmHg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_bp_why" Name="jm_bp_why" DataType="text" Length="999" redcap:Variable="jm_bp_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the pressures are right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_wo" Name="jm_wo" DataType="float" Length="999" redcap:Variable="jm_wo" redcap:FieldType="text" redcap:TextValidationType="float" redcap:SectionHeader="Edges" redcap:FieldAnnotation='@UVWRITEONCE @UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[jm_wo_why]"}'>
+		<Question><TranslatedText>Enrolment weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_wo_why" Name="jm_wo_why" DataType="text" Length="999" redcap:Variable="jm_wo_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the enrolment weight is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_off" Name="jm_off" DataType="integer" Length="999" redcap:Variable="jm_off" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVASSERT={"assert":"[jm_off]&gt;=90","blockSave":"off","message":"Below 90%: check the probe."} @UVJUSTIFY={"reason":"[jm_off_why]"}'>
+		<Question><TranslatedText>Oxygen saturation (%)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_off_why" Name="jm_off_why" DataType="text" Length="999" redcap:Variable="jm_off_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the saturation is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_temp" Name="jm_temp" DataType="float" Length="999" redcap:Variable="jm_temp" redcap:FieldType="text" redcap:TextValidationType="float" redcap:FieldAnnotation='@UVRANGE={"hard":[34,42]} @UVJUSTIFY={"reason":"[jm_temp_why]"}'>
+		<Question><TranslatedText>Temperature (C)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_temp_why" Name="jm_temp_why" DataType="text" Length="999" redcap:Variable="jm_temp_why" redcap:FieldType="text" redcap:FieldAnnotation='@UVALIDATE={"algorithm":"none","pattern":".{10,}","blockSave":"hard"}'>
+		<Question><TranslatedText>Why the temperature is right (10 characters or more)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_hr_show" Name="jm_hr_show" DataType="text" Length="1" redcap:Variable="jm_hr_show" redcap:FieldType="radio">
+		<Question><TranslatedText>Explain the heart rate?</TranslatedText></Question>
+		<CodeListRef CodeListOID="jm_hr_show.choices"/>
+	</ItemDef>
+	<ItemDef OID="jm_hr" Name="jm_hr" DataType="integer" Length="999" redcap:Variable="jm_hr" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[30,220]} @UVJUSTIFY={"reason":"[jm_hr_why]"}'>
+		<Question><TranslatedText>Heart rate (bpm)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_hr_why" Name="jm_hr_why" DataType="text" Length="999" redcap:Variable="jm_hr_why" redcap:FieldType="text" redcap:BranchingLogic="[jm_hr_show]='1'">
+		<Question><TranslatedText>Why the heart rate is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_xss" Name="jm_xss" DataType="integer" Length="999" redcap:Variable="jm_xss" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[jm_xss_why]"}'>
+		<Question><TranslatedText>Label test value</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_xss_why" Name="jm_xss_why" DataType="text" Length="999" redcap:Variable="jm_xss_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why $&amp; $$ &lt;i&gt;x&lt;/i&gt; "q"</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_mlm" Name="jm_mlm" DataType="integer" Length="999" redcap:Variable="jm_mlm" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[jm_mlm_why]","message":{"en":"Say why this value is right (EN).","fr":"Dites pourquoi cette valeur est juste (FR)."}}'>
+		<Question><TranslatedText>Language test value</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jm_mlm_why" Name="jm_mlm_why" DataType="text" Length="999" redcap:Variable="jm_mlm_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the language test value is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_main_complete" Name="wj_main_complete" DataType="text" Length="1" redcap:Variable="wj_main_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_main_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="jr_wt" Name="jr_wt" DataType="float" Length="999" redcap:Variable="jr_wt" redcap:FieldType="text" redcap:TextValidationType="float" redcap:FieldAnnotation='@UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[jr_wt_why]"}'>
+		<Question><TranslatedText>Kit weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jr_wt_why" Name="jr_wt_why" DataType="text" Length="999" redcap:Variable="jr_wt_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why this kit weight</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_rep_complete" Name="wj_rep_complete" DataType="text" Length="1" redcap:Variable="wj_rep_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_rep_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="js_wt" Name="js_wt" DataType="float" Length="999" redcap:Variable="js_wt" redcap:FieldType="text" redcap:TextValidationType="float" redcap:SectionHeader="Page one" redcap:FieldAnnotation='@UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[js_wt_why]"}'>
+		<Question><TranslatedText>Weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="js_wt_why" Name="js_wt_why" DataType="text" Length="999" redcap:Variable="js_wt_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why this weight</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="js_far" Name="js_far" DataType="integer" Length="999" redcap:Variable="js_far" redcap:FieldType="text" redcap:TextValidationType="int" redcap:SectionHeader="Page two" redcap:FieldAnnotation='@UVRANGE={"hard":[0,24]} @UVJUSTIFY={"reason":"[js_far_why]"}'>
+		<Question><TranslatedText>Hours fasted</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="js_far_why" Name="js_far_why" DataType="text" Length="999" redcap:Variable="js_far_why" redcap:FieldType="text" redcap:SectionHeader="Page three">
+		<Question><TranslatedText>Why the fasting time is right</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_svy_paged_complete" Name="wj_svy_paged_complete" DataType="text" Length="1" redcap:Variable="wj_svy_paged_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_svy_paged_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="jf_wt" Name="jf_wt" DataType="float" Length="999" redcap:Variable="jf_wt" redcap:FieldType="text" redcap:TextValidationType="float" redcap:SectionHeader="Part one" redcap:FieldAnnotation='@UVRANGE={"hard":[30,250]} @UVJUSTIFY={"reason":"[jf_wt_why]"}'>
+		<Question><TranslatedText>Weight (kg)</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jf_req" Name="jf_req" DataType="text" Length="999" redcap:Variable="jf_req" redcap:FieldType="text" redcap:FieldAnnotation='@UVREQUIRED @UVJUSTIFY={"reason":"[jf_req_why]"}'>
+		<Question><TranslatedText>Required answer</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jf_wt_why" Name="jf_wt_why" DataType="text" Length="999" redcap:Variable="jf_wt_why" redcap:FieldType="text" redcap:SectionHeader="Part two">
+		<Question><TranslatedText>Why this weight</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="jf_req_why" Name="jf_req_why" DataType="text" Length="999" redcap:Variable="jf_req_why" redcap:FieldType="text">
+		<Question><TranslatedText>Why the answer is blank</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_svy_flat_complete" Name="wj_svy_flat_complete" DataType="text" Length="1" redcap:Variable="wj_svy_flat_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_svy_flat_complete.choices"/>
+	</ItemDef>
+	<ItemDef OID="wb_intro" Name="wb_intro" DataType="text" Length="999" redcap:Variable="wb_intro" redcap:FieldType="descriptive" redcap:SectionHeader="Refused reason fields">
+		<Question><TranslatedText>Each field below must show a configuration error, except wb_hpdf.</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_def" Name="wb_def" DataType="integer" Length="999" redcap:Variable="wb_def" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_def_why]"}'>
+		<Question><TranslatedText>Value def</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_def_why" Name="wb_def_why" DataType="text" Length="999" redcap:Variable="wb_def_why" redcap:FieldType="text" redcap:FieldAnnotation='@DEFAULT="n/a"'>
+		<Question><TranslatedText>Reason def</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ro" Name="wb_ro" DataType="integer" Length="999" redcap:Variable="wb_ro" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_ro_why]"}'>
+		<Question><TranslatedText>Value ro</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ro_why" Name="wb_ro_why" DataType="text" Length="999" redcap:Variable="wb_ro_why" redcap:FieldType="text" redcap:FieldAnnotation="@READONLY">
+		<Question><TranslatedText>Reason ro</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_hid" Name="wb_hid" DataType="integer" Length="999" redcap:Variable="wb_hid" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_hid_why]"}'>
+		<Question><TranslatedText>Value hid</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_hid_why" Name="wb_hid_why" DataType="text" Length="999" redcap:Variable="wb_hid_why" redcap:FieldType="text" redcap:FieldAnnotation="@HIDDEN-SURVEY">
+		<Question><TranslatedText>Reason hid</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_hpdf" Name="wb_hpdf" DataType="integer" Length="999" redcap:Variable="wb_hpdf" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_hpdf_why]"}'>
+		<Question><TranslatedText>Value hpdf</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_hpdf_why" Name="wb_hpdf_why" DataType="text" Length="999" redcap:Variable="wb_hpdf_why" redcap:FieldType="text" redcap:FieldAnnotation="@HIDDEN-PDF">
+		<Question><TranslatedText>Reason hpdf</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ct" Name="wb_ct" DataType="integer" Length="999" redcap:Variable="wb_ct" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_ct_why]"}'>
+		<Question><TranslatedText>Value ct</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ct_why" Name="wb_ct_why" DataType="text" Length="999" redcap:Variable="wb_ct_why" redcap:FieldType="text" redcap:FieldAnnotation="@CALCTEXT(if([wb_ct]&gt;10,'x',''))">
+		<Question><TranslatedText>Reason ct</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_rt" Name="wb_rt" DataType="integer" Length="999" redcap:Variable="wb_rt" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_rt_why]"}'>
+		<Question><TranslatedText>Value rt</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_rt_why" Name="wb_rt_why" DataType="text" Length="999" redcap:Variable="wb_rt_why" redcap:FieldType="textarea" redcap:FieldAnnotation="@RICHTEXT">
+		<Question><TranslatedText>Reason rt</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_wo" Name="wb_wo" DataType="integer" Length="999" redcap:Variable="wb_wo" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_wo_why]"}'>
+		<Question><TranslatedText>Value wo</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_wo_why" Name="wb_wo_why" DataType="text" Length="999" redcap:Variable="wb_wo_why" redcap:FieldType="text" redcap:FieldAnnotation="@UVWRITEONCE">
+		<Question><TranslatedText>Reason wo</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_calc" Name="wb_calc" DataType="integer" Length="999" redcap:Variable="wb_calc" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_calc_why]"}'>
+		<Question><TranslatedText>Value calc</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_calc_why" Name="wb_calc_why" DataType="float" Length="999" redcap:Variable="wb_calc_why" redcap:FieldType="calc" redcap:Calculation="[wb_calc]*2">
+		<Question><TranslatedText>Reason calc</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_cb" Name="wb_cb" DataType="integer" Length="999" redcap:Variable="wb_cb" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_cb_why]"}'>
+		<Question><TranslatedText>Value cb</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_cb_why___1" Name="wb_cb_why___1" DataType="boolean" Length="1" redcap:Variable="wb_cb_why" redcap:FieldType="checkbox">
+		<Question><TranslatedText>Reason cb</TranslatedText></Question>
+		<CodeListRef CodeListOID="wb_cb_why___1.choices"/>
+	</ItemDef>
+	<ItemDef OID="wb_cb_why___2" Name="wb_cb_why___2" DataType="boolean" Length="1" redcap:Variable="wb_cb_why" redcap:FieldType="checkbox">
+		<Question><TranslatedText>Reason cb</TranslatedText></Question>
+		<CodeListRef CodeListOID="wb_cb_why___2.choices"/>
+	</ItemDef>
+	<ItemDef OID="wb_yn" Name="wb_yn" DataType="integer" Length="999" redcap:Variable="wb_yn" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_yn_why]"}'>
+		<Question><TranslatedText>Value yn</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_yn_why" Name="wb_yn_why" DataType="boolean" Length="1" redcap:Variable="wb_yn_why" redcap:FieldType="yesno">
+		<Question><TranslatedText>Reason yn</TranslatedText></Question>
+		<CodeListRef CodeListOID="wb_yn_why.choices"/>
+	</ItemDef>
+	<ItemDef OID="wb_ph" Name="wb_ph" DataType="integer" Length="999" redcap:Variable="wb_ph" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_ph_why]"}'>
+		<Question><TranslatedText>Value ph</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ph_why" Name="wb_ph_why" DataType="text" Length="999" redcap:Variable="wb_ph_why" redcap:FieldType="text" redcap:FieldAnnotation="@PLACEHOLDER='not @DEFAULT'">
+		<Question><TranslatedText>Reason ph</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_rid" Name="wb_rid" DataType="integer" Length="999" redcap:Variable="wb_rid" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[record_id]"}'>
+		<Question><TranslatedText>Value rid</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_oth" Name="wb_oth" DataType="integer" Length="999" redcap:Variable="wb_oth" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[we_name]"}'>
+		<Question><TranslatedText>Value oth</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_self" Name="wb_self" DataType="integer" Length="999" redcap:Variable="wb_self" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_self]"}'>
+		<Question><TranslatedText>Value self</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_twice" Name="wb_twice" DataType="integer" Length="999" redcap:Variable="wb_twice" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_twice_why]"} @UVJUSTIFY={"reason":"[wb_twice_why]"}'>
+		<Question><TranslatedText>Value twice</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_twice_why" Name="wb_twice_why" DataType="text" Length="999" redcap:Variable="wb_twice_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason twice</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_none" Name="wb_none" DataType="integer" Length="999" redcap:Variable="wb_none" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVJUSTIFY={"reason":"[wb_none_why]"}'>
+		<Question><TranslatedText>Value none</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_none_why" Name="wb_none_why" DataType="text" Length="999" redcap:Variable="wb_none_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason none</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_short" Name="wb_short" DataType="integer" Length="999" redcap:Variable="wb_short" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY=[wb_short_why]'>
+		<Question><TranslatedText>Value short</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_short_why" Name="wb_short_why" DataType="text" Length="999" redcap:Variable="wb_short_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason short</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_when" Name="wb_when" DataType="integer" Length="999" redcap:Variable="wb_when" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_when_why]","when":"[wb_when]&gt;1"}'>
+		<Question><TranslatedText>Value when</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_when_why" Name="wb_when_why" DataType="text" Length="999" redcap:Variable="wb_when_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason when</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_bs" Name="wb_bs" DataType="integer" Length="999" redcap:Variable="wb_bs" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[wb_bs_why]","blockSave":"off"}'>
+		<Question><TranslatedText>Value blockSave</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_bs_why" Name="wb_bs_why" DataType="text" Length="999" redcap:Variable="wb_bs_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason blockSave</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ev" Name="wb_ev" DataType="integer" Length="999" redcap:Variable="wb_ev" redcap:FieldType="text" redcap:TextValidationType="int" redcap:FieldAnnotation='@UVRANGE={"hard":[0,10]} @UVJUSTIFY={"reason":"[visit_a_arm_1][wb_ev_why]"}'>
+		<Question><TranslatedText>Value event</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wb_ev_why" Name="wb_ev_why" DataType="text" Length="999" redcap:Variable="wb_ev_why" redcap:FieldType="text">
+		<Question><TranslatedText>Reason event</TranslatedText></Question>
+	</ItemDef>
+	<ItemDef OID="wj_bad_complete" Name="wj_bad_complete" DataType="text" Length="1" redcap:Variable="wj_bad_complete" redcap:FieldType="select" redcap:SectionHeader="Form Status">
+		<Question><TranslatedText>Complete?</TranslatedText></Question>
+		<CodeListRef CodeListOID="wj_bad_complete.choices"/>
+	</ItemDef>
+	<CodeList OID="wj_enrol_complete.choices" Name="wj_enrol_complete" DataType="text" redcap:Variable="wj_enrol_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="jm_bw_why.choices" Name="jm_bw_why" DataType="text" redcap:Variable="jm_bw_why">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Re-measured</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Clinician confirmed</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="3"><Decode><TranslatedText>Other</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="jm_total_why.choices" Name="jm_total_why" DataType="text" redcap:Variable="jm_total_why">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Scores checked</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Scored by a second rater</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="jm_hr_show.choices" Name="jm_hr_show" DataType="text" redcap:Variable="jm_hr_show">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wj_main_complete.choices" Name="wj_main_complete" DataType="text" redcap:Variable="wj_main_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wj_rep_complete.choices" Name="wj_rep_complete" DataType="text" redcap:Variable="wj_rep_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wj_svy_paged_complete.choices" Name="wj_svy_paged_complete" DataType="text" redcap:Variable="wj_svy_paged_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wj_svy_flat_complete.choices" Name="wj_svy_flat_complete" DataType="text" redcap:Variable="wj_svy_flat_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wb_cb_why___1.choices" Name="wb_cb_why___1" DataType="boolean" redcap:Variable="wb_cb_why" redcap:CheckboxChoices="1, One | 2, Two">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Checked</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Unchecked</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wb_cb_why___2.choices" Name="wb_cb_why___2" DataType="boolean" redcap:Variable="wb_cb_why" redcap:CheckboxChoices="1, One | 2, Two">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Checked</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Unchecked</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wb_yn_why.choices" Name="wb_yn_why" DataType="boolean" redcap:Variable="wb_yn_why">
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Yes</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>No</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+	<CodeList OID="wj_bad_complete.choices" Name="wj_bad_complete" DataType="text" redcap:Variable="wj_bad_complete">
+		<CodeListItem CodedValue="0"><Decode><TranslatedText>Incomplete</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="1"><Decode><TranslatedText>Unverified</TranslatedText></Decode></CodeListItem>
+		<CodeListItem CodedValue="2"><Decode><TranslatedText>Complete</TranslatedText></Decode></CodeListItem>
+	</CodeList>
+</MetaDataVersion>
+</Study>
+</ODM>
