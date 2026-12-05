@@ -3670,29 +3670,40 @@ function QRID_lookupKey(s, fold, mark){
 }
 /* The @UVCONFIRM verdict for a pair of entries: first is the value of the
    field "of" names, second the value typed again. "none" when there is
-   nothing to confirm (the first is blank or a Missing Data Code, and the
-   second blank or a code too), "missing" when the first holds a value and the
-   second is blank, "differs" when they are not equal, "match" when they are.
-   Blank is QRID_isBlank; codes: code => true, the page's own when left out.
-   Twin of Logic::confirmVerdict; both read tests/confirm_fixture.json. */
+   nothing to confirm: the first is blank and the second blank or a Missing
+   Data Code, or the first holds a code and the second is blank or the same
+   code. "missing" when the first holds a value and the second is blank.
+   "differs" when they are not equal (a second with no first, a code against
+   a value, a value against a code), "match" when they are. Blank is
+   QRID_isBlank; codes: code => true, the page's own when left out. Twin of
+   Logic::confirmVerdict; both read tests/confirm_fixture.json. */
 function QRID_confirmVerdict(spec, first, second, codes){
   var set = (codes && typeof codes === "object") ? codes : QRID_MISSING_CODES;
   function scalar(v){ return (typeof v === "string" || typeof v === "number") ? String(v) : ""; }
   var a = scalar(first), b = scalar(second);
-  if(!QRID_isBlank(a) && QRID_codeIn(a, set)) return "none";
   if(QRID_isBlank(a)) return (QRID_isBlank(b) || QRID_codeIn(b, set)) ? "none" : "differs";
+  if(QRID_codeIn(a, set)) return (QRID_isBlank(b) || QRID_phpTrim(b) === QRID_phpTrim(a)) ? "none" : "differs";
   if(QRID_isBlank(b)) return "missing";
   return QRID_confirmKey(spec, a) === QRID_confirmKey(spec, b) ? "match" : "differs";
 }
-/* The form one @UVCONFIRM entry is compared in: with spec.digits the digits
-   0-9 alone ("%..."; an entry with none is compared as text), else
+/* s with PHP trim()'s set (space, tab, CR, LF, NUL, vertical tab) taken
+   from both ends, as QRID_codeIn reads a code. */
+function QRID_phpTrim(s){
+  var t = String(s), i = 0, j = t.length, c;
+  while(i < j && ((c = t.charCodeAt(i)) === 32 || c === 9 || c === 13 || c === 10 || c === 0 || c === 11)) i++;
+  while(j > i && ((c = t.charCodeAt(j - 1)) === 32 || c === 9 || c === 13 || c === 10 || c === 0 || c === 11)) j--;
+  return t.slice(i, j);
+}
+/* The form one @UVCONFIRM entry is compared in: with spec.digits the
+   decimal digits of every script alone, kept as typed (Unicode Nd: "12٣"
+   differs from "12"; "%..."; an entry with none is compared as text), else
    QRID_lookupKey with spec.mark ("point" or "comma" on a number field) and
    A-Z folded unless spec.caseSensitive. Twin of Logic::confirmKey. */
 function QRID_confirmKey(spec, value){
   var v = String(value);
   spec = spec || {};
   if(spec.digits === true){
-    var d = v.replace(/[^0-9]+/g, "");
+    var d = v.replace(/\P{Nd}+/gu, "");
     if(d !== "") return "%" + d;
   }
   var mark = (spec.mark === "point" || spec.mark === "comma") ? spec.mark : null;
@@ -5044,9 +5055,14 @@ function QRID_itemHolds(el){
   if(!el.__qridInvalid || el.__qridBlockMode === "off") return false;
   return QRID_itemOpen(el);
 }
-/* Whether the person can change and see a guard item's field now. */
+/* Whether the person can change and see a guard item's field now. An item
+   marked __qridHoldCoded (@UVCONFIRM's second entry) still holds while its
+   box holds a Missing Data Code, read-only or not: REDCap's code menu makes
+   the box read-only, and the code must still match the first entry (WG-4).
+   A disabled box is not sent with the form, and still holds nothing. */
 function QRID_itemOpen(el){
   var anchor = el.__qridLabelEl || (el.getAttribute ? el : null);
+  if(el.__qridHoldCoded === true && anchor && !anchor.disabled && QRID_codeIn(anchor.value, QRID_MISSING_CODES)) return !QRID_fieldHidden(anchor);
   return !(anchor && (QRID_fieldLocked(anchor, el.__qridFieldName) || QRID_fieldHidden(anchor)));
 }
 /* Whether a save waits for the lookup a guard item has on its way. A lookup
@@ -5817,12 +5833,21 @@ function QRID_renderConflict(msg, input, act, mode){
    anyway. Returns true when it rendered the notice; false leaves the caller's
    own inert path untouched, so an ordinary inapplicable rule is unchanged. */
 function QRID_renderRuleDeferral(msg, input, cfg, mode){
-  if(QRID_IS_SURVEY || !cfg || (!cfg.deferred && !cfg.dynamicDeferred)) return false;
-  if(cfg.dynamicDeferred){ QRID_renderDeferralNotice(msg, input, [QRID_DYNAMIC_DEFERRAL], mode, true); return true; }
-  var why = cfg.deferredWhy;
-  if(!why || !why.length) return false;
-  QRID_renderDeferralNotice(msg, input, why, mode, cfg.deferredChecked === true);
+  var n = QRID_ruleDeferralNotice(cfg);
+  if(!n) return false;
+  msg.style.cssText = n.css;
+  msg.innerHTML = n.html;
+  QRID_setModeState(input, mode || "check", null);
   return true;
+}
+/* The notice QRID_renderRuleDeferral writes, as { css, html }, or null when
+   it writes none: for a factory that writes its region only on a change. */
+function QRID_ruleDeferralNotice(cfg){
+  if(QRID_IS_SURVEY || !cfg || (!cfg.deferred && !cfg.dynamicDeferred)) return null;
+  if(cfg.dynamicDeferred) return QRID_deferralNotice([QRID_DYNAMIC_DEFERRAL], true);
+  var why = cfg.deferredWhy;
+  if(!why || !why.length) return null;
+  return QRID_deferralNotice(why, cfg.deferredChecked === true);
 }
 /* A match key typed on this page names other saved data than the page was given. */
 var QRID_DYNAMIC_DEFERRAL = "Current values cannot resolve this comparison. Save and reload to refresh matched data.";
@@ -5833,10 +5858,16 @@ var QRID_DYNAMIC_DEFERRAL = "Current values cannot resolve this comparison. Save
    checkedOnSave: only this page could not resolve it (a match key typed here);
    the post-save audit reads the saved values and does check it. */
 function QRID_renderDeferralNotice(msg, input, why, mode, checkedOnSave, subject){
-  msg.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
-    "font-size:13px;font-family:inherit;border:1px solid #d9c48a;background:#fdf8e6;color:#7a5c00";
-  msg.innerHTML = "&#9888; " + QRID_deferralText(why, checkedOnSave, subject);
+  var n = QRID_deferralNotice(why, checkedOnSave, subject);
+  msg.style.cssText = n.css;
+  msg.innerHTML = n.html;
   QRID_setModeState(input, mode || "check", null);
+}
+/* The notice QRID_renderDeferralNotice writes, as { css, html }. */
+function QRID_deferralNotice(why, checkedOnSave, subject){
+  return { css: "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
+    "font-size:13px;font-family:inherit;border:1px solid #d9c48a;background:#fdf8e6;color:#7a5c00",
+    html: "&#9888; " + QRID_deferralText(why, checkedOnSave, subject) };
 }
 /* The notice's text, escaped, without its icon: also one line of a note with
    several (@UVRANGE with several references). subject, escaped HTML, names
@@ -9015,23 +9046,29 @@ function QRIDJustifyInit(QRID_CONFIG){
    the first holds a value the second does not match, the first is hidden
    (QRID_confirmMask: its type is never changed, so REDCap's validation, date
    picker and branching keep working) with a Show button beside it, so the
-   second is typed from the source and not copied: paste and drop into the
-   second are refused unless "paste" is "allow", and copy, cut and drag out of
-   the hidden first are refused either way. The verdict is given when the
-   second is left (change, blur) or at save, never while it is typed. A match
-   shows the first again and a tick; a difference keeps it hidden and holds
-   the save per blockSave, hard unless the tag says otherwise (the parser
-   writes it). Changing the first after a match hides it again. The module
-   never changes either value. The pair is compared by QRID_confirmVerdict,
-   the twin of Logic::confirmVerdict; UniversalValidator::findingsConfirm is
-   the server twin, and tests/confirm_dom_js.cjs locks this contract. */
+   second is typed from the source and not read off the first. A second typed
+   before the first is hidden the same way while the first is blank. A first
+   that holds a Missing Data Code is never hidden. Paste, drop and the
+   browser's suggested text in the second are refused while the first holds a
+   value, unless "paste" is "allow". Copy, cut and drag out of either entry
+   are refused while the pair is not confirmed, whatever "paste" says. The
+   verdict is given when the second is left (change, blur) or at save, never
+   while it is typed. A match shows the first again and a tick; a difference
+   keeps it hidden and holds the save per blockSave, hard unless the tag says
+   otherwise (the parser writes it). Changing the first after a match hides
+   it again. The module never changes either value. The pair is compared by
+   QRID_confirmVerdict, the twin of Logic::confirmVerdict;
+   UniversalValidator::findingsConfirm is the server twin, and
+   tests/confirm_dom_js.cjs locks this contract. */
 var QRID_CONFIRM_TEXT = {
   hint: "Type “{label}” again here, from the source. The first entry is hidden until the two match.",
+  noFirst: "Type the first entry in “{label}” too, from the source. This entry is hidden until the two match.",
   differ: "The two entries differ. Check the source and type the second one again.",
   again: "If they keep differing, check the source document: the first entry may be the wrong one.",
   match: "The two entries match.",
-  noPaste: "Paste is turned off here: type the value.",
+  noPaste: "Paste and suggested text are turned off here: type the value.",
   hidden: "Hidden, so that the next box is typed without looking at this one.",
+  hiddenSecond: "Hidden, so that the first entry is typed without looking at this one.",
   show: "Show", hide: "Hide"
 };
 /* After this many differing verdicts in a row the message adds "again". */
@@ -9065,52 +9102,156 @@ function QRID_styleSet(el, p, v, pr){
   }
   s[QRID_styleKey(p)] = v;
 }
-/* The mask of one first entry: hides its text without changing its type,
-   with -webkit-text-security where the browser has it, else by making the
-   text transparent and laying a row of dots over the box (an element in the
+/* Writes a region's text and style only when one of them changed since this
+   function last wrote it: a live region written again with the same text is
+   read out again. */
+function QRID_confirmPut(el, html, css){
+  if(el.__qridPutCss !== css){ el.style.cssText = css; el.__qridPutCss = css; }
+  if(el.__qridPutHtml !== html){ el.innerHTML = html; el.__qridPutHtml = html; }
+}
+/* Sets attribute k of el to v while any holder ("who") asks for it, and puts
+   the element's own value, or its absence, back once none does. The paste
+   refusal and a mask can both ask for autocomplete="off" on one box. */
+function QRID_attrHold(el, k, v, who, on){
+  if(!el || typeof el.getAttribute !== "function" || typeof el.setAttribute !== "function") return;
+  var all = el.__qridAttrHold || (el.__qridAttrHold = {}), h = all[k];
+  if(!h){
+    if(!on) return;
+    h = all[k] = { own: el.getAttribute(k), by: {} };
+  }
+  if(on) h.by[who] = true;
+  else delete h.by[who];
+  var held = false;
+  for(var x in h.by){ if(Object.prototype.hasOwnProperty.call(h.by, x)) held = true; }
+  if(held){
+    if(el.getAttribute(k) !== v) el.setAttribute(k, v);
+    return;
+  }
+  delete all[k];
+  if(h.own !== null && h.own !== undefined) el.setAttribute(k, h.own);
+  else if(typeof el.removeAttribute === "function") el.removeAttribute(k);
+}
+/* The masks that hide now, each with the function that hides what REDCap
+   draws later (a label drawn again, a row it shows): one MutationObserver
+   for them all, observing only while one of them hides. */
+var QRID_CONFIRM_VEILS = { list: [], mo: null };
+function QRID_confirmVeil(fn, on){
+  var S = QRID_CONFIRM_VEILS, i = S.list.indexOf(fn);
+  if(on && i < 0) S.list.push(fn);
+  if(!on && i >= 0) S.list.splice(i, 1);
+  if(S.list.length && !S.mo && typeof MutationObserver !== "undefined" && document.body){
+    S.mo = new MutationObserver(function(){
+      var fns = S.list.slice();
+      for(var k = 0; k < fns.length; k++){ try { fns[k](); } catch(e){} }
+    });
+    S.mo.observe(document.body, { childList: true, subtree: true });
+  } else if(!S.list.length && S.mo){
+    S.mo.disconnect();
+    S.mo = null;
+  }
+}
+/* A fallback mask makes the text transparent, and the browser paints selected
+   text in its own colours: one style sheet for every mask makes the selection
+   transparent too, on a box marked data-uv-confirm-masked. Two rules, as a
+   browser drops a whole rule whose selector it does not know. */
+var QRID_CONFIRM_SELECTION = false;
+function QRID_confirmSelectionStyle(){
+  if(QRID_CONFIRM_SELECTION || !document.createElement) return;
+  var host = document.head || document.body;
+  if(!host || typeof host.appendChild !== "function") return;
+  var s = document.createElement("style");
+  if(s.setAttribute) s.setAttribute("data-uv-confirm-selection", "1");
+  s.textContent = "[data-uv-confirm-masked]::selection{color:transparent;background:transparent}\n" +
+    "[data-uv-confirm-masked]::-moz-selection{color:transparent;background:transparent}";
+  host.appendChild(s);
+  QRID_CONFIRM_SELECTION = true;
+}
+/* The mask of one entry: hides its text without changing its type, with
+   -webkit-text-security where the browser has it, else by making the text
+   transparent and laying a row of dots over the box (an element in the
    page's body, placed over the box, not wrapped around it, so REDCap's
    layout and scripts see the same field). A Show button after the input
-   shows the text while pressed again hides it; a note tells a screen reader
-   the field is hidden for re-entry (aria-describedby). REDCap's live piping
-   of the field elsewhere on the page (span.piping_receiver with class
-   piperec-<event>-<field>) is hidden while the mask is on. One per input:
-   asked twice it returns the same mask. */
-function QRID_confirmMask(el, fieldName){
+   shows the text while pressed; a new value presses it off. A note after the
+   button tells a screen reader why the field is hidden (aria-describedby; it
+   is not a live region). While the text is hidden the box asks for no
+   suggested text and no autocomplete, and what shows the value elsewhere is
+   hidden too: REDCap's live piping of the field (span.piping_receiver with
+   class piperec-<event>-<field>, a suffix such as -label allowed), and the
+   boxes and piping of opts.echo, the fields REDCap works out from this one.
+   What REDCap draws later is hidden as it comes (QRID_confirmVeil).
+   opts.note is the note's text. opts.textless: a @PASSWORDMASK box, whose
+   text REDCap hides already; only the piping and the echo are hidden, with
+   no Show button (it would undo what the designer asked for) and no note.
+   One per input: asked twice it returns the same mask. */
+function QRID_confirmMask(el, fieldName, opts){
   if(el.__qridConfirmMask) return el.__qridConfirmMask;
-  var native = QRID_textSecurityNative();
-  var on = false, peek = false, overlay = null, saved = null, piped = [];
+  opts = opts || {};
   var T = QRID_CONFIRM_TEXT;
-  var btn = document.createElement("button");
-  btn.setAttribute("type", "button");
-  btn.setAttribute("data-uv-confirm-show", fieldName);
-  btn.setAttribute("aria-pressed", "false");
-  if(el.id) btn.setAttribute("aria-controls", el.id);
-  btn.style.cssText = "display:none;margin-left:6px;padding:1px 8px;font-size:12px;font-family:inherit;cursor:pointer";
-  btn.textContent = T.show;
-  btn.innerHTML = QRID_escapeHtml(T.show);
-  if(el.parentNode) el.parentNode.insertBefore(btn, el.nextSibling);
-  /* the note sits after the button: an input, then Show, then the note */
-  var note = QRID_attachMsgRegion(btn, fieldName, "vh");
-  if(el.setAttribute && el.getAttribute){
-    var desc = el.getAttribute("aria-describedby") || "";
-    var list = desc ? desc.split(/\s+/) : [];
-    if(list.indexOf(note.id) < 0) el.setAttribute("aria-describedby", desc ? desc + " " + note.id : note.id);
+  var textless = opts.textless === true, native = QRID_textSecurityNative();
+  var on = false, peek = false, peekAt = "", hiding = false;
+  var overlay = null, saved = null, covered = [];
+  var echo = [], given = Array.isArray(opts.echo) ? opts.echo : [];
+  for(var gi = 0; gi < given.length; gi++){
+    var g = given[gi];
+    if(typeof g === "string" && /^[a-z][a-z0-9_]*$/.test(g) && g !== fieldName && echo.indexOf(g) < 0) echo.push(g);
   }
-  function pipes(){
-    var out = [];
-    if(!document.querySelectorAll) return out;
-    var re = new RegExp("(?:^|\\s)piperec-[^\\s]*-" + fieldName + "(?:-[a-z]+)?(?:\\s|$)");
-    var all = document.querySelectorAll(".piping_receiver");
-    for(var i = 0; i < all.length; i++) if(re.test(" " + (all[i].className || "") + " ")) out.push(all[i]);
+  /* compiled once, not at each look */
+  var names = [fieldName].concat(echo).map(function(f){ return String(f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+  var PIPED = new RegExp("(?:^|\\s)piperec-[^\\s]*-(?:" + names.join("|") + ")(?:-[a-z]+)?(?:\\s|$)");
+  var btn = null, note = null;
+  if(!textless){
+    btn = document.createElement("button");
+    btn.setAttribute("type", "button");
+    btn.setAttribute("data-uv-confirm-show", fieldName);
+    btn.setAttribute("aria-pressed", "false");
+    if(el.id) btn.setAttribute("aria-controls", el.id);
+    btn.style.cssText = "display:none;margin-left:6px;padding:1px 8px;font-size:12px;font-family:inherit;cursor:pointer";
+    btn.innerHTML = QRID_escapeHtml(T.show);
+    btn.__qridWord = T.show;
+    if(el.parentNode) el.parentNode.insertBefore(btn, el.nextSibling);
+    /* the note sits after the button: an input, then Show, then the note */
+    note = document.createElement("div");
+    note.id = QRID_msgId(fieldName) + "-vh";
+    note.style.display = "none";
+    if(btn.parentNode) btn.parentNode.insertBefore(note, btn.nextSibling);
+    if(el.setAttribute && el.getAttribute){
+      var desc = el.getAttribute("aria-describedby") || "";
+      if((desc ? desc.split(/\s+/) : []).indexOf(note.id) < 0) el.setAttribute("aria-describedby", desc ? desc + " " + note.id : note.id);
+    }
+  }
+  function value(){ return String(el.value == null ? "" : el.value); }
+  /* what shows the value elsewhere on the page now */
+  function cover(){
+    var out = [], i;
+    if(document.querySelectorAll){
+      var all = document.querySelectorAll(".piping_receiver");
+      for(i = 0; i < all.length; i++) if(PIPED.test(" " + (all[i].className || "") + " ")) out.push(all[i]);
+    }
+    for(i = 0; i < echo.length; i++){
+      var box = QRID_findAnchor(echo[i]);
+      if(box && QRID_typedAnchor(box, echo[i])) out.push(box);
+    }
     return out;
   }
+  /* hides it while the text is hidden, and puts back what it hid after */
+  function veil(){
+    var now = hiding ? cover() : [], i;
+    for(i = 0; i < covered.length; i++){
+      if(now.indexOf(covered[i]) < 0) covered[i].style.visibility = covered[i].__qridVis || "";
+    }
+    for(i = 0; i < now.length; i++){
+      if(covered.indexOf(now[i]) < 0) now[i].__qridVis = now[i].style.visibility || "";
+      if(now[i].style.visibility !== "hidden") now[i].style.visibility = "hidden";
+    }
+    covered = now;
+  }
   function dots(){
-    var v = String(el.value == null ? "" : el.value), n = 0;
+    var v = value(), n = 0;
     for(var i = 0; i < v.length; i++){ var c = v.charCodeAt(i); if(c < 0xDC00 || c > 0xDFFF) n++; }
     return new Array(n + 1).join("•");
   }
   function place(){
-    if(!overlay) return;
+    if(!overlay || !hiding) return;
     var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     if(!r || (!r.width && !r.height)){ overlay.style.display = "none"; return; }
     var w = typeof window !== "undefined" ? window : {};
@@ -9125,18 +9266,23 @@ function QRID_confirmMask(el, fieldName){
     if(cs.fontSize) overlay.style.fontSize = cs.fontSize;
     overlay.textContent = dots();
   }
-  function apply(){
-    var hide = on && !peek;
-    if(native){
-      QRID_styleSet(el, "-webkit-text-security", hide ? "disc" : "", "");
-    } else if(hide){
-      if(!saved){
-        saved = { color: QRID_styleGet(el, "color"), caret: QRID_styleGet(el, "caret-color") };
-        var w = typeof window !== "undefined" ? window : {};
-        var cs = (w.getComputedStyle ? w.getComputedStyle(el) : null) || {};
-        QRID_styleSet(el, "caret-color", cs.color || "#000", "important");
-        QRID_styleSet(el, "color", "transparent", "important");
-      }
+  /* the dots follow the box only while they show */
+  function follow(add){
+    var m = add ? "addEventListener" : "removeEventListener";
+    if(typeof el[m] === "function"){ el[m]("input", place); el[m]("focus", place); el[m]("blur", place); }
+    var w = typeof window !== "undefined" ? window : null;
+    if(w && typeof w[m] === "function"){ w[m]("resize", place); w[m]("scroll", place, true); }
+  }
+  /* the fallback: transparent text under a row of dots */
+  function fallback(hide){
+    if(hide){
+      saved = { color: QRID_styleGet(el, "color"), caret: QRID_styleGet(el, "caret-color") };
+      var w = typeof window !== "undefined" ? window : {};
+      var cs = (w.getComputedStyle ? w.getComputedStyle(el) : null) || {};
+      QRID_styleSet(el, "caret-color", cs.color || "#000", "important");
+      QRID_styleSet(el, "color", "transparent", "important");
+      if(el.setAttribute) el.setAttribute("data-uv-confirm-masked", "1");
+      QRID_confirmSelectionStyle();
       if(!overlay){
         overlay = document.createElement("span");
         overlay.setAttribute("aria-hidden", "true");
@@ -9144,58 +9290,61 @@ function QRID_confirmMask(el, fieldName){
         overlay.style.cssText = "position:absolute;pointer-events:none;overflow:hidden;white-space:pre;z-index:3;color:#333;letter-spacing:1px";
         (document.body || el.parentNode).appendChild(overlay);
       }
+      follow(true);
       place();
-    } else if(saved){
+      return;
+    }
+    follow(false);
+    if(saved){
       QRID_styleSet(el, "color", saved.color ? saved.color.v : "", saved.color ? saved.color.pr : "");
       QRID_styleSet(el, "caret-color", saved.caret ? saved.caret.v : "", saved.caret ? saved.caret.pr : "");
       saved = null;
     }
-    if(!hide && overlay){ overlay.style.display = "none"; overlay.textContent = ""; }
-    btn.style.display = on ? "inline-block" : "none";
-    btn.setAttribute("aria-pressed", peek ? "true" : "false");
-    btn.innerHTML = QRID_escapeHtml(peek ? T.hide : T.show);
-    note.style.cssText = on ? "display:block;margin:2px 0;font-size:12px;font-family:inherit;color:#555" : "display:none";
-    /* an aria-describedby target is read even while it is hidden: empty it */
-    note.innerHTML = on ? QRID_escapeHtml(T.hidden) : "";
-    var now = hide ? pipes() : [];
-    for(var i = 0; i < piped.length; i++) if(now.indexOf(piped[i]) < 0) piped[i].style.visibility = piped[i].__qridVis || "";
-    for(var j = 0; j < now.length; j++){
-      if(piped.indexOf(now[j]) < 0) now[j].__qridVis = now[j].style.visibility || "";
-      now[j].style.visibility = "hidden";
-    }
-    piped = now;
+    if(el.removeAttribute) el.removeAttribute("data-uv-confirm-masked");
+    if(overlay){ overlay.style.display = "none"; overlay.textContent = ""; }
   }
-  btn.addEventListener("click", function(e){
+  function attr(e, k, v){ if(e.getAttribute(k) !== v) e.setAttribute(k, v); }
+  function apply(){
+    /* Show stays pressed only for the value it showed */
+    if(peek && value() !== peekAt) peek = false;
+    var hide = on && !peek, was = hiding;
+    hiding = hide;
+    if(!textless){
+      if(hide !== was){
+        if(native) QRID_styleSet(el, "-webkit-text-security", hide ? "disc" : "", "");
+        else fallback(hide);
+        QRID_attrHold(el, "spellcheck", "false", "mask", hide);
+        QRID_attrHold(el, "autocomplete", "off", "mask", hide);
+      } else if(hide) place();
+      btn.style.display = on ? "inline-block" : "none";
+      attr(btn, "aria-pressed", peek ? "true" : "false");
+      var word = peek ? T.hide : T.show;
+      if(btn.__qridWord !== word){ btn.innerHTML = QRID_escapeHtml(word); btn.__qridWord = word; }
+      if(on) attr(btn, "aria-label", word + " " + QRID_fieldLabel(el, fieldName));
+      /* an aria-describedby target is read even while it is hidden: empty it */
+      QRID_confirmPut(note, on ? QRID_escapeHtml(opts.note || T.hidden) : "",
+        on ? "display:block;margin:2px 0;font-size:12px;font-family:inherit;color:#555" : "display:none");
+    }
+    if(hide !== was) QRID_confirmVeil(veil, hide);
+    veil();
+  }
+  if(btn) btn.addEventListener("click", function(e){
     if(e && e.preventDefault) e.preventDefault();
     if(!on) return;
     peek = !peek;
+    peekAt = value();
     apply();
   });
-  /* copy, cut and drag out of the hidden field would defeat the mask even
-     where paste is allowed */
-  function out(e){ if(on && e && e.preventDefault) e.preventDefault(); }
-  el.addEventListener("copy", out);
-  el.addEventListener("cut", out);
-  el.addEventListener("dragstart", out);
-  if(!native){
-    el.addEventListener("input", place);
-    el.addEventListener("focus", place);
-    el.addEventListener("blur", place);
-    if(typeof window !== "undefined" && window.addEventListener){
-      window.addEventListener("resize", place);
-      window.addEventListener("scroll", place, true);
-    }
-  }
+  if(el.addEventListener) el.addEventListener("input", function(){ if(peek && value() !== peekAt) apply(); });
   var mask = {
     set: function(hide){
       hide = !!hide;
-      if(hide === on){ if(on) apply(); return; }
-      on = hide;
-      if(!on) peek = false;
+      if(hide !== on){ on = hide; if(!on) peek = false; }
       apply();
     },
     on: function(){ return on; },
     peeking: function(){ return peek; },
+    hiding: function(){ return hiding; },
     native: native,
     button: btn, note: note
   };
@@ -9204,12 +9353,12 @@ function QRID_confirmMask(el, fieldName){
 }
 function QRIDConfirmInit(QRID_CONFIG){
   var T = QRID_CONFIRM_TEXT;
-  function styleMsg(el, kind){   /* "bad" | "info" | "ok" */
-    var c = kind === "ok" ? "#b9dfc0;background:#eef8f0;color:#1e6b31"
-          : kind === "info" ? "#c9dbf5;background:#eef3fb;color:#3a567f"
-          : "#e0b4b0;background:#fbeceb;color:#c62828";
-    el.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
-      "font-size:13px;font-family:inherit;border:1px solid " + c;
+  var LINE = { ok: "#b9dfc0;background:#eef8f0;color:#1e6b31", info: "#c9dbf5;background:#eef3fb;color:#3a567f",
+               bad: "#e0b4b0;background:#fbeceb;color:#c62828" };
+  /* a line of the region, kind "ok" | "info" | "bad" */
+  function line(kind, html){
+    return { css: "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
+      "font-size:13px;font-family:inherit;border:1px solid " + LINE[kind], html: html };
   }
   function makeVariant(cfg){
     var configError = cfg.configErrorOverride || "";
@@ -9222,10 +9371,20 @@ function QRIDConfirmInit(QRID_CONFIG){
     var GATE = configError ? null : QRID_WHEN.gateFor(cfg.when, cfg.whenAst, QRID_BLANK_INERT, cfg.caseSensitive === true);
     var DEFERRED = !configError && !!cfg.deferred;
     if(DEFERRED) BLOCK = "off";
+    /* the fields REDCap works out from the first entry (the dictionary hook
+       writes them): hidden with it */
+    var echo = [];
+    if(Array.isArray(cfg.confirmEcho)){
+      for(var ei = 0; ei < cfg.confirmEcho.length; ei++){
+        var e = cfg.confirmEcho[ei];
+        if(typeof e === "string" && /^[a-z][a-z0-9_]*$/.test(e)) echo.push(e);
+      }
+    }
     return { configError: configError, gate: GATE, blockSave: BLOCK, of: of,
              spec: { mark: (cfg.confirmMark === "point" || cfg.confirmMark === "comma") ? cfg.confirmMark : null,
                      caseSensitive: cfg.caseSensitive === true, digits: cfg.confirmCompare === "digits" },
              paste: cfg.confirmPaste === "allow" ? "allow" : "refuse",
+             echo: echo,
              deferred: DEFERRED,
              deferredWhy: (cfg.deferredWhy && cfg.deferredWhy.length) ? cfg.deferredWhy : null,
              message: (typeof cfg.message === "string" && cfg.message !== "") ? cfg.message : "",
@@ -9237,8 +9396,22 @@ function QRIDConfirmInit(QRID_CONFIG){
   var configError = VS.configError;
   var OF = VS.all.length ? VS.all[0].of : "";
   var ANY_BLOCK = VS.firstBlock !== "off";
-  var ANY_REFUSE = false;
-  for(var vi = 0; vi < VS.all.length; vi++) if(VS.all[vi].paste === "refuse") ANY_REFUSE = true;
+  var ANY_REFUSE = false, ECHO = [];
+  for(var vi = 0; vi < VS.all.length; vi++){
+    if(VS.all[vi].paste === "refuse") ANY_REFUSE = true;
+    for(var ej = 0; ej < VS.all[vi].echo.length; ej++) if(ECHO.indexOf(VS.all[vi].echo[ej]) < 0) ECHO.push(VS.all[vi].echo[ej]);
+  }
+  /* an entry as QRID_confirmVerdict reads it: a checkbox map or a boolean is blank */
+  function asEntry(v){ return (typeof v === "string" || typeof v === "number") ? String(v) : ""; }
+  /* Whether the rule refuses paste now. The one variant that applies, if it
+     is not deferred, decides. With none, a branch conflict or a deferral, any
+     variant that refuses does: a "when" the person answers must not lift the
+     refusal (WG-3). Never on a configuration error. */
+  function pastePolicy(act){
+    if(configError) return false;
+    if(act.length === 1 && !act[0].deferred) return act[0].paste === "refuse";
+    return ANY_REFUSE;
+  }
 
   function attach(fieldName){
     var input = QRID_findAnchor(fieldName);
@@ -9249,109 +9422,147 @@ function QRIDConfirmInit(QRID_CONFIG){
     /* two Text fields (the server refuses any other pair): nothing to bind */
     if((input.tagName || "").toLowerCase() !== "input" || (first.tagName || "").toLowerCase() !== "input") return true;
     var msg = QRID_attachMsgRegion(input, fieldName, "v");
-    /* REDCap's @PASSWORDMASK draws the first as a password box: it is hidden
-       already, and Show would undo what the designer asked for */
-    var mask = String(first.type || "").toLowerCase() === "password" ? null : QRID_confirmMask(first, OF);
-    if(ANY_REFUSE && input.setAttribute) input.setAttribute("autocomplete", "off");
+    /* REDCap's @PASSWORDMASK draws a box as a password box: its text is
+       hidden already, so its mask hides only its piping and echo */
+    function textless(el){ return String(el.type || "").toLowerCase() === "password"; }
+    var maskA = QRID_confirmMask(first, OF, { echo: ECHO, note: T.hidden, textless: textless(first) });
+    var maskB = QRID_confirmMask(input, fieldName, { note: T.hiddenSecond, textless: textless(input) });
     var GITEM = null;
     if(ANY_BLOCK && !configError){
       GITEM = { __qridInvalid: false, __qridBlockMode: "off", __qridType: QRID_CONFIG.type,
                 __qridFieldName: fieldName, __qridFieldLabel: QRID_fieldLabel(input, fieldName), __qridLabelEl: input,
                 readOnly: false, disabled: false,
+                /* REDCap's Missing Data Code menu makes the box read-only: a
+                   code there must still match the first (QRID_itemOpen) */
+                __qridHoldCoded: true,
                 focus: function(){ try { QRID_focusTarget(input, fieldName).focus(); } catch(e){} },
                 /* re-judged at save: the second may have been typed and never left */
                 __qridRecheck: function(){ check("save"); } };
       QRID_registerBlocker(GITEM, fieldName, VS.firstBlock, "confirm");
     }
     function setGuard(invalid, mode){ if(GITEM){ GITEM.__qridInvalid = invalid; GITEM.__qridBlockMode = invalid ? (mode || "off") : "off"; } }
-    function hide(h){ if(mask) mask.set(h); }
-    var misses = 0;          /* differing verdicts in a row, as the second was left */
-    var judged = null;       /* the second as it was at the last verdict counted */
-    var ticked = false;      /* the tick is showing */
-    var refused = false;     /* a paste or drop was refused since the last verdict */
-    function clear(){
-      msg.style.display = "none"; msg.innerHTML = "";
-      QRID_setModeState(input, "v", null); setGuard(false); ticked = false;
+    function masks(a, b){ maskA.set(a); maskB.set(b); }
+    function readFirst(){ return QRID_WHEN.readRef(OF, null); }
+    function readSecond(){ return QRID_WHEN.readRef(fieldName, null); }
+    /* the first holds a value to confirm: not blank and no Missing Data Code */
+    function holds(a){ var s = asEntry(a); return !QRID_isBlank(s) && !QRID_codeIn(s, QRID_MISSING_CODES); }
+    var misses = 0;                     /* differing verdicts in a row, as the second was left */
+    var judged = asEntry(readSecond());  /* the second as loaded or as last left: leaving it unchanged is no miss */
+    var ticked = false;                 /* the tick is showing */
+    var refused = false;                /* a paste or drop was refused since the last verdict */
+    var said = null;                    /* the region's line, paste note aside: { css, html }, or null */
+    function show(){
+      var note = QRID_escapeHtml(T.noPaste);
+      if(said) QRID_confirmPut(msg, said.html + (refused ? " " + note : ""), said.css);
+      else if(refused) QRID_confirmPut(msg, note, line("info", "").css);
+      else QRID_confirmPut(msg, "", "display:none");
     }
+    function quiet(){ said = null; QRID_setModeState(input, "v", null); setGuard(false); ticked = false; }
     function label(){ return QRID_fieldLabel(first, OF); }
-    function noPaste(){ return refused ? " " + QRID_escapeHtml(T.noPaste) : ""; }
     /* why: "load", "first" (the first was left), "second" (the second was
        left: the only verdict that counts toward "again"), "save", "watch" */
-    function check(why){
-      if(QRID_fieldHidden(input) || QRID_fieldHidden(first)){ hide(false); clear(); return; }
+    function check(why){ judge(why); show(); }
+    function judge(why){
       var act = QRID_activeVariants(VS);
+      var a = readFirst(), b = readSecond();
+      /* the browser's offers of text follow the paste rule (PAGE-9) */
+      QRID_attrHold(input, "autocomplete", "off", "paste", pastePolicy(act));
+      QRID_attrHold(input, "spellcheck", "false", "paste", holds(a) && pastePolicy(act));
+      if(QRID_fieldHidden(input) || QRID_fieldHidden(first)){ masks(false, false); quiet(); return; }
       if(!act.length){
-        hide(false);
-        if(QRID_renderRuleDeferral(msg, input, QRID_CONFIG, "v")){ setGuard(false); QRID_setModeState(input, "v", null); return; }
-        clear(); return;
+        masks(false, false);
+        quiet();
+        said = QRID_ruleDeferralNotice(QRID_CONFIG);
+        return;
       }
       if(act.length > 1){                               /* branch conflict: show, never block */
-        hide(false);
-        styleMsg(msg, "bad");
-        msg.innerHTML = QRID_IS_SURVEY
+        masks(false, false);
+        quiet();
+        said = line("bad", QRID_IS_SURVEY
           ? "&#9888; Automatic checking of this field is unavailable (a configuration issue has been logged for the study team)."
           : '&#9888; Validation conflict: more than one "when" condition is true for this field right now — "' +
             QRID_escapeHtml(act[0].when) + '" and "' + QRID_escapeHtml(act[1].when) +
-            '". The two entries were <b>NOT</b> compared; make the conditions mutually exclusive.';
-        QRID_setModeState(input, "v", null); setGuard(false); return;
+            '". The two entries were <b>NOT</b> compared; make the conditions mutually exclusive.');
+        return;
       }
       var V = act[0];
       if(V.deferred){
-        hide(false);
-        if(V.deferredWhy && !QRID_IS_SURVEY) QRID_renderDeferralNotice(msg, input, V.deferredWhy, "v", V.checkedOnSave === true);
-        else { msg.style.display = "none"; msg.innerHTML = ""; }
-        QRID_setModeState(input, "v", null); setGuard(false); return;
+        masks(false, false);
+        quiet();
+        said = (V.deferredWhy && !QRID_IS_SURVEY) ? QRID_deferralNotice(V.deferredWhy, V.checkedOnSave === true) : null;
+        return;
       }
-      var a = QRID_WHEN.readRef(OF, null), b = QRID_WHEN.readRef(fieldName, null);
       var verdict = QRID_confirmVerdict(V.spec, a, b);
       if(verdict === "none" || verdict === "match"){
-        misses = 0; judged = null;
-        hide(false);
+        misses = 0; judged = asEntry(b);
+        masks(false, false);
         /* the tick answers an entry the person just left, and stays until
            the pair changes: none for a pair saved equal, nor at save */
         var tick = verdict === "match" && (ticked || why === "first" || why === "second");
-        clear();
+        quiet();
         refused = false;
         if(tick){
-          styleMsg(msg, "ok");
-          msg.innerHTML = "&#10003; " + QRID_escapeHtml(T.match);
+          said = line("ok", "&#10003; " + QRID_escapeHtml(T.match));
           QRID_setModeState(input, "v", "ok");
           ticked = true;
         }
         return;
       }
       ticked = false;
-      /* a second entry with no first: there is nothing to hide */
-      hide(!QRID_isBlank(a));
+      var firstHolds = holds(a), firstBlank = QRID_isBlank(asEntry(a));
+      /* the first is hidden while it holds a value, never a code; a second
+         typed before the first is hidden while the first is blank (WG-1) */
+      masks(firstHolds, firstBlank && !QRID_isBlank(asEntry(b)));
       setGuard(true, V.blockSave);
+      /* a miss: the second left with a new value against a first that holds one */
+      if(why === "second" && asEntry(b) !== judged){
+        judged = asEntry(b);
+        if(firstHolds && verdict === "differs") misses++;
+      }
       if(verdict === "missing"){
-        styleMsg(msg, "info");
         QRID_setModeState(input, "v", null);
-        msg.innerHTML = QRID_escapeHtml(T.hint.replace("{label}", function(){ return label(); })) + noPaste();
+        said = line("info", QRID_escapeHtml(T.hint.replace("{label}", function(){ return label(); })));
         return;
       }
-      if(why === "second" && String(b) !== judged){ misses++; judged = String(b); }
-      styleMsg(msg, "bad");
+      if(firstBlank){
+        QRID_setModeState(input, "v", null);
+        said = line("info", QRID_escapeHtml(T.noFirst.replace("{label}", function(){ return label(); })));
+        return;
+      }
       QRID_setModeState(input, "v", "bad");
-      msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message") : QRID_escapeHtml(T.differ))
-        + (misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : "") + noPaste();
+      said = line("bad", "&#10007; " + (V.message ? QRID_ruleHtml(V, "message") : QRID_escapeHtml(T.differ))
+        + (misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : ""));
     }
     /* Paste, drop and the browser's other insertions of text the person did
-       not type are refused while a variant that refuses paste applies;
-       typing and dictation (insertText) are not. */
-    function refusing(){
-      var act = QRID_activeVariants(VS);
-      return act.length === 1 && !act[0].deferred && act[0].paste === "refuse";
-    }
+       not type are refused while the rule refuses paste (pastePolicy) and the
+       first holds a value: a second typed before the first copies nothing.
+       Typing and dictation (insertText) are not refused. A refusal adds its
+       note to the line shown and gives no verdict: the second is still being
+       typed (PAGE-5). */
     function refuse(e){
-      if(!refusing()) return;
+      if(!holds(readFirst()) || !pastePolicy(QRID_activeVariants(VS))) return;
       if(e && e.preventDefault) e.preventDefault();
       refused = true;
-      check("watch");
-      if(msg.style.display === "none"){
-        styleMsg(msg, "info");
-        msg.innerHTML = QRID_escapeHtml(T.noPaste);
+      show();
+    }
+    /* Copy, cut and drag out of either entry are refused while the pair is
+       not confirmed: while no variant, whatever its gate, reads the two
+       values as they are now as a match or as nothing to confirm. Neither
+       the masks nor "paste" change that: an entry typed first and copied
+       into the other would confirm nothing (WG-1, WG-2, WG-3). */
+    function unconfirmed(){
+      var a = readFirst(), b = readSecond();
+      for(var i = 0; i < VS.all.length; i++){
+        var v = QRID_confirmVerdict(VS.all[i].spec, a, b);
+        if(v === "match" || v === "none") return false;
       }
+      return true;
+    }
+    function noCopy(e){ if(e && e.preventDefault && unconfirmed()) e.preventDefault(); }
+    var OUT = ["copy", "cut", "dragstart"];
+    for(var oi = 0; oi < OUT.length; oi++){
+      if(first.addEventListener) first.addEventListener(OUT[oi], noCopy);
+      if(input.addEventListener) input.addEventListener(OUT[oi], noCopy);
     }
     var NOT_TYPED = { insertFromPaste: 1, insertFromPasteAsQuotation: 1, insertFromDrop: 1, insertFromYank: 1, insertReplacementText: 1 };
     if(input.addEventListener){
@@ -11778,7 +11989,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread",
                       "writeonceSaved", "writeonceValuesUnread", "justifyReason",
                       "justifyStale", "confirmOf", "confirmCompare", "confirmPaste",
-                      "confirmMark"];
+                      "confirmMark", "confirmEcho"];
   var MODE_OF_TYPE = {
     "single": "check",
     "pooled": "check",

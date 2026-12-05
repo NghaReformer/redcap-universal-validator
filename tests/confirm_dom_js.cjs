@@ -16,17 +16,31 @@
  *      adds that the first may be the wrong one;
  *   4. first changed after a match: hidden again, and the second is never
  *      emptied: its old value now differs and says so;
- * and around them: paste, drop and the browser's other insertions refused
- * in the second (typing and dictation are not), not refused with
- * "paste":"allow"; copy, cut and drag out of the hidden first refused, and
- * free once it shows again; Show and Hide; the fallback mask where the
- * browser has no -webkit-text-security (transparent text, a row of dots
- * over the box, the colour put back); REDCap's live piping of the first
- * hidden while the mask is on; @PASSWORDMASK left to REDCap; a "when" that
- * is false makes it inert; a Missing Data Code first needs no second;
- * numbers, comma decimals and "digits" compare as on the server; a survey
- * page turn is not held; a hidden row never holds the save; a
+ * and around them: a second typed before the first, hidden with a Show of
+ * its own while the first is blank; paste, drop and the browser's other
+ * insertions refused in the second while the first holds a value (typing
+ * and dictation are not), by the one variant that applies or, with none, a
+ * conflict or a deferral, by any variant that refuses; copy, cut and drag
+ * out of either entry refused while no variant reads the pair as confirmed,
+ * whatever the gates, the masks and "paste" say; Show and Hide, pressed off
+ * by a new value; the fallback mask where the browser has no
+ * -webkit-text-security (transparent text, a row of dots over the box drawn
+ * only while it hides, a transparent selection, the colour put back);
+ * suggested text and autocomplete off while a box is hidden or paste is
+ * refused, the box's own values put back; REDCap's live piping of the
+ * hidden entry and the fields worked out from it (confirmEcho) hidden, also
+ * when REDCap draws them later; @PASSWORDMASK boxes keep their own mask;
+ * regions written only when they change; a "when" that is false makes it
+ * inert; a Missing Data Code first needs no second, and a code REDCap's menu
+ * puts in a read-only second still holds the save; numbers, comma decimals
+ * and "digits" compare as on the server; a save while the second is still
+ * typed, by Save or by Enter; a survey page turn is not held; a hidden row
+ * never holds the save; branching and a value set by a script are heard; a
  * configuration error is shown; and the module never changes either value.
+ *
+ * The style stub is a browser's: setProperty, removeProperty and
+ * getPropertyValue with priorities, the camelCase keys on the same list
+ * (TD-1); one case runs a style object without them.
  *
  * Run:  node tests/confirm_dom_js.cjs
  */
@@ -40,20 +54,63 @@ function check(label, cond, got) {
   if (!cond) { fail++; console.error('FAIL: ' + label + (got !== undefined ? ' (got ' + JSON.stringify(got) + ')' : '')); }
 }
 
+/* A style declaration as a browser has it: setProperty, removeProperty,
+   getPropertyValue and getPropertyPriority over one list of properties; the
+   camelCase keys (style.color, style.webkitTextSecurity) read and write the
+   same list, and cssText is parsed into it. */
+function cssName(k) { return k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()).replace(/^webkit-/, '-webkit-'); }
+function browserStyle() {
+  const props = new Map();
+  const api = {
+    setProperty(p, v, pr) { if (v === '' || v === null || v === undefined) props.delete(p); else props.set(p, { v: String(v), pr: pr || '' }); },
+    removeProperty(p) { const o = props.get(p); props.delete(p); return o ? o.v : ''; },
+    getPropertyValue(p) { const o = props.get(p); return o ? o.v : ''; },
+    getPropertyPriority(p) { const o = props.get(p); return o ? o.pr : ''; },
+  };
+  return new Proxy(api, {
+    get(t, k) {
+      if (typeof k !== 'string') return undefined;
+      if (k === 'cssText') return [...props].map(([p, o]) => p + ': ' + o.v + (o.pr ? ' !' + o.pr : '') + ';').join(' ');
+      if (k in t) return t[k];
+      return t.getPropertyValue(cssName(k));
+    },
+    set(t, k, v) {
+      if (k !== 'cssText') { t.setProperty(cssName(k), v); return true; }
+      props.clear();
+      String(v).split(';').forEach((d) => {
+        const i = d.indexOf(':');
+        if (i <= 0) return;
+        let val = d.slice(i + 1).trim(), pr = '';
+        const m = /\s*!\s*important\s*$/i.exec(val);
+        if (m) { pr = 'important'; val = val.slice(0, m.index).trim(); }
+        if (val !== '') props.set(d.slice(0, i).trim().toLowerCase(), { v: val, pr });
+      });
+      return true;
+    },
+  });
+}
+/* The style object of a browser with no setProperty: plain keys. */
+function plainStyle() {
+  return { set cssText(v) { this._css = v; const m = /display:\s*([a-z-]+)/.exec(v); this.display = m ? m[1] : ''; },
+           get cssText() { return this._css || ''; } };
+}
+let PLAIN = false;
+
 function makeEl(tag) {
   return {
     tagName: (tag || 'div').toUpperCase(), nodeType: 1, id: '', name: '', value: '', innerHTML: '', textContent: '',
     type: '', checked: false, className: '',
-    style: { set cssText(v) { this._css = v; const m = /display:\s*([a-z-]+)/.exec(v); this.display = m ? m[1] : ''; },
-             get cssText() { return this._css || ''; } },
+    style: PLAIN ? plainStyle() : browserStyle(),
     _attrs: {}, children: [], parentNode: null, readOnly: false, disabled: false,
     _handlers: {},
     setAttribute(k, v) { this._attrs[k] = String(v); if (k === 'id') this.id = String(v); },
     getAttribute(k) { return (k in this._attrs) ? this._attrs[k] : (k === 'id' ? (this.id || null) : null); },
     removeAttribute(k) { delete this._attrs[k]; },
     addEventListener(type, fn) { (this._handlers[type] = this._handlers[type] || []).push(fn); },
+    removeEventListener(type, fn) { const l = this._handlers[type]; const i = l ? l.indexOf(fn) : -1; if (i >= 0) l.splice(i, 1); },
     dispatchEvent(ev) { this.fire(ev.type, ev); return true; },
-    fire(type, ev) { (this._handlers[type] || []).forEach((fn) => fn.call(this, ev || {})); },
+    /* a listener removed while the event runs is not called, as in a browser */
+    fire(type, ev) { (this._handlers[type] || []).slice().forEach((fn) => { if ((this._handlers[type] || []).indexOf(fn) >= 0) fn.call(this, ev || {}); }); },
     appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.children.push(c); return c; },
     insertBefore(node, ref) {
       if (node.parentNode) node.parentNode.removeChild(node);
@@ -100,13 +157,24 @@ function flush() {
   }
 }
 
+/* A MutationObserver that reports when a test says the page changed. */
+let observers = [];
+class FakeObserver {
+  constructor(cb) { this.cb = cb; this.watching = false; observers.push(this); }
+  observe(target, opts) { this.watching = true; this.target = target; this.opts = opts; }
+  disconnect() { this.watching = false; }
+}
+
 /* Boot the engine over els (each in its own holder; els with a row id share
-   a row). opts.native: whether the browser has -webkit-text-security. */
+   a row). opts.native: whether the browser has -webkit-text-security.
+   opts.submit: REDCap's dataEntrySubmit, put on window before the engine. */
 function boot(els, config, opts) {
   opts = opts || {};
   const enginePath = path.join(__dirname, '..', 'js', 'engine.js');
   delete require.cache[require.resolve(enginePath)];
   timers = [];
+  observers = [];
+  global.MutationObserver = FakeObserver;
   const allEls = [];
   const body = makeEl('body');
   const holders = {};
@@ -138,9 +206,11 @@ function boot(els, config, opts) {
     alert(m) { this._alerts.push(m); }, confirm(m) { this._confirms.push(m); return this.confirmAnswer; },
     doBranching() {},
     addEventListener(type, fn) { (this._handlers[type] = this._handlers[type] || []).push(fn); },
+    removeEventListener(type, fn) { const l = this._handlers[type]; const i = l ? l.indexOf(fn) : -1; if (i >= 0) l.splice(i, 1); },
     getComputedStyle() { return { color: 'rgb(33, 37, 41)', paddingLeft: '4px', paddingRight: '4px', borderLeftWidth: '1px', borderRightWidth: '1px', fontSize: '13px' }; },
     INSPIRE_VALIDATOR_CONFIG: Object.assign({ singleFields: [], pooledFields: [] }, PAGE_DEFAULTS, config),
   };
+  if (opts.submit) win.dataEntrySubmit = opts.submit;
   global.CSS = { supports(p, v) { return opts.native !== false && p === '-webkit-text-security' && v === 'disc'; } };
   global.document = doc; global.window = win;
   const intervals = [];
@@ -148,12 +218,20 @@ function boot(els, config, opts) {
   global.clearInterval = () => {};
   require(enginePath);
   flush();
-  /* poll: one beat of the page's late-render timer (QRID_lateAttach) */
-  return { doc, win, holders, allEls, body, NS: win.INSPIREUniversalValidator, poll() { intervals.forEach((f) => f()); flush(); } };
+  return {
+    doc, win, holders, allEls, body, NS: win.INSPIREUniversalValidator,
+    /* poll: one beat of the page's timers (QRID_lateAttach, the silent-change poll) */
+    poll() { intervals.forEach((f) => f()); flush(); },
+    /* the page changed: every observer watching hears it */
+    mutate() { observers.filter((o) => o.watching).forEach((o) => o.cb([])); flush(); },
+    watching() { return observers.filter((o) => o.watching).length; },
+    /* an element drawn into the page after boot */
+    add(el) { body.appendChild(el); allEls.push(el); return el; },
+  };
 }
 function region(env, field, suffix) {
-  const re = new RegExp('-' + suffix + '$');
-  return env.allEls.find((e) => e.id && e.id.indexOf('uvalidate-msg-' + field) === 0 && re.test(e.id)) || null;
+  const id = 'uvalidate-msg-' + field + '-' + suffix;
+  return env.allEls.find((e) => e.id === id) || null;
 }
 function shown(env, field, suffix) {
   const m = region(env, field, suffix || 'v');
@@ -178,15 +256,29 @@ function type(env, el, value) { el.value = value; el.fire('input'); el.fire('cha
 /* Typed, still in the box. */
 function typing(env, el, value) { env.doc.activeElement = el; el.value = value; el.fire('input'); flush(); }
 function ev(extra) { return Object.assign({ _prevented: false, preventDefault() { this._prevented = true; } }, extra || {}); }
-function masked(el) { return el.style.webkitTextSecurity === 'disc'; }
+/* Whether the browser hides the box's text (read as a browser reads it). */
+function masked(el) { return el.style.getPropertyValue('-webkit-text-security') === 'disc'; }
 function showBtn(env, field) { return env.allEls.find((e) => e.getAttribute && e.getAttribute('data-uv-confirm-show') === field) || null; }
 function dotsOf(env, field) { return env.allEls.find((e) => e.getAttribute && e.getAttribute('data-uv-confirm-dots') === field) || null; }
+/* Whether event type is refused on el now. */
+function refused(el, type, extra) { const e = ev(extra); el.fire(type, e); flush(); return e._prevented === true; }
+function describedBy(el, id) { return (el.getAttribute('aria-describedby') || '').split(' ').indexOf(id) >= 0; }
+function receiver(cls, value) { const s = makeEl('span'); s.className = 'piping_receiver ' + cls; s.innerHTML = value || ''; return s; }
+/* Counts the writes of el's text from now on. */
+function countWrites(el) {
+  let v = el.innerHTML, k = 0;
+  Object.defineProperty(el, 'innerHTML', { get() { return v; }, set(x) { v = x; k++; }, configurable: true });
+  return () => k;
+}
 const R = (extra) => Object.assign({ type: 'confirm', fields: ['phone2'], confirmOf: ['phone'], blockSave: 'hard' }, extra || {});
 const HINT = 'Type “phone” again here, from the source. The first entry is hidden until the two match.';
+const NO_FIRST = 'Type the first entry in “phone” too, from the source. This entry is hidden until the two match.';
 const DIFFER = 'The two entries differ. Check the source and type the second one again.';
 const AGAIN = 'If they keep differing, check the source document: the first entry may be the wrong one.';
 const MATCH = 'The two entries match.';
-const NO_PASTE = 'Paste is turned off here: type the value.';
+const NO_PASTE = 'Paste and suggested text are turned off here: type the value.';
+const HIDDEN = 'Hidden, so that the next box is typed without looking at this one.';
+const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking at this one.';
 
 // ---- 1) the four states ------------------------------------------------------------------
 {
@@ -210,6 +302,7 @@ const NO_PASTE = 'Paste is turned off here: type the value.';
   check('state 3: no verdict while the second is typed', shown(env, 'phone2') === HINT, shown(env, 'phone2'));
   type(env, b, '677123465');
   check('state 3: a difference, once left, is said', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  check('state 3: ... the second is left as typed', b.value === '677123465');
   check('state 3: ... the first stays hidden', masked(a));
   check('state 3: ... and the save is held', save(env) === 'held');
   type(env, b, '677123456');
@@ -327,26 +420,26 @@ const NO_PASTE = 'Paste is turned off here: type the value.';
   check('copy out of the hidden first stays refused', e._prevented === true);
 }
 {
+  // WG-3: a "when" the person answers does not lift the refusals
   const a = text('phone', '1'), b = text('phone2', ''), w = text('taken', '0');
   const env = boot([a, b, w], { rules: [R({ when: "[taken]='1'" })] });
-  const e = ev(); b.fire('paste', e);
-  check('while "when" is false paste is not refused', e._prevented === false);
+  check('"when" false: paste is still refused, as the rule refuses it', refused(b, 'paste'));
+  check('... and so is copy out of the first, the pair not confirmed', refused(a, 'copy'));
+  check('... and the second still asks for no autocomplete', b.getAttribute('autocomplete') === 'off');
 }
 
-// ---- 7) copy, cut and drag out of the hidden first -----------------------------------------
+// ---- 7) copy, cut and drag out of either entry ----------------------------------------------
 {
   const a = text('phone', ''), b = text('phone2', '');
   const env = boot([a, b], { rules: [R()] });
-  let e = ev(); a.fire('copy', e);
-  check('nothing hidden: copy is free', e._prevented === false);
+  check('nothing typed: copy is free', !refused(a, 'copy') && !refused(b, 'copy'));
   type(env, a, '677123456');
   for (const t of ['copy', 'cut', 'dragstart']) {
-    e = ev(); a.fire(t, e);
-    check(t + ' out of the hidden first is refused', e._prevented === true);
+    check(t + ' out of the hidden first is refused', refused(a, t));
+    check(t + ' out of the blank second is refused too', refused(b, t));
   }
   type(env, b, '677123456');
-  e = ev(); a.fire('copy', e);
-  check('shown again: copy is free', e._prevented === false);
+  check('a match: copy is free from both', !refused(a, 'copy') && !refused(b, 'copy') && !refused(b, 'dragstart'));
 }
 
 // ---- 8) Show and Hide --------------------------------------------------------------------
@@ -406,13 +499,17 @@ const NO_PASTE = 'Paste is turned off here: type the value.';
 
 // ---- 11) @PASSWORDMASK ----------------------------------------------------------------------
 {
+  // PAGE-8: REDCap hides the text; the module hides only its piping
   const a = text('phone', '', { type: 'password' }), b = text('phone2', '');
-  const env = boot([a, b], { rules: [R()] });
+  const pipe = receiver('piperec-351-phone');
+  const env = boot([a, b, pipe], { rules: [R()] });
   type(env, a, '1234');
-  check('a password box is left to REDCap: no mask, no Show', showBtn(env, 'phone') === null && !masked(a));
+  check('a password box keeps REDCap\'s own mask: no Show, no note, no text hiding', showBtn(env, 'phone') === null
+    && region(env, 'phone', 'vh') === null && !masked(a) && a.getAttribute('spellcheck') === null);
+  check('... its live piping is hidden', pipe.style.visibility === 'hidden');
   check('... the pair is still compared', shown(env, 'phone2') === HINT && save(env) === 'held');
   type(env, b, '1234');
-  check('... and released on a match', save(env) === 'saved');
+  check('... and released on a match, the piping shown again', save(env) === 'saved' && pipe.style.visibility === '');
 }
 
 // ---- 12) "when", Missing Data Codes, numbers, digits -----------------------------------------
@@ -533,12 +630,13 @@ const NO_PASTE = 'Paste is turned off here: type the value.';
 
 // ---- 18) holes the mutation runner found (tests/confirm_mutations.py) ----------------------------
 {
-  // a second entry with no first: a difference, with nothing to hide
+  // a second entry with no first: asks for the first, and the blank first is not hidden
   const a = text('phone', ''), b = text('phone2', '');
   const env = boot([a, b], { rules: [R()] });
   type(env, b, '123');
-  check('a second with no first differs, and the blank first is not hidden', shown(env, 'phone2') === DIFFER
+  check('a second with no first asks for the first, and the blank first is not hidden', shown(env, 'phone2') === NO_FIRST
     && !masked(a) && showBtn(env, 'phone').style.display === 'none', shown(env, 'phone2'));
+  check('... it holds the save', save(env) === 'held');
   // the first typed to match the second, and left: the tick answers it
   type(env, a, '123');
   check('a first typed to match a second already there gets the tick once left', shown(env, 'phone2') === MATCH, shown(env, 'phone2'));
@@ -574,6 +672,468 @@ const NO_PASTE = 'Paste is turned off here: type the value.';
   const env = boot([a, b], { rules: [R()] });
   check('the first field\'s label is escaped in the note', region(env, 'phone2', 'v').innerHTML.indexOf('“Phone &lt;b&gt;&amp;&lt;/b&gt;”') >= 0,
     region(env, 'phone2', 'v').innerHTML);
+}
+
+// ---- 19) TD-1: the style a browser has, and one without setProperty -----------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  a.style.setProperty('color', 'navy', 'important');
+  const env = boot([a, b], { rules: [R()] }, { native: false });
+  type(env, a, '12');
+  check('TD-1: the fallback colours go in with priority', a.style.getPropertyValue('color') === 'transparent'
+    && a.style.getPropertyPriority('color') === 'important' && a.style.getPropertyPriority('caret-color') === 'important');
+  type(env, b, '12');
+  check('... and the box\'s own colour comes back with its priority', a.style.getPropertyValue('color') === 'navy'
+    && a.style.getPropertyPriority('color') === 'important' && a.style.getPropertyValue('caret-color') === '');
+}
+{
+  PLAIN = true;
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '677');
+  check('TD-1: a style with no setProperty: the mask is set by its key', a.style.webkitTextSecurity === 'disc');
+  type(env, b, '677');
+  check('... and taken off', a.style.webkitTextSecurity === '');
+  const c = text('phone', ''), d = text('phone2', '');
+  c.style.color = 'navy';
+  const env2 = boot([c, d], { rules: [R()] }, { native: false });
+  type(env2, c, '12');
+  check('... the fallback sets the colours by key', c.style.color === 'transparent' && c.style.caretColor === 'rgb(33, 37, 41)');
+  type(env2, d, '12');
+  check('... and puts them back', c.style.color === 'navy' && c.style.caretColor === '');
+  PLAIN = false;
+}
+
+// ---- 20) WG-1 / WG-2: the second typed before the first ------------------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  b.setAttribute('aria-label', 'Phone again');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, b, '677123456');
+  check('WG-1: a second typed first is hidden while the first is blank', masked(b) && !masked(a));
+  const sb = showBtn(env, 'phone2');
+  check('... with a Show of its own beside it', !!sb && sb.style.display === 'inline-block' && showBtn(env, 'phone').style.display === 'none'
+    && b.parentNode.children.indexOf(sb) === b.parentNode.children.indexOf(b) + 1 && sb.getAttribute('aria-label') === 'Show Phone again');
+  check('... and a note of its own', shown(env, 'phone2', 'vh') === HIDDEN_SECOND && describedBy(b, 'uvalidate-msg-phone2-vh'), shown(env, 'phone2', 'vh'));
+  check('... the line asks for the first', shown(env, 'phone2') === NO_FIRST, shown(env, 'phone2'));
+  for (const t of ['copy', 'cut', 'dragstart']) check('WG-1: ' + t + ' out of the second is refused', refused(b, t));
+  check('... paste into the second is not, with no first to copy from', !refused(b, 'paste'));
+  typing(env, a, '677');
+  check('WG-1: the second stays hidden while the first is typed', masked(b));
+  check('WG-2: copy and cut out of the first before it is left are refused', refused(a, 'copy') && refused(a, 'cut') && refused(a, 'dragstart'));
+  sb.fire('click', ev());
+  check('the second\'s Show shows it', !masked(b) && sb.getAttribute('aria-label') === 'Hide Phone again');
+  sb.fire('click', ev());
+  type(env, a, '677123465');
+  check('the first left with another value: the first hidden, the second shown', masked(a) && !masked(b)
+    && sb.style.display === 'none' && shown(env, 'phone2', 'vh') === '');
+  check('... and the difference said', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  type(env, a, '677123456');
+  check('the first typed to match: both shown, copy free', !masked(a) && !masked(b) && !refused(a, 'copy') && !refused(b, 'copy'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R({ confirmPaste: 'allow' })] });
+  typing(env, a, '677123456');
+  check('WG-2: with "paste":"allow" the first is not copied before it is left either', refused(a, 'copy') && refused(a, 'cut'));
+}
+{
+  // copy is judged by every variant, whatever its gate
+  const a = text('phone', 'ABC'), b = text('phone2', 'abc'), k = text('kind', '1');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='1'", caseSensitive: true },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='2'" }] };
+  const env = boot([a, b, k], { rules: [rule] });
+  check('the case-sensitive variant applies and holds the save', save(env) === 'held');
+  check('... yet a variant that reads a match lets copy through', !refused(a, 'copy'));
+  type(env, b, 'abd');
+  check('no variant reads a match: copy refused from both', refused(a, 'copy') && refused(b, 'copy'));
+  type(env, k, '');
+  check('... also with no variant applying', refused(a, 'copy') && refused(b, 'cut'));
+}
+
+// ---- 21) WG-3: which variant decides paste ----------------------------------------------------------
+{
+  const a = text('phone', '677'), b = text('phone2', ''), k = text('kind', '1');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='1'", confirmPaste: 'allow' },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='2'" }] };
+  const env = boot([a, b, k], { rules: [rule] });
+  check('WG-3: the one variant that applies allows paste: not refused', !refused(b, 'paste'));
+  type(env, k, '2');
+  check('... the one that applies refuses: refused', refused(b, 'paste'));
+  type(env, k, '3');
+  check('... none applies: refused, as one variant refuses', refused(b, 'paste') && refused(b, 'beforeinput', { inputType: 'insertFromPaste' }));
+}
+{
+  const a = text('phone', '677'), b = text('phone2', ''), k = text('kind', '3');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='1'", confirmPaste: 'allow' },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='2'", confirmPaste: 'allow' }] };
+  const env = boot([a, b, k], { rules: [rule] });
+  check('WG-3: none applies and no variant refuses: not refused', !refused(b, 'paste') && b.getAttribute('autocomplete') === null);
+}
+{
+  const a = text('phone', '677'), b = text('phone2', ''), k = text('kind', '1');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='1'", confirmPaste: 'allow', deferred: true,
+      deferredWhy: ['"of" reads a value this page cannot.'] },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='2'" }] };
+  const env = boot([a, b, k], { rules: [rule] });
+  check('WG-3: the variant that applies is deferred: it does not decide alone, paste refused', /not being checked/.test(shown(env, 'phone2'))
+    && refused(b, 'paste'), shown(env, 'phone2'));
+}
+
+// ---- 22) TD-4: a branch conflict and a deferred rule ----------------------------------------------
+{
+  const a = text('phone', '677123456'), b = text('phone2', '677000000'), w = text('taken', '1'), x = text('other', '1');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[taken]='1'", confirmPaste: 'allow' },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[other]='1'" }] };
+  const env = boot([a, b, w, x], { rules: [rule] });
+  check('TD-4: a branch conflict is shown', /Validation conflict/.test(shown(env, 'phone2')) && /NOT compared/.test(shown(env, 'phone2')), shown(env, 'phone2'));
+  check('... never holds the save', save(env) === 'saved');
+  check('... and hides nothing', !masked(a) && !masked(b) && showBtn(env, 'phone').style.display === 'none');
+  check('... paste is refused, as one variant refuses', refused(b, 'paste'));
+  check('... copy is refused, the pair not confirmed', refused(a, 'copy'));
+}
+{
+  const a = text('phone', '677123456'), b = text('phone2', '677000000');
+  const env = boot([a, b], { rules: [R({ deferred: true, deferredOnSave: true, deferredChecked: true,
+    deferredWhy: ['"when" reads a field of another event.'] })] });
+  check('TD-4: a deferred variant is not judged: its notice shows, no verdict', /not being checked/.test(shown(env, 'phone2'))
+    && shown(env, 'phone2').indexOf(DIFFER) < 0, shown(env, 'phone2'));
+  check('... nothing is hidden', !masked(a) && !masked(b));
+  check('... the save is not held', save(env) === 'saved');
+  check('... paste is refused, as the rule refuses it', refused(b, 'paste') && b.getAttribute('autocomplete') === 'off');
+}
+{
+  const a = text('phone', '677123456'), b = text('phone2', '677000000');
+  const env = boot([a, b], { rules: [R({ deferred: true, deferredWhy: ['"of" reads a value this page cannot.'] })] });
+  check('a rule deferred as a whole: its notice shows, nothing hidden or held', /not being checked/.test(shown(env, 'phone2'))
+    && !masked(a) && save(env) === 'saved', shown(env, 'phone2'));
+  check('... paste is refused', refused(b, 'paste'));
+  const msg = region(env, 'phone2', 'v'), writes = countWrites(msg);
+  env.win.doBranching(); flush();
+  check('... and its notice is not written again', writes() === 0);
+}
+
+// ---- 23) TD-2: saving while the second is still typed ------------------------------------------
+{
+  const calls = [];
+  const a = text('phone', '677123456'), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] }, { submit(ob) { calls.push(ob); return 'saved by REDCap'; } });
+  typing(env, b, '677123465');
+  check('TD-2: a differing second, never left: Save is held', save(env) === 'held');
+  check('... and the difference is said', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  typing(env, b, '677123456');
+  check('TD-2: a matching second, never left: Save goes through', save(env) === 'saved');
+  flush();
+  const btn = makeEl('input'); btn.setAttribute('name', 'submit-btn-saverecord');
+  typing(env, b, '677123465');
+  b.fire('blur'); flush();
+  check('TD-2: Enter in a differing second never reaches REDCap', env.win.dataEntrySubmit(btn) === false && calls.length === 0);
+  typing(env, b, '677123466');
+  check('... nor a save button with no blur first', env.win.dataEntrySubmit(btn) === false && calls.length === 0);
+  typing(env, b, '677123456');
+  b.fire('blur'); flush();
+  check('TD-2: Enter in a matching second saves', env.win.dataEntrySubmit(btn) === 'saved by REDCap' && calls.length === 1);
+}
+
+// ---- 24) WG-4: a code REDCap's menu puts in the second ------------------------------------------
+{
+  const calls = [];
+  const a = text('phone', '677123456'), b = text('phone2', '');
+  const env = boot([a, b], { missingCodes: ['UNK'], rules: [R()] }, { submit(ob) { calls.push(ob); return 'ok'; } });
+  b.value = 'UNK'; b.readOnly = true; env.poll();
+  check('TD-10: a code set with no event is judged', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  check('WG-4: a read-only second holding a code still holds the save', save(env) === 'held');
+  flush();
+  const btn = makeEl('input'); btn.setAttribute('name', 'submit-btn-saverecord');
+  check('... and Enter', env.win.dataEntrySubmit(btn) === false && calls.length === 0);
+  b.disabled = true;
+  check('... a disabled box is not sent, and holds nothing', save(env) === 'saved');
+  flush();
+  b.disabled = false;
+  b.value = '677000000'; env.poll();
+  check('a read-only second with no code holds nothing, as before (UX-003)', save(env) === 'saved');
+}
+{
+  const a = text('phone', '677123456'), b = text('phone2', 'UNK', { readOnly: true, _row: 'phone2-tr' });
+  const env = boot([a, b], { missingCodes: ['UNK'], rules: [R()] });
+  check('WG-4: shown, a read-only coded second holds the save', save(env) === 'held');
+  env.holders.phone2.style.display = 'none';
+  check('... a row branching hides holds nothing, code or not', save(env) === 'saved');
+}
+{
+  const a = text('phone', 'UNK'), b = text('phone2', 'UNK', { readOnly: true });
+  const env = boot([a, b], { missingCodes: ['UNK'], rules: [R()] });
+  check('the same code in both: nothing said, nothing held', shown(env, 'phone2') === '' && save(env) === 'saved');
+}
+
+// ---- 25) TD-10: branching and values set by a script ---------------------------------------------
+{
+  const a = text('phone', '677123456'), b = text('phone2', '677000000', { _row: 'phone2-tr' });
+  const env = boot([a, b], { rules: [R()] });
+  check('judged on load', shown(env, 'phone2') === DIFFER && masked(a));
+  env.holders.phone2.style.display = 'none';
+  env.win.doBranching(); flush();
+  check('TD-10: branching hides the second\'s row: nothing said, nothing hidden', shown(env, 'phone2') === '' && !masked(a));
+  env.holders.phone2.style.display = '';
+  env.win.doBranching(); flush();
+  check('... shows it again: judged again', shown(env, 'phone2') === DIFFER && masked(a));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  a.value = '677'; env.poll();
+  check('TD-10: a first a script sets is hidden, and the second asked for', masked(a) && shown(env, 'phone2') === HINT, shown(env, 'phone2'));
+  b.value = '677'; env.poll();
+  check('... a matching second a script sets shows it again', !masked(a) && shown(env, 'phone2') === '');
+}
+
+// ---- 26) WG-5 / PAGE-3: piping REDCap draws while a mask is on ----------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  const before = env.watching();
+  type(env, a, '677123456');
+  check('the mask on: one more observer watches the page', env.watching() === before + 1, [before, env.watching()]);
+  const late = env.add(receiver('piperec-351-phone-label', '677123456'));
+  env.mutate();
+  check('WG-5: a receiver drawn after the mask went on is hidden', late.style.visibility === 'hidden');
+  typing(env, b, '6');
+  const later = env.add(receiver('piperec-351-phone', '677123456'));
+  env.mutate();
+  check('... also while the second is typed', later.style.visibility === 'hidden');
+  const other = env.add(receiver('piperec-351-phone_2', 'x'));
+  env.mutate();
+  check('... another field\'s piping is left alone', other.style.visibility === '');
+  type(env, b, '677123456');
+  check('a match: shown again, and the observer stops', late.style.visibility === '' && later.style.visibility === '' && env.watching() === before);
+}
+{
+  const a = text('phone', '1'), b = text('phone2', ''), c = text('email', '1'), d = text('email2', '');
+  const env = boot([a, b, c, d], { rules: [R(), R({ fields: ['email2'], confirmOf: ['email'] })] });
+  const w = env.watching();
+  type(env, b, '1');
+  check('one pair confirmed, the other still hidden: the observer stays', env.watching() === w && masked(c));
+  type(env, d, '1');
+  check('none hidden: the one observer they share stops', env.watching() === w - 1);
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b, receiver('piperec-351-phone')], { rules: [R()] });
+  const Real = global.RegExp;
+  let made = 0;
+  global.RegExp = new Proxy(Real, { construct(t, args) { if (/piperec/.test(String(args[0]))) made++; return Reflect.construct(t, args); } });
+  try {
+    type(env, a, '677'); env.mutate(); typing(env, b, '6'); env.mutate(); type(env, b, '677');
+  } finally { global.RegExp = Real; }
+  check('the piping pattern is compiled once per mask, not at each look', made === 0, made);
+}
+
+// ---- 27) PAGE-1: the fallback draws its dots only while it hides -----------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] }, { native: false });
+  const on = (t) => (env.win._handlers[t] || []).length;
+  check('nothing hidden: nothing listens to scroll or resize', on('scroll') === 0 && on('resize') === 0 && (a._handlers.focus || []).length === 0);
+  type(env, a, '677123456');
+  check('hidden: the dots follow the box', on('scroll') === 1 && on('resize') === 1 && (a._handlers.focus || []).length === 1);
+  type(env, b, '677123456');
+  const d = dotsOf(env, 'phone');
+  check('PAGE-1: a match takes the listeners off', on('scroll') === 0 && on('resize') === 0 && (a._handlers.focus || []).length === 0);
+  a.fire('focus'); a.fire('blur'); flush();
+  check('... and focusing the shown first draws no dots', d.style.display === 'none' && d.textContent === '' && a.style.color === '');
+}
+{
+  const a = text('phone', '677123456'), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] }, { native: false });
+  const d = dotsOf(env, 'phone');
+  check('hidden on load: the dots show', d.style.display === 'block' && d.textContent === '•••••••••');
+  showBtn(env, 'phone').fire('click', ev());
+  check('PAGE-1: Show in the fallback: no dots, the text in its colour', d.style.display === 'none' && d.textContent === '' && a.style.color === '');
+  (env.win._handlers.scroll || []).slice().forEach((f) => f());
+  a.fire('focus');
+  check('... a scroll or a focus draws none', d.style.display === 'none' && d.textContent === '' && (env.win._handlers.scroll || []).length === 0);
+  showBtn(env, 'phone').fire('click', ev());
+  check('Hide: the dots again', d.style.display === 'block' && d.textContent === '•••••••••' && a.style.color === 'transparent');
+}
+
+// ---- 28) PAGE-2: a new value presses Show off -------------------------------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '677123456');
+  type(env, b, '677000000');
+  const btn = showBtn(env, 'phone');
+  btn.fire('click', ev());
+  check('Show pressed: the first shows', !masked(a));
+  type(env, a, '699999999');
+  check('PAGE-2: the first changed: hidden again, Show not pressed', masked(a) && btn.innerHTML === 'Show' && btn.getAttribute('aria-pressed') === 'false');
+  btn.fire('click', ev());
+  a.value = '611111111'; a.fire('input');
+  check('... a keystroke in it presses Show off at once', masked(a) && btn.getAttribute('aria-pressed') === 'false');
+  btn.fire('click', ev());
+  a.value = '622222222'; env.poll();
+  check('... and so does a value a script sets', masked(a) && btn.getAttribute('aria-pressed') === 'false');
+}
+
+// ---- 29) PAGE-4: selection, suggested text and autocomplete while hidden -------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  a.setAttribute('autocomplete', 'tel');
+  const env = boot([a, b], { rules: [R()] }, { native: false });
+  const sheets = () => env.allEls.filter((e) => e.tagName === 'STYLE' && e.getAttribute('data-uv-confirm-selection') === '1');
+  check('nothing hidden: no style sheet', sheets().length === 0);
+  type(env, a, '677');
+  check('PAGE-4: the hidden box is marked for the selection rule', a.getAttribute('data-uv-confirm-masked') === '1');
+  check('... one style sheet makes its selection transparent', sheets().length === 1 && sheets()[0].parentNode === env.body
+    && sheets()[0].textContent.indexOf('[data-uv-confirm-masked]::selection{color:transparent;background:transparent}') >= 0
+    && sheets()[0].textContent.indexOf('[data-uv-confirm-masked]::-moz-selection{color:transparent;background:transparent}') >= 0);
+  check('... no suggested text and no autocomplete', a.getAttribute('spellcheck') === 'false' && a.getAttribute('autocomplete') === 'off');
+  type(env, b, '677');
+  check('shown again: the mark goes, the box\'s own autocomplete comes back, spellcheck as it was', a.getAttribute('data-uv-confirm-masked') === null
+    && a.getAttribute('autocomplete') === 'tel' && a.getAttribute('spellcheck') === null);
+  type(env, a, '678');
+  check('hidden again: still one style sheet', sheets().length === 1 && a.getAttribute('data-uv-confirm-masked') === '1');
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  a.setAttribute('spellcheck', 'true');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '677');
+  check('native mask: no suggested text and no autocomplete either, no selection mark', a.getAttribute('spellcheck') === 'false'
+    && a.getAttribute('autocomplete') === 'off' && a.getAttribute('data-uv-confirm-masked') === null);
+  showBtn(env, 'phone').fire('click', ev());
+  check('Show: the box\'s own spellcheck is back', a.getAttribute('spellcheck') === 'true' && a.getAttribute('autocomplete') === null);
+}
+
+// ---- 30) PAGE-5: a refused paste gives no verdict ----------------------------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '677123456');
+  typing(env, b, '677');
+  check('a paste refused while the second is typed', refused(b, 'paste'));
+  check('PAGE-5: ... adds its note to the line shown, with no verdict', shown(env, 'phone2') === HINT + ' ' + NO_PASTE
+    && b.getAttribute('aria-invalid') === null && b.style.outline === '', shown(env, 'phone2'));
+  check('... a second refusal adds no second note', refused(b, 'drop') && shown(env, 'phone2') === HINT + ' ' + NO_PASTE);
+}
+{
+  const a = text('phone', '677'), b = text('phone2', '677');
+  const env = boot([a, b], { rules: [R()] });
+  typing(env, b, '67');
+  check('PAGE-5: with no line shown, a refused paste shows its note alone', refused(b, 'paste') && shown(env, 'phone2') === NO_PASTE, shown(env, 'phone2'));
+}
+
+// ---- 31) PAGE-6: misses, a second with no first, paste with no first, a saved second -------------
+{
+  const a = text('phone', 'UNK'), b = text('phone2', '');
+  const env = boot([a, b], { missingCodes: ['UNK'], rules: [R()] });
+  for (const v of ['1', '2', '3', '4']) type(env, b, v);
+  check('PAGE-6a: against a code first, leaving the second adds no "check the source"', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  check('... a first that holds a code is never hidden', !masked(a) && !masked(b));
+  check('PAGE-6c: paste is not refused against a code first', !refused(b, 'paste'));
+  check('... nor suggested text', b.getAttribute('spellcheck') === null);
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  for (const v of ['1', '2', '3', '4']) type(env, b, v);
+  check('PAGE-6b: a second with no first asks for the first', shown(env, 'phone2') === NO_FIRST, shown(env, 'phone2'));
+  type(env, a, '9');
+  check('PAGE-6a: the first typed after: no miss was counted without it', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+}
+{
+  const a = text('phone', '111'), b = text('phone2', '112');
+  const env = boot([a, b], { rules: [R()] });
+  b.fire('change'); b.fire('blur'); flush();
+  type(env, b, '113'); type(env, b, '114');
+  check('PAGE-6d: leaving the saved second unchanged is no miss: two new values are two', shown(env, 'phone2') === DIFFER, shown(env, 'phone2'));
+  type(env, b, '115');
+  check('... the third is three', shown(env, 'phone2') === DIFFER + ' ' + AGAIN, shown(env, 'phone2'));
+}
+
+// ---- 32) PAGE-7: regions written only when they change; the note and Show -----------------------
+{
+  const a = text('phone', ''), b = text('phone2', ''), other = text('weight', '');
+  a.setAttribute('aria-label', 'Phone number');
+  const env = boot([a, b, other], { rules: [R()] });
+  type(env, a, '677123456');
+  type(env, b, '677000000');
+  const note = region(env, 'phone', 'vh'), msg = region(env, 'phone2', 'v'), btn = showBtn(env, 'phone');
+  check('PAGE-7: the note under the hidden first is no live region', note.getAttribute('role') === null
+    && note.getAttribute('aria-live') === null && note.getAttribute('aria-atomic') === null);
+  check('... the verdict\'s region is one', msg.getAttribute('role') === 'status' && msg.getAttribute('aria-live') === 'polite');
+  check('PAGE-7: Show is named by its field', btn.getAttribute('aria-label') === 'Show Phone number', btn.getAttribute('aria-label'));
+  btn.fire('click', ev());
+  check('... Hide too', btn.getAttribute('aria-label') === 'Hide Phone number');
+  btn.fire('click', ev());
+  const nNote = countWrites(note), nMsg = countWrites(msg), nBtn = countWrites(btn);
+  for (let i = 0; i < 3; i++) { other.value = String(60 + i); env.win.doBranching(); flush(); }
+  b.fire('blur'); flush(); a.fire('blur'); flush();
+  check('PAGE-7: checks that change nothing write nothing', nNote() === 0 && nMsg() === 0 && nBtn() === 0, [nNote(), nMsg(), nBtn()]);
+  typing(env, b, '677123456');
+  b.fire('change'); b.fire('blur'); flush();
+  check('... a match writes the region once', nMsg() === 1 && shown(env, 'phone2') === MATCH, nMsg());
+}
+
+// ---- 33) PAGE-9: autocomplete and suggested text follow the paste rule ----------------------------
+{
+  const a = text('phone', '677'), b = text('phone2', ''), k = text('kind', '1');
+  b.setAttribute('autocomplete', 'tel');
+  const rule = { type: 'confirm', fields: ['phone2'], branches: [
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='1'", confirmPaste: 'allow' },
+    { confirmOf: ['phone'], blockSave: 'hard', when: "[kind]='2'" }] };
+  const env = boot([a, b, k], { rules: [rule] });
+  check('PAGE-9: paste allowed: the second keeps its own autocomplete and spellcheck', b.getAttribute('autocomplete') === 'tel' && b.getAttribute('spellcheck') === null);
+  type(env, k, '2');
+  check('... paste refused: no autocomplete, no suggested text', b.getAttribute('autocomplete') === 'off' && b.getAttribute('spellcheck') === 'false');
+  type(env, k, '1');
+  check('... allowed again: its own values back', b.getAttribute('autocomplete') === 'tel' && b.getAttribute('spellcheck') === null);
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  check('PAGE-9: a blank first: autocomplete off by the rule, suggested text left on', b.getAttribute('autocomplete') === 'off' && b.getAttribute('spellcheck') === null);
+  type(env, a, '677');
+  check('... the first holds a value: suggested text off', b.getAttribute('spellcheck') === 'false');
+}
+
+// ---- 34) confirmEcho: the fields REDCap works out from the first ----------------------------------
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const calc = text('phone_calc', '', { readOnly: true });
+  const notes = makeEl('textarea'); notes.name = 'phone_note'; notes.id = 'phone_note';
+  const pick = makeEl('select'); pick.name = 'phone_pick';
+  const piped = receiver('piperec-351-phone_calc-label');
+  const env = boot([a, b, calc, notes, pick, piped], { rules: [R({ confirmEcho: ['phone_calc', 'phone_note', 'phone_pick'] })] });
+  const vis = (e) => e.style.visibility;
+  check('confirmEcho: nothing hidden yet', vis(calc) === '' && vis(notes) === '' && vis(piped) === '');
+  type(env, a, '677');
+  check('confirmEcho: the first hidden: the boxes worked out from it are hidden', vis(calc) === 'hidden' && vis(notes) === 'hidden');
+  check('... with their piping', vis(piped) === 'hidden');
+  check('... a field that is no box is left alone', vis(pick) === '');
+  check('... and they get no Show of their own', showBtn(env, 'phone_calc') === null && showBtn(env, 'phone_note') === null);
+  showBtn(env, 'phone').fire('click', ev());
+  check('Show: they show with the first', vis(calc) === '' && vis(notes) === '' && vis(piped) === '');
+  showBtn(env, 'phone').fire('click', ev());
+  check('Hide: hidden again', vis(calc) === 'hidden' && vis(notes) === 'hidden');
+  const late = env.add(receiver('piperec-351-phone_note', '677'));
+  env.mutate();
+  check('... their piping drawn later is hidden too', vis(late) === 'hidden');
+  type(env, b, '677');
+  check('a match: all shown again', vis(calc) === '' && vis(notes) === '' && vis(piped) === '' && vis(late) === '');
+}
+{
+  const a = text('phone', '', { type: 'password' }), b = text('phone2', ''), calc = text('phone_calc', '');
+  const env = boot([a, b, calc], { rules: [R({ confirmEcho: ['phone_calc'] })] });
+  type(env, a, '1234');
+  check('confirmEcho: a password first hides its echo too', calc.style.visibility === 'hidden');
+  type(env, b, '1234');
+  check('... and shows it on a match', calc.style.visibility === '');
 }
 
 console.log('confirm_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');

@@ -55,16 +55,31 @@ foreach ($fx['cases'] as $c) {
     $got = Logic::confirmVerdict($c['spec'], text($c['first']), text($c['second']), $codes);
     check('confirmVerdict: ' . $c['name'] . ' (want ' . $c['want'] . ')', $got === $c['want'], $got);
 }
-check('the codes are read as keys, whatever their value', Logic::confirmVerdict([], 'NA', '', ['NA' => 0]) === 'none');
+check('a code mapped to anything but true is no code, as on the page', Logic::confirmVerdict([], 'NA', '', ['NA' => 0]) === 'missing'
+    && Logic::confirmVerdict([], 'NA', '', ['NA' => true]) === 'none');
 check('no codes given: none', Logic::confirmVerdict([], 'NA', '') === 'missing');
 check('a boolean first is blank', Logic::confirmVerdict([], true, '') === 'none');
 check('a checkbox map second is blank', Logic::confirmVerdict([], 'x', ['1' => '1']) === 'missing');
 check('a digits key never equals a text key', Logic::confirmKey(['digits' => true], '12') !== Logic::confirmKey([], '12'));
 check('a number key never equals a text key', Logic::confirmKey(['mark' => 'point'], '12') !== Logic::confirmKey([], '12'));
 check('an unknown mark compares text', Logic::confirmKey(['mark' => 'decimal'], '5') === Logic::confirmKey([], '5'));
-$t0 = microtime(true);
-$r = Logic::confirmVerdict([], str_repeat(" \t", 200000) . 'x' . str_repeat("\n ", 200000), 'x');
-check('400,000 characters of spaces around a word are compared in under 250 ms', $r === 'match' && (microtime(true) - $t0) < 0.25);
+// One entry of 400,000 characters is timed against 100 entries of 4,000,
+// the same characters in all: a trim that walked the run again for each
+// space would take about 100 times as long for the long one. The best of
+// three runs of each is taken, so a busy machine slows both alike.
+function bestOf(callable $fn)
+{
+    $low = INF;
+    for ($k = 0; $k < 3; $k++) { $t0 = microtime(true); $fn(); $low = min($low, microtime(true) - $t0); }
+    return $low;
+}
+$longEntry = str_repeat(" \t", 200000) . 'x' . str_repeat("\n ", 200000);
+$shortEntry = str_repeat(" \t", 2000) . 'x' . str_repeat("\n ", 2000);
+$r = null;
+$tLong = bestOf(function () use ($longEntry, &$r) { $r = Logic::confirmVerdict([], $longEntry, 'x'); });
+$tShort = bestOf(function () use ($shortEntry) { for ($k = 0; $k < 100; $k++) Logic::confirmVerdict([], $shortEntry, 'x'); });
+check(sprintf('400,000 characters of spaces around a word cost no more than ten times 100 entries of 4,000 (took %.1f ms against %.1f ms)',
+    $tLong * 1000, $tShort * 1000), $r === 'match' && $tLong < 10 * $tShort + 0.02);
 
 // ---- 2. the grammar ------------------------------------------------------------
 
@@ -200,6 +215,13 @@ foreach (['differs' => 'The value typed again differs from the first entry.',
 }
 $got = MessageCatalog::explain(['field' => 'phone_confirm', 'type' => 'confirm', 'reason' => 'differs'], [], 'survey')['text'];
 check('survey sentence', $got === 'The two entries of this answer differ.', $got);
+
+// the list of fields worked out from the first entry, written by the dictionary hook
+$ce = function ($echo) { return AnnotationRules::checkConfirm(['type' => 'confirm', 'confirmOf' => ['a'], 'blockSave' => 'hard', 'confirmEcho' => $echo]); };
+check('checkConfirm: a list of field names worked out from the first entry is kept', $ce(['b_calc', 'c']) === []);
+foreach (['a text' => 'b', 'an empty list' => [], 'a map' => ['x' => 'b'], 'a name that is no field name' => ['B c'], 'a number' => [5]] as $what => $bad) {
+    check('checkConfirm: ' . $what . ' as the worked-out fields is refused', (bool) array_filter($ce($bad), function ($e) { return strpos($e, 'worked out from a confirmed field') !== false; }));
+}
 
 echo "confirm_php: $n checks, $fails failure(s)\n";
 exit($fails ? 1 : 0);

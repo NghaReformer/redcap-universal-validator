@@ -317,6 +317,54 @@ namespace {
         'br'         => f('visit_form', $C('acc3', ',"when":"[taken]=\'1\'"') . ' ' . $C('acc3', ',"when":"[taken]<>\'1\'","blockSave":"off"')),
         'acc3'       => f('visit_form'),
         'br_bad'     => f('visit_form', $C('acc3', ',"when":"[taken]=\'1\'"') . ' ' . $C('acc', ',"when":"[taken]<>\'1\'"')),
+        // an integer validation compares numbers too (TD-5)
+        'ci'         => f('visit_form', '', 'integer'),
+        'ci2'        => f('visit_form', $C('ci'), 'integer'),
+        // every form of @HIDDEN but -PDF, every form of @READONLY (TD-5, SRV-3)
+        'b_hid'      => f('visit_form', $C('src_m') . ' @HIDDEN'),
+        'src_m'      => f('visit_form'),
+        'b_hidf'     => f('visit_form', $C('src_n')),
+        'src_n'      => f('visit_form', '@hidden-form'),
+        'b_hida'     => f('visit_form', $C('src_o') . ' @HIDDEN-APP'),
+        'src_o'      => f('visit_form'),
+        'b_rof'      => f('visit_form', $C('src_p') . ' @READONLY-FORM'),
+        'src_p'      => f('visit_form'),
+        'b_ros'      => f('visit_form', $C('src_q')),
+        'src_q'      => f('visit_form', '@READONLY-SURVEY'),
+        // a "when" that reads either entry (WG-7)
+        'b_when2'    => f('visit_form', $C('src_r', ',"when":"[b_when2]=\'\'"')),
+        'src_r'      => f('visit_form'),
+        'b_when1'    => f('visit_form', $C('src_s', ',"when":"[src_s]<>\'\'"')),
+        'src_s'      => f('visit_form'),
+        // fields REDCap works out from the first entry (SRV-2, WG-7)
+        'ec'         => f('visit_form'),
+        'ec2'        => f('visit_form', $C('ec')),
+        'ec_pre'     => f('visit_form', '@CALCTEXT([ec_calc])'),
+        'ec_calc'    => f('visit_form', '', '', 'calc', '[ec]*1'),
+        'ec_txt'     => f('visit_form', '@CALCTEXT(concat([ec_calc], " mg"))'),
+        'ec_def'     => f('visit_form', "@DEFAULT='[ec]'"),
+        'ec_set'     => f('visit_form', '@SETVALUE="[ec:value]"'),
+        'ec_date'    => f('visit_form', "@CALCDATE([ec], 1, 'd')", 'date_ymd'),
+        'ec_not'     => f('visit_form', "@DEFAULT='1' @UVASSERT=\"[ec_not]<>[ec]\""),
+        'ec_other'   => f('visit_form', '@CALCTEXT([acc])'),
+        'ec_far'     => f('enrol_form', '@CALCTEXT([ec])'),
+        'ec_label'   => f('visit_form', '') + ['field_label' => 'You typed [ec]'],
+        'ec3'        => f('visit_form'),
+        'ec3_echo'   => f('visit_form', '@CALCTEXT([ec3]) @HIDDEN'),
+        'b_echo'     => f('visit_form', $C('ec3')) + ['field_label' => 'Again ([ec3_echo])'],
+        // branching logic on either entry (SRV-1)
+        'bh'         => f('visit_form'),
+        'bh2'        => f('visit_form', $C('bh')) + ['branching_logic' => "[taken] = '1'"],
+        'bf'         => f('visit_form') + ['branching_logic' => "[taken] = '1'"],
+        'bf2'        => f('visit_form', $C('bf')),
+        'bu'         => f('visit_form'),
+        'bu2'        => f('visit_form', $C('bu')) + ['branching_logic' => "[acc] < 'B'"],
+        'gate'       => f('visit_form', '', '', 'yesno'),
+        'bg'         => f('visit_form'),
+        'bg2'        => f('visit_form', $C('bg')) + ['branching_logic' => "[gate] = '1'"],
+        'gate2'      => f('visit_form', '', '', 'yesno'),
+        'bfg'        => f('visit_form') + ['branching_logic' => "[gate2] = '1'"],
+        'bfg2'       => f('visit_form', $C('bfg')),
     ];
     $ROW = ['record_id' => '2', 'enrol_tel' => '', 'phone' => '', 'phone2' => '', 'mob' => '', 'mob2' => '', 'dose' => '', 'dose2' => '',
         'wt' => '', 'wt2' => '', 'acc' => '', 'acc2' => '', 'taken' => '', 'pw' => '', 'pw2' => '', 'acc3' => '', 'br' => ''];
@@ -324,7 +372,7 @@ namespace {
 
     // ---- 1) the hooks and confirmPairs, as the page sees them ---------------------------
     $p = page(mod($DICT, $data(), $FULL), '2', 'visit_form');
-    foreach (['phone2', 'mob2', 'dose2', 'wt2', 'acc2', 'pw2', 'ok_pdf', 'ok_label', 'id_ok', 'br'] as $ok) {
+    foreach (['phone2', 'mob2', 'dose2', 'wt2', 'acc2', 'pw2', 'ok_pdf', 'ok_label', 'id_ok', 'br', 'ci2', 'ec2', 'bh2', 'bf2', 'bu2'] as $ok) {
         $r = confirmOn($p, $ok);
         check($ok . ': a confirm rule with no error (got ' . json_encode($r) . ' / ' . confirmErr($p, $ok) . ')', $r !== null && confirmErr($p, $ok) === '');
     }
@@ -335,6 +383,10 @@ namespace {
     check('"digits" and the message travel to the page', $r['confirmCompare'] === 'digits' && $r['message'] === 'The two mobile numbers differ.');
     check('a number validation compares as numbers (got ' . json_encode(confirmOn($p, 'dose2')) . ')', confirmOn($p, 'dose2')['confirmMark'] === 'point');
     check('a comma-decimal validation reads the comma (got ' . json_encode(confirmOn($p, 'wt2')) . ')', confirmOn($p, 'wt2')['confirmMark'] === 'comma');
+    check('an integer validation compares as numbers (got ' . json_encode(confirmOn($p, 'ci2')) . ')', confirmOn($p, 'ci2')['confirmMark'] === 'point');
+    check('the fields worked out from the first entry travel to the page, in dictionary order, chains included (got '
+        . json_encode(confirmOn($p, 'ec2')) . ')', confirmOn($p, 'ec2')['confirmEcho'] === ['ec_pre', 'ec_calc', 'ec_txt', 'ec_def', 'ec_set', 'ec_date']);
+    check('... and a pair with none carries no list', !isset(confirmOn($p, 'phone2')['confirmEcho']));
     check('the "when" travels with its AST', confirmOn($p, 'acc2')['when'] === "[taken]='1'" && isset(confirmOn($p, 'acc2')['whenAst']));
     $br = confirmOn($p, 'br');
     check('two @UVCONFIRM on one field with one "of" become branches (got ' . json_encode($br) . ')',
@@ -365,6 +417,14 @@ namespace {
         'two_a'     => '"of" names "[shared]", which the field "two_b" confirms too',
         'two_b'     => '"of" names "[shared]", which the field "two_a" confirms too',
         'chain'     => '"of" names "[phone2]", which is itself a second entry (it confirms "[phone]")',
+        'b_hid'     => 'this field has @HIDDEN — the person cannot type an entry into a hidden field',
+        'b_hidf'    => '"of" field "[src_n]" has @HIDDEN-FORM — the person cannot type',
+        'b_hida'    => 'this field has @HIDDEN-APP — the person cannot type',
+        'b_rof'     => 'this field has @READONLY-FORM — the person cannot type there',
+        'b_ros'     => '"of" field "[src_q]" has @READONLY-SURVEY — the person cannot type there',
+        'b_when2'   => '"when" reads [b_when2], the second entry — a condition on either entry',
+        'b_when1'   => '"when" reads [src_s], the first entry — a condition on either entry',
+        'b_echo'    => 'this field\'s label pipes "[ec3_echo]" (worked out from "[ec3]") — it would show the first entry',
     ];
     foreach ($refusals as $field => $want) {
         $e = $field === 'note2' ? (function () use ($p) { foreach (rulesOn($p, 'note2') as $r) if (!empty($r['configError'])) return $r['configError']; return ''; })() : confirmErr($p, $field);
@@ -372,6 +432,10 @@ namespace {
     }
     check('a refusal says which tag on which field', strpos(confirmErr($p, 'two_a'), '@UVCONFIRM on "two_a": ') === 0);
     check('a field that two fields confirm is no rule field itself', rulesOn($p, 'shared') === []);
+    // the record ID field as the second entry (TD-5)
+    $pk = page(mod(['record_id' => f('enrol_form', $C('enrol_tel')), 'enrol_tel' => f('enrol_form')], ['2' => [351 => ['record_id' => '2']]], $FULL), '2', 'enrol_form');
+    check('refused: the record ID field as the second entry (got ' . confirmErr($pk, 'record_id') . ')',
+        strpos(confirmErr($pk, 'record_id'), 'this field is the record ID field — the record ID is given before the form opens') !== false);
     check('a REDCap tag inside another tag\'s quoted value is refused, as REDCap may still read it (got ' . confirmErr($p, 'b_inval') . ')',
         strpos(confirmErr($p, 'b_inval'), 'this field has @READONLY (inside another tag\'s value, where REDCap may still read it)') !== false);
 
@@ -410,6 +474,9 @@ namespace {
         'a second with no first'         => [['phone2' => '677123456'], ['invalid-id-saved:confirm:differs']],
         'a Missing Data Code first'      => [['phone' => 'UNK'], []],
         'a code typed against a value'   => [['phone' => '677123456', 'phone2' => 'UNK'], ['invalid-id-saved:confirm:differs']],
+        'a value typed against a code'   => [['phone' => 'UNK', 'phone2' => '677123456'], ['invalid-id-saved:confirm:differs']],
+        'the same code twice'            => [['phone' => 'UNK', 'phone2' => ' UNK'], []],
+        'two different codes'            => [['phone' => 'UNK', 'phone2' => 'NASK'], ['invalid-id-saved:confirm:differs']],
     ];
     foreach ($cases as $label => $c) {
         $m = save($DICT, $data($c[0]), 'visit_form');
@@ -419,9 +486,13 @@ namespace {
     $e = logged($m, 'invalid-id-saved');
     $e = array_values(array_filter($e, function ($x) { return $x['field'] === 'phone2'; }));
     check('the finding is logged on the second entry with its value (raw log mode here)', $e && $e[0]['value'] === '677123465' && $e[0]['type'] === 'confirm');
-    $m = mod($DICT, $data(['phone' => '677123456', 'phone2' => '677123465']), $FULL, ['log-values' => 'hash']);
-    $m->redcap_save_record(PID, '2', 'visit_form', 351, null, null, null, 1);
-    check('the value is not in the log in clear by default', strpos(json_encode($m->logCalls), '677123465') === false);
+    foreach ([null => 'the default (hashed)', 'hashed' => 'hashed', 'none' => 'none'] as $mode => $what) {
+        $m = mod($DICT, $data(['phone' => '677123456', 'phone2' => '677123465']), $FULL, ['log-values' => $mode === '' ? null : $mode]);
+        $m->redcap_save_record(PID, '2', 'visit_form', 351, null, null, null, 1);
+        check('log mode ' . $what . ': the finding is logged (got ' . json_encode(audit($m, 'phone2')) . ')', audit($m, 'phone2') === ['invalid-id-saved:confirm:differs']);
+        check('log mode ' . $what . ': neither entry is in the log in clear',
+            strpos(json_encode($m->logCalls), '677123465') === false && strpos(json_encode($m->logCalls), '677123456') === false);
+    }
     $m = save($DICT, $data(['mob' => '677 12 34 56', 'mob2' => '677-123-456']), 'visit_form');
     check('"digits": spaces and dashes do not count', audit($m, 'mob2') === []);
     $m = save($DICT, $data(['dose' => '5', 'dose2' => '5.0']), 'visit_form');
@@ -440,6 +511,21 @@ namespace {
     check('a save of another form does not judge the pair', audit($m, 'phone2') === []);
     $m = save($DICT, $data(['shared' => 'x', 'two_a' => 'y', 'two_b' => 'y']), 'visit_form');
     check('a refused rule finds nothing', audit($m, 'two_a') === [] && audit($m, 'two_b') === []);
+    // REDCap's branching logic on either entry (SRV-1)
+    $m = save($DICT, $data(['bh' => '677', 'taken' => '0']), 'visit_form');
+    check('a second entry branching logic hides is not judged (got ' . json_encode(audit($m, 'bh2')) . ')', audit($m, 'bh2') === []);
+    $m = save($DICT, $data(['bh' => '677', 'taken' => '1']), 'visit_form');
+    check('... and is once it is shown (got ' . json_encode(audit($m, 'bh2')) . ')', audit($m, 'bh2') === ['invalid-id-saved:confirm:missing']);
+    $m = save($DICT, $data(['bf' => '677', 'bf2' => '766', 'taken' => '0']), 'visit_form');
+    check('a pair whose first entry branching logic hides is not judged (got ' . json_encode(audit($m, 'bf2')) . ')', audit($m, 'bf2') === []);
+    $m = save($DICT, $data(['bf' => '677', 'bf2' => '766', 'taken' => '1']), 'visit_form');
+    check('... and is once it is shown (got ' . json_encode(audit($m, 'bf2')) . ')', audit($m, 'bf2') === ['invalid-id-saved:confirm:differs']);
+    $m = save($DICT, $data(['bh' => '677', 'bh2' => '677', 'taken' => '0']), 'visit_form');
+    check('a pair that agrees is not judged by its branching at all', audit($m, 'bh2') === []);
+    $m = save($DICT, $data(['bg' => '677', 'gate' => '1']), 'visit_form');
+    check('the save reads the field the branching logic reads, which no rule reads (got ' . json_encode(audit($m, 'bg2')) . ')', audit($m, 'bg2') === ['invalid-id-saved:confirm:missing']);
+    $m = save($DICT, $data(['bfg' => '677', 'bfg2' => '766', 'gate2' => '1']), 'visit_form');
+    check('... and the field the branching logic of the first entry reads (got ' . json_encode(audit($m, 'bfg2')) . ')', audit($m, 'bfg2') === ['invalid-id-saved:confirm:differs']);
 
     // ---- 3) the scan ---------------------------------------------------------------------
     $m = mod($DICT, $data(['phone' => '677123456', 'phone2' => '677123465', 'dose' => '5', 'acc' => 'A', 'taken' => '1', 'acc2' => 'A']), $FULL);
@@ -458,6 +544,29 @@ namespace {
     check('report: a missing second entry is worded (got ' . json_encode($row['problem'] ?? null) . ')',
         strpos((string) ($row['problem'] ?? ''), 'The first entry has not been typed again.') !== false);
     check('scan: a value saved is never changed by the module', \REDCap::$data['2'][351]['phone2'] === '677123465');
+    $m = mod($DICT, $data(['bh' => '677', 'bf' => '677', 'bf2' => '766', 'taken' => '0']), $FULL);
+    $res = $m->scanProject(PID);
+    $by = [];
+    foreach ($res['violations'] as $v) $by[$v['field']] = $v;
+    check('scan: a pair branching logic hides is not judged (got ' . json_encode(array_keys($by)) . ')', !isset($by['bh2']) && !isset($by['bf2']));
+    $m = mod($DICT, $data(['bh' => '677', 'bf' => '677', 'bf2' => '766', 'taken' => '1']), $FULL);
+    $res = $m->scanProject(PID);
+    $by = [];
+    foreach ($res['violations'] as $v) $by[$v['field']] = $v;
+    check('scan: ... and is once it is shown', isset($by['bh2']) && $by['bh2']['reason'] === 'missing' && isset($by['bf2']) && $by['bf2']['reason'] === 'differs');
+
+    // the durable scan judges each record the way the legacy one does (TD-12)
+    $vals = $data(['phone' => '677123456', 'phone2' => '677123465', 'dose' => '5', 'acc' => 'A', 'taken' => '1', 'acc2' => 'A']);
+    $m = mod($DICT, $vals, $FULL);
+    $ctx = $m->durableScanContext(PID, ['generation' => null]);
+    $dur = $m->durableEvaluateRecord($ctx['plan'], PID, '2', $vals['2'], 1, str_repeat('k', 32), $ctx['plan']['ruleIds']);
+    $why = [];
+    foreach ($dur['findings'] as $x) if (($x['check_type'] ?? '') === 'confirm') $why[$x['field']] = $x['reason_code'];
+    ksort($why);
+    check('durable: the differing pair and the missing second entry, nothing else (got ' . json_encode($why) . ')',
+        $why === ['dose2' => 'missing', 'phone2' => 'differs']);
+    check('durable: neither entry is in a row in clear', strpos(serialize($dur['findings']), '677123465') === false
+        && strpos(serialize($dur['findings']), '677123456') === false);
 
     // ---- 4) the evaluator on its own -----------------------------------------------------
     $m = mod($DICT, $data(), $FULL);
@@ -478,6 +587,51 @@ namespace {
     check('... and without it, A to Z are folded', $r['invalid'] === [] && $r['unconfigurable'] === []);
     $r = $judge(['confirmCompare' => 'digits'], ['a' => '677 12', 'b' => '677-12']);
     check('"digits" is used on the server', $r['invalid'] === []);
+    $r = $judge(['fields' => ['bu2'], 'confirmOf' => ['bu']], ['bu' => 'x', 'bu2' => '', 'acc' => '']);
+    check('a branching logic the module cannot read as REDCap does makes the pair a rule problem (got ' . json_encode($r) . ')',
+        $r['invalid'] === [] && count($r['unconfigurable']) === 1
+        && strpos($r['unconfigurable'][0]['why'], 'the branching logic of [bu2]') === 0
+        && strpos($r['unconfigurable'][0]['why'], 'the two entries are not compared here') !== false);
+    $r = $judge(['fields' => ['bu2'], 'confirmOf' => ['bu']], ['bu' => 'x', 'bu2' => 'x', 'acc' => '']);
+    check('... but only for a pair that would be a finding', $r['invalid'] === [] && $r['unconfigurable'] === []);
+    // Missing Data Codes that could not be read (SRV-5)
+    \Project::$unreadable = true;
+    $mu = mod($DICT, $data(), $FULL);
+    $f = new \ReflectionMethod($mu, 'findingsConfirm');
+    $f->setAccessible(true);
+    $r = $f->invoke($mu, ['type' => 'confirm', 'fields' => ['b'], 'confirmOf' => ['a']], 'confirm', ['a' => 'UNK', 'b' => ''], [], null, PID, '2', 351, []);
+    \Project::$unreadable = false;
+    check('codes that could not be read make the pair a rule problem, not a "missing" (got ' . json_encode($r) . ')',
+        $r['invalid'] === [] && count($r['unconfigurable']) === 1
+        && strpos($r['unconfigurable'][0]['why'], 'the project\'s Missing Data Codes could not be read') === 0);
+
+    // ============================================================================
+    // A longitudinal project with a repeating form (TD-12).
+    // ============================================================================
+    longitudinal();
+    \Project::$repeats = [3 => ['visit_form' => '']];
+    $LD = ['record_id' => f('enrol_form'), 'tel' => f('visit_form'), 'tel2' => f('visit_form', $C('tel'))];
+    $LDATA = ['2' => [
+        1 => ['record_id' => '2'],
+        2 => ['record_id' => '2', 'tel' => '677', 'tel2' => '766'],
+        'repeat_instances' => [3 => ['visit_form' => [1 => ['record_id' => '2', 'tel' => '1', 'tel2' => '1'], 2 => ['record_id' => '2', 'tel' => '5', 'tel2' => '']]]],
+    ]];
+    $m = mod($LD, $LDATA, $FULL);
+    $m->redcap_save_record(PID, '2', 'visit_form', 2, null, null, null, 1);
+    check('longitudinal: the audit judges the event saved (got ' . json_encode(audit($m, 'tel2')) . ')', audit($m, 'tel2') === ['invalid-id-saved:confirm:differs']);
+    $m = mod($LD, $LDATA, $FULL);
+    $m->redcap_save_record(PID, '2', 'visit_form', 3, null, null, null, 2);
+    check('repeating: the audit judges the instance saved (got ' . json_encode(audit($m, 'tel2')) . ')', audit($m, 'tel2') === ['invalid-id-saved:confirm:missing']);
+    $m = mod($LD, $LDATA, $FULL);
+    $m->redcap_save_record(PID, '2', 'visit_form', 3, null, null, null, 1);
+    check('repeating: an instance that agrees finds nothing', audit($m, 'tel2') === []);
+    $m = mod($LD, $LDATA, $FULL);
+    $res = $m->scanProject(PID);
+    $got = [];
+    foreach ($res['violations'] as $v) if ($v['field'] === 'tel2') $got[] = $v['reason'];
+    sort($got);
+    check('the scan judges each event and instance on its own (got ' . json_encode($got) . ')', $got === ['differs', 'missing']);
+    classic();
 
     echo "confirm_module_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);
