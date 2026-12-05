@@ -824,8 +824,8 @@ final class Schema
      * apart (ScanPromotion::findingsOf, justifiedOf). 0 for every existing
      * run. Two ALTERs, each skipped when its column is there.
      *
-     * VERSION 7 STAYS OPEN until the release that ships it, then freezes as
-     * 1 and 2 did. 2.3.0-rc.3 ships version 6 (the lookup index), so these
+     * VERSION 7 shipped in 2.4.0 and is frozen, as 1 and 2 are. Before that
+     * it stayed open. 2.3.0-rc.3 ships version 6 (the lookup index), so these
      * columns, which this branch first wrote as version 6, are version 7. A
      * test database made on this branch before then says version 6 and has
      * no lookup tables: drop it and create it again.
@@ -897,8 +897,8 @@ final class Schema
      *
      * The data step after these is upgradeDataV8().
      *
-     * VERSION 8 STAYS OPEN until the release that ships it, then freezes as
-     * 1 and 2 did. scan/finish first wrote these changes as version 6, which
+     * VERSION 8 shipped in 2.4.0 and is frozen, as 1 and 2 are. Before that
+     * it stayed open. scan/finish first wrote these changes as version 6, which
      * 2.3.0-rc.3 shipped as the lookup index, and version 7 is @UVJUSTIFY's,
      * so they are version 8. A test database made on that branch says
      * version 6, has these columns and no lookup tables: drop it and create
