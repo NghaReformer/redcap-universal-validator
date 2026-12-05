@@ -1289,6 +1289,10 @@ trait ScanRuns
                         if ($scope !== 'dag' && $scope !== 'record') { $across = $scope; break; }
                     }
                     if ($across === null) continue;
+                    // Not evaluated means no candidate either: a group's own
+                    // duplicates found here would sit beside the words "NOT
+                    // evaluated" (as for @UVEXISTS below).
+                    $out['skip'][$i] = true;
                     $unconf[$i . '|dag-scoped-unique'] = [
                         'rule' => $i + 1,
                         'fields' => (isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [],

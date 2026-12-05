@@ -1373,8 +1373,12 @@ final class Schema
         if ($from >= self::VERSION && $missing === []) {
             return ['ok' => true, 'from' => $from, 'to' => self::VERSION, 'applied' => 0, 'why' => null];
         }
-        if ($from >= self::VERSION && $missing !== null && $missing !== []) {
-            $from = 0;      // re-apply every version; IF NOT EXISTS makes it safe
+        // Below the current version too: a table the recorded version should
+        // have made, and no later version makes, is lost (a part-way drop, a
+        // restore), and a later version's ALTER of it would fail for good. A
+        // table a later version makes is only not made yet.
+        if ($missing !== null && array_diff($missing, array_keys(self::tablesMadeAfter($from))) !== []) {
+            $from = 0;      // re-apply every version; IF NOT EXISTS and skipIf make it safe
         }
         if (!is_callable([$module, 'query'])) {
             return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => 0,
@@ -1406,6 +1410,23 @@ final class Schema
         } finally {
             if ($lock === true) self::migrationUnlock($module);
         }
+    }
+
+    /**
+     * The tables the versions after $from make (a CREATE TABLE in their
+     * statements), as qualified name => true: migrate() reads one of them
+     * missing at version $from as not made yet, not as lost.
+     */
+    private static function tablesMadeAfter($from)
+    {
+        $out = [];
+        for ($v = max(0, (int) $from) + 1; $v <= self::VERSION; $v++) {
+            foreach (self::statements($v) as $item) {
+                $sql = is_array($item) ? (string) $item['sql'] : (string) $item;
+                if (preg_match('/^\s*CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+`?([A-Za-z0-9_]+)`?/i', $sql, $m)) $out[$m[1]] = true;
+            }
+        }
+        return $out;
     }
 
     /**

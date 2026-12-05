@@ -1360,7 +1360,7 @@ $NEIGHBOUR = uv_neighbour($PID);
 
 // -- @UVUNIQUE "max": a group of no more records than its cap is settled -----
 //
-// uv_unique_candidate.cap, schema version 10. A rule with "max":N lets N
+// uv_unique_candidate.cap, schema version 11. A rule with "max":N lets N
 // records share a value; the scan keys "max" into the group, so every
 // candidate of a group carries the same cap. discover() settles a group of
 // cap records or fewer as a singleton, unread. A larger one is verified as a

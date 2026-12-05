@@ -504,6 +504,28 @@ namespace INSPIRE\UniversalValidator\Scan {
                 return strpos($s, 'CREATE TABLE') === 0;
             })) === count(Schema::tables()));
 
+        // Below the current version too: at version 10 with uv_unique_candidate
+        // lost, version 11's ALTER of it can never run, so every version is
+        // applied again and the table comes back first.
+        $m2d = new \FakeModule();
+        $m2d->version = 10;
+        $m2d->present = array_values(array_diff(Schema::tables(), [Schema::table('unique_candidate')]));
+        $r2d = Schema::migrate($m2d);
+        $made = array_values(array_filter($m2d->sql, function ($s) { return strpos($s, 'CREATE TABLE IF NOT EXISTS ' . Schema::table('unique_candidate')) === 0; }));
+        check('migrate: at version 10 with uv_unique_candidate lost, the schema is applied again from the start (got ' . json_encode($r2d) . ')',
+            $r2d['ok'] === true && $r2d['from'] === 0 && count($made) === 1);
+        // A table a later version makes is not lost: an installation at
+        // version 8 has no uv_lookup_def or counter tables yet, and is
+        // upgraded from 8, not rebuilt.
+        $m2e = new \FakeModule();
+        $m2e->version = 8;
+        $later = [Schema::table('lookup_def'), Schema::table('counter_def'), Schema::table('counter'),
+                  Schema::table('counter_entry'), Schema::table('counter_unit')];
+        $m2e->present = array_values(array_diff(Schema::tables(), $later));
+        $r2e = Schema::migrate($m2e);
+        check('migrate: at version 8 the tables of versions 9 and 10 are not made yet, not lost: upgraded from 8 (got ' . json_encode($r2e) . ')',
+            $r2e['ok'] === true && $r2e['from'] === 8);
+
         // And it stays a no-op when the tables really are all there, or the
         // repair would re-run on every settings save forever.
         $m2c = new \FakeModule();
