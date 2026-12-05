@@ -315,6 +315,10 @@ MUTATIONS = [
      '"surveyOptInKeys": ["uniqueMax", "message", "i18n"],', '"surveyOptInKeys": ["message", "i18n"],', MAXP),
     ('a survey page carries the message of a rule not opted into surveys', MODES,
      '"surveyOptInKeys": ["uniqueMax", "message", "i18n"],', '"surveyOptInKeys": ["uniqueMax", "i18n"],', MAXP),
+    ('the scan detail of scope record speaks of records', MODES,
+     ',\n               "detailDerive": "AnnotationRules::uniqueDetail"}', '}', SCAN),
+    ('the scan detail of every scope speaks of entries', AR,
+     "        if (!isset($r['uniqueScope']) || $r['uniqueScope'] !== 'record') return [];\n", '', SCAN),
     ('the scan labels a value held too often as a duplicate', MODES,
      '"over-limit": "Value held too often", ', '', SCAN),
     # ---- the page ----

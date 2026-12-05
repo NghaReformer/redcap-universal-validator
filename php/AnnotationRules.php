@@ -752,6 +752,19 @@ class AnnotationRules
      * "{max}" reads 1. $unique says the rule is a @UVUNIQUE rule when it
      * carries no type yet; any other rule keeps its text.
      */
+    /**
+     * The scan report's derived detail of a @UVUNIQUE rule (scan.detailDerive
+     * in php/modes.json): under scope record, "max" counts the entries of one
+     * record, given as uniqueRecordMax so the catalog's detail speaks of
+     * entries, not records.
+     */
+    public static function uniqueDetail(array $r)
+    {
+        if (!isset($r['uniqueScope']) || $r['uniqueScope'] !== 'record') return [];
+        if (!isset($r['uniqueMax']) || !is_int($r['uniqueMax']) || $r['uniqueMax'] < 2) return [];
+        return ['uniqueRecordMax' => (string) $r['uniqueMax']];
+    }
+
     public static function fillUniqueMax(array &$rule, $unique = false)
     {
         if (isset($rule['uniqueMax'])) {

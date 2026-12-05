@@ -240,6 +240,17 @@ namespace {
     check('scan: ...as the whole project\'s scan finds it, beside the ones a group cannot see (got ' . json_encode(hits($wholeA)) . ')',
         in_array('1:mix:duplicate-value', hits($wholeA), true) && in_array('2:mix:duplicate-value', hits($wholeA), true)
         && in_array('3:mix:duplicate-value', hits($wholeA), true));
+    // The report's detail: records, or under scope record the entries of
+    // one record (AnnotationRules::uniqueDetail, modes.json detailDerive).
+    $dRec = \INSPIRE\UniversalValidator\ModeRegistry::derivedDetail('unique', ['uniqueScope' => 'record', 'uniqueMax' => 3]);
+    $dProj = \INSPIRE\UniversalValidator\ModeRegistry::derivedDetail('unique', ['uniqueScope' => 'project', 'uniqueMax' => 3]);
+    $over = ['type' => 'unique', 'reason' => 'over-limit'];
+    check('scan: under scope record the detail speaks of the entries of one record (got '
+        . json_encode([$dRec, \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3'] + $dRec])]) . ')',
+        $dRec === ['uniqueRecordMax' => '3']
+        && \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3'] + $dRec]) === 'At most 3 entries of one record may hold this value.');
+    check('scan: ...and of records under any other scope (got ' . json_encode($dProj) . ')',
+        $dProj === [] && \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3']]) === 'At most 3 records may hold this value.');
     // The report's label for each reason (modes.json issueLabels).
     check('scan: a value held more often than "max" allows has its own label, a duplicate keeps its own (got '
         . json_encode([\INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'over-limit'), \INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'duplicate-value')]) . ')',

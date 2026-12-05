@@ -191,7 +191,8 @@
       "dialog": true,
       "js": {"factories": {"unique": "QRIDUniqueInit"}},
       "scan": {"issueLabels": {"over-limit": "Value held too often", "*": "Duplicate value"},
-               "detailKeys": ["uniqueMax"]}
+               "detailKeys": ["uniqueMax"],
+               "detailDerive": "AnnotationRules::uniqueDetail"}
     },
     {
       "mode": "choices",
