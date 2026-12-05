@@ -455,9 +455,11 @@ written. A QR code, a Data Matrix code or a 1D barcode with its own check charac
 (Code 128, Code 93, EAN, UPC) is taken on its first read; Code 39, Codabar and ITF once
 the same text comes back within three looks. With `idPattern` (or a `pattern` on each of
 the `alternates`) on the rule that applies, a code of another shape is refused and the
-camera stays on: a box's
-EAN-13 beside a tube's QR code does not count, and the QR code goes in. An ID of the
-right shape whose check character fails goes in, and the check under the box flags it.
+camera stays on: a box's EAN-13 beside a tube's QR code does not count, and the QR code
+goes in. A rule with no shape refuses only a code longer than 512 characters or one
+holding a character outside printable ASCII, and a rule whose `when` is false refuses
+nothing. An ID of the right shape whose check character fails goes in, and the check
+under the box flags it.
 With two or more IDs inside the frame the picture holds still and numbers them; the
 person taps one, or picks it in the list under the picture. The code replaces the
 box's value, with the same events, calculations and branching logic as a typed value;
