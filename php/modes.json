@@ -42,7 +42,8 @@
     "when (optional, false only): the mode takes no condition, so its rules carry no \"when\" and no \"caseSensitive\"",
     "(ModeRegistry::takesWhen). Every other mode takes one.",
     "missingCodes: skip = a field holding a Missing Data Code is left out before the evaluator runs; answer = the",
-    "evaluator is given the code (@UVREQUIRED counts it as an answer, @UVWRITEONCE finds a code saved over a locked value).",
+    "evaluator is given the code (@UVREQUIRED counts it as an answer, @UVWRITEONCE finds a code saved over a locked value,",
+    "@UVCONFIRM finds a code typed again against a value, Logic::confirmVerdict).",
     "justify (true or false): whether a reason given under @UVJUSTIFY stands for a broken rule of the mode. The save guard",
     "then lets the field save, and the audit and the scan report the finding as justified instead of open",
     "(UniversalValidator::applyJustify writes justifyBy on each such rule; ModeRegistry::justifies).",
@@ -494,6 +495,37 @@
       "js": {"factories": {"counter": "QRIDCounterInit"}},
       "lock": {"returnWhy": "@UVCOUNTER cannot number \"[{field}]\": the rule on \"{by}\" returns a value to it, which is written again on every save."},
       "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "no-longer-counted": "Numbered, but no longer counted", "*": "Not the number the counter gave"}}
+    },
+    {
+      "mode": "confirm",
+      "tag": "@UVCONFIRM",
+      "types": ["confirm"],
+      "defaultType": "confirm",
+      "parser": "parseConfirmValue",
+      "checker": "checkConfirm",
+      "hasAlgorithm": false,
+      "eligibility": {
+        "fieldTypes": ["text"],
+        "annotationWhy": "@UVCONFIRM does not support \"{type}\" fields — it compares a value typed twice into two Text fields.",
+        "dialogWhy": "a Confirm rule supports Text fields"
+      },
+      "hooks": {"field": "annotateConfirmField", "dictionary": "annotateConfirmDictionary"},
+      "evaluator": "findingsConfirm",
+      "missingCodes": "answer",
+      "justify": false,
+      "surveySave": "complete",
+      "refKeys": [
+        {"key": "confirmOf", "kind": "fieldList", "role": "test"}
+      ],
+      "branchKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark", "blockSave", "caseSensitive", "message", "i18n"],
+      "uniformBranchKeys": {"confirmOf": "of"},
+      "clientKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark",
+                     "blockSave", "when", "whenAst", "caseSensitive", "message", "deferred", "deferredWhy", "deferredChecked", "snapshotFields", "i18n"],
+      "textKeys": ["message"],
+      "needs": [],
+      "dialog": false,
+      "js": {"factories": {"confirm": "QRIDConfirmInit"}},
+      "scan": {"issueLabels": {"differs": "Entries differ", "missing": "Not confirmed", "*": "Entries differ"}}
     }
   ]
 }

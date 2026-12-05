@@ -317,7 +317,7 @@ namespace {
         && !in_array('f3', justifyOn($p, 'f1')['fields'], true));
     check('the error lists the rules a reason stands for (got ' . $err('f3') . ')',
         strpos($err('f3'), 'give it a rule of @UVALIDATE, @UVASSERT') !== false && strpos($err('f3'), '@UVDELTA') !== false);
-    check('... and the ones it does not', strpos($err('f3'), '(a reason does not stand for @UVUNIQUE or @UVWRITEONCE)') !== false);
+    check('... and the ones it does not', strpos($err('f3'), '(a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM)') !== false);
     check('a field with only @UVUNIQUE: the same error (got ' . $err('pid') . ')', strpos($err('pid'), 'no rule a reason can stand for checks this field') !== false);
     check('a field with only @UVWRITEONCE: the same error (got ' . $err('lock') . ')', strpos($err('lock'), 'no rule a reason can stand for checks this field') !== false);
     check('the reason cannot be the field itself (got ' . $err('bad_self') . ')', strpos($err('bad_self'), '"reason" names this field itself') !== false);

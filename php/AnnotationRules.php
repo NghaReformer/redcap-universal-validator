@@ -50,6 +50,7 @@ class AnnotationRules
     const TAG_WRITEONCE = '@UVWRITEONCE';
     const TAG_JUSTIFY = '@UVJUSTIFY';
     const TAG_COUNTER = '@UVCOUNTER';
+    const TAG_CONFIRM = '@UVCONFIRM';
 
     /** What a @UVCOUNTER may keep one counter per: any of these, or "project" alone (one counter). */
     const COUNTER_SCOPES = ['project', 'dag', 'event', 'arm', 'user'];
@@ -1810,6 +1811,95 @@ class AnnotationRules
         }
         $errs = self::checkFragment($out, $opts);
         return $errs ? ['error' => implode(' ', $errs)] : $out;
+    }
+
+    /**
+     * Parse one @UVCONFIRM value into a confirm fragment. The tag goes on the
+     * field where the value is typed a second time and names the field of
+     * the first entry:
+     *   @UVCONFIRM=[phone]
+     *   @UVCONFIRM={"of":"[phone]","compare":"digits"}
+     *   @UVCONFIRM={"of":"[dose_mg]","blockSave":"confirm","message":"The two doses differ."}
+     *   @UVCONFIRM={"of":"[accession_no]","when":"[specimen_taken]='1'"}
+     * The page hides the first entry once it is typed, refuses paste and
+     * drop into this field, and holds the save while the two differ
+     * (QRIDConfirmInit); the audit and the scan compare the saved values
+     * (UniversalValidator::findingsConfirm, Logic::confirmVerdict). Keys are
+     * kept under confirm* names: confirmOf (a list of one field, a fieldList
+     * the save reads), confirmCompare ("digits" only, "exact" being the
+     * default), confirmPaste ("allow" only). "blockSave" defaults to hard and
+     * is written into the fragment, since the page fills an unset key from
+     * its own default, off. Whether the two fields are alike (Text, one
+     * validation, one form) is checked with the dictionary in hand
+     * (UniversalValidator::annotateConfirmDictionary), and whether each
+     * field is confirmed by one field only once every rule is known
+     * (UniversalValidator::confirmPairs).
+     */
+    private static function parseConfirmValue($val, array $opts = [])
+    {
+        $val = trim($val);
+        $eg = self::TAG_CONFIRM . '=[phone]';
+        if ($val === '') {
+            return ['error' => self::TAG_CONFIRM . ' needs the field whose value this field types again, e.g. ' . $eg . '.'];
+        }
+        $out = ['type' => 'confirm'];
+        if ($val[0] !== '{') {
+            $of = self::confirmOfRef($val);
+            if (is_array($of)) return $of;
+            $out['confirmOf'] = [$of];
+        } else {
+            $cfg = json_decode($val, true);
+            if (!is_array($cfg)) {
+                return ['error' => self::TAG_CONFIRM . ' JSON does not parse ('
+                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+            }
+            if (array_key_exists('references', $cfg)) {
+                return ['error' => self::TAG_CONFIRM . ' takes no "references": it compares two fields of one form.'];
+            }
+            $strings = ['of', 'compare', 'paste', 'blockSave', 'when', 'message'];
+            $allowed = array_merge($strings, ['caseSensitive']);
+            $unknown = array_diff(array_keys($cfg), $allowed);
+            if ($unknown) {
+                return ['error' => 'unknown ' . self::TAG_CONFIRM . ' option(s): ' . implode(', ', $unknown)
+                    . ' — valid: ' . implode(', ', $allowed) . '.'];
+            }
+            if (!array_key_exists('of', $cfg)) {
+                return ['error' => self::TAG_CONFIRM . ' needs "of", the field whose value this field types again, e.g. {"of":"[phone]"}.'];
+            }
+            if (!is_string($cfg['of'])) return ['error' => self::CONFIRM_OF_SHAPE];
+            $of = self::confirmOfRef($cfg['of']);
+            if (is_array($of)) return $of;
+            $out['confirmOf'] = [$of];
+            if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
+            foreach (['compare', 'paste', 'blockSave', 'when', 'message'] as $k) {
+                if (isset($cfg[$k]) && !is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+            }
+            // the defaults are dropped, so a rule that names one groups and
+            // branches like one that does not; any other value is kept for
+            // checkConfirm to refuse
+            if (isset($cfg['compare']) && $cfg['compare'] !== 'exact') $out['confirmCompare'] = $cfg['compare'];
+            if (isset($cfg['paste']) && $cfg['paste'] !== 'refuse') $out['confirmPaste'] = $cfg['paste'];
+            foreach (['blockSave', 'when', 'message'] as $k) {
+                if (isset($cfg[$k])) $out[$k] = $cfg[$k];
+            }
+            self::takeCaseSensitive($cfg, $out);
+        }
+        if (!isset($out['blockSave'])) $out['blockSave'] = 'hard';
+        $errs = self::checkFragment($out, $opts);
+        return $errs ? ['error' => implode(' ', $errs)] : $out;
+    }
+
+    const CONFIRM_OF_SHAPE = '"of" must be one field reference, e.g. "[phone]".';
+
+    /** The field name of a @UVCONFIRM "of" reference, or the refusal. */
+    private static function confirmOfRef($text)
+    {
+        $ref = trim((string) $text);
+        if (preg_match('/^\[([a-z][a-z0-9_]*)\]$/D', $ref, $m)) return $m[1];
+        if (preg_match('/^\[[^\[\]]+\](\[[^\[\]]+\])+$/D', $ref)) {
+            return ['error' => '"of" names one field on this form, with no event or instance — e.g. "[phone]".'];
+        }
+        return ['error' => self::CONFIRM_OF_SHAPE];
     }
 
     /** The refusal of a key @UVJUSTIFY does not take. */
@@ -4025,6 +4115,35 @@ class AnnotationRules
         }
         foreach (['when' => '"when"', 'caseSensitive' => '"caseSensitive"', 'blockSave' => '"blockSave"'] as $k => $label) {
             if (array_key_exists($k, $frag)) $errors[] = self::justifyTakesNo($label);
+        }
+        return array_merge($errors, self::checkCommon($frag, $opts));
+    }
+
+    /**
+     * Semantic validation for a confirm (@UVCONFIRM) fragment: confirmOf is
+     * a list of one field name, "compare" is exact or digits, "paste" refuse
+     * or allow, confirmMark (written by the dictionary hook) point or comma,
+     * and no "references". Whether the field exists, and is alike, needs the
+     * data dictionary (UniversalValidator::annotateConfirmDictionary).
+     */
+    public static function checkConfirm(array $frag, array $opts = [])
+    {
+        $errors = [];
+        $of = isset($frag['confirmOf']) ? $frag['confirmOf'] : null;
+        if (!is_array($of) || count($of) !== 1 || !isset($of[0]) || !is_string($of[0]) || !preg_match('/^[a-z][a-z0-9_]*$/D', $of[0])) {
+            $errors[] = self::TAG_CONFIRM . ' needs "of", one field reference — e.g. "of":"[phone]".';
+        }
+        if (array_key_exists('confirmCompare', $frag) && $frag['confirmCompare'] !== 'digits') {
+            $errors[] = '"compare" must be exact or digits.';
+        }
+        if (array_key_exists('confirmPaste', $frag) && $frag['confirmPaste'] !== 'allow') {
+            $errors[] = '"paste" must be refuse or allow.';
+        }
+        if (array_key_exists('confirmMark', $frag) && !in_array($frag['confirmMark'], ['point', 'comma'], true)) {
+            $errors[] = 'the number mark of a confirmed field must be point or comma.';
+        }
+        if (array_key_exists('references', $frag)) {
+            $errors[] = self::TAG_CONFIRM . ' takes no "references": it compares two fields of one form.';
         }
         return array_merge($errors, self::checkCommon($frag, $opts));
     }

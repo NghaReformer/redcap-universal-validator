@@ -363,7 +363,7 @@ namespace {
         'uj_bad_form' => '@UVJUSTIFY on "uj_bad_form": "reason" names "[record_id]", which is on the form "xe_enrol", not on "uv_justify_test" with this field — the reason is given on the form where the value is entered.',
         'uj_bad_type' => '@UVJUSTIFY on "uj_bad_type": "reason" names "[uj_signs]", a "checkbox" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.',
         'uj_bad_self' => '@UVJUSTIFY on "uj_bad_self": "reason" names this field itself — name the field where the reason is written, e.g. "[uj_bad_self_reason]".',
-        'uj_bad_none' => '@UVJUSTIFY on "uj_bad_none": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE or @UVWRITEONCE).',
+        'uj_bad_none' => '@UVJUSTIFY on "uj_bad_none": no rule a reason can stand for checks this field — give it a rule of @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE or @UVDELTA (a reason does not stand for @UVUNIQUE, @UVWRITEONCE or @UVCONFIRM).',
         'uj_bad_twice' => 'field "uj_bad_twice" is given @UVJUSTIFY 2 times — this tag takes no "when" condition, so keep one.',
         // its reason field is in the next section, which the survey of Setup 5 shows on another page (JUS-5)
         'uj_far' => '@UVJUSTIFY on "uj_far": "reason" names "[uj_far_why]", which is on page 4 of the survey "uv_justify_test", not on page 3 with this field'

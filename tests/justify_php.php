@@ -149,7 +149,7 @@ foreach (ModeRegistry::all() as $m) {
 sort($stands);
 sort($not);
 check('a reason stands for these modes', $stands === ['check', 'choices', 'constraint', 'delta', 'exists', 'range', 'required', 'window'], $stands);
-check('and never for a duplicate, a lock or a counter', $not === ['counter', 'unique', 'writeonce'], $not);
+check('and never for a duplicate, a lock, a counter or a second entry', $not === ['confirm', 'counter', 'unique', 'writeonce'], $not);
 check('nor for itself', ModeRegistry::justifies('justify') === false);
 check('justifyFields: the reason fields, once each', ModeRegistry::justifyFields(['justifyBy' => ['a' => 'why', 'b' => 'why', 'c' => 'other']]) === ['why', 'other']);
 check('justifyFields: nothing to read', ModeRegistry::justifyFields([]) === [] && ModeRegistry::justifyFields(['justifyBy' => 'why']) === []

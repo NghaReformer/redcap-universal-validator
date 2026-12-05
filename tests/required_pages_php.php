@@ -373,7 +373,7 @@ namespace {
     $cfg = pageCfg(mod($resp('1')), '5', '1');
     check('survey page: partialSave names Previous Page and Save & Return Later, and the types that wait (got '
         . json_encode($cfg['partialSave'] ?? null) . ')',
-        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter']]);
+        ($cfg['partialSave'] ?? null) === ['buttons' => ['submit-btn-saveprevpage', 'submit-btn-savereturnlater'], 'types' => ['required', 'counter', 'confirm']]);
 
     // ---- 6) REQ-5: a survey response still open is not judged for @UVREQUIRED ------
     // REDCap saves each page a respondent leaves; phone (page 2) is blank while
