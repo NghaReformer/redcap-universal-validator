@@ -117,16 +117,19 @@ foreach (G::catalog(null)['references'] as $id => $e) {
     $rel = G::rowsFile($e);
     $head = $rel === null ? '' : (string) file_get_contents(dirname(__DIR__) . '/' . $rel, false, null, 0, 1200);
     $head = (string) substr($head, 0, (int) strpos($head, '*/'));
-    $ok = isset($src['license'], $src['from'], $src['licenseFile'], $src['publisher'])
+    $ok = isset($src['license'], $src['from'], $src['licenseFile'], $src['publisher'], $src['modified'])
         && is_file(G::bundledDir() . '/' . $src['licenseFile'])
         && strpos($head, "not under the module's MIT licence") !== false
+        // GPL-3 section 5a: a changed copy says that it was changed, and when
+        && strpos($head, 'modified on ' . $src['modified'] . ' ') !== false
+        && strpos($noticeText, $src['modified']) !== false
         && strpos($head, $src['license'] . ': data/references/' . $src['licenseFile']) !== false
         && strpos($head, $src['from']) !== false && strpos($head, $src['publisher']) !== false
         && strpos($noticeText, $src['from']) !== false && strpos($noticeText, (string) ($src['commit'] ?? '')) !== false
         && strpos($noticeText, '`' . $id . '`') !== false;
     if (!$ok) $unmarked[] = $id;
 }
-check('licence: every bundled table\'s rows script and data/NOTICE.md name its source and licence (missing: ' . json_encode($unmarked) . ')',
+check('licence: every bundled table\'s rows script and data/NOTICE.md name its source, its licence and the date it was modified (missing: ' . json_encode($unmarked) . ')',
     $unmarked === [] && strpos($noticeText, 'data/references/who/LICENSE') !== false);
 $whoReadme = (string) file_get_contents(G::bundledDir() . '/who/README.md');
 // RNG-5: the WHO notes said the module does not correct for lying or standing, which "measured" does

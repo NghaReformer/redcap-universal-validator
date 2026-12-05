@@ -2,7 +2,10 @@
 
 The tables in this folder are the LMS parameters of two World Health
 Organization growth references, converted to the module's table format with
-`../convert.php`. The numbers are unchanged; only the layout differs.
+`../convert.php` on 2026-10-10. The numbers are unchanged; only the layout
+differs. That date is the `modified` of both sources in `../index.json`, and
+each rows script in `js/growth/` repeats it; a later change to a table here
+must update it.
 
 | Files | Source | Licence |
 |---|---|---|

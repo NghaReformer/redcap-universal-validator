@@ -15,8 +15,11 @@
  * Each script is a copy of its table, so it says in its first lines whose
  * numbers they are and under which licence (RNG-4): the table's "source" in
  * index.json ("title", "publisher", "license", "from", "commit",
- * "licenseFile"). A bundled table without those, or whose licence file is not
- * there, stops the build: a copy must not travel without its notice.
+ * "licenseFile", "modified"). A bundled table without those, or whose licence
+ * file is not there, stops the build: a copy must not travel without its
+ * notice. "modified" is the date, YYYY-MM-DD, on which the source's files were
+ * last changed into the module's layout: a licence such as the GPL asks a
+ * changed copy to say that it was changed, and when (GPL-3 section 5a).
  *
  * Run it after adding or changing a bundled table, and commit js/growth/.
  * CI runs it with --check, which writes nothing and fails when a script is
@@ -63,10 +66,17 @@ $notice = function ($id, array $entry) use ($sources) {
         fwrite(STDERR, 'the licence file data/references/' . $s['licenseFile'] . ' of the bundled reference "' . $id . "\" is missing\n");
         exit(1);
     }
+    $m = isset($s['modified']) && is_string($s['modified']) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $s['modified'], $d) ? $d : null;
+    if ($m === null || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        fwrite(STDERR, 'the bundled reference "' . $id . '" has no "modified" date (YYYY-MM-DD) in its source "' . $key
+            . "\" in index.json, so its rows script could not say when the source's numbers were changed into this layout\n");
+        exit(1);
+    }
     $commit = isset($s['commit']) && is_string($s['commit']) && preg_match('/^[0-9a-f]{7,64}$/D', $s['commit']) ? ' (commit ' . $s['commit'] . ')' : '';
     return "   These numbers are not under the module's MIT licence. They are a table of\n"
         . '   ' . $s['title'] . ', ' . $s['publisher'] . ",\n"
         . '   taken from ' . $s['from'] . $commit . ",\n"
+        . '   modified on ' . $s['modified'] . " (put into the module's layout; the numbers are unchanged),\n"
         . '   and stay under its licence, ' . $s['license'] . ': data/references/' . $s['licenseFile'] . ".\n"
         . "   data/NOTICE.md says more.";
 };
