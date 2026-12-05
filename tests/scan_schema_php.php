@@ -498,7 +498,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $m2b->present = ['uv_schema_version'];        // the row survived; the tables did not
         $r2b = Schema::migrate($m2b);
         check('migrate: a version row over missing tables re-applies the schema',
-            $r2b['ok'] === true && $r2b['applied'] > 0);
+            $r2b['ok'] === true && $r2b['applied'] > 0 && $r2b['from'] === Schema::VERSION && !empty($r2b['rebuilt']));
         check('migrate: rebuilding every table that was gone',
             count(array_filter($m2b->sql, function ($s) {
                 return strpos($s, 'CREATE TABLE') === 0;
@@ -513,7 +513,20 @@ namespace INSPIRE\UniversalValidator\Scan {
         $r2d = Schema::migrate($m2d);
         $made = array_values(array_filter($m2d->sql, function ($s) { return strpos($s, 'CREATE TABLE IF NOT EXISTS ' . Schema::table('unique_candidate')) === 0; }));
         check('migrate: at version 10 with uv_unique_candidate lost, the schema is applied again from the start (got ' . json_encode($r2d) . ')',
-            $r2d['ok'] === true && $r2d['from'] === 0 && count($made) === 1);
+            $r2d['ok'] === true && $r2d['from'] === 10 && !empty($r2d['rebuilt']) && count($made) === 1);
+        // The data steps ran when version 10 was reached: version 2's would
+        // end every scan run in progress over again.
+        $endsRuns = function (array $sql) {
+            return (bool) array_filter($sql, function ($q) { return strpos($q, 'WHERE active_slot = 1 OR terminal IS NULL') !== false; });
+        };
+        check('migrate: ...without running the data steps of the versions on record again', !$endsRuns($m2d->sql));
+        // At version 1 with a table lost, version 2's data step has not run yet.
+        $m2f = new \FakeModule();
+        $m2f->version = 1;
+        $m2f->present = array_values(array_diff(Schema::tables(), [Schema::table('unique_candidate')]));
+        $r2f = Schema::migrate($m2f);
+        check('migrate: at version 1 with a table lost, every version is applied again with version 2\'s data step (got ' . json_encode($r2f) . ')',
+            $r2f['ok'] === true && $r2f['from'] === 1 && !empty($r2f['rebuilt']) && $endsRuns($m2f->sql));
         // A table a later version makes is not lost: an installation at
         // version 8 has no uv_lookup_def or counter tables yet, and is
         // upgraded from 8, not rebuilt.
@@ -524,7 +537,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $m2e->present = array_values(array_diff(Schema::tables(), $later));
         $r2e = Schema::migrate($m2e);
         check('migrate: at version 8 the tables of versions 9 and 10 are not made yet, not lost: upgraded from 8 (got ' . json_encode($r2e) . ')',
-            $r2e['ok'] === true && $r2e['from'] === 8);
+            $r2e['ok'] === true && $r2e['from'] === 8 && empty($r2e['rebuilt']));
 
         // And it stays a no-op when the tables really are all there, or the
         // repair would re-run on every settings save forever.

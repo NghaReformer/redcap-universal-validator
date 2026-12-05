@@ -13814,6 +13814,8 @@ class UniversalValidator extends AbstractExternalModule
                 'from' => isset($r['from']) ? (string) $r['from'] : '?',
                 'to' => isset($r['to']) ? (string) $r['to'] : '?',
                 'applied' => isset($r['applied']) ? (int) $r['applied'] : 0,
+                // every version applied again over tables that were lost
+                'rebuilt' => empty($r['rebuilt']) ? 0 : 1,
                 'why' => isset($r['why']) ? (string) $r['why'] : '',
             ]);
             if (empty($r['ok'])) return;
