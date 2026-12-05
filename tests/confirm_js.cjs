@@ -35,11 +35,23 @@ check('an object second is blank', L.verdict({}, 'x', { a: 1 }, {}) === 'missing
 check('a digits key never equals a text key', L.key({ digits: true }, '12') !== L.key({}, '12'));
 check('a number key never equals a text key', L.key({ mark: 'point' }, '12') !== L.key({}, '12'));
 
-// the trim walks each end once: a long run of spaces costs one pass
-const t0 = Date.now();
-const r = L.verdict({}, ' \t'.repeat(200000) + 'x' + '\n '.repeat(200000), 'x', {});
-check('400,000 characters of spaces around a word are compared in under 250 ms (took ' + (Date.now() - t0) + ' ms)',
-      r === 'match' && Date.now() - t0 < 250);
+// the trim walks each end once: a long run of spaces costs one pass. One
+// entry of 400,000 characters is timed against 100 entries of 4,000, the same
+// characters in all: a trim that walked the run again for each space would
+// take about 100 times as long for the long one. The best of three runs of
+// each is taken, so a busy machine slows both alike.
+function best(fn){
+  let low = Infinity;
+  for(let k = 0; k < 3; k++){ const t0 = process.hrtime.bigint(); fn(); low = Math.min(low, Number(process.hrtime.bigint() - t0) / 1e6); }
+  return low;
+}
+const longEntry = ' \t'.repeat(200000) + 'x' + '\n '.repeat(200000);
+const shortEntry = ' \t'.repeat(2000) + 'x' + '\n '.repeat(2000);
+let r = null;
+const tLong = best(() => { r = L.verdict({}, longEntry, 'x', {}); });
+const tShort = best(() => { for(let k = 0; k < 100; k++) L.verdict({}, shortEntry, 'x', {}); });
+check('400,000 characters of spaces around a word cost no more than ten times 100 entries of 4,000 (took '
+      + tLong.toFixed(1) + ' ms against ' + tShort.toFixed(1) + ' ms)', r === 'match' && tLong < 10 * tShort + 20);
 
 console.log('confirm_js: ' + n + ' checks, ' + fails + ' failure(s)');
 process.exit(fails ? 1 : 0);

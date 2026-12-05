@@ -595,11 +595,25 @@ $cond = preg_replace('/ or *$/', '', $cond);
 $p = Logic::parsePrefix($cond);
 check('AST-3: a condition at the length cap is read whole', $p['length'] === strlen($cond) && !$p['continues'] && $p['extra'] === null);
 $ann = str_repeat('@UVASSERT=' . $cond . "\n", 120);
-$t0 = microtime(true);
-$f = AnnotationRules::parseAllTags($ann);
-$took = microtime(true) - $t0;
-check('AST-3: 120 unquoted tags of 480 characters each parse in well under a second (' . round($took * 1000) . ' ms)',
-    count($f) === 120 && !isset($f[0]['error']) && $f[119]['assert'] === $cond && $took < 1.0);
+// 120 tags of 480 characters are timed against 1,200 tags of 48, the same
+// characters in all: a parse that read each prefix again would take about ten
+// times as long for the long tags. The best of three runs of each is taken, so
+// a busy machine slows both alike.
+$short = '[a]=1 or ' . substr(str_repeat('1=1 or ', 6), 0, 36);
+$short = preg_replace('/ or *$/', '', $short);
+$annShort = str_repeat('@UVASSERT=' . $short . "\n", 1200);
+$best = function ($text) {
+    $low = INF;
+    $out = null;
+    for ($k = 0; $k < 3; $k++) { $t0 = microtime(true); $out = AnnotationRules::parseAllTags($text); $low = min($low, microtime(true) - $t0); }
+    return [$out, $low];
+};
+list($f, $took) = $best($ann);
+list($fs, $tookShort) = $best($annShort);
+check('AST-3: 120 unquoted tags of 480 characters each cost no more than three times 1,200 tags of 48 ('
+    . round($took * 1000) . ' ms against ' . round($tookShort * 1000) . ' ms)',
+    count($f) === 120 && !isset($f[0]['error']) && $f[119]['assert'] === $cond && count($fs) === 1200
+    && $took < 3 * $tookShort + 0.05);
 // Nothing past the 500 characters a condition may hold is read as one: the
 // longest condition found ends inside them, and what follows goes on with "or".
 $p = Logic::parsePrefix(str_repeat('1=1 or ', 200) . '1=1');
