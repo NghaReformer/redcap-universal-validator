@@ -91,8 +91,8 @@ findings, and in `south` 74.
 | # | Action | Expect |
 |---|---|---|
 | S1 | Note the module version shown in Control Center → External Modules. | The version of this build. |
-| S2 | As admin, open the module's system settings, tick `scan-system-enable-durable`, and save. | The save returns. The module log has a `scan-schema-migrate` entry with ok 1 and to 6. On a server that had no scan tables, from is 0; on one that ran a 2.3.0 release candidate, from is 5 and applied is 7. |
-| S3 | In the database, list the tables whose names start with `uv_`. | Thirteen tables, the ones `docs/INSTALL.md` lists. |
+| S2 | As admin, open the module's system settings, tick `scan-system-enable-durable`, and save. | The save returns. The module log has a `scan-schema-migrate` entry with ok 1 and to the module's schema version (10 in 2.5.0). On a server that had no scan tables, from is 0; on one that ran a 2.3.0 release candidate, from is 5. Applied is the number of statements the upgrade ran, at most those `Schema::plan(from)` lists. |
+| S3 | In the database, list the tables whose names start with `uv_`. | The 22 that `docs/INSTALL.md` lists under "Every table the module creates, and when": the scan's thirteen, the value index's five (none when the index is turned off) and the four of the `@UVCOUNTER` ledger. |
 | S4 | Open Project A's Validation scan page (left menu). | A notice that the scan is unavailable, and no Start button: the project setting is still off. |
 | S5 | In Project A's module settings, tick `scan-enable-durable` and save. Reload the scan page. | The panel with a "Start a scan" button. |
 | S6 | Untick `scan-system-enable-durable` and save. Reload the scan page. | The unavailable notice again. Tick it again and save; the panel comes back. |
@@ -105,7 +105,7 @@ otherwise.
 | # | Action | Expect |
 |---|---|---|
 | U1 | Before deploying this build, start a scan on Project A and close the tab during "Checking records". | The run is left part done. |
-| U2 | Deploy this build in a new version folder and upgrade the module in the Control Center. | The upgrade request returns. The module log has `scan-schema-migrate` with ok 1, from 5, to 6 and applied 7. |
+| U2 | Deploy this build in a new version folder and upgrade the module in the Control Center. | The upgrade request returns. The module log has `scan-schema-migrate` with ok 1, from 5 and to the module's schema version (10 in 2.5.0). |
 | U3 | Open Project A's scan page and press Continue. | The run ends at once, as failed. The note starts "This module was upgraded while this scan was running" and ends "Start a new scan." |
 
 ---
@@ -253,9 +253,9 @@ every project.
 |---|---|---|
 | L1 | Start a scan on Project A and close the tab during "Checking records". In Project A, disable the module (External Modules). | The disable returns. The module log has `scan-project-disable` with runs_stopped 1. |
 | L2 | Enable the module in Project A again. Open the scan page. | No run is active; Start works at once, and the run finishes with 96 findings. |
-| L3 | Leave `scan-system-drop-tables-on-disable` off. Start a scan on Project A and close its tab. As admin, disable the module in the Control Center. | The module log has `scan-disable` with runs_stopped 1 and failed 0. The thirteen `uv_` tables are still there. |
+| L3 | Leave `scan-system-drop-tables-on-disable` off. Start a scan on Project A and close its tab. As admin, disable the module in the Control Center. | The module log has `scan-disable` with runs_stopped 1 and failed 0. Every `uv_` table is still there. |
 | L4 | Enable the module again in the Control Center, and in Project A if REDCap asks. Open the scan page. | No run is active, Start works at once, and the earlier runs' findings can still be opened. |
-| L5 | (Optional, on a test server only.) Tick `scan-system-drop-tables-on-disable`, disable the module, then enable it with `scan-system-enable-durable` still on. | After the disable, the module log has `scan-disable-dropped` and no `uv_` table is left. After the enable, the thirteen tables exist again, empty. |
+| L5 | (Optional, on a test server only.) Tick `scan-system-drop-tables-on-disable`, disable the module, then enable it with `scan-system-enable-durable` still on. | After the disable, the module log has `scan-disable-dropped`, and the only `uv_` tables left are the four of the `@UVCOUNTER` ledger (`uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit`), with their rows. After the enable, the dropped ones exist again, empty. |
 
 ## Afterwards
 

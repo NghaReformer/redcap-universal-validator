@@ -130,7 +130,7 @@
     },
     {
       "key": "scan-system-enable-durable",
-      "name": "<b>Validation scan</b> — enable the durable, resumable scan on this installation. <b>Off by default, and it should stay off until you have piloted it on a real project here.</b> Turning this on creates the scan's twelve tables (uv_schema_version, uv_scan_run, uv_scan_record, uv_finding, uv_unique_candidate, uv_unique_group, uv_scan_worker_slot, uv_scan_aggregate, uv_scan_dim, uv_scan_audit, uv_project_seq, uv_scan_plan). Five tables are created whether or not this is on, when the module is enabled, upgraded or its system settings are saved: uv_rate_bucket, a small counter that limits lookups from surveys, and the four tables of the live lookups' value index (uv_lookup_key, uv_lookup_field, uv_lookup_sync, uv_lookup_record), which are not created when that index is turned off below. No table is created during data entry. The scan runs in bounded batches across several requests, and stores its findings; a project must ALSO turn it on for itself before anything runs. While either switch is off, the Validation scan page shows an explanatory notice and nothing is scanned.",
+      "name": "<b>Validation scan</b> — enable the durable, resumable scan on this installation. <b>Off by default, and it should stay off until you have piloted it on a real project here.</b> Turning this on creates the scan's twelve tables (uv_schema_version, uv_scan_run, uv_scan_record, uv_finding, uv_unique_candidate, uv_unique_group, uv_scan_worker_slot, uv_scan_aggregate, uv_scan_dim, uv_scan_audit, uv_project_seq, uv_scan_plan). Ten tables are created whether or not this is on, when the module is enabled, upgraded or its system settings are saved: uv_rate_bucket, a small counter that limits lookups from surveys; the five tables of the live lookups' value index (uv_lookup_key, uv_lookup_field, uv_lookup_sync, uv_lookup_record, uv_lookup_def), which are not created when that index is turned off below; and the four tables of the @UVCOUNTER ledger (uv_counter_def, uv_counter, uv_counter_entry, uv_counter_unit). No table is created during data entry. The scan runs in bounded batches across several requests, and stores its findings; a project must ALSO turn it on for itself before anything runs. While either switch is off, the Validation scan page shows an explanatory notice and nothing is scanned.",
       "type": "checkbox"
     },
     {
@@ -538,7 +538,7 @@
         },
         {
           "key": "keep-chars",
-          "name": "Pooled only: extra characters to keep when splitting a pooled field (rarely needed; printable ASCII, up to 64)",
+          "name": "Pooled, or several ID formats: extra characters to keep when splitting the value (rarely needed; printable ASCII, up to 64)",
           "type": "text"
         },
         {

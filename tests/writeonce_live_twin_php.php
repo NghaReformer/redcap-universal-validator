@@ -537,7 +537,10 @@ namespace {
     // Each step reads what REDCap logs on the real server; the twin checks what the module answers for
     // the shape the sheet expects, and for the other shape the step says to record. Each runs on its own
     // copy of the log, so the steps above are left as they are, and its first save on an empty module log.
+    // I6 reads XE-3 again, whose history the steps above made, so it runs over the module log as they
+    // left it, as the server's does: D2's note that the arm was changed in the role is in it.
     $KEEP = $LOG;
+    $KEEP_STORED = \ExternalModules\AbstractExternalModule::$stored;
     $one = function ($rec, array $values) { return [$rec => [351 => ['record_id' => $rec], 380 => $values]]; };
     $why = function (array $prob, $f) {
         $out = [];
@@ -709,18 +712,23 @@ namespace {
     // I6: one instance of the repeating event deleted (XE-3, unscheduled_arm_1 instance 2). A description that
     // says one event or one form leaves the visit's history as it was, and the other instances of the
     // repeating event too (WON-3); one with more after it cannot be placed.
-    $inst = function ($descr) use (&$LOG, $KEEP, $D, $ROLE_OUT, &$prob) {
+    $inst = function ($descr) use (&$LOG, $KEEP, $KEEP_STORED, $D, $ROLE_OUT, &$prob) {
         $LOG = $KEEP;
         logSave('20261023110000', [], 'tester', 'XE-3', 382, 2, 'DELETE', $descr);
         $d = $D;
         unset($d['XE-3']['repeat_instances'][382][''][2]);
-        return scanAt(['XE-3' => $d['XE-3']], $ROLE_OUT, $prob);
+        $kept = \ExternalModules\AbstractExternalModule::$stored;
+        \ExternalModules\AbstractExternalModule::$stored = $KEEP_STORED;
+        $got = scanAt(['XE-3' => $d['XE-3']], $ROLE_OUT, $prob);
+        \ExternalModules\AbstractExternalModule::$stored = $kept;
+        return $got;
     };
-    // H4's three wordings are the ones passed over at another event
+    // H4's three wordings are the ones passed over at another event. The arm, changed at D2 in the role,
+    // stays approved (WON-6), so the visit keeps D4's three findings.
     foreach (['Delete all record data for single event', 'Delete all record data for single form', 'Delete all data on event'] as $descr) {
         $got = $inst($descr);
         check("H4, I6: an instance deleted at the repeating event, described as \"$descr\": the visit's findings stand, and so does the first instance's",
-            $got === ['XE-3@380#1 uw_arm:changed 2026-10-23 09:00', 'XE-3@380#1 uw_consent:changed 2026-10-23 09:00',
+            $got === ['XE-3@380#1 uw_consent:changed 2026-10-23 09:00',
             'XE-3@380#1 uw_notes:cleared 2026-10-23 09:00', 'XE-3@380#1 uw_site:changed 2026-10-23 09:05', 'XE-3@382#1 uw_consent:changed 2026-10-23 09:40'] && $prob === [], [$got, $prob]);
 
     }
