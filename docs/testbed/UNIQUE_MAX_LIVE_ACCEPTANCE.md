@@ -81,7 +81,7 @@ group write a log row the index sees?
 | E5 | Repeat E3 within a minute of E4. | "✓ Fewer than 2 other records hold this value.": the moved record no longer counts in `site_a`. |
 | E6 | As the `site_b` user, a second `site_b` record: `V-5`. | "✗ All 2 places for this value are taken." (E2's record and the moved one.) Leave without saving. |
 | E7 | As a user in no group, give two `site_b` records `T-7` in `um_typed` (`"max":2`, scope project, no `blockSave`). Then, as the `site_a` user, type `T-7` in `um_typed` on a `site_a` record. | "✗ All 2 places for this value are taken." No record is named. |
-| E8 | As the `site_a` user, save that record with `T-7` (the rule does not hold the save), then open the module log. | Saved. The next page shows "Saved. The check after the save found a value to look at again:" with the record, the field's label and `um_typed`: "this value is held more often than this field allows." The module log has an entry of type `unique`, reason `over-limit`, `max` 2, field `um_typed`, on the record. |
+| E8 | As the `site_a` user, save that record with `T-7` (the rule does not hold the save), then open the module log. | Saved. The next page shows "Saved. The check after the save found a value to look at again:" with the record, the field's label and `um_typed`: "this value, or the combination it is part of, is held more often than this field allows." The module log has an entry of type `unique`, reason `over-limit`, `max` 2, field `um_typed`, on the record. |
 | E9 | As the `site_a` user, open the Validation scan page and scan `site_a` only. | `um_kit`, `um_arm`, `um_typed`, `um_big` and `um_one` (scope project) are reported as not evaluated ("unique across the WHOLE project"), and the run writes no finding for them. `um_voucher` is evaluated. |
 
 E5 passes whether or not the index saw the move, because the count reads
@@ -109,7 +109,7 @@ three records afterwards, before section G.
 | Step | Do | Expect |
 |---|---|---|
 | G1 | Data Import Tool: set `um_kit` = `K-1` on XE-3 and XE-4 (the import is not refused; the live check is a form check). | Imported. |
-| G2 | Run a Validation scan of the project. | `um_kit` findings on XE-1, XE-2, XE-3 and XE-4, each "Value held too often", reason `over-limit`, with "At most 2 may hold this value." in the detail. `um_arm`: XE-1 to XE-4 at site A, arm 1, the same issue. No finding for `um_typed` (2 records) or `um_voucher` in `site_a` once E4 moved a record. |
+| G2 | Run a Validation scan of the project. | `um_kit` findings on XE-1, XE-2, XE-3 and XE-4, each "Value held too often", reason `over-limit`, with "At most 2 records may hold this value." in the detail. `um_arm`: XE-1 to XE-4 at site A, arm 1, the same issue. No finding for `um_typed` (2 records) or `um_voucher` in `site_a` once E4 moved a record. |
 | G3 | Remove `K-1` from XE-3 and XE-4, scan again. | The `um_kit` findings close. |
 
 ## H. What to record

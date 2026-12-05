@@ -619,7 +619,11 @@ whatever its `blockSave` says:
 - a comparison between this page's answer and the other page's
   (`@UVASSERT="[email]=[email_confirm]"` with the two addresses on different pages) is
   not checked on the page at all, since the earlier answer is never sent to a survey
-  page.
+  page;
+- a comparison between the other page's answer and a field of another form
+  (`"when":"[guess]=[code]"`, with `code` on a form the respondent never sees) is not
+  checked on the page either: the respondent can change the earlier answer by going
+  back, and a rule settled from it would tell them whether it matched `code`.
 
 The audit after each page is saved still checks the value and logs a failure, and
 a survey save logs a `uvalidate-unconfigurable` entry, once for each rule, that names the rule

@@ -855,7 +855,8 @@ enforcement:
   where a Missing Data Code fills the pages, the index also names records
   the rule turns down. One read of a page's rows in the data table turns them
   down before `getData`, so such a page reads no record; after 10 such pages
-  the data table finishes the count.
+  the data table finishes the count. When that read fails, the page goes to
+  `getData` as it is, so the index counts without the data table.
   Without an index (turned off, or not built yet) they read the field's rows
   in the data table, up to 50,000 of them (a larger field answers *could not
   check* and the audit logs it as not checked, as for a duplicate), narrow
@@ -869,8 +870,8 @@ enforcement:
   Validation scan only: a staff form says it could not count the records
   holding the value (a survey shows nothing and holds no save), and the save
   audit logs the rule once as not counted. The answer
-  never carries `max`, and a survey page carries no `max` for a rule not opted
-  into surveys; on a survey, branches with different `max` values on fields of
+  never carries `max`, and a survey page carries no `max`, and no message
+  (`{max}` is written into it), for a rule not opted into surveys; on a survey, branches with different `max` values on fields of
   the survey let the respondent test each of those limits, as changing their
   answers would. The scan reports, as `over-limit`, every record whose own
   field holds a value held by more than `max` records (a record holding it
@@ -917,7 +918,10 @@ enforcement:
   the page checks no branch of the rule. A condition on a field whose value
   could not be read (a form that repeats on its own, a failed read) is treated
   the same way, and on a survey shown one section per page a field of another
-  page is off-page. The server folds the conditions the same way, chooses no
+  page is off-page. That field is the respondent's to change by going back,
+  so compared with a field they may not read it is settled as no answer too,
+  never from the answer they saved. A rule without branches whose own `when`
+  is not settled this way is not answered either. The server folds the conditions the same way, chooses no
   branch where the page chose none, and only then reads the values the page
   sent for its own fields, so a value sent for a field on the page is never
   tried against a saved field the user cannot read. A rule whose
