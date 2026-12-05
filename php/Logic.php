@@ -730,6 +730,11 @@ class Logic
      * with no live ref at all cannot react anyway, so folding it is both
      * correct and leak-minimal.
      *
+     * $controlled names fields the caller can change though they are not
+     * live here: on a survey shown one section per page, the fields of its
+     * other pages. A comparison of one with a field the caller may not read
+     * is settled as no answer and sets $frozen, as a live side would.
+     *
      * ARITHMETIC. Every [field] inside an arithmetic operand counts, as a
      * whole operand does: [a]+[off]>10 with [off] on another form mixes a
      * live and an off-page field. An off-page field is baked one at a time,
@@ -745,21 +750,21 @@ class Logic
      * once per role and text mode (five times) and works its arithmetic out
      * once (red team 2026-11-25, S6).
      */
-    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, array &$arithMemo = [])
+    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, array &$arithMemo = [], array $controlled = [])
     {
         if (self::qualifiedRefs($ast)) throw new \LogicException('Resolve extended references before folding.');
         switch ($ast[0]) {
             case 'or':
             case 'and':
                 $out = [];
-                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $arithMemo);
+                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $arithMemo, $controlled);
                 return [$ast[0], $out];
             case 'not':
                 // Flipped exactly as evaluate() flips it, so a comparison
                 // settled into a ['const', b] here sits under the same number
                 // of "not"s as the live one it replaced and agrees with it.
                 // $mixed flips with it (AST-7).
-                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $arithMemo)];
+                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $arithMemo, $controlled)];
             case 'cmp':
                 $arith = $ast[2][0] === 'arith' || $ast[3][0] === 'arith';
                 $refs = 0;
@@ -833,6 +838,24 @@ class Logic
                     }
                     $frozen = true;   // a live side existed but had to be given up
                     return ['const', $blank];   // no saved value chooses it (RT-S1)
+                }
+                // A field the caller can change though it is not live here (a
+                // field of another page of the survey, $controlled) is a side
+                // they choose, as a live one is. Compared with a field they
+                // may not read it is settled as no answer, never from the
+                // saved values: the constant would tell them, page after
+                // page, whether the value they saved matches it (RT-S1).
+                if ($controlled && $live === 0) {
+                    $theirs = false;
+                    $hidden = false;
+                    foreach ($offFields as $f) {
+                        if (isset($controlled[$f])) $theirs = true;
+                        elseif (!isset($disclosable[$f])) $hidden = true;
+                    }
+                    if ($theirs && $hidden) {
+                        $frozen = true;
+                        return ['const', $blank];
+                    }
                 }
                 // Otherwise the browser could never resolve it: settle it here.
                 //

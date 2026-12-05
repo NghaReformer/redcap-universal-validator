@@ -73,12 +73,12 @@ instruments.</li>
 <li><code>max</code> is how many records may share the value, from 1 to 10000. The
 rule is broken once <code>max</code> other records hold it, so
 <code>{"with":["site"],"max":40}</code> takes 40 records per site and refuses a 41st.
-<code>{max}</code> in the message shows the number. The page never names a record or
+<code>{max}</code> in the message shows the number (1 in a rule without <code>max</code>). The page never names a record or
 shows a count. Once the module's value index has the field, the check reads about
 <code>max</code> records, however many records hold the value; before that, or with
 the index off, it reads the field's values in the data table. A <code>max</code> above
-500 is checked by the Validation scan only. The scan reports every record of a value held by
-more than <code>max</code> records, as <code>over-limit</code>.</li>
+500 is checked by the Validation scan only. The scan reports every record whose own field
+holds a value held by more than <code>max</code> records, as <code>over-limit</code>.</li>
 </ul>
 
 <p><code>when</code> decides whether this record's value is checked. Other records are

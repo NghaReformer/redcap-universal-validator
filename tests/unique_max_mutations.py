@@ -16,6 +16,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import json
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +37,8 @@ SCAN = 'tests/unique_max_scan_php.php'
 ALSO = 'tests/unique_also_scan_php.php'
 DOM = 'tests/unique_dom_js.cjs'
 TEMPORAL = 'tests/temporal_integration_php.php'
+SCOPE = 'tests/unique_scope_php.php'
+MODES = 'php/modes.json'
 SCHEMA = 'tests/scan_schema_php.php'
 EXISTS = 'tests/exists_php.php'
 
@@ -162,8 +165,8 @@ MUTATIONS = [
     ('the live answer does not say the field is being prepared', UV,
      "            case 'skipped': return self::LIVE_READ_SKIPPED_WHY;\n", '', MAXP),
     ('the audit does not say the field was left unchecked', UV,
-     "'why' => $held === 'skipped' ? $this->auditReadSkippedWhy()\n                        : 'the records sharing the value were not counted: ' . self::holderProblem($held)];",
-     "'why' => 'the records sharing the value were not counted: ' . self::holderProblem($held)];", MAXP),
+     "'why' => $held === 'skipped' ? $this->auditReadSkippedWhy()\n                        : 'the records sharing the value were not counted: ' . self::holderProblem($held, true)];",
+     "'why' => 'the records sharing the value were not counted: ' . self::holderProblem($held, true)];", MAXP),
     ('the table read keeps records it was not asked for', UV,
      "        return array_values(array_filter(array_map('strval', $got), function ($r) use ($asked) { return isset($asked[$r]); }));",
      "        return array_values(array_map('strval', $got));", MAXP),
@@ -172,7 +175,7 @@ MUTATIONS = [
      'if ($narrows && count($cand) >= self::HOLDER_STRATUM_TIMES * $limit)', MAXP),
     ('the audit reads for a saved Missing Data Code', 'php/modes.json',
      '"evaluator": "findingsUnique",\n      "missingCodes": "skip",',
-     '"evaluator": "findingsUnique",\n      "missingCodes": "none",', MAXP),
+     '"evaluator": "findingsUnique",\n      "missingCodes": "answer",', MAXP),
     # ---- the repeat map the index is told ----
     ('a repeating event is not told to the index', UV,
      "                if ($whole) $out[$f][(string) $ev] = '';\n                elseif",
@@ -214,8 +217,8 @@ MUTATIONS = [
     ('a looked-in shape read with no max', SR,
      '$max = isset($sh[3]) ? (int) $sh[3] : 1;', '$max = 1;', SCAN),
     ('a group scan checks scope event inside the group', SR,
-     "if ($scope !== 'dag' && $scope !== 'record') { $across = $scope; break; }",
-     "if ($scope === 'project') { $across = $scope; break; }", SCAN),
+     "if ($scope !== 'dag' && $scope !== 'record') $across[$bi] = $scope;",
+     "if ($scope === 'project') $across[$bi] = $scope;", SCAN),
     ('version 11 recorded without its column', SC,
      "if ($v === 11 && !self::alreadyApplied($module, ['column', self::table('unique_candidate'), 'cap'])) {",
      "if (false) {", SCHEMA),
@@ -249,6 +252,106 @@ MUTATIONS = [
     ('exists-check answers staff about a field of another form', LL,
      "                if (!self::onCallerInstrument($this->dataDictionary($project_id), $field, $instrument)) {\n"
      "                    return ['error' => $refused];\n                }\n", '', EXISTS),
+    # Dropping $blocked from that test is no mutant: Logic::fold sets $frozen
+    # whenever it adds to $blocked. Passing no unresolved field, below, is.
+    ('the live branch answers from a condition the page defers', LL,
+     'if ($blocked || $frozen) { $limited = true; return null; }', 'if ($blocked) { $limited = true; return null; }', MAXP),
+    ('staff told "not a checkable field" for a condition not worked out', LL,
+     'if ($blocked || $frozen) { $limited = true; return null; }', 'if ($blocked || $frozen) return null;', MAXP),
+    ('a rule without branches answered whatever its "when" reads', LL,
+     "if (!$branched && (!isset($r['when']) || !is_string($r['when']) || $r['when'] === '')) return $r;",
+     'if (!$branched) return $r;', MAXP),
+    ('the live branch is told no field it could not read', LL,
+     '$folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, $unresolved, $blocked,',
+     '$folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, [], $blocked,', MAXP),
+    ('the live branch reads every page of a survey as on the page', LL,
+     "                        $onPage = array_intersect_key($onPage, $pageFields);\n", '', MAXP),
+    ('the live branch reads the other pages of a survey as nobody\'s', LL,
+     "                        $controlled = array_diff_key($onPage, $pageFields);\n", '', MAXP),
+    ('the page reads the other pages of a survey as nobody\'s', UV,
+     "                $controlled = array_diff_key($live, $page);\n", '', MAXP),
+    ('a respondent\'s other-page answer compared with a hidden field settled from the saved values', 'php/Logic.php',
+     '                    if ($theirs && $hidden) {', '                    if (false) {', MAXP),
+    ('a respondent\'s other-page answer compared with a literal deferred too', 'php/Logic.php',
+     '                    if ($theirs && $hidden) {', '                    if ($theirs) {', MAXP),
+    # ---- the pages of the value index go to getData through the table rows ----
+    ('a page of candidates goes to getData unfiltered', UV,
+     'if (($w = $confirm($hold)) !== null) return $w;', 'if (($w = $confirm($recs)) !== null) return $w;', MAXP),
+    ('a failed read of a page of candidates taken as none', UV,
+     'if ($hold === null) $hold = $recs;', 'if ($hold === null) $hold = [];', MAXP),
+    ('a failed read of a page of candidates leaves the count to the data table', UV,
+     'if ($hold === null) $hold = $recs;', 'if ($hold === null) { $answered = false; break 2; }', MAXP),
+    # ---- what the save audit and the next page say ----
+    ('the audit says a max above the limit is not counted while typing', UV,
+     'self::holderProblem($held, true)', 'self::holderProblem($held)', MAXP),
+    ('the next page says nothing of a value held too often', UV,
+     "            'over-limit' => 'this value, or the combination it is part of, is held more often than this field allows.',\n", '', SCOPE),
+    ('record scope over max logged as a duplicate', UV,
+     "+ ($max > 1 ? ['reason'=>'over-limit','max'=>$max] : ['reason'=>'duplicate-value']);",
+     "+ ['reason'=>'duplicate-value'];", TEMPORAL),
+    ('record scope over max says "duplicates another event"', TI,
+     "($max>1?'This value is already held by '.$max.' other events or repeats in this record.':",
+     "(false?'This value is already held by '.$max.' other events or repeats in this record.':", TEMPORAL),
+    # ---- reading "max" ----
+    ('a "max" of 0 or above 10000 taken', AR,
+     "if (!is_int($cfg['max']) || $cfg['max'] < 1 || $cfg['max'] > self::MAX_UNIQUE_MAX) {",
+     "if (!is_int($cfg['max'])) {", MAXP),
+    ('checkUnique takes any "max"', AR,
+     "&& (!is_int($frag['uniqueMax']) || $frag['uniqueMax'] < 2 || $frag['uniqueMax'] > self::MAX_UNIQUE_MAX)) {",
+     "&& false) {", MAXP),
+    ('{max} filled in the default language only', AR,
+     "                if (is_string($text)) $rule['i18n']['message'][$lang] = str_replace('{max}', $n, $text);\n", '', MAXP),
+    ('{max} of a rule with no "max" left as written', AR,
+     "            $n = '1';\n", '            return;\n', MAXP),
+    ('{max} filled in a rule of another kind', AR,
+     "} elseif ($unique || (isset($rule['type']) && $rule['type'] === 'unique')) {", '} elseif (true) {', MAXP),
+    ("a settings row's max dropped", UV,
+     "                    $rule['uniqueMax'] = (ctype_digit($max) && strlen($max) <= 6) ? (int) $max : $max;\n", '', MAXP),
+    ('a settings row of 1 kept as a limit', UV,
+     "if ($max !== '' && !(ctype_digit($max) && (int) $max === 1)) {", "if ($max !== '') {", MAXP),
+    ("a settings row's {max} left as written", UV,
+     "        AnnotationRules::fillUniqueMax($rule);\n", '', MAXP),
+    ('a survey page carries the max of a rule not opted into surveys', MODES,
+     '"surveyOptInKeys": ["uniqueMax", "message", "i18n"],', '"surveyOptInKeys": ["message", "i18n"],', MAXP),
+    ('a survey page carries the message of a rule not opted into surveys', MODES,
+     '"surveyOptInKeys": ["uniqueMax", "message", "i18n"],', '"surveyOptInKeys": ["uniqueMax", "i18n"],', MAXP),
+    ('the scan detail of scope record speaks of records', MODES,
+     ',\n               "detailDerive": "AnnotationRules::uniqueDetail"}', '}', SCAN),
+    ('the scan detail of every scope speaks of entries', AR,
+     "        if (!isset($r['uniqueScope']) || $r['uniqueScope'] !== 'record') return [];\n", '', SCAN),
+    ('the scan labels a value held too often as a duplicate', MODES,
+     '"over-limit": "Value held too often", ', '', SCAN),
+    # ---- the page ----
+    ('the page reads no max from the rule', JS,
+     'max: (typeof cfg.uniqueMax === "number" && cfg.uniqueMax > 1) ? Math.floor(cfg.uniqueMax) : 1,', 'max: 1,', DOM),
+    ('the page says "value" for a combination', JS,
+     '(V.uniqueWith.length ? "combination" : "value")', '"value"', DOM),
+    ('record scope speaks of other records', JS,
+     '"&#10003; Fewer than " + V.max + " other saved entries in this record hold this value."',
+     '"&#10003; Fewer than " + V.max + " other records hold this value."', DOM),
+    ('a max rule says it could not check whether the value is recorded', JS,
+     '(V && V.max > 1 ? "Could not count the other records holding this "',
+     '(false ? "Could not count the other records holding this "', DOM),
+    ('a "with" rule that could not count speaks of a value', JS,
+     '(V.uniqueWith && V.uniqueWith.length ? "combination" : "value")', '"value"', DOM),
+    ('a failed count is told without its rule', JS,
+     'unknown(failedWhy, V); return;   /* fail open', 'unknown(failedWhy); return;   /* fail open', DOM),
+    # ---- the scan ----
+    ('a confined scan evaluates a rule it reports as not evaluated', SR,
+     "                        $out['skip'][$i] = true;\n                        $unconf[$i . '|dag-scoped-unique'] = [",
+     "                        $unconf[$i . '|dag-scoped-unique'] = [", SCAN),
+    ('a confined scan skips the scope dag branches of a rule with a scope event branch', SR,
+     "if (!$branched || count($across) === count($r['branches'])) {", 'if (true) {', SCAN),
+    ('a confined scan checks a branch it reports as not evaluated', SR,
+     "        if ($branch !== null && isset($plan['uniqueScanRefused'][$ruleIndex][$branch])) return;\n", '', SCAN),
+    ('a rebuild runs version 2\'s data step again', SC,
+     '                    if ($v > $recorded) self::upgradeDataV2($module);', '                    self::upgradeDataV2($module);', SCHEMA),
+    ('a rebuild names version 0 as the one on record', SC,
+     "            if ($rebuilt) $r = ['from' => $recorded, 'rebuilt' => true] + $r;\n", '', SCHEMA),
+    ('a table lost below the current version is never made again', SC,
+     'array_diff($missing, array_keys(self::tablesMadeAfter($from))) !== []', 'false', SCHEMA),
+    ('a table a later version makes read as lost', SC,
+     'array_diff($missing, array_keys(self::tablesMadeAfter($from)))', '$missing', SCHEMA),
 ]
 
 
@@ -286,8 +389,13 @@ def main():
             if source.count(original) != 1:
                 sys.exit(f'{name}: the anchor must occur once in {filename}, found {source.count(original)}')
             path.write_text(source.replace(original, replacement), encoding='utf-8', newline='')
+            # A mutant that does not parse is killed for the wrong reason.
             if filename.endswith('.php'):
                 subprocess.run([PHP, '-l', str(path)], check=True, stdout=subprocess.DEVNULL)
+            elif filename.endswith('.json'):
+                json.loads(path.read_text(encoding='utf-8'))
+            elif filename.endswith('.js'):
+                subprocess.run([NODE, '--check', str(path)], check=True, stdout=subprocess.DEVNULL)
             code, _ = run(suite, copy)
             path.write_text(source, encoding='utf-8', newline='')
             if code == 0:

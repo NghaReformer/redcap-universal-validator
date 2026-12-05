@@ -109,7 +109,7 @@ php  tests/required_pages_php.php       # @UVREQUIRED: branching logic in the au
 php  tests/unique_scope_php.php         # @UVUNIQUE: "dag" scope, "with" placement, throttle answer, new records, the data-table read, a value another group holds, the bound on whole-field reads, the survey budget and throttle; runs again without the table and through a fake value index
 php  tests/unique_max_php.php           # @UVUNIQUE "max": parse, settings rows, branches and what the answer tells of them, the live count and its limits, the value index's pages, the stratum and chunks of the table read, records a group user's reads leave out, repeating entries, the save audit; runs again without the table and through a fake value index
 php  tests/unique_max_scan_php.php      # @UVUNIQUE "max" in the scan: groups over the cap, group shapes, a scan confined to one group, durable candidates, UniqueFinalizer, the store's cap column
-python tests/unique_max_mutations.py   # @UVUNIQUE "max": 79 mutations of the count, its limits and pages, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
+python tests/unique_max_mutations.py   # @UVUNIQUE "max": 121 mutations of the count, its limits and pages, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4)
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
@@ -406,10 +406,12 @@ from the rows the data table would hold, so the repeat map the module hands
 it decides which instances are keyed, as in the real index. The REDCap
 stand-in can confine `getData` to one group (`REDCap::$confineTo`), as REDCap
 does for a user in a Data Access Group, while its data table stays whole, and
-can leave chosen records out of every `getData` (`REDCap::$hide`) or fail the
-reads of named records' rows of one field (`$GLOBALS['__FAIL_AMONG']`). Those
-reads match record names whatever their letter case, as the data table's
-collation does (`uv_among_rows`).
+can leave chosen records out of every `getData` (`REDCap::$hide`, their rows
+gone too; `REDCap::$lateJoin`, their rows kept) or fail the reads of named
+records' rows of one field (`$GLOBALS['__FAIL_AMONG']`). Those reads match
+record names whatever their letter case, as the data table's collation does
+(`uv_among_rows`). A `getData` that names events hands back those events'
+repeat instances only, as REDCap does.
 
 `tests/mysql/cases/lookup_index.php` runs the real index on a real server: the
 first lookup builds a field, one build a request, numbers and letter case,

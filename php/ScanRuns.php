@@ -1283,21 +1283,54 @@ trait ScanRuns
                     // event, as "project" does in the project; only "dag" and
                     // "record" stay inside what one group's scan reads. Each
                     // branch carries its own scope.
-                    $across = null;
-                    foreach (self::uniqueVariants($r) as $v) {
+                    $across = [];
+                    foreach (self::uniqueVariants($r) as $bi => $v) {
                         $scope = isset($v['uniqueScope']) ? strtolower((string) $v['uniqueScope']) : 'project';
-                        if ($scope !== 'dag' && $scope !== 'record') { $across = $scope; break; }
+                        if ($scope !== 'dag' && $scope !== 'record') $across[$bi] = $scope;
                     }
-                    if ($across === null) continue;
-                    $unconf[$i . '|dag-scoped-unique'] = [
-                        'rule' => $i + 1,
-                        'fields' => (isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [],
-                        'why' => 'this rule requires values to be unique across ' . ($across === 'event'
-                                   ? 'every record of an event' : 'the WHOLE project')
-                               . ', but this scan is confined to one Data Access Group - a duplicate in another group '
-                               . 'cannot be seen from here, so the rule was NOT evaluated. Run the scan without a group '
-                               . 'scope to check it.',
-                    ];
+                    if (!$across) continue;
+                    $fields = (isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [];
+                    $whole = function ($scope) {
+                        return $scope === 'event' ? 'every record of an event' : 'the WHOLE project';
+                    };
+                    $branched = isset($r['branches']) && is_array($r['branches']) && $r['branches'];
+                    if (!$branched || count($across) === count($r['branches'])) {
+                        // Not evaluated means no candidate either: a group's own
+                        // duplicates found here would sit beside the words "NOT
+                        // evaluated" (as for @UVEXISTS below).
+                        $out['skip'][$i] = true;
+                        $unconf[$i . '|dag-scoped-unique'] = [
+                            'rule' => $i + 1,
+                            'fields' => $fields,
+                            'why' => 'this rule requires values to be unique across ' . $whole(reset($across))
+                                   . ', but this scan is confined to one Data Access Group - a duplicate in another group '
+                                   . 'cannot be seen from here, so the rule was NOT evaluated. Run the scan without a group '
+                                   . 'scope to check it.',
+                        ];
+                        continue;
+                    }
+                    // A branched rule is judged per branch, as @UVEXISTS is
+                    // below: the entries a branch that looks across groups
+                    // applies to give no candidate (collectUniqueCandidates),
+                    // and the branches under "dag" or "record" are checked.
+                    // Its lookups are filed under the shapes of the branches
+                    // still checked, the "dag" ones ("record" files none).
+                    if (isset($out['uniqueLookups'][$i])) {
+                        $out['uniqueLookups'][$i]['shapes'] = array_values(array_filter($out['uniqueLookups'][$i]['shapes'],
+                            function ($sh) { return strtolower((string) $sh[1]) === 'dag'; }));
+                        if (!$out['uniqueLookups'][$i]['shapes']) unset($out['uniqueLookups'][$i]);
+                    }
+                    foreach ($across as $bi => $scope) {
+                        $out['uniqueScanRefused'][$i][$bi] = true;
+                        $unconf[$i . '|dag-scoped-unique|' . $bi] = [
+                            'rule' => $i + 1,
+                            'fields' => $fields,
+                            'why' => 'a branch of this rule requires values to be unique across ' . $whole($scope)
+                                   . ', but this scan is confined to one Data Access Group - a duplicate in another group '
+                                   . 'cannot be seen from here, so the entries that branch applies to were NOT evaluated. '
+                                   . 'Run the scan without a group scope to check them.',
+                        ];
+                    }
                 } elseif ($mode === 'exists' && !self::existsConfinedToDag($r)) {
                     $out['skip'][$i] = true;
                     $unconf[$i . '|dag-scoped-exists'] = [
@@ -2129,6 +2162,9 @@ trait ScanRuns
             $cfg = array_merge(['type' => 'unique', 'fields' => $rule['fields']], $b);
             $branch = $pick;
         }
+        // A branch a scan confined to one group cannot judge (scanPlan): the
+        // entries it applies to give no candidate, and the report says so.
+        if ($branch !== null && isset($plan['uniqueScanRefused'][$ruleIndex][$branch])) return;
         if (isset($cfg['when']) && is_string($cfg['when']) && $cfg['when'] !== '') {
             $p = Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['arith' => true]));
             if (empty($p['ok'])) {

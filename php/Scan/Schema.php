@@ -824,8 +824,8 @@ final class Schema
      * apart (ScanPromotion::findingsOf, justifiedOf). 0 for every existing
      * run. Two ALTERs, each skipped when its column is there.
      *
-     * VERSION 7 STAYS OPEN until the release that ships it, then freezes as
-     * 1 and 2 did. 2.3.0-rc.3 ships version 6 (the lookup index), so these
+     * VERSION 7 shipped in 2.4.0 and is frozen, as 1 and 2 are. Before that
+     * it stayed open. 2.3.0-rc.3 ships version 6 (the lookup index), so these
      * columns, which this branch first wrote as version 6, are version 7. A
      * test database made on this branch before then says version 6 and has
      * no lookup tables: drop it and create it again.
@@ -897,8 +897,8 @@ final class Schema
      *
      * The data step after these is upgradeDataV8().
      *
-     * VERSION 8 STAYS OPEN until the release that ships it, then freezes as
-     * 1 and 2 did. scan/finish first wrote these changes as version 6, which
+     * VERSION 8 shipped in 2.4.0 and is frozen, as 1 and 2 are. Before that
+     * it stayed open. scan/finish first wrote these changes as version 6, which
      * 2.3.0-rc.3 shipped as the lookup index, and version 7 is @UVJUSTIFY's,
      * so they are version 8. A test database made on that branch says
      * version 6, has these columns and no lookup tables: drop it and create
@@ -1366,18 +1366,31 @@ final class Schema
         // Found while cleaning up after an interrupted test run, which is the
         // same accident an administrator can have with a database restore.
         //
-        // Cheap to be right: every statement is CREATE TABLE IF NOT EXISTS, so
-        // re-applying costs one no-op per existing table and rebuilds whatever
-        // is missing. Ask the facts, not the flag.
+        // Cheap to be right: every statement is CREATE TABLE IF NOT EXISTS or
+        // is skipped when its change is there (skipIf), so re-applying costs
+        // one no-op per existing table and rebuilds whatever is missing. The
+        // data steps (versions 2 and 8) run only for versions above the one
+        // on record: below it they ran when it was reached, and version 2's
+        // would end every scan run in progress over again. Ask the facts,
+        // not the flag.
         $missing = self::missingTables($module);
         if ($from >= self::VERSION && $missing === []) {
             return ['ok' => true, 'from' => $from, 'to' => self::VERSION, 'applied' => 0, 'why' => null];
         }
-        if ($from >= self::VERSION && $missing !== null && $missing !== []) {
-            $from = 0;      // re-apply every version; IF NOT EXISTS makes it safe
+        // Below the current version too: a table the recorded version should
+        // have made, and no later version makes, is lost (a part-way drop, a
+        // restore), and a later version's ALTER of it would fail for good. A
+        // table a later version makes is only not made yet.
+        // The answer names the version on record as 'from', with 'rebuilt'
+        // when every version was applied again.
+        $recorded = $from;
+        $rebuilt = false;
+        if ($missing !== null && array_diff($missing, array_keys(self::tablesMadeAfter($from))) !== []) {
+            $from = 0;
+            $rebuilt = true;
         }
         if (!is_callable([$module, 'query'])) {
-            return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => 0,
+            return ['ok' => false, 'from' => $recorded, 'to' => self::VERSION, 'applied' => 0,
                     'why' => 'this framework build exposes no query() method, so the module cannot '
                            . 'install its own schema'];
         }
@@ -1392,7 +1405,7 @@ final class Schema
         // every statement is still safe to run twice.
         $lock = self::migrationLock($module);
         if ($lock === false) {
-            return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => 0,
+            return ['ok' => false, 'from' => $recorded, 'to' => self::VERSION, 'applied' => 0,
                     'why' => 'another request is installing the schema now, so this one left it alone. '
                            . 'The next request finds it installed.'];
         }
@@ -1400,12 +1413,31 @@ final class Schema
             if ($lock === true && $from > 0) {
                 // what the request that held the lock before this one finished
                 $now = self::currentVersion($module);
-                if ($now !== null && $now > $from) $from = $now;
+                if ($now !== null && $now > $from) $from = $recorded = $now;
             }
-            return self::migrateFrom($module, $from);
+            $r = self::migrateFrom($module, $from, $recorded);
+            if ($rebuilt) $r = ['from' => $recorded, 'rebuilt' => true] + $r;
+            return $r;
         } finally {
             if ($lock === true) self::migrationUnlock($module);
         }
+    }
+
+    /**
+     * The tables the versions after $from make (a CREATE TABLE in their
+     * statements), as qualified name => true: migrate() reads one of them
+     * missing at version $from as not made yet, not as lost.
+     */
+    private static function tablesMadeAfter($from)
+    {
+        $out = [];
+        for ($v = max(0, (int) $from) + 1; $v <= self::VERSION; $v++) {
+            foreach (self::statements($v) as $item) {
+                $sql = is_array($item) ? (string) $item['sql'] : (string) $item;
+                if (preg_match('/^\s*CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+`?([A-Za-z0-9_]+)`?/i', $sql, $m)) $out[$m[1]] = true;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -1435,9 +1467,14 @@ final class Schema
         }
     }
 
-    /** Apply every version after $from (migrate(), under its lock). */
-    private static function migrateFrom($module, $from)
+    /**
+     * Apply every version after $from (migrate(), under its lock). The data
+     * steps run only for versions above $recorded, the version on record
+     * ($from unless every version is applied again).
+     */
+    private static function migrateFrom($module, $from, $recorded = null)
     {
+        if ($recorded === null) $recorded = $from;
         $applied = 0;
         for ($v = $from + 1; $v <= self::VERSION; $v++) {
             foreach (self::statements($v) as $item) {
@@ -1464,7 +1501,7 @@ final class Schema
             // no project and cannot be attributed after the fact, so they go.
             if ($v === 2) {
                 try {
-                    self::upgradeDataV2($module);
+                    if ($v > $recorded) self::upgradeDataV2($module);
                 } catch (\Throwable $e) {
                     return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => $applied,
                             'why' => 'schema version 2 was installed but its data could not be '
@@ -1514,7 +1551,7 @@ final class Schema
                 // The data step first, as version 2's: it reads catchup_dirty,
                 // phase and rollup_cursor, which version 1 created.
                 try {
-                    self::upgradeDataV8($module);
+                    if ($v > $recorded) self::upgradeDataV8($module);
                     $bad = self::verifyV8($module);
                 } catch (\Throwable $e) {
                     return ['ok' => false, 'from' => $from, 'to' => self::VERSION, 'applied' => $applied,

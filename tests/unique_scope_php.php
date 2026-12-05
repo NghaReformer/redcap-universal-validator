@@ -132,7 +132,7 @@ namespace {
         public static $events = [351 => 'enrolment_arm_1'];
         public static $mappings = null;
         public static $longitudinal = false;
-        public static $repeating = null;     // getRepeatingFormsEvents answer, or null (not offered)
+        public static $repeating = null;     // getRepeatingFormsEvents answer; 'unread' makes it throw
         public static $recordReads = [];     // the records list of each getData that named records
         /** The data table's rows of $data: (record, field, value), non-blank values only, as REDCap stores them. */
         public static function tableRows($sql, array $params) {
@@ -263,7 +263,10 @@ namespace {
         }
         public static function getInstrumentEventMappings($pid = null) { return self::$mappings; }
         public static function isLongitudinal() { return self::$longitudinal; }
-        public static function getRepeatingFormsEvents($pid = null) { return self::$repeating; }
+        public static function getRepeatingFormsEvents($pid = null) {
+            if (self::$repeating === 'unread') throw new \RuntimeException('the repeat setup could not be read');
+            return self::$repeating;
+        }
         public static function getUserRights($u = null) { return self::$rights; }
         public static function getGroupNames($unique = false, $g = null) {
             if ($g === null) return self::$groups;
@@ -527,6 +530,21 @@ namespace {
     check('after save: the field label is shown as text, its tags removed', strpos($html, 'Specimen ID x()') !== false && strpos($html, '<script>') === false);
     check('after save: neither the value nor the other record is in the notice', strpos($html, 'S-1') === false && strpos($html, 'Record <b>1</b>') === false);
     check('after save: shown once', $top($m) === '');
+    // A value held by more records than "max" allows is told the same way,
+    // with no count and no other record.
+    if ($TABLE) {
+        \REDCap::$dictionary = ['record_id' => uvf('reg'), 'kit' => uvf('reg', '@UVUNIQUE={"max":2}')];
+        $KIT = ['1' => [351 => ['record_id' => '1', 'kit' => 'K-7']], '2' => [351 => ['record_id' => '2', 'kit' => 'K-7']],
+                '3' => [351 => ['record_id' => '3', 'kit' => 'K-7']]];
+        $m = mk($KIT, 'nurse');
+        $m->redcap_save_record(149, '3', 'reg', 351, null, null, null, 1);
+        $html = $top($m);
+        check('after save: a value held by more records than "max" allows is told on the next page (got ' . $html . ')',
+            strpos($html, 'Record <b>3</b>') !== false && strpos($html, '<code>kit</code>') !== false
+            && strpos($html, 'held more often than this field allows') !== false
+            && strpos($html, 'K-7') === false && strpos($html, 'Record <b>1</b>') === false);
+        \REDCap::$dictionary = $LABELLED;
+    }
     // A save with nothing wrong says nothing.
     $m = mk($DUP, 'nurse');
     $m->redcap_save_record(149, '2', 'reg', 351, null, null, null, 1);
@@ -776,6 +794,13 @@ namespace {
         check('other group, "with": the same value and site is used (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true && $r['record'] === null);
         $r = ask(mk($XW, 'alice'), 'spec', ['spec' => 'B7', 'site' => '1'], '1', 'reg', 351, 'alice', 11);
         check('other group, "with": the same value at another site is free (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
+        // REDCap answers false for a project where nothing repeats: that is a
+        // layout read, not a failed one, so the other group's record is compared.
+        \REDCap::$repeating = false;
+        $r = ask(mk($XW, 'alice'), 'spec', ['spec' => 'B7', 'site' => '2'], '1', 'reg', 351, 'alice', 11);
+        check('other group, "with", nothing repeats (false): the same value and site is used (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true && $r['record'] === null);
+        $r = ask(mk($XW, 'alice'), 'spec', ['spec' => 'B7', 'site' => '1'], '1', 'reg', 351, 'alice', 11);
+        check('other group, "with", nothing repeats (false): at another site it is free (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
         // the tagged field on a repeating instrument: each instance over the event's row
         \REDCap::$dictionary = ['record_id' => uvf('reg'), 'site' => uvf('reg'), 'spec' => uvf('lab', '@UVUNIQUE={"with":["site"]}')];
         \REDCap::$repeating = [351 => ['lab' => '']];
@@ -789,7 +814,7 @@ namespace {
         $r = ask(mk($XR, 'alice'), 'spec', ['spec' => 'R2', 'site' => '1'], '1', 'lab', 351, 'alice', 11);
         check('other group, "with", repeating instrument: at another site it is free', ($r['used'] ?? null) === false);
         // the layout cannot be read: not settled, never "free"
-        \REDCap::$repeating = null;
+        \REDCap::$repeating = 'unread';
         $r = ask(mk($XR, 'alice'), 'spec', ['spec' => 'R2', 'site' => '2'], '1', 'lab', 351, 'alice', 11);
         check('other group, "with", layout unread: "could not check" (got ' . json_encode($r) . ')', ($r['unknown'] ?? null) === true);
     }

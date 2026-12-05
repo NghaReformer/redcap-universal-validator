@@ -178,7 +178,12 @@ class UniversalValidator extends AbstractExternalModule
 
      */
     const AFTER_SAVE_TEXT = [
-        'unique' => ['duplicate-value' => 'this value is already recorded in another record.'],
+        'unique' => [
+            'duplicate-value' => 'this value is already recorded in another record.',
+            // "max": two saves can fill the last place together, and a check
+            // that could not count lets the save through (no count is said).
+            'over-limit' => 'this value, or the combination it is part of, is held more often than this field allows.',
+        ],
         'exists' => [
             'not-found' => 'this value was not found where this field looks it up.',
             'filtered'  => 'this value was found, but not in an entry this field accepts.',
@@ -1311,8 +1316,9 @@ class UniversalValidator extends AbstractExternalModule
                 $held = $this->countHolders($project_id, $field, $with, $scope, $cand, $record, $event_id, null, $max,
                                             empty($rule['caseSensitive']), null, $also);
                 if (!is_int($held)) {
+                    // Said once for each place of the instrument (logUnconfigurable, PRF-9).
                     $out['unconfigurable'][] = ['fields' => [$field], 'why' => $held === 'skipped' ? $this->auditReadSkippedWhy()
-                        : 'the records sharing the value were not counted: ' . self::holderProblem($held)];
+                        : 'the records sharing the value were not counted: ' . self::holderProblem($held, true)];
                 } elseif ($held >= $max) {
                     $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'unique', 'type' => 'unique',
                                          'reason' => 'over-limit', 'max' => $max];
@@ -3070,12 +3076,15 @@ class UniversalValidator extends AbstractExternalModule
         . 'values here" in its module settings, and an "event" must be one of its unique event names.';
 
     /**
-     * What a live lookup answers staff when a branch "when" of the field's
-     * rule has arithmetic that was not worked out: no branch is chosen, so
-     * nothing was checked (activeRuleFor). The save audit names the rule.
+     * What a live lookup answers staff when a "when" of the field's rule was
+     * not worked out: it reads a field that could not be read or one the
+     * user may not open (the page defers the rule then), or its arithmetic
+     * was not worked out. No branch is chosen, so nothing was checked
+     * (activeRuleFor). The save audit names the rule.
      */
-    const LIVE_BRANCH_LIMIT = 'not checked: a branch "when" condition was not worked out (a number in its arithmetic is too long, '
-        . 'or the evaluation budget is spent), so no branch could be chosen';
+    const LIVE_BRANCH_LIMIT = 'not checked: a "when" condition was not worked out (it reads a field that could not be read here '
+        . 'or that you may not open, a number in its arithmetic is too long, or the evaluation budget is spent), '
+        . 'so no branch could be chosen';
 
     /**
      * The one refusal of a "where" whose reason would describe another
@@ -8794,9 +8803,13 @@ class UniversalValidator extends AbstractExternalModule
         // told, the fields on the page are unknown, as with an unknown form:
         // nothing is live and every rule with a condition is deferred (AST-6).
         $unknownPage = false;
+        // The fields of the survey's other pages: not live here, but the
+        // respondent's to change by going back (Logic::fold, $controlled).
+        $controlled = [];
         if (!$unknownForm && $context === 'survey') {
             $page = $this->surveyPageFields($pid, $instrument);
             if ($page !== null) {
+                $controlled = array_diff_key($live, $page);
                 $live = array_intersect_key($live, $page);
             } elseif ($this->surveyPageUnknown($pid, $instrument)) {
                 $unknownPage = true;
@@ -8864,14 +8877,14 @@ class UniversalValidator extends AbstractExternalModule
             $b = [];
             $sn = [];
             $folded[$w] = [];
-            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo);
+            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             // Freshness diagnostics come from reference resolution and liveness
             // alone, never from a verdict, so the pass above already recorded
             // them; this one discards its own.
             $fCs = false;
             $bCs = [];
             $snCs = [];
-            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo);
+            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             $frozen[$w] = $f || $unknownForm;
             $blocked[$w] = $b;
             $snapshot[$w] = $sn;
@@ -8891,7 +8904,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f2 = false;
                 $b2 = [];
                 $sn2 = [];
-                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo);
+                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             }
         }
         // With the form unknown, NOTHING is live — not because these fields are
@@ -14182,6 +14195,8 @@ class UniversalValidator extends AbstractExternalModule
                 'from' => isset($r['from']) ? (string) $r['from'] : '?',
                 'to' => isset($r['to']) ? (string) $r['to'] : '?',
                 'applied' => isset($r['applied']) ? (int) $r['applied'] : 0,
+                // every version applied again over tables that were lost
+                'rebuilt' => empty($r['rebuilt']) ? 0 : 1,
                 'why' => isset($r['why']) ? (string) $r['why'] : '',
             ]);
             if (empty($r['ok'])) return;
@@ -15352,6 +15367,14 @@ class UniversalValidator extends AbstractExternalModule
                     ['value' => $target[$field], 'with' => $wv, 'event' => (string) $event_id, 'dag' => $dagId],
                     $after, $limit);
             };
+            // A page goes to getData only through the data table's rows of
+            // the field (tableRecordsAmong, one read a page, as indexedRecords
+            // filters findCollision's candidates): a stale key, a Missing Data
+            // Code and, under caseSensitive, another letter case are turned
+            // down there, so a page of them costs no record read. One more
+            // query a page, which a page of keys the index has not dropped
+            // pays back.
+            $accept = self::candidateAccept($target[$field], $slots, $marks, $fold, $codes);
             $answered = true;
             $more = 0;
             foreach ($slots as $s) {
@@ -15364,7 +15387,12 @@ class UniversalValidator extends AbstractExternalModule
                     $limit = $want + self::HOLDER_PAGE_SLACK + ($skip === null ? 0 : 1);
                     $recs = $page($s, $after, $limit);
                     if ($recs === null) { $answered = false; break 2; }
-                    if (($w = $confirm($recs)) !== null) return $w;
+                    $hold = $recs ? $this->tableRecordsAmong($pid, [$s], $eventId, $recs, $accept) : [];
+                    // A failed read of the rows sends the page to getData as
+                    // it is: the index and getData still count without the
+                    // data table, as before the filter.
+                    if ($hold === null) $hold = $recs;
+                    if (($w = $confirm($hold)) !== null) return $w;
                     if (count($recs) < $limit) break;
                     $after = (string) end($recs);
                 }
@@ -15456,11 +15484,13 @@ class UniversalValidator extends AbstractExternalModule
         return $dagId === '' ? array_values(array_diff($cand, $grouped)) : $grouped;
     }
 
-    /** What a countHolders() word means, for the person checking. */
-    private static function holderProblem($why)
+    /** What a countHolders() word means, for the person checking, or in the save audit's log ($audit). */
+    private static function holderProblem($why, $audit = false)
     {
         switch ($why) {
-            case 'limit': return 'this limit is higher than the module counts while you type; the Validation scan checks it';
+            case 'limit': return $audit
+                ? 'this limit is higher than the module counts when a record is saved; the Validation scan checks it'
+                : 'this limit is higher than the module counts while you type; the Validation scan checks it';
             case 'many':  return 'the saved values could not be counted here; the Validation scan checks them';
             case 'budget': return 'too many checks in the last minute';
             case 'skipped': return self::LIVE_READ_SKIPPED_WHY;
@@ -15540,6 +15570,30 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * The test a data table row ($f, $v) passes to name a candidate for
+     * $value in $fields (Scan\FieldValues::recordsAmong): $v has the lookup
+     * key of $value under $f's number mark ($marks), letter case folded when
+     * $fold, and is not one of the Missing Data Codes $codes (a saved code is
+     * no duplicate, collisionIn). Shared by collisionCandidates and the pages
+     * of countHolders, so both turn down the same rows.
+     */
+    private static function candidateAccept($value, array $fields, array $marks, $fold, array $codes)
+    {
+        $keyOf = [];
+        foreach ($fields as $f) $keyOf[$f] = Logic::lookupKey($value, $fold, isset($marks[$f]) ? $marks[$f] : null);
+        return function ($f, $v) use ($keyOf, $value, $fold, $marks, $codes) {
+            if (!isset($keyOf[$f])) return false;
+            if ($v === $value) return !($codes && self::isMissingCode($v, $codes));
+            $k = $keyOf[$f];
+            // A text key is the trimmed, folded value: a shorter stored
+            // value cannot reach it.
+            if ($k[0] === '=' && strlen($v) < strlen($k) - 1) return false;
+            if (Logic::lookupKey($v, $fold, isset($marks[$f]) ? $marks[$f] : null) !== $k) return false;
+            return !($codes && self::isMissingCode(Logic::lookupTrim($v), $codes));
+        };
+    }
+
+    /**
      * The records other than $excludeRecord with a row of $fields whose value
      * has the lookup key of $value under that field's number mark, and is
      * not one of the Missing Data Codes $codes (a value with the key of a
@@ -15553,20 +15607,7 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function collisionCandidates($pid, $value, array $fields, array $marks, $fold, $excludeRecord, $eventId, $via = 'any', array $codes = [])
     {
-        $keyOf = [];
-        foreach ($fields as $f) $keyOf[$f] = Logic::lookupKey($value, $fold, isset($marks[$f]) ? $marks[$f] : null);
-        // A saved Missing Data Code is no duplicate (collisionIn), so a row
-        // that holds one names no candidate.
-        $accept = function ($f, $v) use ($keyOf, $value, $fold, $marks, $codes) {
-            if (!isset($keyOf[$f])) return false;
-            if ($v === $value) return !($codes && self::isMissingCode($v, $codes));
-            $k = $keyOf[$f];
-            // A text key is the trimmed, folded value: a shorter stored
-            // value cannot reach it.
-            if ($k[0] === '=' && strlen($v) < strlen($k) - 1) return false;
-            if (Logic::lookupKey($v, $fold, isset($marks[$f]) ? $marks[$f] : null) !== $k) return false;
-            return !($codes && self::isMissingCode(Logic::lookupTrim($v), $codes));
-        };
+        $accept = self::candidateAccept($value, $fields, $marks, $fold, $codes);
         $this->liveReadSkipped = false;
         $recs = $via === 'table' ? null : $this->indexedRecords($pid, $fields, $marks, $value, $eventId, $accept);
         if ($recs === null && $via !== 'index') $recs = $this->wholeFieldRecords($pid, $fields, $eventId, $accept);

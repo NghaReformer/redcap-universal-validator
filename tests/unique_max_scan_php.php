@@ -24,6 +24,11 @@
  */
 
 namespace ExternalModules {
+    if (PHP_SAPI !== 'cli') {
+        // A test or a tool, never a page: answer a web request with 404 and stop.
+        http_response_code(404);
+        exit;
+    }
     class AbstractExternalModule {
         /** The legacy one-request scan (tests/support/scan_facade.php, QUA-3). */
         public function scanProject(...$a) { return \INSPIRE\UniversalValidator\scan_project($this, ...$a); }
@@ -214,6 +219,43 @@ namespace {
         . json_encode($notEvaluated) . ')', $notEvaluated === ['ev1: event', 'ev: event', 'mix: event']);
     check('scan: ...not the scope dag ones, whose duplicates it can see (got ' . json_encode($part['unconfigurable']) . ')',
         !preg_grep('/^dvb?: /', $notEvaluated));
+    $mixWhy = [];
+    foreach ($part['unconfigurable'] as $u) {
+        if (in_array('mix', (array) ($u['fields'] ?? []), true)) $mixWhy[] = (string) ($u['why'] ?? '');
+    }
+    check('scan: ...and of the branched rule it names the branch, not the rule, as not evaluated (got ' . json_encode($mixWhy) . ')',
+        count($mixWhy) === 1 && strpos($mixWhy[0], 'a branch of this rule') === 0
+        && strpos($mixWhy[0], 'the entries that branch applies to were NOT evaluated') !== false);
+    // Not evaluated means no finding either, even for the duplicates the
+    // group's own records show. A branch under scope dag is still checked:
+    // record 1's branch keeps to site_a, where records 2 and 3 hold the value
+    // too, and the scope event branch of records 2 and 3 gives no finding.
+    $inA = rows('ev', ['1' => 'E', '2' => 'E', '3' => 'E', '4' => 'E'],
+                ['1' => $g('site_a') + ['ev1' => 'Q', 'mix' => 'M'], '2' => $g('site_a') + ['ev1' => 'Q', 'mix' => 'M'],
+                 '3' => $g('site_a') + ['mix' => 'M'], '4' => $g('site_b')]);
+    $partA = mk($dict, $inA)->scanProject(149, 11);
+    check('scan: ...and reports no finding for them, though three site_a records share the value, but finds the duplicate of the scope dag branch (got ' . json_encode(hits($partA)) . ')',
+        hits($partA) === ['1:mix:duplicate-value']);
+    $wholeA = mk($dict, $inA)->scanProject(149);
+    check('scan: ...as the whole project\'s scan finds it, beside the ones a group cannot see (got ' . json_encode(hits($wholeA)) . ')',
+        in_array('1:mix:duplicate-value', hits($wholeA), true) && in_array('2:mix:duplicate-value', hits($wholeA), true)
+        && in_array('3:mix:duplicate-value', hits($wholeA), true));
+    // The report's detail: records, or under scope record the entries of
+    // one record (AnnotationRules::uniqueDetail, modes.json detailDerive).
+    $dRec = \INSPIRE\UniversalValidator\ModeRegistry::derivedDetail('unique', ['uniqueScope' => 'record', 'uniqueMax' => 3]);
+    $dProj = \INSPIRE\UniversalValidator\ModeRegistry::derivedDetail('unique', ['uniqueScope' => 'project', 'uniqueMax' => 3]);
+    $over = ['type' => 'unique', 'reason' => 'over-limit'];
+    check('scan: under scope record the detail speaks of the entries of one record (got '
+        . json_encode([$dRec, \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3'] + $dRec])]) . ')',
+        $dRec === ['uniqueRecordMax' => '3']
+        && \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3'] + $dRec]) === 'At most 3 entries of one record may hold this value.');
+    check('scan: ...and of records under any other scope (got ' . json_encode($dProj) . ')',
+        $dProj === [] && \INSPIRE\UniversalValidator\MessageCatalog::detail($over, ['detail' => ['uniqueMax' => '3']]) === 'At most 3 records may hold this value.');
+    // The report's label for each reason (modes.json issueLabels).
+    check('scan: a value held more often than "max" allows has its own label, a duplicate keeps its own (got '
+        . json_encode([\INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'over-limit'), \INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'duplicate-value')]) . ')',
+        \INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'over-limit') === 'Value held too often'
+        && \INSPIRE\UniversalValidator\ModeRegistry::issueLabel('unique', 'duplicate-value') === 'Duplicate value');
     \REDCap::$groups = [];
 
     // "also": a record holding the value in the other field counts toward the cap.

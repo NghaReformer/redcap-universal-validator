@@ -324,7 +324,7 @@ steps below), verifies the result and records the version.
 
 ### Upgrading from 2.5.0 (schema version 11)
 
-Version 11 is one statement: it adds `uv_unique_candidate.cap`, how many
+Version 11 is one statement. It adds `uv_unique_candidate.cap`, how many
 records may share a value of a `@UVUNIQUE` rule with `"max"`, with an
 `ALTER TABLE ... ADD COLUMN` whose time grows with the rows of
 `uv_unique_candidate` on MySQL 5.7 and on MySQL 8.0 before 8.0.12 (later 8.0
@@ -332,9 +332,26 @@ releases, and MariaDB from 10.3, add the column in place). The statement is
 skipped when the column is already there.
 
 The scan page's health check reports the scan off until the installation is at
-version 11 with `uv_unique_candidate.cap` in place. The scan engine revision is
-`engine-10`: a scan in progress at the upgrade ends at its next work request;
-start it again.
+version 11, and the migration records version 11 only once
+`uv_unique_candidate.cap` is there. The scan engine revision is `engine-10`: a
+scan in progress at the upgrade ends at its next work request; start it again.
+
+An installation that lost a table its recorded version should have (a drop
+that stopped part way, a restore) has every version applied again, from the
+first, at any version; up to 2.5.0 that happened only at the current version,
+so version 10 without `uv_unique_candidate` could not reach 11. Every statement
+is a `CREATE TABLE IF NOT EXISTS` or is skipped when its change is there. The
+data steps of versions 2 and 8 run only for versions above the one on record;
+up to 2.5.0 a rebuild at the current version ran version 2's again, and it
+ended every scan run in progress on the installation. The `scan-schema-migrate`
+log entry of a rebuild has the version on record as `from` and `rebuilt` 1.
+
+Going back to 2.5.0 after this upgrade leaves the scan off: 2.5.0 finds
+version 11 where it expects 10. 2.5.0 does not know `"max"` either: a field
+whose `@UVUNIQUE` has it shows the configuration error "unknown @UVUNIQUE
+option(s): max" and is not checked, live or in the save audit. Every other
+rule works as before. Upgrading again turns the scan back on and the `"max"`
+rules with it; the column stays, and nothing is lost.
 
 ### Upgrading from 2.4 (schema versions 9 to 10)
 

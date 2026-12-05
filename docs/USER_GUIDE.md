@@ -619,7 +619,11 @@ whatever its `blockSave` says:
 - a comparison between this page's answer and the other page's
   (`@UVASSERT="[email]=[email_confirm]"` with the two addresses on different pages) is
   not checked on the page at all, since the earlier answer is never sent to a survey
-  page.
+  page;
+- a comparison between the other page's answer and a field of another form
+  (`"when":"[guess]=[code]"`, with `code` on a form the respondent never sees) is not
+  checked on the page either: the respondent can change the earlier answer by going
+  back, and a rule settled from it would tell them whether it matched `code`.
 
 The audit after each page is saved still checks the value and logs a failure, and
 a survey save logs a `uvalidate-unconfigurable` entry, once for each rule, that names the rule
@@ -1349,14 +1353,16 @@ records hold the value, and `{max}` in the message shows the number. The page
 says the places are all taken, or that fewer than `max` other records hold the
 value; it never names a record or shows a count, on staff forms or surveys. Once
 the module's value index has the field (within minutes of its first check on a
-large project), the check reads about `max` records, so it takes about the same
-time at 1,000 records as at 400,000. Until then, or with the index turned off,
+large project), the check reads about `max` keys and `max` records, however
+many records the project holds. Until then, or with the index turned off,
 it reads the field's values in the data table, which takes longer on a large
 project. A `max` above 500 is checked by
 the Validation scan only (an administrator can raise that limit in the module's
-system settings). The scan reports every record of a value held by more than
-`max` records as `over-limit`, because no order says which record was the
-extra one. In the Configure dialog a Unique rule has the same option ("the most
+system settings); a staff form then says it could not count the records
+holding the value, and a survey shows nothing. The scan reports every record whose own field holds a value held by
+more than `max` records as `over-limit`, because no order says which record was
+the extra one (a record that holds the value only in an `also` field counts
+toward `max` and is not reported). In the Configure dialog a Unique rule has the same option ("the most
 records that may share one value").
 
 **Can a visit date be checked against the protocol window?**

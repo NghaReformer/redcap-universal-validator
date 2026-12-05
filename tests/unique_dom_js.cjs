@@ -376,12 +376,14 @@ const JSMO = 'EMStub.UV';
   const stub = makeTransportStub();
   const field = makeEl('input'); field.name = 'a_val'; field.value = '12';
   const same = (d) => ['not', ['and', [['cmp', 'same:fold:text', ['ref', 'a_val', null], ['lit', d]]]]];
+  // The server always sends record scope its own message (TemporalIntegration).
   const env = boot([field], { singleFields: [], pooledFields: [], jsmoName: JSMO,
     rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', uniqueMax: 2, blockSave: 'off',
+              message: 'This value is already held by 2 other events or repeats in this record.',
               uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
   const msg = uMsg(env, 'a_val');
-  check('max record scope: a value two other entries hold is taken', field.getAttribute('aria-invalid') === 'true'
-    && /All 2 places for this value are taken\.$/.test(msg.innerHTML));
+  check('max record scope: a value two other entries hold is taken, in the server\'s words', field.getAttribute('aria-invalid') === 'true'
+    && /already held by 2 other events or repeats in this record\./.test(msg.innerHTML) && !/places/.test(msg.innerHTML));
   field.value = '10'; field.fire('change');
   check('max record scope: another value has room, said of this record\'s entries',
     field.getAttribute('aria-invalid') !== 'true' && /Fewer than 2 other saved entries in this record hold this value\.$/.test(msg.innerHTML));
@@ -391,14 +393,6 @@ const JSMO = 'EMStub.UV';
     rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', blockSave: 'off',
               uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
   check('record scope without "max": the old free note', /No duplicate among the other saved entries in this record\.$/.test(uMsg(env1, 'a_val').innerHTML));
-  // The server's default message names the number.
-  const f2 = makeEl('input'); f2.name = 'a_val'; f2.value = '12';
-  const env2 = boot([f2], { singleFields: [], pooledFields: [], jsmoName: JSMO,
-    rules: [{ type: 'unique', fields: ['a_val'], uniqueScope: 'record', uniqueMax: 2, blockSave: 'off',
-              message: 'This value is already held by 2 other events or repeats in this record.',
-              uniqueRecordAsts: { a_val: ['temporal', ['and', [same('12')]]] } }] }, stub);
-  check('max record scope: the server\'s message is shown when taken',
-    /already held by 2 other events or repeats in this record\./.test(uMsg(env2, 'a_val').innerHTML));
 }
 
 // ---- 2) custom message wins; composite "with" values travel -----------------
@@ -461,6 +455,26 @@ const JSMO = 'EMStub.UV';
   let ev = submitEv(); env.doc.fire('submit', ev);
   check('transport error: save never trapped', ev._prevented === false);
   check('transport error: console note', env.consoleErrors.some((m) => /uniqueness check failed/.test(m)));
+  {
+    // A "max" rule says it could not count the records holding the value.
+    const s2 = makeTransportStub();
+    const km = makeEl('input'); km.name = 'km'; km.value = 'K1';
+    s2.next = { unknown: true, record: null, why: 'this limit is higher than the module counts while you type; the Validation scan checks it' };
+    const e2 = boot([km], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+      rules: [{ type: 'unique', fields: ['km'], uniqueMax: 600, blockSave: 'hard' }] }, s2);
+    check('max unknown: could not count, with the reason (got ' + uMsg(e2, 'km').innerHTML + ')',
+      /Could not count the other records holding this value \(this limit is higher than the module counts while you type; the Validation scan checks it\)\.$/.test(uMsg(e2, 'km').innerHTML)
+      && !/already recorded/.test(uMsg(e2, 'km').innerHTML));
+    // A rule with "with" counts the records holding the combination.
+    const s3 = makeTransportStub();
+    const kw = makeEl('input'); kw.name = 'kw'; kw.value = 'K1';
+    const ks = makeEl('input'); ks.name = 'ks'; ks.value = 'A';
+    s3.next = { unknown: true, record: null, why: 'the saved values could not be counted just now' };
+    const e3 = boot([kw, ks], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+      rules: [{ type: 'unique', fields: ['kw'], uniqueWith: ['ks'], uniqueMax: 3, blockSave: 'hard' }] }, s3);
+    check('max unknown: a "with" rule speaks of the combination (got ' + uMsg(e3, 'kw').innerHTML + ')',
+      /Could not count the other records holding this combination \(/.test(uMsg(e3, 'kw').innerHTML));
+  }
 
   stub.next = { error: 'not a checkable field' };
   pid.value = 'X2';
@@ -688,6 +702,27 @@ const JSMO = 'EMStub.UV';
     /already recorded/.test(uMsg(env, 'pid').innerHTML) && !/record <b>/.test(uMsg(env, 'pid').innerHTML));
   const ev = submitEv(); env.doc.fire('submit', ev);
   check('survey with opt-in: hard block works', ev._prevented === true);
+}
+{
+  // "max" on a survey: full or not, never a record.
+  const stub = makeTransportStub();
+  const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'KIT-9';
+  stub.next = { used: true, record: null };
+  const env = boot([pid], {
+    singleFields: [], pooledFields: [], context: 'survey', jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['pid'], uniqueSurveys: true, uniqueMax: 3, blockSave: 'hard' }],
+  }, stub);
+  check('survey max: all places taken, no record shown (got ' + uMsg(env, 'pid').innerHTML + ')',
+    /All 3 places for this value are taken\.$/.test(uMsg(env, 'pid').innerHTML) && !/record <b>/.test(uMsg(env, 'pid').innerHTML));
+  const ev = submitEv(); env.doc.fire('submit', ev);
+  check('survey max: a hard rule traps the save', ev._prevented === true);
+  stub.next = { used: false, record: null };
+  pid.value = 'KIT-10'; pid.fire('change');
+  check('survey max: room left says the number only', /Fewer than 3 other records hold this value\.$/.test(uMsg(env, 'pid').innerHTML));
+  stub.next = { unknown: true, record: null, why: 'the saved values could not be counted just now' };
+  pid.value = 'KIT-11'; pid.fire('change');
+  check('survey max: an unknown answer shows nothing and never blocks', uMsg(env, 'pid').style.display === 'none'
+    && pid.getAttribute('aria-invalid') !== 'true');
 }
 
 // ---- 7) "when" gate ----------------------------------------------------------
