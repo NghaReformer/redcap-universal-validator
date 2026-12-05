@@ -5909,9 +5909,9 @@ already (below), so the module refuses `"digits"` there.
   text among them, into the second field while the first entry holds a
   value. The note "Paste and suggested text are turned off here: type the
   value." is added to the line under the field, and nothing is compared until
-  the person leaves it. Autocomplete is turned off on the second field, and
-  spell check too while the first entry holds a value. `"allow"` lets them
-  through. A barcode reader that types the value as keys works either way.
+  the person leaves it. Autocomplete is turned off in both fields, so one
+  pick from the browser's list cannot fill both, and spell check in the
+  second while the first entry holds a value. `"allow"` lets them through. A barcode reader that types the value as keys works either way.
 - Copy, cut and drag out of either entry are refused until the two match,
   whatever `paste` says, so a value typed once cannot be copied into the
   other box.
@@ -7988,7 +7988,7 @@ the counter.
 | --------------- | ------------- | ------------ | ----- |
 | `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
 | `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
-| `paste`         | string        | `refuse`     | `refuse` turns off paste, drop, suggested text and autocomplete in the second field while the first holds a value; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
+| `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and suggested text in the second field while the first holds a value, and autocomplete in both fields; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
 | `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
 | `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |

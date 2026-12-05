@@ -2212,7 +2212,7 @@ record:
 - **`paste`**: `"refuse"` (the default) turns off paste, drag and drop,
   and the browser's other insertions of text the person did not type,
   suggested text among them, in the second field while the first entry
-  holds a value, and turns autocomplete off there. `"allow"` lets them
+  holds a value, and turns autocomplete off in both fields. `"allow"` lets them
   through. A barcode reader that types the value as keys works either way.
   Copy, cut and drag out of either entry are refused until the two match,
   either way.
