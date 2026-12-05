@@ -866,8 +866,9 @@ enforcement:
   when a `with` value or scope `dag` would narrow them (telling the stratum
   reads each of those records' rows). Missing Data Codes are dropped when
   the field's rows are read. A `max` above 500 (`unique-max-live-limit`) is counted by the
-  Validation scan only: the form says it could not count the records holding
-  the value, and the save audit logs the rule once as not counted. The answer
+  Validation scan only: a staff form says it could not count the records
+  holding the value (a survey shows nothing and holds no save), and the save
+  audit logs the rule once as not counted. The answer
   never carries `max`, and a survey page carries no `max` for a rule not opted
   into surveys; on a survey, branches with different `max` values on fields of
   the survey let the respondent test each of those limits, as changing their
@@ -893,10 +894,12 @@ enforcement:
   and the audit compared an ungrouped record with every group, and the scan
   refused the rule. A Validation scan confined to one Data Access Group reports
   a rule under `project` or `event` scope as not evaluated, and writes no
-  finding for it, since a duplicate in another group is out of its sight; up
-  to 2.5.0 it checked `event` scope inside the group and could report a clean
-  result, and wrote the group's own duplicates of both scopes beside the words
-  "not evaluated".
+  finding for it, since a duplicate in another group is out of its sight. In a
+  branched rule only such a branch is reported, and the entries the rule's
+  `dag` branches apply to are still checked. Up to 2.5.0 the scan checked
+  `event` scope inside the group and could report a clean result, and wrote
+  the group's own `project` scope duplicates beside the words "not
+  evaluated".
 - **Privacy posture.** The endpoint answers only for fields carrying a unique
   rule (it cannot be used to probe arbitrary fields for value existence).
   Staff see the colliding record id only when it is inside their own DAG.

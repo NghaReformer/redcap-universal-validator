@@ -55,6 +55,10 @@ word when it differs.
 | C3 | XE-4: change the site to B. | The line turns to "✓ Fewer than 3 other records hold this value." |
 | C4 | XE-4: site A again, confirm the save. | Saved. The module log has an entry of type `unique`, reason `over-limit`, `max` 3, field `um_arm`. |
 
+From C4 on, four records hold site A, arm 1 against a `max` of 3, so every
+save of this form on XE-1 to XE-4 asks to confirm `um_arm`. Confirm it
+wherever a later step saves one of them.
+
 ## D. Look in another field too (`um_typed`, `um_scanned`)
 
 | Step | Do | Expect |
@@ -75,7 +79,7 @@ group write a log row the index sees?
 | E3 | As the `site_a` user, a third `site_a` record: `V-5`. | "✗ All 2 places for this value are taken." Leave without saving. |
 | E4 | As a user in no group, move one of the E1 records to `site_b` (record home page, Assign to Data Access Group). Open Logging and record the action of the row it wrote, and whether it names the record. | REDCap logs "Assign record to Data Access Group" with the record. |
 | E5 | Repeat E3 within a minute of E4. | "✓ Fewer than 2 other records hold this value.": the moved record no longer counts in `site_a`. |
-| E6 | As the `site_b` user, a second `site_b` record: `V-5`. | "✗ All 2 places for this value are taken." (E2's record and the moved one.) |
+| E6 | As the `site_b` user, a second `site_b` record: `V-5`. | "✗ All 2 places for this value are taken." (E2's record and the moved one.) Leave without saving. |
 | E7 | As a user in no group, give two `site_b` records `T-7` in `um_typed` (`"max":2`, scope project, no `blockSave`). Then, as the `site_a` user, type `T-7` in `um_typed` on a `site_a` record. | "✗ All 2 places for this value are taken." No record is named. |
 | E8 | As the `site_a` user, save that record with `T-7` (the rule does not hold the save), then open the module log. | Saved. The next page shows "Saved. The check after the save found a value to look at again:" with the record, the field's label and `um_typed`: "this value is held more often than this field allows." The module log has an entry of type `unique`, reason `over-limit`, `max` 2, field `um_typed`, on the record. |
 | E9 | As the `site_a` user, open the Validation scan page and scan `site_a` only. | `um_kit`, `um_arm`, `um_typed`, `um_big` and `um_one` (scope project) are reported as not evaluated ("unique across the WHOLE project"), and the run writes no finding for them. `um_voucher` is evaluated. |

@@ -1247,8 +1247,8 @@ many records the project holds. Until then, or with the index turned off,
 it reads the field's values in the data table, which takes longer on a large
 project. A `max` above 500 is checked by
 the Validation scan only (an administrator can raise that limit in the module's
-system settings); the form then says it could not count the records holding
-the value. The scan reports every record whose own field holds a value held by
+system settings); a staff form then says it could not count the records
+holding the value, and a survey shows nothing. The scan reports every record whose own field holds a value held by
 more than `max` records as `over-limit`, because no order says which record was
 the extra one (a record that holds the value only in an `also` field counts
 toward `max` and is not reported). In the Configure dialog a Unique rule has the same option ("the most

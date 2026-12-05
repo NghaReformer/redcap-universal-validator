@@ -340,12 +340,18 @@ An installation that lost a table its recorded version should have (a drop
 that stopped part way, a restore) has every version applied again, from the
 first, at any version; up to 2.5.0 that happened only at the current version,
 so version 10 without `uv_unique_candidate` could not reach 11. Every statement
-is a `CREATE TABLE IF NOT EXISTS` or is skipped when its change is there.
+is a `CREATE TABLE IF NOT EXISTS` or is skipped when its change is there. The
+data steps of versions 2 and 8 run only for versions above the one on record;
+up to 2.5.0 a rebuild at the current version ran version 2's again, and it
+ended every scan run in progress on the installation. The `scan-schema-migrate`
+log entry of a rebuild has the version on record as `from` and `rebuilt` 1.
 
 Going back to 2.5.0 after this upgrade leaves the scan off: 2.5.0 finds
-version 11 where it expects 10. The live checks and the save audit work as
-before. Upgrading again turns the scan back on; the column stays, and nothing
-is lost.
+version 11 where it expects 10. 2.5.0 does not know `"max"` either: a field
+whose `@UVUNIQUE` has it shows the configuration error "unknown @UVUNIQUE
+option(s): max" and is not checked, live or in the save audit. Every other
+rule works as before. Upgrading again turns the scan back on and the `"max"`
+rules with it; the column stays, and nothing is lost.
 
 ### Upgrading from 2.4 (schema versions 9 to 10)
 
