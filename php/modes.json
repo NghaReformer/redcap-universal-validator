@@ -183,7 +183,7 @@
       "branchKeys": ["uniqueWith", "uniqueScope", "uniqueSurveys", "uniqueAlso", "uniqueMax", "i18n"],
       "uniformBranchKeys": {"uniqueAlso": "also"},
       "clientKeys": ["uniqueWith", "uniqueScope", "uniqueSurveys", "uniqueRecordAsts", "uniqueMax", "i18n"],
-      "surveyOptInKeys": ["uniqueMax"],
+      "surveyOptInKeys": ["uniqueMax", "message", "i18n"],
       "textKeys": ["message"],
       "serverKeys": ["uniqueAlso"],
       "findingKeys": {"max": {"log": "max"}},

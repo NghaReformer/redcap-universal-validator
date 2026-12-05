@@ -1192,12 +1192,17 @@ trait LiveLookups
                 if ($p['problems'] || ($p['rule']['uniqueScope'] ?? null)==='record' || ($p['rule']['when'] ?? null)==='1=0') return null;
                 return $p['rule'];
             }
-            if (!isset($r['branches']) || !is_array($r['branches'])) return $r;
+            // A rule without branches is answered whatever its "when" says,
+            // as before; a "when" the page defers it for (a field not read,
+            // a live side given up) defers this answer too.
+            $branched = isset($r['branches']) && is_array($r['branches']);
+            if (!$branched && (!isset($r['when']) || !is_string($r['when']) || $r['when'] === '')) return $r;
+            $conds = $branched ? $r['branches'] : [0 => $r];
 
             $asts = [];
             $refs = [];
             $else = null;
-            foreach ($r['branches'] as $bi => $b) {
+            foreach ($conds as $bi => $b) {
                 if (!isset($b['when']) || !is_string($b['when']) || $b['when'] === '') { $else = $bi; continue; }
                 $p = Logic::parse($b['when'], ModeRegistry::condOptions('when', ['arith' => true]));
                 if (empty($p['ok'])) return null;
@@ -1225,10 +1230,17 @@ trait LiveLookups
             // holds $field, and a field of another of its pages is off-page
             // there, as on the page (surveyPageFields).
             $onPage = $this->fieldsOnInstrument($pid, $instrument);
-            if ($onPage === null) return null;
+            if ($onPage === null) { $limited = true; return null; }
+            // The fields of the survey's other pages are the respondent's to
+            // change (Logic::fold, $controlled), as on the page.
+            $controlled = [];
             if ($context === 'survey') {
                 foreach ($this->surveyPages($pid, $instrument) as $pageFields) {
-                    if (isset($pageFields[$field])) { $onPage = array_intersect_key($onPage, $pageFields); break; }
+                    if (isset($pageFields[$field])) {
+                        $controlled = array_diff_key($onPage, $pageFields);
+                        $onPage = array_intersect_key($onPage, $pageFields);
+                        break;
+                    }
                 }
             }
             $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
@@ -1254,16 +1266,18 @@ trait LiveLookups
             $arithMemo = [];
             $active = [];
             foreach ($asts as $bi => $ast) {
-                $cs = !empty($r['branches'][$bi]['caseSensitive']);
+                $cs = !empty($conds[$bi]['caseSensitive']);
                 $frozen = false;
                 $blocked = [];
                 $snapshot = [];
                 $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, $unresolved, $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
-                    false, $charge, $arithMemo);
+                    false, $charge, $arithMemo, $controlled);
                 // A condition the page could not settle (a field not read, or
                 // a live side given up for a field the caller may not read)
                 // defers every branch there, so no branch is chosen here.
-                if ($blocked || $frozen) return null;
+                // Staff are told the condition was not worked out.
+                if ($blocked || $frozen) { $limited = true; return null; }
+                if (!$branched) return $r;
                 $on = Logic::evaluate($folded, $sent, Logic::BLANK_INERT, $cs, $numbers, $codes, false, $charge, $limited);
                 // arithmetic not worked out: no branch can be chosen, as for a conflict
                 if ($limited) return null;

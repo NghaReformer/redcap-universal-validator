@@ -107,9 +107,10 @@ final class ModeRegistry
             if (isset($m['surveyOptInKeys'])) {
                 // keys the page gets, except on a survey for a rule not opted into surveys (clientShape)
                 $oi = $m['surveyOptInKeys'];
+                $sent = array_merge($m['clientKeys'], (isset($m['textKeys']) && is_array($m['textKeys'])) ? $m['textKeys'] : []);
                 if (!is_array($oi) || array_values($oi) !== $oi
-                        || array_filter($oi, function ($k) use ($m) { return !is_string($k) || !in_array($k, $m['clientKeys'], true); })) {
-                    throw new \RuntimeException('mode "' . $m['mode'] . '" has a surveyOptInKeys that is not a list of its clientKeys');
+                        || array_filter($oi, function ($k) use ($sent) { return !is_string($k) || !in_array($k, $sent, true); })) {
+                    throw new \RuntimeException('mode "' . $m['mode'] . '" has a surveyOptInKeys that is not a list of its clientKeys and textKeys');
                 }
             }
             if (isset($m['scan']['reasonMessages'])) {
@@ -539,13 +540,13 @@ final class ModeRegistry
         return $r;
     }
 
-    /** The branch-group key of $type's mode when its values are hidden on a survey, or null. */
     /**
      * The keys a survey page's config drops from a rule of $type that does
      * not answer survey respondents (surveyOptIn): modes.json
      * "surveyOptInKeys", the keys only an opted-in rule's page uses. A survey
-     * never checks such a rule, so what it would count is no business of
-     * the page (@UVUNIQUE "max").
+     * never checks such a rule, so what it would count, and the message
+     * that says it, are no business of the page (@UVUNIQUE "max", which
+     * {max} writes into the message).
      */
     private static function surveyOptInKeys($type)
     {
@@ -557,6 +558,7 @@ final class ModeRegistry
         return [];
     }
 
+    /** The branch-group key of $type's mode when its values are hidden on a survey, or null. */
     private static function surveyOpaqueGroup($type)
     {
         $mode = self::modeOfType($type);

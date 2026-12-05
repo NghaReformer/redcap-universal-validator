@@ -465,6 +465,15 @@ const JSMO = 'EMStub.UV';
     check('max unknown: could not count, with the reason (got ' + uMsg(e2, 'km').innerHTML + ')',
       /Could not count the other records holding this value \(this limit is higher than the module counts while you type; the Validation scan checks it\)\.$/.test(uMsg(e2, 'km').innerHTML)
       && !/already recorded/.test(uMsg(e2, 'km').innerHTML));
+    // A rule with "with" counts the records holding the combination.
+    const s3 = makeTransportStub();
+    const kw = makeEl('input'); kw.name = 'kw'; kw.value = 'K1';
+    const ks = makeEl('input'); ks.name = 'ks'; ks.value = 'A';
+    s3.next = { unknown: true, record: null, why: 'the saved values could not be counted just now' };
+    const e3 = boot([kw, ks], { singleFields: [], pooledFields: [], jsmoName: JSMO,
+      rules: [{ type: 'unique', fields: ['kw'], uniqueWith: ['ks'], uniqueMax: 3, blockSave: 'hard' }] }, s3);
+    check('max unknown: a "with" rule speaks of the combination (got ' + uMsg(e3, 'kw').innerHTML + ')',
+      /Could not count the other records holding this combination \(/.test(uMsg(e3, 'kw').innerHTML));
   }
 
   stub.next = { error: 'not a checkable field' };

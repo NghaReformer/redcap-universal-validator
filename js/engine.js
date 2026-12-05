@@ -10038,7 +10038,8 @@ function QRIDUniqueInit(QRID_CONFIG){
       QRID_setModeState(input, "q", "warn");
       setGuard(false);
       setPending(false);
-      msg.innerHTML = "&#9888; " + (V && V.max > 1 ? "Could not count the other records holding this value"
+      msg.innerHTML = "&#9888; " + (V && V.max > 1 ? "Could not count the other records holding this "
+                                                      + (V.uniqueWith && V.uniqueWith.length ? "combination" : "value")
                                                     : "Could not check whether this value is already recorded just now") +
         (why ? " (" + QRID_escapeHtml(String(why)) + ")" : "") + ".";
     }

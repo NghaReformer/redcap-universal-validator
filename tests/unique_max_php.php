@@ -564,34 +564,57 @@ namespace {
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'vtype' => uvf('visits'),
         'hun' => uvf('reg', '@UVUNIQUE={"when":"[vtype]<>\'1\'","max":5} @UVUNIQUE={"message":"plain"}')];
     \REDCap::$repeating = [351 => ['visits' => '']];
-    $UN = ['1' => [351 => ['record_id' => '1', 'hun' => 'S']], '2' => [351 => ['record_id' => '2', 'hun' => 'S']]];
+    // and a rule without branches whose own "when" reads such a field
+    \REDCap::$dictionary['hwn'] = uvf('reg', '@UVUNIQUE={"when":"[vtype]<>\'1\'","max":5}');
+    $UN = ['1' => [351 => ['record_id' => '1', 'hun' => 'S', 'hwn' => 'S']], '2' => [351 => ['record_id' => '2', 'hun' => 'S', 'hwn' => 'S']]];
     $GLOBALS['__TEST_USER'] = 'nurse';
     $pu = pageRule(pageOf(mk($UN), '1'), 'hun');
     $r = ask(mk($UN), 'hun', ['hun' => 'S'], '1', 'nurse');
+    $rw = ask(mk($UN), 'hwn', ['hwn' => 'S'], '1', 'nurse');
     \REDCap::$repeating = null;
     check('branches: a condition on a field that cannot be read defers both branches on the page (got ' . json_encode(array_column($pu['branches'] ?? [], 'deferred')) . ')',
         !empty($pu['branches'][0]['deferred']) && !empty($pu['branches'][1]['deferred']));
-    check('branches: ...and the live check chooses no branch from a blank (got ' . json_encode($r) . ')',
-        isset($r['error']) && !isset($r['used']));
+    check('branches: ...and the live check chooses no branch from a blank, and tells staff the condition was not worked out (got ' . json_encode($r) . ')',
+        ($r['error'] ?? null) === UniversalValidator::LIVE_BRANCH_LIMIT && !isset($r['used']));
+    check('branches: ...as for a rule without branches whose own "when" reads it, which the page defers too (got ' . json_encode($rw) . ')',
+        ($rw['error'] ?? null) === UniversalValidator::LIVE_BRANCH_LIMIT);
+    unset(\REDCap::$dictionary['hwn']);
 
     // On a survey shown one section per page, a field of another page of
-    // the same form is off-page, as on the page (surveyPageFields): a
-    // comparison of it with a field of another form the respondent cannot
-    // read has no live side there, so it is settled and a branch is chosen,
-    // where on the data entry form, which shows both, it is deferred.
+    // the same form is off-page, as on the page (surveyPageFields), but it
+    // is the respondent's to change by going back. A comparison of it with
+    // a field of another form they cannot read is settled as no answer on
+    // the page, which defers the branches, and the live check chooses none:
+    // settled from the saved values, it told them, page after page, whether
+    // the answer they saved on page one matched the field (RT-S1). A
+    // comparison of it with a literal is settled from its saved value.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'secret_code' => uvf('secret'),
         'pguess' => uvf('reg'),
-        'pbx' => uvf('reg', '@UVUNIQUE={"when":"[pguess]=[secret_code]","max":2,"surveys":true} @UVUNIQUE={"surveys":true}')];
+        'pbx' => uvf('reg', '@UVUNIQUE={"when":"[pguess]=[secret_code]","max":2,"surveys":true} @UVUNIQUE={"surveys":true}'),
+        'pbl' => uvf('reg', '@UVUNIQUE={"when":"[pguess]=\'A1\'","max":2,"surveys":true} @UVUNIQUE={"surveys":true}')];
     \REDCap::$dictionary['pbx']['section_header'] = 'Page two';
     $GLOBALS['__BY_SECTION'] = true;
     $PG = ['1' => [351 => ['record_id' => '1', 'secret_code' => 'K7', 'pguess' => 'A1']],
-           '2' => [351 => ['record_id' => '2', 'pbx' => 'S']]];
+           '2' => [351 => ['record_id' => '2', 'pbx' => 'S', 'pbl' => 'S']]];
     $GLOBALS['__TEST_USER'] = null;
     $onPageTwo = mk($PG)->redcap_module_ajax('unique-check', ['field' => 'pbx', 'values' => ['pbx' => 'S'], 'cond' => ['pguess' => 'K7']],
         149, '1', 'reg', 351, 1, 'sv-hash', null, null, '', '', null, null);
+    $literal = mk($PG)->redcap_module_ajax('unique-check', ['field' => 'pbl', 'values' => ['pbl' => 'S'], 'cond' => ['pguess' => 'ZZ']],
+        149, '1', 'reg', 351, 1, 'sv-hash', null, null, '', '', null, null);
+    $_GET['__page__'] = '2';
+    ob_start();
+    mk($PG)->redcap_survey_page_top(149, '1', 'reg', 351, null, 'sv-hash', null, 1);
+    preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', (string) ob_get_clean(), $mm);
+    unset($_GET['__page__']);
+    $pg2 = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'pbx');
     unset($GLOBALS['__BY_SECTION']);
-    check('branches: on page two of a survey a field of page one is off-page, so the branch is chosen without the value sent for it (got ' . json_encode($onPageTwo) . ')',
-        verdict($onPageTwo) === 'used');
+    check('branches: on page two of a survey, a comparison of a page-one field with a field the respondent cannot read defers the branches (got '
+        . json_encode(array_column($pg2['branches'] ?? [], 'deferred')) . ')',
+        !empty($pg2['branches'][0]['deferred']) && !empty($pg2['branches'][1]['deferred']));
+    check('branches: ...and the live check chooses no branch (got ' . json_encode($onPageTwo) . ')',
+        isset($onPageTwo['error']) && !isset($onPageTwo['used']));
+    check('branches: ...while one with a literal is settled from the saved page-one answer, not the value sent for it, and the branch of max 2 is chosen (got ' . json_encode($literal) . ')',
+        verdict($literal) === want('free'));
 
     // The page carries the number.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'p3' => uvf('reg', '@UVUNIQUE={"max":3}'),
@@ -614,6 +637,15 @@ namespace {
         && (pageRule($scfg, 'p3s')['uniqueMax'] ?? null) === 3);
     check('page: ...and a rule with one opted-in branch keeps each branch\'s (got ' . json_encode($b) . ')',
         array_column($b['branches'] ?? [], 'uniqueMax') === [3, 4]);
+    // The message {max} was written into goes as well.
+    \REDCap::$dictionary['p3m'] = uvf('reg', '@UVUNIQUE={"max":40,"message":"All {max} places taken"}');
+    ob_start();
+    mk([])->redcap_survey_page_top(149, '1', 'reg', 351, null, 'sv-hash', null, 1);
+    preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', (string) ob_get_clean(), $mm);
+    $p3m = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'p3m');
+    check('page: ...nor the message of a rule not opted into surveys, which names the number (got ' . json_encode($p3m) . ')',
+        is_array($p3m) && !array_key_exists('message', $p3m) && strpos(json_encode($p3m), '40') === false);
+    unset(\REDCap::$dictionary['p3m']);
     unset(\REDCap::$dictionary['p3s'], \REDCap::$dictionary['p3b']);
     check('page: a "max":1 rule carries none', is_array(pageRule($cfg, 'p1')) && !array_key_exists('uniqueMax', pageRule($cfg, 'p1')));
 
@@ -1155,13 +1187,14 @@ namespace {
             . json_encode([$r, count($FAKE->callsOf()), \REDCap::$recordReads]) . ')',
             verdict($r) === 'free' && \REDCap::$recordReads === []);
         // A read of a page's rows that fails is no page of non-holders: the
-        // data table finishes the count, never "free".
+        // page goes to getData as it is, and the index and getData count
+        // without the data table, never "free".
         $m = mk($BIG);
         $GLOBALS['__FAIL_AMONG'] = 'big';
         $r = ask($m, 'big', ['big' => 'H'], '999');
         $GLOBALS['__FAIL_AMONG'] = null;
-        check('pages: a page whose rows cannot be read leaves the count to the data table (got ' . json_encode([$r, count($GLOBALS['__TABLE_READS'])]) . ')',
-            verdict($r) === 'used' && count($GLOBALS['__TABLE_READS']) === 1);
+        check('pages: a page whose rows cannot be read goes to getData as it is, and the count needs no data table (got ' . json_encode([$r, count($GLOBALS['__TABLE_READS'])]) . ')',
+            verdict($r) === 'used' && count($GLOBALS['__TABLE_READS']) === 0);
         $m = mk($BIG);
         $FAKE->pad = 30;
         $r = ask($m, 'big30', ['big30' => 'H'], '999');

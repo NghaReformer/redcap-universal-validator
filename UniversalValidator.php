@@ -182,7 +182,7 @@ class UniversalValidator extends AbstractExternalModule
             'duplicate-value' => 'this value is already recorded in another record.',
             // "max": two saves can fill the last place together, and a check
             // that could not count lets the save through (no count is said).
-            'over-limit' => 'this value is held more often than this field allows.',
+            'over-limit' => 'this value, or the combination it is part of, is held more often than this field allows.',
         ],
         'exists' => [
             'not-found' => 'this value was not found where this field looks it up.',
@@ -3076,12 +3076,15 @@ class UniversalValidator extends AbstractExternalModule
         . 'values here" in its module settings, and an "event" must be one of its unique event names.';
 
     /**
-     * What a live lookup answers staff when a branch "when" of the field's
-     * rule has arithmetic that was not worked out: no branch is chosen, so
-     * nothing was checked (activeRuleFor). The save audit names the rule.
+     * What a live lookup answers staff when a "when" of the field's rule was
+     * not worked out: it reads a field that could not be read or one the
+     * user may not open (the page defers the rule then), or its arithmetic
+     * was not worked out. No branch is chosen, so nothing was checked
+     * (activeRuleFor). The save audit names the rule.
      */
-    const LIVE_BRANCH_LIMIT = 'not checked: a branch "when" condition was not worked out (a number in its arithmetic is too long, '
-        . 'or the evaluation budget is spent), so no branch could be chosen';
+    const LIVE_BRANCH_LIMIT = 'not checked: a "when" condition was not worked out (it reads a field that could not be read here '
+        . 'or that you may not open, a number in its arithmetic is too long, or the evaluation budget is spent), '
+        . 'so no branch could be chosen';
 
     /**
      * The one refusal of a "where" whose reason would describe another
@@ -8443,9 +8446,13 @@ class UniversalValidator extends AbstractExternalModule
         // told, the fields on the page are unknown, as with an unknown form:
         // nothing is live and every rule with a condition is deferred (AST-6).
         $unknownPage = false;
+        // The fields of the survey's other pages: not live here, but the
+        // respondent's to change by going back (Logic::fold, $controlled).
+        $controlled = [];
         if (!$unknownForm && $context === 'survey') {
             $page = $this->surveyPageFields($pid, $instrument);
             if ($page !== null) {
+                $controlled = array_diff_key($live, $page);
                 $live = array_intersect_key($live, $page);
             } elseif ($this->surveyPageUnknown($pid, $instrument)) {
                 $unknownPage = true;
@@ -8513,14 +8520,14 @@ class UniversalValidator extends AbstractExternalModule
             $b = [];
             $sn = [];
             $folded[$w] = [];
-            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo);
+            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             // Freshness diagnostics come from reference resolution and liveness
             // alone, never from a verdict, so the pass above already recorded
             // them; this one discards its own.
             $fCs = false;
             $bCs = [];
             $snCs = [];
-            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo);
+            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             $frozen[$w] = $f || $unknownForm;
             $blocked[$w] = $b;
             $snapshot[$w] = $sn;
@@ -8540,7 +8547,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f2 = false;
                 $b2 = [];
                 $sn2 = [];
-                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo);
+                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             }
         }
         // With the form unknown, NOTHING is live — not because these fields are
@@ -14988,7 +14995,9 @@ class UniversalValidator extends AbstractExternalModule
             // the field (tableRecordsAmong, one read a page, as indexedRecords
             // filters findCollision's candidates): a stale key, a Missing Data
             // Code and, under caseSensitive, another letter case are turned
-            // down there, so a page of them costs no record read.
+            // down there, so a page of them costs no record read. One more
+            // query a page, which a page of keys the index has not dropped
+            // pays back.
             $accept = self::candidateAccept($target[$field], $slots, $marks, $fold, $codes);
             $answered = true;
             $more = 0;
@@ -15003,7 +15012,10 @@ class UniversalValidator extends AbstractExternalModule
                     $recs = $page($s, $after, $limit);
                     if ($recs === null) { $answered = false; break 2; }
                     $hold = $recs ? $this->tableRecordsAmong($pid, [$s], $eventId, $recs, $accept) : [];
-                    if ($hold === null) { $answered = false; break 2; }
+                    // A failed read of the rows sends the page to getData as
+                    // it is: the index and getData still count without the
+                    // data table, as before the filter.
+                    if ($hold === null) $hold = $recs;
                     if (($w = $confirm($hold)) !== null) return $w;
                     if (count($recs) < $limit) break;
                     $after = (string) end($recs);
