@@ -591,9 +591,9 @@ namespace {
     check('I0, a field moved: a radio button locked before any Text value of the creating row is judged: the import is found',
         hits($m) === ['uw_arm:changed 2026-10-23 10:23 > 2026-10-23 10:24'] && problems($m) === [], [hits($m), problems($m)]);
     // I0b: a record made from a form with an embedded field ({uw_free} in uw_consent's label), then an import.
-    $made = function (array $lines) use (&$LOG, $KEEP, $one, $ROLE_OUT, &$prob) {
+    $made = function (array $lines, $descr = null) use (&$LOG, $KEEP, $one, $ROLE_OUT, &$prob) {
         $LOG = $KEEP;
-        logSave('20261023103000', $lines, 'tester', 'XE-E', 380, 1, 'INSERT');
+        logSave('20261023103000', $lines, 'tester', 'XE-E', 380, 1, 'INSERT', $descr);
         logSave('20261023103100', ['uw_consent' => '2026-10-08'], 'tester', 'XE-E', 380);
         return scanAt($one('XE-E', ['uw_consent' => '2026-10-08', 'uw_notes' => 'n', 'uw_free' => 'e']), $ROLE_OUT, $prob);
     };
@@ -602,6 +602,15 @@ namespace {
     $got = $made(['record_id' => 'XE-E', 'uw_consent' => '2026-10-07', 'uw_free' => 'e', 'uw_notes' => 'n', 'uv_writeonce_test_complete' => '0']);
     check('I0b: the embedded field written straight after its host: the record is started, the row\'s fields are not checked as not spelled out',
         $got === [] && strpos($why($prob, 'uw_consent'), 'does not say plainly') !== false && strpos(json_encode($prob), 'record being made') === false, [$got, $prob]);
+    // REDCap 17.0.6 writes the record id line last, after the form's status line, on a row described
+    // "Create record" (wargame 2026-12-03, D2): the record is read from that row.
+    $R17 = ['uw_consent' => '2026-10-07', 'uw_notes' => 'n', 'uw_free' => 'e', 'uv_writeonce_test_complete' => '0', 'record_id' => 'XE-E'];
+    $got = $made($R17, 'Create record');
+    check('I0b (REDCap 17): the record id line last, after the status line, on a "Create record" row: the import is found',
+        $got === ['XE-E@380#1 uw_consent:changed 2026-10-23 10:30'] && $prob === [], [$got, $prob]);
+    $got = $made($R17);
+    check('I0b (REDCap 17): ... the same row described as no record made: every field not checked, the row could not be read plainly',
+        $got === [] && strpos($why($prob, 'uw_consent'), 'could not be read plainly') !== false, [$got, $prob]);
     $got = $made(['uw_consent' => '2026-10-07', 'record_id' => 'XE-E', 'uw_notes' => 'n', 'uw_free' => 'e']);
     check('I0b: the record id line after a Text value: every field not checked, saying the row could not be read plainly',
         $got === [] && strpos($why($prob, 'uw_consent'), 'the row of the project log that made the record could not be read plainly') !== false

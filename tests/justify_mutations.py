@@ -57,6 +57,9 @@ WORKER_T = 'tests/scan_worker_php.php'
 REPORT_T = 'tests/scan_report_php.php'
 PAGE_T = 'tests/scan_page_php.php'
 SCANCLIENT_T = 'tests/scan_client_js.cjs'
+TEMPORAL = 'php/TemporalIntegration.php'
+TEMPORAL_T = 'tests/temporal_integration_php.php'
+ANNOTATION_T = 'tests/annotation_php.php'
 # The SQL itself: run only when UV_DB_HOST names a server (tests/mysql/run.php, cases "justified", "perf"
 # and "store", which runs the store contract).
 MYSQL = 'tests/mysql/run.php'
@@ -655,6 +658,29 @@ MUTATIONS = [
     ('the migration lock kept after a failed migration (JUS-9)', SCHEMA,
      "            if ($lock === true) self::migrationUnlock($module);",
      "", SCHEMA_T),
+    # ---- live wargame 2026-12-03, D1: one list for the form and the event/instance preflight ----
+    ('two identical @UVJUSTIFY merged on the form (D1)', RULES,
+     "                } elseif (!ModeRegistry::takesWhen(ModeRegistry::modeOfType($rules[$byKey[$key]]['type']))) {",
+     "                } elseif (false) {", MODULE),
+    ('two identical @UVJUSTIFY merged on the form, the preflight refusing them (D1)', RULES,
+     "                } elseif (!ModeRegistry::takesWhen(ModeRegistry::modeOfType($rules[$byKey[$key]]['type']))) {",
+     "                } elseif (false) {", TEMPORAL_T),
+    ('two identical tags of a mode that takes "when" kept as two claims (D1)', RULES,
+     "                } elseif (!ModeRegistry::takesWhen(ModeRegistry::modeOfType($rules[$byKey[$key]]['type']))) {",
+     "                } elseif (true) {", ANNOTATION_T),
+    ('two identical tags of a mode that takes "when" kept as two claims, the preflight refusing them (D1)', RULES,
+     "                } elseif (!ModeRegistry::takesWhen(ModeRegistry::modeOfType($rules[$byKey[$key]]['type']))) {",
+     "                } elseif (true) {", TEMPORAL_T),
+    ('the second claim keeps every field of the rule (D1)', RULES,
+     "                    $copy['fields'] = [$field];\n",
+     "", ANNOTATION_T),
+    ('the preflight judges the tags one by one, not as the form groups them (D1)', TEMPORAL,
+     "Branching::fieldConflicts(AnnotationRules::groupMulti($perField))",
+     "Branching::fieldConflicts(call_user_func(function () use ($perField) { $o = []; foreach ($perField as $f => $l) foreach ($l as $r) if (isset($r['type'])) { $r['fields'] = [$f]; $o[] = $r; } return $o; }))",
+     TEMPORAL_T),
+    ('the preflight judges no field sharing (D1)', TEMPORAL,
+     "Branching::fieldConflicts(AnnotationRules::groupMulti($perField))",
+     "Branching::fieldConflicts([])", TEMPORAL_T),
 ]
 
 

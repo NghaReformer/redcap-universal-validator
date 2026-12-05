@@ -16,6 +16,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../php/AnnotationRules.php';
+require_once __DIR__ . '/../php/Branching.php';
 
 use INSPIRE\UniversalValidator\AnnotationRules;
 use INSPIRE\UniversalValidator\CheckCharacter;
@@ -273,6 +274,22 @@ check('groupMulti: field with two tags joins two rules', count($rules) === 2
 // two byte-identical tags on one field collapse to a single claim
 $rules = AnnotationRules::groupMulti(['sid' => [['algorithm' => 'damm'], ['algorithm' => 'damm']]]);
 check('identical tags on one field collapse', count($rules) === 1 && $rules[0]['fields'] === ['sid']);
+// ... but not for a mode that takes no "when": a field takes it once, so the second copy is a claim of its
+// own and Branching refuses the field as given the tag twice (wargame 2026-12-03, D1)
+foreach (['justify' => ['justifyReason' => 'why'], 'writeonce' => [], 'counter' => []] as $type => $keys) {
+    $frag = ['type' => $type] + $keys;
+    $rules = AnnotationRules::groupMulti(['sid' => [$frag, $frag], 'other' => [$frag]]);
+    check('identical ' . $type . ' tags on one field stay two claims (got ' . json_encode($rules) . ')', count($rules) === 2
+        && $rules[0]['fields'] === ['sid', 'other'] && $rules[1]['fields'] === ['sid'] && $rules[1]['type'] === $type);
+    $conf = \INSPIRE\UniversalValidator\Branching::fieldConflicts($rules);
+    check('... refused as given twice', isset($conf['sid']) && $conf['sid']['kind'] === 'twice' && !isset($conf['other']));
+    // the second claim is the twice-tagged field's alone, also when another field took the tag first
+    $rules = AnnotationRules::groupMulti(['other' => [$frag], 'sid' => [$frag, $frag]]);
+    $conf = \INSPIRE\UniversalValidator\Branching::fieldConflicts($rules);
+    check('... and only that field, when another field with the same ' . $type . ' tag comes first (got ' . json_encode($rules) . ')',
+        count($rules) === 2 && $rules[0]['fields'] === ['other', 'sid'] && $rules[1]['fields'] === ['sid']
+        && isset($conf['sid']) && !isset($conf['other']));
+}
 // error fragments still become per-field configError rules
 $rules = AnnotationRules::groupMulti(['sid' => [['error' => 'boom'], ['algorithm' => 'damm']]]);
 check('error fragment + live fragment coexist', count($rules) === 2

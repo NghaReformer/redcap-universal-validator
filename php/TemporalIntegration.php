@@ -26,18 +26,20 @@ trait TemporalIntegration
         if (!$dd) return ['Event/instance preflight could not read project metadata.'];
         $shape=TemporalMetadata::load($pid,$dd);
         if (!$shape->events()) return ['Event/instance preflight could not read event metadata.'];
-        $errors=[];$rules=[];
+        $errors=[];$perField=[];
         foreach ($dd as $field=>$meta) {
             // null for a field with no module tag, which is most fields: PHP 8 warned on each.
             // with arithmetic: whether the project allows it is the rule build's check
             foreach (AnnotationRules::parseAllTags($meta['field_annotation'] ?? '', ['qualified'=>true,'arith'=>true]) ?: [] as $rule) {
-                if (isset($rule['type'])) {$rule['fields']=[$field];$rules[]=$rule;}
+                $perField[$field][]=$rule;
                 if (!TemporalRules::extended($rule)) continue;
                 foreach (array_merge(TemporalRules::validate($rule),TemporalRules::validateProject($rule,$shape)) as $error) $errors[]=$field.': '.$error;
                 foreach (TemporalRules::fields($rule) as $source) if (!isset($dd[$source])) $errors[]=$field.': unknown source field '.$source.'.';
             }
         }
-        foreach (Branching::fieldConflicts($rules) as $field=>$conflict) $errors[]=Branching::message($field,$conflict);
+        // Grouped as the rule build groups them (AnnotationRules::groupMulti), so a field the
+        // form accepts is not refused here, nor the other way round (wargame 2026-12-03, D1).
+        foreach (Branching::fieldConflicts(AnnotationRules::groupMulti($perField)) as $field=>$conflict) $errors[]=Branching::message($field,$conflict);
         return array_values(array_unique($errors));
     }
     private function temporalScanStructure($pid, array $rules)

@@ -277,6 +277,7 @@ namespace {
         'bad_cb'     => f('visit_form', '@UVRANGE={"hard":[0,1]} ' . $J('cb'), 'integer'),
         'cb'         => f('visit_form', '', '', 'checkbox', '1, A | 2, B'),
         'bad_twice'  => f('visit_form', '@UVRANGE={"hard":[0,1]} ' . $J('pair_why') . ' ' . $J('wt_why'), 'integer'),
+        'bad_same'   => f('visit_form', '@UVRANGE={"hard":[0,1]} ' . $J('pair_why') . ' ' . $J('pair_why'), 'integer'),
         'broken'     => f('visit_form', '@UVRANGE={"hard":[10,0]} ' . $J('broken_why'), 'integer'),
         'broken_why' => f('visit_form'),
         'br'         => f('visit_form', '@UVRANGE={"hard":[0,10],"when":"[br_sw]=\'1\'"} @UVRANGE={"hard":[0,5],"when":"[br_sw]<>\'1\'"} ' . $J('br_why'), 'integer'),
@@ -286,7 +287,7 @@ namespace {
     $ROW = ['record_id' => '2', 'enrol_note' => '', 'wt' => '30', 'wt_why' => '', 'vdate' => '2999-01-01', 'v_why' => '',
         'req' => '', 'req_why' => '', 'f1' => '11', 'f2' => '12', 'f3' => '13', 'pair_why' => '', 'pid' => 'P1', 'pid_why' => '',
         'lock' => 'x', 'lock_why' => '', 'bad_self' => '5', 'bad_none' => '5', 'bad_form' => '5', 'bad_type' => '5', 'yn' => '1',
-        'bad_cb' => '5', 'bad_twice' => '5', 'broken' => '5', 'broken_why' => '', 'br' => '3', 'br_sw' => '1', 'br_why' => ''];
+        'bad_cb' => '5', 'bad_twice' => '5', 'bad_same' => '5', 'broken' => '5', 'broken_why' => '', 'br' => '3', 'br_sw' => '1', 'br_why' => ''];
     $data = function (array $over = []) use ($ROW) { return ['2' => [351 => array_merge($ROW, $over)]]; };
 
     // ---- 1) the hooks and applyJustify, as the page sees them ---------------------------
@@ -327,6 +328,11 @@ namespace {
     check('nor does a checkbox (got ' . $err('bad_cb') . ')', strpos($err('bad_cb'), 'a "checkbox" field') !== false);
     $tw = rulesOn($p, 'bad_twice', 'justify');
     check('two @UVJUSTIFY on one field are refused (got ' . json_encode($tw) . ')', count($tw) === 1 && !empty($tw[0]['configError']));
+    // Two copies of one @UVJUSTIFY, byte for byte: refused on the form too, as the event/instance
+    // preflight refuses them (wargame 2026-12-03, D1: the form used to merge them).
+    $ts = rulesOn($p, 'bad_same', 'justify');
+    check('two identical @UVJUSTIFY on one field are refused, saying it is given twice (D1) (got ' . json_encode($ts) . ')',
+        count($ts) === 1 && strpos((string) ($ts[0]['configError'] ?? ''), 'is given @UVJUSTIFY 2 times') !== false);
     $br = rulesOn($p, 'broken');
     $brRange = array_values(array_filter($br, function ($r) { return $r['type'] !== 'justify'; }));
     check('a rule refused for its own configuration still counts: no justify error (got ' . $err('broken') . ')',
@@ -647,7 +653,7 @@ namespace {
 
     // every finding with its reason: no open violation
     $allOk = $data(['vdate' => '2020-01-01', 'req' => 'x', 'wt_why' => 'w', 'pair_why' => 'p', 'bad_self' => '1', 'bad_none' => '1',
-        'bad_form' => '1', 'bad_type' => '1', 'bad_cb' => '1', 'bad_twice' => '1', 'broken' => '5', 'f3' => '1']);
+        'bad_form' => '1', 'bad_type' => '1', 'bad_cb' => '1', 'bad_twice' => '1', 'bad_same' => '1', 'broken' => '5', 'f3' => '1']);
     $res = mod($DICT, $allOk, $FULL)->scanProject(PID);
     check('scan: with a reason for every finding, no open violation (got ' . json_encode($res['stats']) . ')',
         $res['stats']['violations'] === 0 && $res['stats']['justified'] === count($res['violations']) && $res['stats']['justified'] > 0);
@@ -753,7 +759,10 @@ namespace {
         $m = mod($JD, $data, $FULL);
         $call = function ($name) use ($m) { $r = new \ReflectionMethod(get_class($m), $name); $r->setAccessible(true); return $r->invoke($m, PID); };
         $db = new \FakeHistoryLog();
-        foreach ($rows as $r) $db->rows[] = [$r[0], PID, '2', 351, $r[1], $r[2], 'redcap_data', isset($r[3]) ? $r[3] : 'UPDATE', 'nurse'];
+        foreach ($rows as $r) {
+            $db->rows[] = [$r[0], PID, '2', 351, $r[1], $r[2], 'redcap_data', isset($r[3]) ? $r[3] : 'UPDATE', 'nurse'];
+            if (isset($r[4])) $db->rows[count($db->rows) - 1][9] = $r[4];   // the row's description
+        }
         $utc = new \DateTimeZone('UTC');
         $p = new \ReflectionProperty(get_class($m), 'valueHistoryOverride');
         $p->setAccessible(true);
@@ -809,6 +818,18 @@ namespace {
         $stale($withLog($jrow('20', ''), [$A, $B])) === null && $stale($withLog($jrow('20', 'UNK'), [$A, $B])) === null);
     $pn = page($withLog($jrow('20', 'child, not adult'), [$A, $B]), null, 'visit_form');
     check('JUS-1: ... and none on a new record', ($j = justifyOn($pn, 'wt')) !== null && !isset($j['justifyStale']));
+    // REDCap 17.0.6 writes the record id line last when a form save makes the record (wargame 2026-12-03, D2:
+    // WJ-1 and WJ-2 never got justifyStale). The same steps on such a record now catch the old reason.
+    $A17 = [1, '20261001090000', "wt = '30',\nwt_why = 'child, not adult',\nvisit_form_complete = '0',\nrecord_id = '2'", 'INSERT', 'Create record'];
+    check('JUS-1 (REDCap 17): a record made by a form save, record id line last: the page gets justifyStale (got '
+        . json_encode($stale($withLog($jrow('20', 'child, not adult'), [$A17, $B]))) . ')', $stale($withLog($jrow('20', 'child, not adult'), [$A17, $B])) === ['wt']);
+    $m = $jsave($withLog($jrow('20', 'child, not adult'), [$A17, $B]));
+    $e = logged($m, 'invalid-id-saved');
+    check('JUS-1 (REDCap 17): ... the audit leaves the finding open, naming the reason field as reason_stale (got ' . json_encode($e) . ')',
+        audit($m, 'wt') === ['invalid-id-saved:range:hard-low'] && count($e) === 1 && ($e[0]['reason_stale'] ?? null) === 'wt_why');
+    $sv = [];
+    foreach ($withLog($jrow('20', 'child, not adult'), [$A17, $B])->scanProject(PID)['violations'] as $v) $sv[] = $v['field'] . ':' . (empty($v['justified']) ? 'open' : 'justified');
+    check('JUS-1 (REDCap 17): ... and the scan counts it open (got ' . json_encode($sv) . ')', $sv === ['wt:open']);
 
     // ---- a reason field on another page of a survey (JUS-5) ---------------------------------
     // A survey that shows one section per page draws only the current page's

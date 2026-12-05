@@ -169,7 +169,10 @@ the text of the language on screen. A plain string works as before. See
 
 **Identical tags group.** Fifty fields whose tags give the same settings become one
 rule with fifty fields, not fifty rules. The order of the keys in the JSON does not
-matter.
+matter. Two copies of one tag on the same field count once, except for the three
+tags a field takes once (`@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER`): a field
+given one of them twice is refused, even when the two copies are the same, on the
+form and when event and instance references are switched on.
 
 ---
 
@@ -5326,9 +5329,14 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
   who saved the locked value and the one over it (keyed fingerprints of the
   names when the log keeps no record id; no `locked_by` when `since` locked
   the value). Each record and event is read on its own,
-  back to the row REDCap writes when it makes the record. That row counts only
-  when its record id line comes before every other Text or Notes value in it,
-  since a Notes value could hold a typed copy of that line. A deletion of the
+  back to the row REDCap writes when it makes the record. An import writes its
+  record id line first; REDCap 17 writes it last when a save of a form or
+  survey makes the record, after the form's status line. That row counts when
+  its record id line comes before every other Text or Notes value in it, or
+  when that line is the row's last value, the row's description says it made
+  the record ("Create record", "Create survey response") and the value just
+  before it belongs to a field that is not Text or Notes. A Notes value could
+  hold a typed copy of the line; it cannot change the description. A deletion of the
   whole record starts a new history, and so does an erase of all the
   project's records; a deletion of one form or one event at another event
   changes nothing. A deletion of one form's data at this event, or of this
@@ -5347,7 +5355,8 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
   a project of several arms, every deletion of the record), a record whose log
   does not show it being made (renamed while its saves stay under the old
   name, or brought in with a copied project), a record whose creating row has
-  its record id line after a Text or Notes value, a save the log names no event
+  its record id line after a Text or Notes value (other than REDCap 17's last
+  line above), a save the log names no event
   for, a save the log does not spell out, a value the log never shows saved,
   and roles that cannot be read when a change needs them are rule problems,
   never a pass.
@@ -5748,7 +5757,11 @@ number in a calc, and require what the picked people need:
   REDCap 17.0.6, and an API write may not, so an imported record is numbered on
   its next save of a form. The Validation scan never gives a number; it lists the
   entries that should have one. A save that runs inside a database transaction
-  its caller opened gives no number, and the module log says so.
+  its caller opened gives no number, and the module log says so. So does a save
+  of a record REDCap returns no data for, not even its record ID, as a save that
+  REDCap stopped part way can leave it: no counter gives a number and no rule is
+  checked, and one `uvalidate-audit-error` entry with reason `record-unseen`
+  names the record.
 - **Counters that read each other's numbers.** A counter whose `when`, `key` or
   `with` reads another counter's field, also through a calc, numbers after it in
   the same save. Counters that read each other are refused.

@@ -991,7 +991,11 @@ These log entry types make sure nothing passes silently:
   ASCII that the format pattern's regex reads differently in the two engines).
   Check those values by hand. A rule refused when it was read (its `why` starts
   with "configuration error:") is logged on the first save of its form.
-- `uvalidate-audit-error` — the hook itself failed.
+- `uvalidate-audit-error` — the hook itself failed. With reason
+  `record-unseen`, REDCap returned no data for the record the save had just
+  written, not even its record ID (a save that REDCap stopped part way can
+  leave a record so): no rule was checked and no counter gave a number for that
+  save. Open the record and check its data, and run the Validation scan.
 - `uvalidate-page-error` — the module could not put its rules on a form or
   survey page (a settings or dictionary read failed). The page opened without
   them, a data-entry form showed a red notice saying so, and the check after

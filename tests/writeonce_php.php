@@ -356,6 +356,55 @@ $both[0][7] = 'INSERT';
 $both[1][5] = "record_id = '9'";
 $both[0][5] = "visit_note = 'x',\nrecord_id = '9'";
 check('start (module options): a start newer than an untrusted INSERT starts it too', $mod($both, $DD9, '9', 381, 'wt')['state'] === 'read');
+// REDCap 17.0.6 writes the record id line LAST when a save of a form makes the record (wargame 2026-12-03, D2):
+// "..., form_complete = '0', record_id = '9'" on a row described "Create record". An import writes it first.
+$r17 = function ($dv, $descr = 'Create record') use ($row) {
+    return [$row(1, '9', 381, '20260101090000', $dv, 'nurse', 'INSERT', 'redcap_data', 149, $descr), $row(2, '9', 381, '20260102090000', "wt = '70'", 'nurse')];
+};
+$FORM17 = "wt = '69',\nvisit_note = 'n',\narm = '1',\nvisit_form_complete = '0',\nrecord_id = '9'";
+check('start (REDCap 17): the row a form save made, record id line last after the status line, starts the record and its values are plain',
+    $values($mod($r17($FORM17), $DD9, '9', 381, 'wt')) === [['20260101090000', 'nurse', '69'], ['20260102090000', 'nurse', '70']], $mod($r17($FORM17), $DD9, '9', 381, 'wt'));
+foreach (['Create record (API)', 'Create survey response', ' create record '] as $d) {
+    check('start (REDCap 17): ... described "' . $d . '"', $mod($r17($FORM17, $d), $DD9, '9', 381, 'wt')['state'] === 'read', $mod($r17($FORM17, $d), $DD9, '9', 381, 'wt'));
+}
+foreach (['Update record' => 'described as no record made', null => 'with no description', 'Created record' => 'described with a word that only begins the same',
+          'Update record, then create record' => 'whose description names a record made later on'] as $d => $label) {
+    check('start (REDCap 17): the same row ' . $label . ' is no start', $mod($r17($FORM17, $d === '' ? null : $d), $DD9, '9', 381, 'wt') === $STARTROW,
+        $mod($r17($FORM17, $d === '' ? null : $d), $DD9, '9', 381, 'wt'));
+}
+check('start (REDCap 17): a record id line after a Notes value is no start, whatever the description says (review W4-1 kept)',
+    $mod($r17("wt = '69',\nvisit_note = 'x',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): ... nor after a Text value', $mod($r17("arm = '1',\nwt = '69',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): ... nor after a Notes value of several lines that ends like a status line',
+    $mod($r17("wt = '69',\nvisit_note = 'x\narm = '1',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): a checkbox line before it starts the record', $mod($r17("wt = '69',\ncb(1) = checked,\nrecord_id = '9'"), $DD9, '9', 381, 'wt')['state'] === 'read');
+check('start (REDCap 17): REDCap\'s own group line after it, or between, changes nothing',
+    $mod($r17($FORM17 . ",\n__GROUPID__ = '12'"), $DD9, '9', 381, 'wt')['state'] === 'read'
+    && $mod($r17(str_replace("record_id = '9'", "__GROUPID__ = '12',\nrecord_id = '9'", $FORM17)), $DD9, '9', 381, 'wt')['state'] === 'read');
+check('start (REDCap 17): a record id line that is not the last value is no start', $mod($r17($FORM17 . ",\nvisit_note = 'y'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): ... nor one that runs on, or holds no value',
+    $mod($r17("arm = '1',\nrecord_id = '9\nx'"), $DD9, '9', 381, 'wt') === $STARTROW && $mod($r17("wt = '1',\narm = '1',\nrecord_id = '9'\nx'"), $DD9, '9', 381, 'wt') === $STARTROW
+    && $mod($r17("wt = '1',\narm = '1',\nrecord_id = ''"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): a row described as making the record with no record id line is no start',
+    $mod($r17("wt = '69',\nvisit_form_complete = '0',\narm = '1'"), $DD9, '9', 381, 'wt') === $UNSTARTED, $mod($r17("wt = '69',\nvisit_form_complete = '0',\narm = '1'"), $DD9, '9', 381, 'wt'));
+check('start (REDCap 17): a value of several lines before it is no start, even of a field no one types',
+    $mod($r17("wt = '69',\narm = '1\n2',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): ... nor one in a row with a line of no known shape', $mod($r17("wt = '69',\nwhat is this\narm = '1',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+check('start (REDCap 17): told no free-text fields, every field counts as one, so it is no start',
+    $ren([$row(1, 'B1', 380, '20260105090000', "dob = '2026-01-05',\nrecord_id = 'B1'", 'nurse', 'INSERT', 'redcap_data', 149, 'Create record')], ['recordIdField' => 'record_id']) === $STARTROW);
+// A checkbox line holds no typed text, so it is trusted before the record id line even then.
+$cbFirst = $ren([$row(1, 'B1', 380, '20260105090000', "dob = '2026-01-05',\ncb(1) = checked,\nrecord_id = 'B1'", 'nurse', 'INSERT', 'redcap_data', 149, 'Create record')], ['recordIdField' => 'record_id']);
+check('start (REDCap 17): told no free-text fields, a checkbox line before it still starts the record', $cbFirst['state'] === 'read', $cbFirst);
+// A Notes value typed to add a record id line in the middle of such a row: the row still made the record, and
+// the typed line is out of the dictionary's order, so the values from the first Text or Notes value on are not plain.
+$mid = $mod($r17("wt = '69',\nvisit_note = 'x',\nrecord_id = '9',\nvisit_form_complete = '0',\nrecord_id = '9'"), $DD9, '9', 381, 'wt');
+check('start (REDCap 17): a record id line typed into the middle of the row: started, its values not plain', $values($mid) === [['20260101090000', 'nurse', null], ['20260102090000', 'nurse', '70']], $mid);
+// Only that last line is left out of the order check: a line out of order before it still cuts.
+$cut = $mod($r17("wt = '69',\nvisit_note = 'x',\nrecord_id = '7',\narm = '1',\nrecord_id = '9'"), $DD9, '9', 381, 'wt');
+check('start (REDCap 17): ... and so does one before a field line', $values($cut) === [['20260101090000', 'nurse', null], ['20260102090000', 'nurse', '70']], $cut);
+check('parseRow: with $last the record id line written last is no line out of order',
+    ValueHistory::parseRow($FORM17, array_flip(array_keys($DD9)), ['wt' => true, 'visit_note' => true, 'record_id' => true], 'record_id', true)[1]['wt'] === '69'
+    && ValueHistory::parseRow($FORM17, array_flip(array_keys($DD9)), ['wt' => true, 'visit_note' => true, 'record_id' => true], 'record_id')[1]['wt'] === null);
 // Rows of other events that only look like the record id line are not read at all (review W3-8).
 $db = new FakeHistoryLog();
 $db->rows[] = $row(1, 'B1', 380, '20260105090000', "record_id = 'B1',\ndob = '2026-01-05'", 'nurse', 'INSERT');
