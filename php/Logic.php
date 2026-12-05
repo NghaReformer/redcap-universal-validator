@@ -1777,18 +1777,25 @@ class Logic
     {
         $s = (string) $s;
         $n = strlen($s);
+        // strspn takes each run of one-byte spaces in one call, so a long run
+        // costs one pass in C, not a PHP step per byte; the right end is
+        // walked the same way on the string reversed (U+00A0 reads A0 C2)
         $i = 0;
         while ($i < $n) {
-            if (strpos(self::LOOKUP_SPACE, $s[$i]) !== false) $i++;
-            elseif ($s[$i] === "\xC2" && $i + 1 < $n && $s[$i + 1] === "\xA0") $i += 2;
+            $i += strspn($s, self::LOOKUP_SPACE, $i);
+            if ($i + 1 < $n && $s[$i] === "\xC2" && $s[$i + 1] === "\xA0") $i += 2;
             else break;
         }
-        $j = $n;
-        while ($j > $i) {
-            if (strpos(self::LOOKUP_SPACE, $s[$j - 1]) !== false) $j--;
-            elseif ($j - 2 >= $i && $s[$j - 1] === "\xA0" && $s[$j - 2] === "\xC2") $j -= 2;
+        if ($i >= $n) return '';
+        $r = strrev($s);
+        $lim = $n - $i;
+        $k = 0;
+        while ($k < $lim) {
+            $k += strspn($r, self::LOOKUP_SPACE, $k, $lim - $k);
+            if ($k + 1 < $lim && $r[$k] === "\xA0" && $r[$k + 1] === "\xC2") $k += 2;
             else break;
         }
+        $j = $n - $k;
         return ($i === 0 && $j === $n) ? $s : (string) substr($s, $i, $j - $i);
     }
 
