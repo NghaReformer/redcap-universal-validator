@@ -9,8 +9,8 @@ Usage: PHP_BIN=php python tests/writeonce_mutations.py
 The mutations of the SQL (suite tests/mysql/run.php) run only when UV_DB_HOST
 and the other UV_DB_* variables name a MySQL or MariaDB server; without one they
 are reported as skipped, never as killed. The PHP suites run with PHP's intl
-extension when it can be loaded; the one mutation only intl can show is skipped
-without it.
+extension when it can be loaded; the mutations only intl can show (NEEDS_INTL)
+are skipped without it.
 """
 import os
 from pathlib import Path

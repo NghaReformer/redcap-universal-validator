@@ -1,0 +1,130 @@
+{
+  "_comment": "Written by tools/gen_scan_corpus.py from docs/testbed/camera-scan-test-labels.html; read by tests/scan_decoder_js.cjs. view 2: read the centre half enlarged twice.",
+  "cases": [
+    {
+      "name": "qr_label",
+      "expect": {
+        "text": "FC1-0589C",
+        "format": "QRCode"
+      },
+      "view": 1,
+      "note": "an ID-minter QR label, straight on"
+    },
+    {
+      "name": "dm_cryovial",
+      "expect": {
+        "text": "FC3-0179J",
+        "format": "DataMatrix"
+      },
+      "view": 1,
+      "note": "a Data Matrix cryovial cap, turned 20 degrees"
+    },
+    {
+      "name": "code128_tube",
+      "expect": {
+        "text": "FC3-0179J",
+        "format": "Code128"
+      },
+      "view": 1,
+      "note": "a Code 128 tube label, slightly soft"
+    },
+    {
+      "name": "code39_label",
+      "expect": {
+        "text": "FC1-0589C",
+        "format": "Code39"
+      },
+      "view": 1,
+      "note": "a Code 39 label"
+    },
+    {
+      "name": "ean13_box",
+      "expect": {
+        "text": "4006381333931",
+        "format": "EAN13"
+      },
+      "view": 1,
+      "note": "an EAN-13 medicine box, seen at a slight angle"
+    },
+    {
+      "name": "qr_photo",
+      "expect": {
+        "text": "FC3-0179J",
+        "format": "QRCode"
+      },
+      "view": 1,
+      "note": "a photo-like QR code: angle, blur, noise, low contrast"
+    },
+    {
+      "name": "qr_far",
+      "expect": {
+        "text": "FC1-0589C",
+        "format": "QRCode"
+      },
+      "view": 2,
+      "note": "a small QR code far away: read in the centre enlarged twice (the scanner's second look)"
+    },
+    {
+      "name": "blank",
+      "expect": null,
+      "view": 1,
+      "note": "no code at all"
+    },
+    {
+      "name": "rack_grid",
+      "expect": null,
+      "view": 1,
+      "note": "a rack of 12 QR codes in 3 rows, read together in reading order",
+      "all": [
+        {
+          "text": "RK1-06012",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0602Z",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0603X",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0604V",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0605T",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0606R",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0607P",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0608N",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0609L",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0610X",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0611V",
+          "format": "QRCode"
+        },
+        {
+          "text": "RK1-0612T",
+          "format": "QRCode"
+        }
+      ]
+    }
+  ]
+}

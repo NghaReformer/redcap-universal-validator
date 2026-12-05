@@ -810,6 +810,84 @@ Each detected ID becomes a chip:
 A one-line summary sits above the chips, e.g. *"3 IDs read — all verified ✓"* or
 *"2 IDs read — leftover text that is not an ID; 5 IDs read but 3 expected"*.
 
+### Scanning a code with the camera
+
+A field checked by `@UVALIDATE` has a Scan button after its box, unless the
+project turned it off. It reads a QR code, a Data Matrix code or a barcode with
+the camera of the phone, tablet or computer you are using. You can still type,
+paste or use a hand-held scanner in the box. The camera works only on an https
+page; on plain http the button does not show.
+
+**One ID in the field.**
+
+1. Press Scan, or press Alt+Down Arrow in the box. The first time, the
+   browser asks to use the camera: allow it.
+2. Hold the label so that its code sits inside the frame on the screen. Only a
+   code inside the frame is read, so a label next to it is never written by
+   mistake. Where the project set the field's ID pattern, a code that does not
+   match it (a box's barcode, a web address) is refused with a low tone, and
+   the camera stays on: aim at the ID code.
+3. If two or more IDs are inside the frame, the picture holds still and
+   numbers them. Tap the one you want on the picture, or choose it in the list
+   under it. *Back to the camera* lets the picture run again; the same IDs are
+   not offered again while they stay in view, so move closer.
+4. The page beeps, a green box shows on the code, and a moment later the
+   dialog closes with the code in the box. If the box held a value, the dialog
+   said beforehand what the scan would replace.
+5. Read the message under the field, as for a typed value. A red check-character
+   message means the label is damaged or misprinted: check it by eye.
+
+**Several IDs in the field** (a pooled field, such as a rack of tubes).
+
+1. Press Scan. The dialog title reads *"Scan codes into …"*.
+2. Point the camera at the labels. Every code on the screen is added by itself,
+   row by row from the top and left to right, as the labels face the camera. A
+   code already in the field is not added twice, so you can hold the camera
+   still over a rack. A label the camera reads only later (a scratched one)
+   goes in after the others, so the field lists IDs in the order they were
+   read, not by position in the rack. Keep one rack in view at a time: when
+   more new codes are in view than the field still takes, none goes in and
+   the dialog asks you to move closer.
+3. The dialog lists the codes added, newest first, and counts them, for example
+   *"9 of 12 IDs in this field"*. A code whose check character fails is added
+   and marked in the list: check that label. A code that holds no ID for this
+   field, such as a box's barcode, is not added, and the low tone sounds.
+4. When the field holds every ID it expects, the camera turns off. Press
+   Done.
+
+**Undo last** takes out the last code added. **Type a code** adds one the
+camera cannot read; Enter in that box adds it and never saves the form. On a
+computer the dialog opens with the cursor in that box, so a hand-held scanner
+works there too. After Done the line under the Scan button says how many codes
+went in.
+
+**In the dialog.** Pinch, the slider or the 1×, 2× and 4× buttons zoom in on a
+small or far label. **Light** turns on the torch where the camera has one, and
+it stays on for later scans on the page. **Switch camera** picks another camera.
+**Use a photo instead** takes or chooses a picture and reads the codes in it;
+a photo of a single-value field with several IDs in it lists them to choose
+from. **Sound** turns the tones off: one high tone for a code that goes in,
+two middle tones for a code already in the field, one low tone for a refused
+code. A phone vibrates to match whether the sound is on or off. A pooled field
+shows its count on the picture, for example *3 / 12*.
+
+If no code comes into view for a few seconds, the dialog says how far to hold
+the label. After a minute with nothing read and nothing pressed, the camera
+turns off to save the battery; press *Turn the camera on* to go on. Your
+device remembers the camera that last read a code, the zoom and the Sound
+choice for the next scan. It keeps no value and no picture. Escape, Close or
+leaving the page turns the camera off.
+
+**A hand-held scanner on a pooled field.** In a pooled Text field, Enter adds a
+separator between IDs instead of saving the form, so a scanner that ends each
+code with Enter fills the box one ID after another. A project can keep REDCap's
+Enter on a field (`"enter":"save"`). In a Notes box Enter starts a new line, as
+always. The separator after the last ID comes off when you leave the box, so
+the saved value does not end in one, and Enter adds none once the box is at
+its character limit. Set the scanner to end each code with Enter (CR), not Tab: a Tab moves
+to the next field after every code. A scanner that sends a line feed as Ctrl+J
+opens the downloads page in Chrome.
+
 ### When a save is blocked or questioned
 
 Depending on how the rule is set:
@@ -1066,6 +1144,35 @@ is spelled correctly (unknown names show a configuration error); (5) the field
 is not claimed by two rules **of the same kind** (that shows a configuration
 error instead of validating — different kinds compose and are fine).
 
+**There is no Scan button beside the field.**
+Check, in order: (1) the page address starts with https (browsers give the
+camera only to secure pages); (2) the field is a Text or Notes field with an
+`@UVALIDATE` rule; (3) no rule on the field has `"scan":false`, and the
+project setting *Camera scan buttons — hide them* is not ticked (or the rule
+asks for the button with `"scan":true`); (4) the field's box can be written (a
+read-only or locked box has no button); (5) no rule on the field shows a
+configuration error, or an amber warning about `scan`; (6) an administrator has
+not turned camera scanning off for the server. A pooled rule whose `keepChars`
+keeps every separator the scanner could put between codes also gets no button.
+
+**The camera does not open, or the dialog says scanning is not available.**
+The dialog names the cause and the next step. *"Camera access was refused"*:
+allow the camera for this site (the dialog says where, for an iPhone or iPad,
+an Android phone or a computer) and press *Try again* in the dialog.
+*"The camera is in use by another app"*: close the video call or camera app,
+then press *Try again*. *"The code reader did not load"* or *"stopped
+answering"*: check the connection and press *Reload the code reader*.
+*"This server does not let pages use the camera"* or *"Scanning is not
+available on this server"*: the web server blocks the camera or the code
+reader; the administrator's checklist is in [`INSTALL.md`](INSTALL.md). In
+every case you can use a photo, type the code, or use a hand-held scanner.
+
+**A code is read but the field says the ID is wrong.**
+The scanner writes exactly what the code holds, and the check runs on it as on
+a typed value. A wrong check character after a scan means the label was printed
+with a wrong ID or holds something other than the ID (a URL, a lot number).
+Check the label against its source; do not re-type a "corrected" ID.
+
 **A notice says the page's validator script does not match the server.**
 The browser kept an older or newer copy of the module's script than the one the
 server's settings were written for, usually after an upgrade. Nothing on that
@@ -1248,8 +1355,9 @@ window unchecked; `notFuture` and `notPast` still apply. A
 this one is open. On a survey, or for a user without rights to that form, the
 `from` date is not sent to the page; the page then checks only `notFuture` and
 `notPast`, and
-the window is checked when the record is saved. To check it live for every
-user, name the `from` field in the project setting **Shared reference fields**. The same tag checks dates
+the window is checked when the record is saved. To check it live on data-entry
+forms for users without rights to that form, name the `from` field in the
+project setting **Shared reference fields**, which never applies on surveys. The same tag checks dates
 counted from today (`"from":"today","window":[-7,0]`), calendar periods
 (`"period":"month","offset":-1` for last month) and `"notPast":true`; those parts
 judge a saved value against the day it was saved, so an old record never turns
@@ -1735,6 +1843,14 @@ single-value rules.
 | Minimum ID length | `idMinLen` | `8` | pooled |
 | Maximum ID length | `idMaxLen` | `14` (< 2× min) | pooled |
 | Expected number of IDs | `expectedIds` | *(none)* | pooled |
+| Single value and Pooled rules only: hide the camera scan button on this rule's fields | `scan` | button on (`true`); the box writes `false` | single, pooled |
+| Pooled only: Enter saves the form from this field | `enter` | `separator` (Enter adds the separator); the box writes `save` | pooled |
+
+Camera scanning has two more project settings: `camera-scan-hide-all` (off;
+when ticked, only rules with `"scan":true`, `"single"` or `"multiple"` show the
+button) and `camera-scan-text` (blank; the words of the button and the dialog
+per Multi-Language Management language, keyed as in `php/scanner_text.json`).
+The system setting `camera-scan-disabled` removes every button on the server.
 
 Project-level: **log-values** (`hashed` / `none` / `raw` / `off`, default
 `hashed`), **debug-log** (off), **quiet-ok** (off; a field that passes shows no
@@ -1799,6 +1915,12 @@ literal between them, and prefer bounded `{n}` / `{n,m}` counts.
 
 # Pooled format-only codes
 @UVALIDATE={"type":"pooled","algorithm":"none","pattern":"FC[0-9]{4}","idLengths":[6]}
+
+# No camera Scan button on this field
+@UVALIDATE={"algorithm":"3736","scan":false}
+
+# A rack of 12 tubes, scanned in one look; Enter keeps saving the form
+@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":12,"enter":"save"}
 ```
 
 ---

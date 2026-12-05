@@ -1,0 +1,102 @@
+<p>REDCap's own <code>@BARCODE-APP</code> reads a code only in the REDCap Mobile App.
+With this module, every Text or Notes field that has an
+<a href="../uvalidate/"><code>@UVALIDATE</code></a> rule gets a Scan button in the
+browser, on data entry forms and on surveys. It reads QR codes, Data Matrix codes and
+the common 1D barcodes (Code 128, Code 39, EAN-13 and others) with a phone camera or a
+computer webcam. The value it writes is checked like a typed one, so a code that holds
+a wrong ID is caught at once.</p>
+
+<h2>One ID or a rack of tubes</h2>
+
+<pre><code>@UVALIDATE={"algorithm":"3736"}                                  ← one code, replaces the value
+@UVALIDATE={"type":"pooled","idLengths":[9],"expectedIds":12}    ← every code in view is added</code></pre>
+
+<ul>
+<li><strong>A single-value field.</strong> Only a code whose centre is inside the aiming
+    frame counts, so the label beside the one aimed at is never written. A 2D code, or a
+    1D barcode with its own check character (Code 128, Code 93, EAN, UPC), is taken on its
+    first read; Code 39, Codabar and ITF once the same text comes back within three looks.
+    With <code>idPattern</code> (or a <code>pattern</code> on the <code>alternates</code>)
+    on the rule that applies, a code of another shape (a box's EAN-13, a URL) is refused
+    and the camera stays on. With two or more IDs inside the frame the picture holds
+    still and numbers them: tap one, or choose it in the list under the picture. The code replaces the value, with the events,
+    calculations and branching logic of a typed value; a green box shows on it, and the
+    dialog closes a quarter of a second later with the cursor back in the box.</li>
+<li><strong>A pooled field.</strong> The camera stays on and every code on the screen
+    goes in, row by row and left to right as the labels face the camera, after a
+    separator the module picks so that it never joins two IDs. A code read only on a
+    later picture (a scratched label) goes in after the others, so the field lists IDs
+    in the order they were read, not by rack position. A code already in the
+    field is not added twice. The dialog lists the codes added, with Undo last and a box
+    to type a code the camera cannot read, and counts "3 of 12 IDs in this field" when
+    the rule sets <code>expectedIds</code>. At that count the camera turns off, and a
+    picture with more new codes than the field still takes adds none of them and asks
+    the person to move closer. A code with no ID for the field (a box's barcode) or a
+    character outside printable ASCII is refused.</li>
+<li><strong>Hand-held scanners.</strong> In a pooled Text field, Enter adds the separator
+    instead of saving the form, so a scanner that ends each code with Enter fills the
+    field. <code>"enter":"save"</code> on the rule keeps REDCap's Enter. The
+    separator after the last code comes off when the cursor leaves the box. Set the
+    scanner's suffix to Enter (CR): a Tab suffix moves to the next field after each
+    code.</li>
+</ul>
+
+<h2>The dialog</h2>
+
+<p>Zoom from 1× to 4× by slider, buttons or pinch (the camera's own zoom where it has
+one, otherwise the picture is enlarged), a Light button where the camera has a torch,
+Switch camera, and Use a photo instead. A code going in sounds one high tone, a code
+already in the field two middle tones, a refused code one low tone; a phone vibrates to
+match, and the Sound button turns the tones off. A pooled field shows its count on the
+picture. With nothing in view for 4 seconds the dialog gives a hint on distance and
+light, and after a minute with nothing read or pressed the camera turns off until the
+person turns it on again. The device keeps the camera that last read a code, the way it
+faces, the zoom and the Sound choice (never a value or a picture). On a phone the
+buttons stay at the bottom of the screen, and held sideways the picture fills the left
+half. Escape, Close, leaving the page or hiding the tab stop the camera. Every failure
+(a refused camera, no camera, a camera in use, a server that blocks it) names the next
+step; a refused or busy camera gets Try again in the dialog, a code reader that did not
+load or stopped answering gets Reload the code reader, and the photo and the typed code
+stay available. On a survey the dialog says that the camera picture stays on the
+device.</p>
+
+<h2>Settings</h2>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Where</th><th>Setting</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Rule</td><td><code>"scan"</code>: <code>true</code>, <code>false</code>, <code>"single"</code>, <code>"multiple"</code></td>
+    <td>The button is on without the key. <code>false</code> hides it, and one <code>false</code> among the rules on a field wins. A wrong value hides it and shows a warning; the rule keeps checking</td></tr>
+<tr><td>Rule</td><td><code>"enter"</code>: <code>"separator"</code>, <code>"save"</code></td>
+    <td>Pooled rules: what Enter does in the field</td></tr>
+<tr><td>Project</td><td><code>camera-scan-hide-all</code></td>
+    <td>Only rules that ask for the button keep it</td></tr>
+<tr><td>Project</td><td><code>camera-scan-text</code></td>
+    <td>The words of the button and the dialog, per Multi-Language Management language</td></tr>
+<tr><td>System</td><td><code>camera-scan-disabled</code></td>
+    <td>No button on any page of the server</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What the server must allow</h2>
+
+<p>Nothing is loaded until a button is pressed. The code reader, zxing-wasm with a
+946 KB WebAssembly file, runs in a Web Worker from the module folder; no file comes from
+a CDN, and no picture or code leaves the device. The server needs to:</p>
+
+<ul>
+<li>serve the page over https, since browsers give the camera only to secure pages;</li>
+<li>serve <code>js/vendor/zxing-wasm/zxing_reader.wasm</code> with the type
+    <code>application/wasm</code> (IIS needs a MIME map for <code>.wasm</code>);</li>
+<li>allow WebAssembly in a Content-Security-Policy header sent on static
+    <code>.js</code> files (<code>'wasm-unsafe-eval'</code>);</li>
+<li>allow the camera: no <code>Permissions-Policy: camera=()</code>, and
+    <code>allow="camera"</code> on an <code>&lt;iframe&gt;</code> that shows a survey
+    inside another site.</li>
+</ul>
+
+<p>The <a href="../install/">install page</a> and the module's
+<a href="https://github.com/NghaReformer/redcap-universal-validator/blob/main/docs/INSTALL.md">INSTALL.md</a>
+give the details.</p>

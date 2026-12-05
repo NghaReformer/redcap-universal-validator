@@ -730,7 +730,7 @@ MUTATIONS = [
     ('a blank ID field judged', ENGINE,
      '    if(!v || QRID_isMissingCode(v)) return null;\n    if(v.length > QRID_MAX_SINGLE_LEN)', '    if(QRID_isMissingCode(v)) return null;\n    if(v.length > QRID_MAX_SINGLE_LEN)', DOM),
     ('a value too long for an ID field judged by its format', ENGINE,
-     '    if(v.length > QRID_MAX_SINGLE_LEN) return { ok: false };\n', '', DOM),
+     '    if(v.length > QRID_MAX_SINGLE_LEN) return { ok: false, kind: "long" };\n', '', DOM),
     ('the slow trim back in the Missing Data Code check', ENGINE,
      '    var t = String(value), i = 0, j = t.length, c;\n'
      '    while(i < j && ((c = t.charCodeAt(i)) === 32 || c === 9 || c === 13 || c === 10 || c === 0 || c === 11)) i++;\n'

@@ -75,6 +75,8 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     'algorithm', 'idPattern', 'alternates', 'source', 'strip', 'keepChars',
     'idLengths', 'idMinLen', 'idMaxLen', 'expectedIds',
     'blockSave', 'suggestFix', 'note',
+    // the camera scan button and Enter in a pooled box (php/CodeScanner.php): a branch keeps its vote
+    'scan', 'enter',
     'assert', 'caseSensitive',
     // @UVASSERT "exact" (AST-2 of the 2026-10-21 review)
     'exact',
@@ -304,6 +306,20 @@ $ua = ['type' => 'unique', 'fields' => ['f'], 'uniqueWith' => ['w'],
 check('refFields: "also" fields are field lists', ModeRegistry::refFields($ua, ['fieldList']) === ['w', 'a1', 'a2']);
 check('fieldListRefs: the lookup role leaves "also" out', ModeRegistry::fieldListRefs($ua, ['lookup']) === ['w']);
 check('serverKeys holds uniqueAlso', in_array('uniqueAlso', ModeRegistry::serverKeys(), true));
+// "scan" decides the field's camera button on the server (CodeScanner::fields);
+// the page gets scanFields, never the rules' votes, and a branch keeps its own.
+check('scan is a check-mode branch key', in_array('scan', ModeRegistry::mode('check')['branchKeys'], true));
+check('scan is a server key, not a client key',
+    in_array('scan', ModeRegistry::serverKeys(), true) && !in_array('scan', ModeRegistry::clientKeys(), true));
+check('enter is a check-mode branch key and a server key, not a client or uniform key (review P3-5)',
+    in_array('enter', ModeRegistry::mode('check')['branchKeys'], true) && in_array('enter', ModeRegistry::serverKeys(), true)
+    && !in_array('enter', ModeRegistry::clientKeys(), true) && !isset(ModeRegistry::uniformBranchKeys('check')['enter']));
+check('scan is not a uniform branch key (a difference would switch the checks off)',
+    !isset(ModeRegistry::uniformBranchKeys('check')['scan']));
+$shapedScan = ModeRegistry::clientShape(['type' => 'single', 'fields' => ['f'], 'scan' => false,
+    'branches' => [['when' => "[k]='1'", 'scan' => false], ['when' => null, 'scan' => true]]]);
+check('clientShape drops scan from the rule and every branch',
+    !isset($shapedScan['scan']) && !isset($shapedScan['branches'][0]['scan']) && !isset($shapedScan['branches'][1]['scan']));
 check('uniqueAlso is not a client key', !in_array('uniqueAlso', ModeRegistry::clientKeys(), true));
 // Every mode whose page shows a rule message takes that message as a language
 // map; the ID check has no message of its own.

@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "TEMPORARY pin file for the OCR phase O0 spike (reports/ocr-scan-feasibility-2026-12-05.md, section 11). Run: node tools/vendor.cjs --root=<the folder holding this tools/ folder>. Never merged into tools/vendor_pins.json: the spike files are not shipped."
+  ],
+  "libraries": {
+    "temporal_ocr": {
+      "version": "onnxruntime-web 1.31.1 + PP-OCRv5 mobile det e6f4fa85 + en rec 3fafbc3b",
+      "licence": "MIT (onnxruntime-web) and Apache-2.0 (PP-OCRv5 models)",
+      "tarball": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz",
+      "integrity": "sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",
+      "dest": "js/vendor/temporal_ocr",
+      "files": {
+        "package/dist/ort.wasm.min.js": "temporal_ort.wasm.min.js",
+        "package/dist/ort-wasm-simd-threaded.mjs": "temporal_ort-wasm-simd-threaded.js",
+        "package/dist/ort-wasm-simd-threaded.wasm": "temporal_ort-wasm-simd-threaded.wasm.bin"
+      },
+      "sha256": {
+        "temporal_ort.wasm.min.js": "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443",
+        "temporal_ort-wasm-simd-threaded.js": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+        "temporal_ort-wasm-simd-threaded.wasm.bin": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+      },
+      "extra": [
+        {
+          "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx",
+          "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+          "to": "temporal_ppocrv5_mobile_det.onnx.bin"
+        },
+        {
+          "url": "https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx",
+          "sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+          "to": "temporal_en_ppocrv5_mobile_rec.onnx.bin"
+        },
+        {
+          "url": "https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.yml",
+          "sha256": "27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067",
+          "to": "temporal_en_ppocrv5_mobile_rec_yml.txt"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/v3.0.0/LICENSE",
+          "sha256": "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e",
+          "to": "temporal_LICENSE-PaddleOCR.txt"
+        }
+      ],
+      "notice": [
+        "ONNX Runtime Web 1.31.1 (npm onnxruntime-web), MIT License, Copyright (c) Microsoft Corporation: the licence banner is at the top of temporal_ort.wasm.min.js. The npm package carries no LICENSE file and the GitHub raw URL did not answer on 2026-12-05; the shipped feature must add the licence text.",
+        "temporal_ort-wasm-simd-threaded.js is the package file ort-wasm-simd-threaded.mjs, byte for byte, renamed so servers without an .mjs type map serve it as JavaScript. The .wasm is renamed .wasm.bin; the spike fetches it itself and hands the bytes to ONNX Runtime (env.wasm.wasmBinary).",
+        "PP-OCRv5_mobile_det and en_PP-OCRv5_mobile_rec ONNX models by the PaddlePaddle authors (https://huggingface.co/PaddlePaddle), Apache License 2.0: see temporal_LICENSE-PaddleOCR.txt. Renamed .onnx.bin and .yml.txt; the bytes are unchanged.",
+        "TEMPORARY: OCR phase O0 spike only. Delete from the server after the spike."
+      ]
+    }
+  }
+}

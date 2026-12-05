@@ -1,0 +1,1813 @@
+{
+ "_comment": "Written by tools/temporal_ocr_labels.cjs (OCR phase O0 spike). TEMPORARY.",
+ "seed": 20261205,
+ "families": {
+  "A": {
+   "pattern": "[A-Z]{2}[0-9]-[0-9]{4}[0-9A-Z]",
+   "algorithm": "iso7064_mod37_36",
+   "example": "KB4-0848P"
+  },
+  "B": {
+   "pattern": "[0-9A-Z]{3}-[0-9A-Z]{4}[0-9A-Z]",
+   "algorithm": "iso7064_mod37_36",
+   "example": "2G6-QOOBX"
+  },
+  "C": {
+   "pattern": "[0-9]{9}",
+   "algorithm": "damm",
+   "example": "141149496"
+  }
+ },
+ "labels": [
+  {
+   "n": "A01",
+   "page": "A",
+   "family": "A",
+   "id": "KB4-0848P",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A02",
+   "page": "A",
+   "family": "A",
+   "id": "NH4-41335",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A03",
+   "page": "A",
+   "family": "A",
+   "id": "FO1-6911G",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A04",
+   "page": "A",
+   "family": "A",
+   "id": "QH5-3953E",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A05",
+   "page": "A",
+   "family": "A",
+   "id": "MS2-6078J",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A06",
+   "page": "A",
+   "family": "A",
+   "id": "EX4-12785",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A07",
+   "page": "A",
+   "family": "A",
+   "id": "PX8-99651",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A08",
+   "page": "A",
+   "family": "A",
+   "id": "OD3-5187A",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A09",
+   "page": "A",
+   "family": "A",
+   "id": "LK4-5424F",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A10",
+   "page": "A",
+   "family": "A",
+   "id": "UL2-51183",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A11",
+   "page": "A",
+   "family": "A",
+   "id": "NS1-07297",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A12",
+   "page": "A",
+   "family": "A",
+   "id": "KK2-2581J",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "A13",
+   "page": "A",
+   "family": "A",
+   "id": "ZN8-1361Q",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A14",
+   "page": "A",
+   "family": "A",
+   "id": "AQ3-6714H",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A15",
+   "page": "A",
+   "family": "A",
+   "id": "YA8-5590P",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A16",
+   "page": "A",
+   "family": "A",
+   "id": "DM1-0796H",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A17",
+   "page": "A",
+   "family": "A",
+   "id": "OW4-52055",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "A18",
+   "page": "A",
+   "family": "A",
+   "id": "HU3-13457",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A19",
+   "page": "A",
+   "family": "A",
+   "id": "UW7-1717G",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A20",
+   "page": "A",
+   "family": "A",
+   "id": "GP0-3603Y",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A21",
+   "page": "A",
+   "family": "A",
+   "id": "UT9-13262",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A22",
+   "page": "A",
+   "family": "A",
+   "id": "DZ9-34614",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A23",
+   "page": "A",
+   "family": "A",
+   "id": "XN8-05049",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A24",
+   "page": "A",
+   "family": "A",
+   "id": "OO9-3503A",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A25",
+   "page": "A",
+   "family": "A",
+   "id": "MH8-5660D",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "A26",
+   "page": "A",
+   "family": "A",
+   "id": "ZZ1-0251S",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A27",
+   "page": "A",
+   "family": "A",
+   "id": "UE9-1373I",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A28",
+   "page": "A",
+   "family": "A",
+   "id": "CO8-3613H",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A29",
+   "page": "A",
+   "family": "A",
+   "id": "OQ6-8484L",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A30",
+   "page": "A",
+   "family": "A",
+   "id": "HQ7-12578",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "A31",
+   "page": "A",
+   "family": "A",
+   "id": "ZZ4-0329T",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A32",
+   "page": "A",
+   "family": "A",
+   "id": "MX2-6392Y",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "A33",
+   "page": "A",
+   "family": "A",
+   "id": "QZ9-6220T",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A34",
+   "page": "A",
+   "family": "A",
+   "id": "YM8-29710",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A35",
+   "page": "A",
+   "family": "A",
+   "id": "TR1-0331D",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A36",
+   "page": "A",
+   "family": "A",
+   "id": "RQ6-8703L",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A37",
+   "page": "A",
+   "family": "A",
+   "id": "LW5-40585",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A38",
+   "page": "A",
+   "family": "A",
+   "id": "EC9-0456H",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A39",
+   "page": "A",
+   "family": "A",
+   "id": "XH3-54824",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A40",
+   "page": "A",
+   "family": "A",
+   "id": "RA7-0131O",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "A41",
+   "page": "A",
+   "family": "A",
+   "id": "NW4-8609G",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A42",
+   "page": "A",
+   "family": "A",
+   "id": "KB3-02372",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "A43",
+   "page": "A",
+   "family": "A",
+   "id": "ZN2-0800Z",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A44",
+   "page": "A",
+   "family": "A",
+   "id": "YP6-4708K",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "A45",
+   "page": "A",
+   "family": "A",
+   "id": "CQ6-1747T",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "A46",
+   "page": "A",
+   "family": "A",
+   "id": "LW7-3515H",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A47",
+   "page": "A",
+   "family": "A",
+   "id": "OW6-9816O",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "A48",
+   "page": "A",
+   "family": "A",
+   "id": "HB5-54728",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B01",
+   "page": "B",
+   "family": "B",
+   "id": "2G6-QOOBX",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B02",
+   "page": "B",
+   "family": "B",
+   "id": "28Q-D8GI9",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B03",
+   "page": "B",
+   "family": "B",
+   "id": "D6I-I0216",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B04",
+   "page": "B",
+   "family": "B",
+   "id": "O8Q-2Z2SE",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B05",
+   "page": "B",
+   "family": "B",
+   "id": "6G5-IDZQB",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B06",
+   "page": "B",
+   "family": "B",
+   "id": "ZGD-I62G7",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B07",
+   "page": "B",
+   "family": "B",
+   "id": "5D0-G0G81",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B08",
+   "page": "B",
+   "family": "B",
+   "id": "GD8-25DBD",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B09",
+   "page": "B",
+   "family": "B",
+   "id": "S2I-IB6DM",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B10",
+   "page": "B",
+   "family": "B",
+   "id": "60D-ZB588",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B11",
+   "page": "B",
+   "family": "B",
+   "id": "861-SZI5G",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B12",
+   "page": "B",
+   "family": "B",
+   "id": "56B-850ZH",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B13",
+   "page": "B",
+   "family": "B",
+   "id": "DZG-0Q6S3",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B14",
+   "page": "B",
+   "family": "B",
+   "id": "O8Q-5I6D9",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B15",
+   "page": "B",
+   "family": "B",
+   "id": "0Q8-1D5BF",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B16",
+   "page": "B",
+   "family": "B",
+   "id": "ZSQ-D0Q5Q",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B17",
+   "page": "B",
+   "family": "B",
+   "id": "S1D-0OBDS",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B18",
+   "page": "B",
+   "family": "B",
+   "id": "O8Q-DO0ZP",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B19",
+   "page": "B",
+   "family": "B",
+   "id": "102-0S82H",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B20",
+   "page": "B",
+   "family": "B",
+   "id": "DZ0-DQZOV",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B21",
+   "page": "B",
+   "family": "B",
+   "id": "0B2-1IZQB",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B22",
+   "page": "B",
+   "family": "B",
+   "id": "I6D-ZBI62",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B23",
+   "page": "B",
+   "family": "B",
+   "id": "SSB-50I17",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B24",
+   "page": "B",
+   "family": "B",
+   "id": "IZ0-B5GBS",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B25",
+   "page": "B",
+   "family": "B",
+   "id": "65O-ZIOS9",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B26",
+   "page": "B",
+   "family": "B",
+   "id": "I0I-IBOIU",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B27",
+   "page": "B",
+   "family": "B",
+   "id": "8ZD-5Q21X",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B28",
+   "page": "B",
+   "family": "B",
+   "id": "8GS-DGZGH",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B29",
+   "page": "B",
+   "family": "B",
+   "id": "DQI-OO2DS",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B30",
+   "page": "B",
+   "family": "B",
+   "id": "QQ2-I1DQA",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B31",
+   "page": "B",
+   "family": "B",
+   "id": "OQ2-ZB82N",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B32",
+   "page": "B",
+   "family": "B",
+   "id": "6IS-G6O89",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B33",
+   "page": "B",
+   "family": "B",
+   "id": "10B-B268C",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B34",
+   "page": "B",
+   "family": "B",
+   "id": "O8Z-DGG80",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B35",
+   "page": "B",
+   "family": "B",
+   "id": "5QD-G610W",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B36",
+   "page": "B",
+   "family": "B",
+   "id": "OO8-SDQDQ",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B37",
+   "page": "B",
+   "family": "B",
+   "id": "11S-IGQ5J",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B38",
+   "page": "B",
+   "family": "B",
+   "id": "D8Q-ZBBS5",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B39",
+   "page": "B",
+   "family": "B",
+   "id": "5QD-Q1BS0",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B40",
+   "page": "B",
+   "family": "B",
+   "id": "B58-DGSOU",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "B41",
+   "page": "B",
+   "family": "B",
+   "id": "6II-SG8GX",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "B42",
+   "page": "B",
+   "family": "B",
+   "id": "5G5-55OD6",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B43",
+   "page": "B",
+   "family": "B",
+   "id": "IO2-8Z51Y",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B44",
+   "page": "B",
+   "family": "B",
+   "id": "Q12-DG2OJ",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "B45",
+   "page": "B",
+   "family": "B",
+   "id": "S6G-Q86BA",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "B46",
+   "page": "B",
+   "family": "B",
+   "id": "5QQ-8888V",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "B47",
+   "page": "B",
+   "family": "B",
+   "id": "GB5-8S1B5",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "B48",
+   "page": "B",
+   "family": "B",
+   "id": "506-1BIO7",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C01",
+   "page": "C",
+   "family": "C",
+   "id": "141149496",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C02",
+   "page": "C",
+   "family": "C",
+   "id": "504383430",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C03",
+   "page": "C",
+   "family": "C",
+   "id": "468213086",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C04",
+   "page": "C",
+   "family": "C",
+   "id": "036598399",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C05",
+   "page": "C",
+   "family": "C",
+   "id": "961811076",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C06",
+   "page": "C",
+   "family": "C",
+   "id": "572422134",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C07",
+   "page": "C",
+   "family": "C",
+   "id": "890937566",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C08",
+   "page": "C",
+   "family": "C",
+   "id": "617767032",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C09",
+   "page": "C",
+   "family": "C",
+   "id": "754224079",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C10",
+   "page": "C",
+   "family": "C",
+   "id": "393381364",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C11",
+   "page": "C",
+   "family": "C",
+   "id": "613904006",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C12",
+   "page": "C",
+   "family": "C",
+   "id": "524856401",
+   "font": "Arial",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C13",
+   "page": "C",
+   "family": "C",
+   "id": "259208152",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C14",
+   "page": "C",
+   "family": "C",
+   "id": "998816341",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C15",
+   "page": "C",
+   "family": "C",
+   "id": "158407835",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C16",
+   "page": "C",
+   "family": "C",
+   "id": "141786177",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C17",
+   "page": "C",
+   "family": "C",
+   "id": "305549708",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C18",
+   "page": "C",
+   "family": "C",
+   "id": "256085961",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C19",
+   "page": "C",
+   "family": "C",
+   "id": "888142745",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C20",
+   "page": "C",
+   "family": "C",
+   "id": "684334411",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C21",
+   "page": "C",
+   "family": "C",
+   "id": "789341361",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C22",
+   "page": "C",
+   "family": "C",
+   "id": "119527925",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C23",
+   "page": "C",
+   "family": "C",
+   "id": "162721386",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C24",
+   "page": "C",
+   "family": "C",
+   "id": "822382498",
+   "font": "Arial Narrow",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C25",
+   "page": "C",
+   "family": "C",
+   "id": "470812718",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C26",
+   "page": "C",
+   "family": "C",
+   "id": "368434102",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C27",
+   "page": "C",
+   "family": "C",
+   "id": "334551426",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C28",
+   "page": "C",
+   "family": "C",
+   "id": "693015611",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C29",
+   "page": "C",
+   "family": "C",
+   "id": "419221873",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C30",
+   "page": "C",
+   "family": "C",
+   "id": "955376869",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C31",
+   "page": "C",
+   "family": "C",
+   "id": "386209418",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C32",
+   "page": "C",
+   "family": "C",
+   "id": "946072623",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C33",
+   "page": "C",
+   "family": "C",
+   "id": "299837858",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C34",
+   "page": "C",
+   "family": "C",
+   "id": "084172451",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C35",
+   "page": "C",
+   "family": "C",
+   "id": "993547696",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C36",
+   "page": "C",
+   "family": "C",
+   "id": "169536833",
+   "font": "Consolas",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C37",
+   "page": "C",
+   "family": "C",
+   "id": "754886631",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C38",
+   "page": "C",
+   "family": "C",
+   "id": "874431134",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C39",
+   "page": "C",
+   "family": "C",
+   "id": "938878305",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C40",
+   "page": "C",
+   "family": "C",
+   "id": "587109406",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "C41",
+   "page": "C",
+   "family": "C",
+   "id": "249225778",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C42",
+   "page": "C",
+   "family": "C",
+   "id": "180442051",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C43",
+   "page": "C",
+   "family": "C",
+   "id": "690685482",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Pos C4"
+  },
+  {
+   "n": "C44",
+   "page": "C",
+   "family": "C",
+   "id": "780707115",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "C45",
+   "page": "C",
+   "family": "C",
+   "id": "736789164",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "C46",
+   "page": "C",
+   "family": "C",
+   "id": "980974277",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "C47",
+   "page": "C",
+   "family": "C",
+   "id": "206584958",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "C48",
+   "page": "C",
+   "family": "C",
+   "id": "663743741",
+   "font": "Courier New",
+   "pt": 10,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S01",
+   "page": "S",
+   "family": "A",
+   "id": "EQ7-8646G",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S02",
+   "page": "S",
+   "family": "A",
+   "id": "IV0-40184",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S03",
+   "page": "S",
+   "family": "A",
+   "id": "HZ7-4745I",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S04",
+   "page": "S",
+   "family": "A",
+   "id": "GZ4-36028",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S05",
+   "page": "S",
+   "family": "A",
+   "id": "LV9-0003Y",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S06",
+   "page": "S",
+   "family": "A",
+   "id": "VA0-5739S",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S07",
+   "page": "S",
+   "family": "A",
+   "id": "XN5-0675U",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S08",
+   "page": "S",
+   "family": "A",
+   "id": "DT2-62955",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S09",
+   "page": "S",
+   "family": "A",
+   "id": "YC0-2279D",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "S10",
+   "page": "S",
+   "family": "A",
+   "id": "NZ8-5436H",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S11",
+   "page": "S",
+   "family": "A",
+   "id": "RL8-4871D",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S12",
+   "page": "S",
+   "family": "A",
+   "id": "TG7-8350H",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S13",
+   "page": "S",
+   "family": "A",
+   "id": "VY3-5131W",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S14",
+   "page": "S",
+   "family": "A",
+   "id": "JJ8-9471Y",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S15",
+   "page": "S",
+   "family": "A",
+   "id": "OF5-9515D",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S16",
+   "page": "S",
+   "family": "A",
+   "id": "BG5-7363N",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S17",
+   "page": "S",
+   "family": "B",
+   "id": "2ZB-2ZZB6",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "S18",
+   "page": "S",
+   "family": "B",
+   "id": "SBI-5D00I",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S19",
+   "page": "S",
+   "family": "B",
+   "id": "I1S-IDIQN",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S20",
+   "page": "S",
+   "family": "B",
+   "id": "GQO-D5SIX",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S21",
+   "page": "S",
+   "family": "B",
+   "id": "022-1282Q",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S22",
+   "page": "S",
+   "family": "B",
+   "id": "OG6-1QG6R",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S23",
+   "page": "S",
+   "family": "B",
+   "id": "DO2-I61SW",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "S24",
+   "page": "S",
+   "family": "B",
+   "id": "IDD-0GI2T",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S25",
+   "page": "S",
+   "family": "B",
+   "id": "GZG-DGDI8",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S26",
+   "page": "S",
+   "family": "B",
+   "id": "I2G-B0ODK",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S27",
+   "page": "S",
+   "family": "B",
+   "id": "2QZ-51IOB",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S28",
+   "page": "S",
+   "family": "B",
+   "id": "Q5Q-BG0Q1",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S29",
+   "page": "S",
+   "family": "B",
+   "id": "IQ8-86SG7",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S30",
+   "page": "S",
+   "family": "B",
+   "id": "2SQ-5DSBA",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Cryo 1.8 mL"
+  },
+  {
+   "n": "S31",
+   "page": "S",
+   "family": "B",
+   "id": "865-G1002",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S32",
+   "page": "S",
+   "family": "B",
+   "id": "5Z0-IO2Q5",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S33",
+   "page": "S",
+   "family": "C",
+   "id": "263053094",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S34",
+   "page": "S",
+   "family": "C",
+   "id": "585083530",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S35",
+   "page": "S",
+   "family": "C",
+   "id": "751749442",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S36",
+   "page": "S",
+   "family": "C",
+   "id": "570419703",
+   "font": "Arial",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S37",
+   "page": "S",
+   "family": "C",
+   "id": "286447820",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Tube 3 of 5"
+  },
+  {
+   "n": "S38",
+   "page": "S",
+   "family": "C",
+   "id": "367824993",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  },
+  {
+   "n": "S39",
+   "page": "S",
+   "family": "C",
+   "id": "413289065",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S40",
+   "page": "S",
+   "family": "C",
+   "id": "698416072",
+   "font": "Arial Narrow",
+   "pt": 7,
+   "context": "Visit 2  Serum"
+  },
+  {
+   "n": "S41",
+   "page": "S",
+   "family": "C",
+   "id": "640164219",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S42",
+   "page": "S",
+   "family": "C",
+   "id": "634170881",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S43",
+   "page": "S",
+   "family": "C",
+   "id": "838342980",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S44",
+   "page": "S",
+   "family": "C",
+   "id": "782828597",
+   "font": "Consolas",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S45",
+   "page": "S",
+   "family": "C",
+   "id": "978725531",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S46",
+   "page": "S",
+   "family": "C",
+   "id": "702067013",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Pos C4"
+  },
+  {
+   "n": "S47",
+   "page": "S",
+   "family": "C",
+   "id": "965885214",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Site 04  Box 12"
+  },
+  {
+   "n": "S48",
+   "page": "S",
+   "family": "C",
+   "id": "136367904",
+   "font": "Courier New",
+   "pt": 7,
+   "context": "Lot 7731  Exp 2027-06"
+  }
+ ],
+ "racks": [
+  {
+   "name": "R1",
+   "family": "A",
+   "font": "Arial",
+   "pt": 8,
+   "ids": [
+    "MG3-5278T",
+    "YX7-2917Z",
+    "VF8-6278J",
+    "CZ5-1151O",
+    "CL7-3559S",
+    "YU8-0559P",
+    "VX4-5970N",
+    "MY9-31751",
+    "VP5-7206H",
+    "TR6-9282S",
+    "HP0-9241F",
+    "CS1-8721T"
+   ]
+  },
+  {
+   "name": "R2",
+   "family": "C",
+   "font": "Consolas",
+   "pt": 8,
+   "ids": [
+    "087608608",
+    "802412395",
+    "340186256",
+    "617775127",
+    "396524638",
+    "464417468",
+    "081296405",
+    "847821377",
+    "074917316",
+    "382146930",
+    "940351109",
+    "113583706"
+   ]
+  },
+  {
+   "name": "R3",
+   "family": "B",
+   "font": "Arial Narrow",
+   "pt": 8,
+   "ids": [
+    "DI8-GS6QZ",
+    "OQ6-2DZ27",
+    "ZZB-SQGZK",
+    "DDD-B022I",
+    "IGI-ZGQZ2",
+    "O6D-556Q5",
+    "5O8-206IU",
+    "B5I-QBDDJ",
+    "6Q5-QDGIY",
+    "DZZ-BDBOB",
+    "BS8-Q110W",
+    "056-QZO5H"
+   ]
+  }
+ ]
+}

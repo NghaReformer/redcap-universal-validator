@@ -250,6 +250,20 @@ PAGES = [
         priority="0.6",
         related=("index",) + TAG_SLUGS[:2],
     ),
+    Page(
+        slug="camera-scan",
+        title="Scan QR codes and barcodes into REDCap fields in the browser",
+        heading="Camera scanning",
+        description=(
+            "A Scan button on REDCap fields reads QR codes, Data Matrix codes and barcodes with a "
+            "phone or computer camera, one code or a rack of tubes at a time, and checks each ID."
+        ),
+        nav_label="Camera scan",
+        keywords=("REDCap barcode", "REDCap QR code", "barcode scanner", "@BARCODE-APP",
+                  "specimen tracking", "camera scanning", "Data Matrix", "@UVALIDATE"),
+        priority="0.7",
+        related=("uvalidate", "install", "index"),
+    ),
 ]
 
 PAGES_BY_SLUG = {p.slug: p for p in PAGES}
