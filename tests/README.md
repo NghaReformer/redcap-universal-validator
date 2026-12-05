@@ -1006,26 +1006,44 @@ the project's Missing Data Codes, and the verdict for each: `none`, `match`,
 `missing` or `differs`. `confirm_php.php` holds `Logic::confirmVerdict` to it
 and `confirm_js.cjs` holds `QRID_confirmVerdict` to it, so the page and the
 audit agree on every pair, including trimmed spaces, letter case, digits only,
-numbers in more than one written form, and a long run of spaces, which each
-side must compare in one pass. `confirm_php.php` also covers the grammar, the
-registry entry and the report's sentences.
+numbers in more than one written form, digits of other scripts, Missing Data
+Codes in either entry, and a long run of spaces, which each side must compare
+in one pass: the long run is timed against many short ones, best of three, so
+a busy machine slows both alike. `confirm_php.php` also covers the grammar,
+the registry entry and the report's sentences.
 
 - `confirm_module_php.php` runs the field and dictionary hooks and the project
   pass on data dictionaries built for each refusal: an `of` that is missing,
-  of another type, on another form or the field itself, the record ID field,
-  two validations, an unmarked Identifier copy, fill tags, read-only and
-  hidden fields, ontology search, `@UVCOUNTER` and `@UVWRITEONCE`, piping of
-  the first entry, a first entry confirmed twice, a chain of second entries,
-  and a pair on two survey pages. It then runs the audit and the scan on
-  saved pairs.
+  of another type, on another form or the field itself, the record ID field
+  as either entry, two validations (`integer` among the number ones), an
+  unmarked Identifier copy, fill tags, any form of `@READONLY`, `@HIDDEN`,
+  `@HIDDEN-FORM`, `@HIDDEN-SURVEY` and `@HIDDEN-APP`, ontology search,
+  `@UVCOUNTER` and `@UVWRITEONCE`, piping of the first entry or of a field
+  REDCap works out from it, a `when` that reads either entry, a first entry
+  confirmed twice, a chain of second entries, and a pair on two survey
+  pages. It checks the fields worked out from the first entry the page is
+  told to hide (`confirmEcho`): calc fields, `@CALCTEXT`, `@CALCDATE`,
+  `@DEFAULT`, `@SETVALUE` and `@PREFILL`, in chains and in dictionary order.
+  It then runs the audit and the scan on saved pairs, in a longitudinal
+  project and on a repeating form too, with branching logic hiding either
+  field, Missing Data Codes that cannot be read, and each log mode.
 - `confirm_dom_js.cjs` boots `js/engine.js` on the two fields and checks the
-  four verdicts, the mask (natively and with the overlay), the Show button,
-  live piping hidden, `@PASSWORDMASK`, paste, drop and the browser's other
-  insertions refused and typing let through, copy and cut out of the hidden
-  entry refused, the count of misses, the tick, the save guard at each
-  `blockSave`, a second entry never left judged at save, `when`, hidden rows,
-  partial survey saves, and the rule's message escaped.
-- `confirm_mutations.py` applies 99 mutations to a copy of the code, one at
+  four verdicts, the mask through the browser's style methods and through
+  the fallback overlay (placed only while it hides, selected text kept
+  transparent), the Show button and its name, a new value pressing it off,
+  the second entry hidden while it is typed before the first, live piping
+  and the fields worked out from the first hidden, also when drawn later,
+  `@PASSWORDMASK`, paste, drop and the browser's suggested text refused while
+  the first holds a value and typing let through, copy, cut and drag out of
+  either entry refused until the two match, whatever the `when` gate says,
+  the count of misses, the tick, the save guard at each `blockSave`, a
+  second entry typed and saved without leaving it, the Enter key, a Missing
+  Data Code from REDCap's menu that makes the box read-only, branch
+  conflicts and deferred branches, values changed with no event and
+  branching logic run again, hidden rows, partial survey saves, status
+  regions written only when their text changes, and the rule's message
+  escaped. It never sees either value changed by the module.
+- `confirm_mutations.py` applies 171 mutations to a copy of the code, one at
   a time, and fails if the named suite still passes on any of them.
 
 ## `growth_*` — growth references (z-scores)

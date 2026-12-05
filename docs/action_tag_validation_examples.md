@@ -9,9 +9,9 @@ person entering data will see.
 Online Designer, or the `field_annotation` column of a data dictionary CSV. Tagging
 50 fields is one spreadsheet column and one upload. Four of the tags (`@UVALIDATE`,
 `@UVASSERT`, `@UVREQUIRED` and `@UVUNIQUE`) can also be set up in the module's
-Configure dialog. The other eight (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`,
-`@UVRANGE`, `@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER`) are action
-tags only. Dialog rules and tags mix freely on one field.
+Configure dialog. The other nine (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`,
+`@UVRANGE`, `@UVDELTA`, `@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER` and
+`@UVCONFIRM`) are action tags only. Dialog rules and tags mix freely on one field.
 
 ---
 
@@ -114,6 +114,7 @@ Not every tag has all three:
 | `@UVEXISTS` | refused | `record` or one `[field]` | yes |
 | `@UVWRITEONCE`, `@UVCOUNTER` | all defaults | none | yes |
 | `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`, `@UVDELTA`, `@UVJUSTIFY` | refused | none | JSON only |
+| `@UVCONFIRM` | refused | the first entry's `[field]` | yes |
 
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
@@ -127,14 +128,15 @@ non-compiling regex — each shows a configuration error on the tagged field and
 the problem. The module never fails silently.
 
 **`blockSave` is how strongly you enforce.** `@UVALIDATE`, `@UVASSERT`,
-`@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS` and `@UVDELTA`
-take it. `@UVRANGE` sets each of its two levels with `softBlock` and `hardBlock`.
+`@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVDELTA` and
+`@UVCONFIRM` take it. On `@UVCONFIRM` the default is `hard`; on the others it is
+`off`. `@UVRANGE` sets each of its two levels with `softBlock` and `hardBlock`.
 `@UVWRITEONCE` makes the field read-only instead, `@UVJUSTIFY` releases other
 rules, and `@UVCOUNTER` never holds a save; none of the three takes `blockSave`.
 
 | Value                 | Behavior                                         | Dialog label  |
 | --------------------- | ------------------------------------------------ | ------------- |
-| `off` *(default)* | Shows the message; the save proceeds             | Informational |
+| `off` *(default; `hard` on `@UVCONFIRM`)* | Shows the message; the save proceeds | Informational |
 | `confirm`           | Asks "save anyway?" — the user may override     | Advisory      |
 | `hard`              | Blocks the browser save until the value is fixed | Compulsory    |
 
@@ -4458,9 +4460,10 @@ bundled reference.
   `UNK` or `-99`. REDCap does not validate it and neither does `@UVRANGE`: the
   field is treated as blank, on the page, in the post-save audit and in the
   scan. Every other tag does the same, except `@UVREQUIRED`, which counts a
-  missing data code as an answer, and `@UVWRITEONCE` and `@UVCOUNTER`, which
+  missing data code as an answer, `@UVWRITEONCE` and `@UVCOUNTER`, which
   read the code as the value saved (a code saved over a locked value is a
-  change). In a `when` condition `=` and `<>` read the
+  change), and `@UVCONFIRM`, where a code in one entry is matched only by
+  the same code or a blank in the other. In a `when` condition `=` and `<>` read the
   code as written, as REDCap's branching logic does, and `<`, `>`, `<=` and `>=`
   get no answer from it, as from a blank field.
 - **Comma decimals.** On a field with comma-decimal validation
@@ -5857,11 +5860,13 @@ screen. The module never changes either value.
 ```
 
 `phone_confirm` is a second Text field on the same form as `phone`, with the
-same validation. Once `phone` holds a value, it shows as dots with a Show
-button beside it, and the note under `phone_confirm` reads "Type “Phone number”
+same validation. Once the person leaves `phone` holding a value that
+`phone_confirm` does not match, `phone` shows as dots with a Show button
+beside it, and the note under `phone_confirm` reads "Type “Phone number”
 again here, from the source. The first entry is hidden until the two match."
-(the first field's label). The two entries are compared when the person leaves
-`phone_confirm`:
+(the first field's label). A record that opens with `phone` saved and
+`phone_confirm` blank shows `phone` hidden from the start. The two entries
+are compared when the person leaves `phone_confirm`:
 
 - They match: `phone` shows again, and the note reads "✓ The two entries
   match."
@@ -5880,12 +5885,13 @@ again here, from the source. The first entry is hidden until the two match."
 @UVCONFIRM={"of":"[mobile]","compare":"digits"}
 ```
 
-With `"compare":"digits"` only the digits 0 to 9 are compared, so
+With `"compare":"digits"` only the digits are compared, so
 `677 12 34 56` and `677-123-456` match, and so do `+(237) 677 123` and
 `237677123`. A dialling prefix is digits too: `+237 677` and `00237 677`
-differ. An entry with no digit 0 to 9 is compared as text. A field with a
-number validation compares its entries as numbers already (below), so the
-module refuses `"digits"` there.
+differ. A digit of another script is kept as typed: a full-width `１` or an
+Arabic-Indic `١` does not match `1`. An entry with no digit is compared as
+text. A field with a number validation compares its entries as numbers
+already (below), so the module refuses `"digits"` there.
 
 ### Level 3 — paste, the save level, a condition, your own message
 
@@ -5899,18 +5905,40 @@ module refuses `"digits"` there.
 ```
 
 - `paste`: `"refuse"`, the default, refuses paste, drag and drop and the
-  browser's other ways of putting in text the person did not type into the
-  second field, with the note "Paste is turned off here: type the value.",
-  and turns the browser's autocomplete off on it. `"allow"` lets them
+  browser's other ways of putting in text the person did not type, suggested
+  text among them, into the second field while the first entry holds a
+  value. The note "Paste and suggested text are turned off here: type the
+  value." is added to the line under the field, and nothing is compared until
+  the person leaves it. Autocomplete is turned off on the second field, and
+  spell check too while the first entry holds a value. `"allow"` lets them
   through. A barcode reader that types the value as keys works either way.
-  Copy, cut and drag out of the hidden first entry are refused either way.
+- Copy, cut and drag out of either entry are refused until the two match,
+  whatever `paste` says, so a value typed once cannot be copied into the
+  other box.
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
-- `when`: the two entries are compared only while the condition holds.
+- `when`: the two entries are compared only while the condition holds. It
+  may not read either entry. Paste stays refused while it is false.
 - `message`: replaces the line "The two entries differ. Check the source and
-  type the second one again." It may be a map of language ids to texts.
+  type the second one again." It may be a map of language ids to texts
+  ([Level 4](#level-4--a-dose-with-the-note-in-two-languages)).
 - `caseSensitive`: letter case counts. Without it, A to Z compare without case,
   so `ab12` and `AB12` match.
+
+### Level 4 — a dose, with the note in two languages
+
+```text
+# on: dose_mg_confirm — the dose typed again from the prescription
+@UVCONFIRM={"of":"[dose_mg]","blockSave":"confirm","message":{"en":"The two doses differ. Read the prescription again.","fr":"Les deux doses diffèrent. Relisez la prescription."}}
+```
+
+`dose_mg` and `dose_mg_confirm` both have the validation `number`, so the
+entries compare as numbers: `2.5` matches `2.50` and `02.5`, and `25` does
+not. A dose that differs asks "Save anyway?" before the save goes through.
+In a project that uses Multi-Language Management the line shown while the
+doses differ is the text of the language on screen, and the audit log and
+the scan report use the first one listed, `en` here ([Messages in several
+languages](#messages-in-several-languages)).
 
 ### Semantics worth knowing
 
@@ -5921,30 +5949,44 @@ module refuses `"digits"` there.
   (`number_1dp` to `number_4dp` and the comma-decimal forms) the entries are
   compared as numbers: `5`, `5.0` and `05.00` match, `5.1` and `5.10` match,
   and on a comma-decimal field `5,5` matches `5.5`.
-- Nothing is compared while the first entry is blank or holds a Missing Data
-  Code. A second entry typed with no first entry is a difference, and so is a
-  Missing Data Code typed second against a value. A first entry with no second
-  entry is "not confirmed": the note asks for the second entry and the save is
-  held as for a difference.
+- A first entry that is blank or holds a Missing Data Code is never hidden.
+  A code in one entry is matched only by the same code or a blank in the
+  other: a value typed second against a code is a difference, and so is a
+  code typed second against a value. A Missing Data Code picked from the
+  "M" menu of the second field holds the save as a typed one does.
+- A second entry typed before the first is a difference while the first is
+  blank. It is hidden the same way, with its own Show button, and the line
+  under it reads "Type the first entry in “Phone number” too, from the
+  source. This entry is hidden until the two match."
+- A first entry with no second entry is "not confirmed": the note asks for
+  the second entry and the save is held as for a difference.
 - The entries are compared when the person leaves the second field, when the
-  person leaves the first field, and at save. They are never compared while a
-  field is being typed in. A second entry typed and never left is compared at
-  save.
+  person leaves the first field, and at save, by the Enter key too. They are
+  never compared while a field is being typed in. A second entry typed and
+  never left is compared at save.
 - Changing the first entry after a match hides it again, and the two are
   compared again.
 - The tick answers an entry the person just made. A record saved with two
   equal entries opens with no note.
-- The first entry is hidden only while it holds a value and the second entry
-  does not match it. Show shows the text, and pressing it again hides it. A
-  first field with `@PASSWORDMASK` is a password box already and gets no Show
-  button.
+- An entry is hidden only while the two do not match. Show shows its text,
+  and pressing it again hides it; a new value in the box presses it off. The
+  button is named for the field, such as "Show Phone number", for a screen
+  reader. A note under the hidden first entry reads "Hidden, so that the next
+  box is typed without looking at this one."
+- A first field with `@PASSWORDMASK` is a password box already and gets no
+  Show button; its live piping is hidden all the same.
 - The field's type is never changed, so REDCap's validation, date picker and
   branching logic go on working. Where the browser can hide the text of a box
-  it does so; elsewhere the text is made transparent and a row of dots is laid
-  over the box. REDCap's live piping of the first entry elsewhere on the page
-  is hidden while the first entry is. A screen reader is told "Hidden, so that
-  the next box is typed without looking at this one."
-- A pair in a row that branching logic hides is not compared.
+  it does so; elsewhere the text is made transparent, a row of dots is laid
+  over the box, and selected text stays transparent. While an entry is hidden
+  the browser offers no suggestions and no autocomplete for it.
+- What would show the first entry elsewhere on the page is hidden with it:
+  REDCap's live piping of the field, also when REDCap draws it later (a label
+  drawn again in another language), and the fields of the form that REDCap
+  works out from it: a calc field, `@CALCTEXT` or `@CALCDATE` that reads
+  `[phone]`, or a `@DEFAULT`, `@SETVALUE` or `@PREFILL` that pipes it.
+- A pair where branching logic hides either field is not compared, on the
+  page, in the post-save audit or in the scan.
 - On a survey, Previous Page and Save & Return Later are not held. On a survey
   shown one section per page, both fields must be in one section.
 - `@UVJUSTIFY` does not stand for `@UVCONFIRM`: a reason does not make two
@@ -5976,7 +6018,9 @@ module refuses `"digits"` there.
 @UVCONFIRM={"of":"[phone]","references":{"b":"[baseline_arm_1][phone]"}}
 ```
 
-Once the data dictionary is read, the module also refuses an `of` that is not a
+The module also refuses a `when` that reads either entry, since it would turn
+the comparison on or off by the values being compared. Once the data
+dictionary is read, it refuses an `of` that is not a
 field of the project, one that is not a Text field, one on another form, the
 field itself, and two fields with different validations. It refuses the record
 ID field as either entry, since the record ID is given before the form opens. A
@@ -5987,12 +6031,14 @@ itself (`@CALCTEXT`, `@CALCDATE`, `@DEFAULT`, `@SETVALUE`, `@PREFILL`, `@NOW`,
 `@TODAY` and their `-SERVER` and `-UTC` forms, `@USERNAME`, `@APPUSERNAME-APP`,
 `@LATITUDE`, `@LONGITUDE`, `@DOWNLOAD-COUNT`, `@LANGUAGE-CURRENT-FORM`,
 `@LANGUAGE-CURRENT-SURVEY`, MyCap's `@MC-PARTICIPANT-*` and `@MC-TASK-*`), a
-field with any form of `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM` or
-`@HIDDEN-SURVEY`, a field that searches an ontology, a field with `@UVCOUNTER`,
+field with any form of `@READONLY`, a field with `@HIDDEN`, `@HIDDEN-FORM`,
+`@HIDDEN-SURVEY` or `@HIDDEN-APP`, a field that searches an ontology, a field
+with `@UVCOUNTER`,
 which the module writes a number into, or a field with `@UVWRITEONCE`, since a
 slip in either entry could not be put right. The second field's label, field
-note, section header and `@PLACEHOLDER` may not pipe the first entry, which
-would show it beside the box where it is typed again. Once every rule is read,
+note, section header and `@PLACEHOLDER` may not pipe the first entry, nor a
+field REDCap works out from it, which would show it beside the box where it
+is typed again. Once every rule is read,
 the module refuses two fields that confirm the same first entry, an `of` that
 is itself a second entry, and, on a survey shown one section per page, a pair
 in two sections. These refusals read the two fields and the project, so the
@@ -7634,7 +7680,7 @@ and division by zero):
 
 The module's **Configure** dialog can set up four of the tags: `@UVALIDATE` (as
 *Single value* or *Pooled*), `@UVASSERT` (*Constraint*), `@UVREQUIRED` (*Required*)
-and `@UVUNIQUE` (*Unique*). The other eight exist only as action tags. A dialog rule
+and `@UVUNIQUE` (*Unique*). The other nine exist only as action tags. A dialog rule
 takes one message text; a message per language needs the tag. Use the dialog when one
 rule covers many fields, when you want a rule that is not tied to the data dictionary,
 or when a designer should not edit annotations.
@@ -7940,11 +7986,11 @@ the counter.
 
 | Key             | Type          | Default      | Notes |
 | --------------- | ------------- | ------------ | ----- |
-| `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM` or `@HIDDEN-SURVEY`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
-| `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits 0 to 9 alone; not on a field with a number validation |
-| `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and autocomplete in the second field; `allow` lets them through. Copy, cut and drag out of the hidden first entry are refused either way |
+| `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
+| `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
+| `paste`         | string        | `refuse`     | `refuse` turns off paste, drop, suggested text and autocomplete in the second field while the first holds a value; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
 | `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
-| `when`          | string        | *(none)*     | Compared only while the condition holds |
+| `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
 | `caseSensitive` | boolean       | `false`      | Letter case counts |
 
@@ -8201,6 +8247,7 @@ The separators `,` `_` `-` are interchangeable, and each numeric shorthand also 
 @UVCONFIRM={"of":"[mobile]","compare":"digits"}                    spaces, dashes and brackets do not count
 @UVCONFIRM={"of":"[sample_id]","paste":"allow"}                    paste allowed in the second field
 @UVCONFIRM={"of":"[national_id]","when":"[has_id]='1'"}            only while the condition holds
+@UVCONFIRM={"of":"[dose_mg]","blockSave":"confirm"}                a dose; the save asks first
 
 # ── Events, repeating instruments, bindings (feature must be enabled) ────────
 @UVASSERT={"assert":"[weight]>=[baseline_arm_1][weight]"}

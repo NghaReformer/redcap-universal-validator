@@ -1488,6 +1488,37 @@ a scan whose findings all have a reason counts no open violations.
 Annotation-only; see the README section and
 [`action_tag_validation_examples.md`](action_tag_validation_examples.md#uvjustify--values-saved-with-a-reason).
 
+**Can a value copied from a source be typed twice and compared?**
+Yes. Put `@UVCONFIRM=[phone]` on a second Text field, `phone_confirm`, on the
+same form as `phone` and with the same validation. This is not REDCap's Double
+Data Entry, where two people each enter a whole record: one person types the
+fields you choose twice, on one record. Once the person leaves `phone` holding
+a value that `phone_confirm` does not match, `phone` is hidden with a Show
+button beside it, and a note under `phone_confirm` asks for the value again,
+from the source. The two are compared when the person leaves either field and
+at save. While they differ the save is held (`blockSave` `"hard"` is the
+default for this tag; `"confirm"` asks first and `"off"` only warns). A match
+shows `phone` again with a tick. A second entry typed before the first is
+hidden the same way until the first is typed. Paste, drag and drop and the
+browser's suggested text are refused in the second field while the first holds
+a value (`"paste":"allow"` lets them through), and copy, cut and drag out of
+either field are refused until the two match. `"compare":"digits"` compares
+only the digits, so `677 12 34 56` and `677-123-456` match; on a field with a
+number validation the entries compare as numbers. A missing data code in one
+entry is matched only by the same code or a blank in the other. Live piping of
+`phone` elsewhere on the form, and fields REDCap works out from it, such as a
+calc field or `@CALCTEXT` that reads it, are hidden while `phone` is. A pair
+where branching logic hides either field is not compared. The post-save audit
+logs a pair that differs, or a first entry with no second, and the scan lists
+it as "Entries differ" or "Not confirmed", so an import of two different
+values is found. The module refuses a pair it cannot keep apart: two forms, a
+field that is not Text, different validations, the record ID field, a field
+REDCap fills in, a read-only or hidden field, a label, note or
+`@PLACEHOLDER` of the second field that pipes the first, and a `when` that
+reads either entry. The module never changes either value. Annotation-only;
+see the README section and
+[`action_tag_validation_examples.md`](action_tag_validation_examples.md#uvconfirm--values-typed-twice).
+
 **Can a child's weight or height be checked against the WHO growth standards?**
 Yes. Give `@UVRANGE` a `reference` and the limits apply to the z-score for the
 child's sex and age:
@@ -1642,7 +1673,9 @@ an answer, so a field marked "unknown" is not reported as missing. A code in an
 compares with also counts as blank. `@UVWRITEONCE` locks no code, so a field
 marked "unknown" can be filled in later, and reports a code saved over a
 locked value as a clearing. A code in a `@UVJUSTIFY` reason field gives no
-reason.
+reason. `@UVCONFIRM` reads a code in either entry as written: it is matched
+only by the same code or a blank in the other entry, so a value typed second
+against a code is a difference, and so is a code typed second against a value.
 In a `when` condition, an `@UVASSERT` expression or an `@UVEXISTS` `where`,
 `=` and `<>` read the code as written, the way REDCap's branching logic reads
 it: `[visit_date]<>'UNK'` in `when` leaves such records out. On a date field a
