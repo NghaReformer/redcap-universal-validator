@@ -6647,10 +6647,10 @@ class UniversalValidator extends AbstractExternalModule
     private function findingsCheck(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
         $out = ['invalid' => [], 'unconfigurable' => []];
-        $algo    = isset($rule['algorithm']) && $rule['algorithm'] !== '' ? $rule['algorithm'] : 'iso7064_mod37_36';
-        $source  = isset($rule['source']) && $rule['source'] !== '' ? $rule['source'] : 'normalized_id';
-        $strip   = isset($rule['strip']) ? $rule['strip'] : "-/ _|\\";
-        $pattern = isset($rule['idPattern']) ? $rule['idPattern'] : null;
+        // ONE config array for both verdicts: the single and pooled twins
+        // read the same keys, so there is no second argument list to keep in
+        // step when a rule gains an option.
+        $vcfg = CheckCharacter::ruleConfig($rule);
         $unconfigurable = []; $notChecked = []; $tooLong = []; $scanCap = 0;
         foreach ($rule['fields'] as $field) {
             if (isset($dupes[$field])) continue;
@@ -6658,19 +6658,6 @@ class UniversalValidator extends AbstractExternalModule
             $value = isset($values[$field]) ? $values[$field] : null;
             // blank as the browser sees it: input.value.trim() === "" (VAL-3)
             if ($value === null || CheckCharacter::browserTrim($value) === '') continue;
-            // ONE config array for both verdicts: the single and pooled twins
-            // read the same keys, so there is no second argument list to keep in
-            // step when a rule gains an option.
-            $vcfg = [
-                'algorithm'   => $algo, 'source' => $source, 'strip' => $strip,
-                'idPattern'   => $pattern,
-                'alternates'  => isset($rule['alternates']) ? $rule['alternates'] : null,
-                'keepChars'   => isset($rule['keepChars']) ? $rule['keepChars'] : '',
-                'idLengths'   => isset($rule['idLengths']) ? $rule['idLengths'] : null,
-                'idMinLen'    => isset($rule['idMinLen']) ? $rule['idMinLen'] : null,
-                'idMaxLen'    => isset($rule['idMaxLen']) ? $rule['idMaxLen'] : null,
-                'expectedIds' => isset($rule['expectedIds']) ? $rule['expectedIds'] : null,
-            ];
             $res = ($type === 'pooled')
                 ? CheckCharacter::validatePooledField($vcfg, $value)
                 : CheckCharacter::validateSingleField($vcfg, $value);
@@ -6693,7 +6680,7 @@ class UniversalValidator extends AbstractExternalModule
                 $tooLong[] = $field;
                 $scanCap = (int) $res['cap'];
             } elseif (empty($res['ok'])) {
-                $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => $algo, 'type' => $type,
+                $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => $vcfg['algorithm'], 'type' => $type,
                                      'reason' => isset($res['reason']) ? $res['reason'] : ''];
             }
         }
@@ -6831,6 +6818,99 @@ class UniversalValidator extends AbstractExternalModule
             if (count($out) >= self::SHARED_REFERENCE_FIELDS_MAX) break;
         }
         return $out;
+    }
+
+    /**
+     * The folder CodeScanner::assets() looks in, null for the module folder.
+     * Only tests/hook_php.php sets it, to stand for a deploy that lost a file.
+     */
+    private $scanAssetDir = null;
+
+    /**
+     * The camera scan buttons of a page and what goes with them
+     * (php/CodeScanner.php), [] for a page with none of it:
+     *   scanFields   field => {mode, separator?}, the fields with a button
+     *   scanner      asset name => URL of each file the page loads on the first press
+     *   scannerText  the project setting camera-scan-text as CodeScanner::texts()
+     *                keeps it, language id => key => text; scannerTextProblems
+     *                names what it refused (the page writes it to the console)
+     *   enterFields  field => separator, the pooled fields whose text box puts
+     *                the separator on Enter
+     *   scanWarnings field => [sentence, ...], wrong "scan" or "enter" values
+     * The buttons need the system setting camera-scan-disabled unticked and
+     * every file in the module folder; Enter and the warnings do not, since a
+     * hand-held scanner types into the box with or without a camera button.
+     * A fault here costs these only: typing and every check go on as before.
+     * A read-only or locked form is left to the page, which shows no button
+     * on a box it cannot write (QRID_cannotEdit), so no lock is read here.
+     *
+     * The warnings stay off a survey page, as configuration errors do: a
+     * respondent cannot act on them.
+     *
+     * @param array $rules the page's rules before clientShape, which drops "scan" and "enter"
+     */
+    private function scanButtons(array $rules, $pid, $instrument, $survey = false)
+    {
+        if (!$rules || $pid === null) return [];
+        try {
+            $dd = $this->dataDictionary($pid);
+            if (!$dd) return [];
+            $onPage = $this->fieldsOnInstrument($pid, $instrument);
+            $types = [];
+            foreach ($dd as $name => $meta) {
+                if ($onPage !== null && !isset($onPage[$name])) continue;
+                if (is_array($meta) && isset($meta['field_type']) && is_string($meta['field_type'])) $types[$name] = $meta['field_type'];
+            }
+            $found = CodeScanner::fields($rules, $types, $this->projectFlag('camera-scan-hide-all', $pid));
+            $out = [];
+            if ($found['enter']) $out['enterFields'] = $found['enter'];
+            if ($found['warnings'] && !$survey) $out['scanWarnings'] = $found['warnings'];
+            if (!$found['fields'] || $this->systemFlag('camera-scan-disabled')) return $out;
+            $assets = CodeScanner::assets($this->scanAssetDir !== null ? $this->scanAssetDir : __DIR__);
+            if ($assets === null) return $out;
+            $urls = [];
+            foreach ($assets as $name => $path) $urls[$name] = $this->stampedUrl($path);
+            $out['scanFields'] = $found['fields'];
+            $out['scanner'] = $urls;
+            $words = CodeScanner::texts($this->projectText('camera-scan-text', $pid));
+            if ($words['texts']) $out['scannerText'] = $words['texts'];
+            if ($words['problems']) $out['scannerTextProblems'] = $words['problems'];
+            return $out;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::scanButtons');
+            return [];
+        }
+    }
+
+    /** A text project setting; null when blank or unreadable. */
+    private function projectText($key, $pid)
+    {
+        try {
+            $v = $this->getProjectSetting($key, $pid);
+            return is_string($v) && trim($v) !== '' ? $v : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** A checkbox project setting; false when blank or unreadable. */
+    private function projectFlag($key, $pid)
+    {
+        try {
+            return in_array($this->getProjectSetting($key, $pid), [true, 1, '1', 'true'], true);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** A checkbox system setting; false when blank or unreadable. */
+    private function systemFlag($key)
+    {
+        try {
+            return in_array($this->getSystemSetting($key), [true, 1, '1', 'true'], true);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** Project setting quiet-ok: the page shows no line for a field that passes. */
@@ -7388,6 +7468,16 @@ class UniversalValidator extends AbstractExternalModule
         // The project's debug setting loads the readable source, whose stack
         // traces name the engine's own functions.
         $path = $this->debugEnabled($pid) ? 'js/engine.js' : self::servedEngine(__DIR__);
+        return $this->stampedUrl($path);
+    }
+
+    /**
+     * The URL of module file $path (relative to the module folder) with a ?v=
+     * that changes whenever the file does, so a browser never runs a cached
+     * copy of an older file beside a newer engine.
+     */
+    private function stampedUrl($path)
+    {
         $url = $this->getUrl($path);
         $file = __DIR__ . '/' . $path;
         $stamp = self::CONFIG_SHAPE . '.' . (int) @filemtime($file) . '.' . (int) @filesize($file);
@@ -7590,6 +7680,11 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($config['rules'] as $i => $r) {
             if (is_array($r) && array_key_exists('_origin', $r)) unset($config['rules'][$i]['_origin']);
         }
+        // The camera scan buttons and Enter in pooled boxes, read from each
+        // rule's "scan" and "enter" before clientShape below drops them
+        // (serverKeys): the page gets the answer per field, not the rules'
+        // votes (php/CodeScanner.php).
+        $config += $this->scanButtons($config['rules'], $pid, $instrument, $context === 'survey');
         $config['rules'] = self::hoistChoicesAll($config['rules']);
         // Where an @UVEXISTS lookup searches stays on the server: the endpoint
         // re-reads it from the stored rule, so the page never needs it. The
@@ -9653,9 +9748,9 @@ class UniversalValidator extends AbstractExternalModule
         // else instead of warning or letting it reach the engine.
         foreach (['rule-type', 'fields-csv', 'when', 'case-sensitive', 'assert', 'assert-exact', 'message',
                   'unique-with', 'unique-also', 'unique-scope', 'unique-surveys', 'algorithm', 'source',
-                  'suggest-fix', 'pattern', 'alternates-json', 'strip',
+                  'suggest-fix', 'camera-scan-hide', 'pattern', 'alternates-json', 'strip',
                   'keep-chars', 'id-lengths', 'id-min-len', 'id-max-len',
-                  'expected-count', 'block-save'] as $k) {
+                  'expected-count', 'enter-saves', 'block-save'] as $k) {
             if (isset($s[$k]) && !is_scalar($s[$k])) unset($s[$k]);
         }
         // The rule KIND decides which boxes apply and which field types are
@@ -9899,6 +9994,18 @@ class UniversalValidator extends AbstractExternalModule
         if (isset($s['suggest-fix']) && in_array($s['suggest-fix'], [true, 'true', '1', 1], true)) {
             $rule['suggestFix'] = true;
         }
+        // The camera scan button is on by default (php/CodeScanner.php); the
+        // dialog's checkbox can only take it off, as "scan":false does in a tag.
+        if (isset($s['camera-scan-hide']) && in_array($s['camera-scan-hide'], [true, 'true', '1', 1], true)) {
+            $rule[CodeScanner::KEY] = false;
+        }
+        // Enter in a pooled field's text box puts the separator at the caret
+        // (CodeScanner); the checkbox leaves Enter to REDCap, as "enter":"save"
+        // does in a tag. A box ticked on another rule type is ignored, like
+        // the other pooled-only boxes.
+        if ($ruleType === 'pooled' && isset($s['enter-saves']) && in_array($s['enter-saves'], [true, 'true', '1', 1], true)) {
+            $rule[CodeScanner::ENTER_KEY] = 'save';
+        }
 
         // Strict validation of the numeric controls: a bad value becomes a
         // visible per-rule config error instead of being silently coerced
@@ -9996,6 +10103,11 @@ class UniversalValidator extends AbstractExternalModule
             if ($zone !== '' && !self::isClockZone($zone)) {
                 $errors[] = 'Time zone for @UVWINDOW "notFuture": "' . $zone . '" is not a time zone name. '
                     . 'Use a name such as Africa/Douala or Europe/London, or leave it blank to use the time zone of the server.';
+            }
+            if (isset($settings['camera-scan-text']) && is_string($settings['camera-scan-text'])) {
+                foreach (CodeScanner::texts($settings['camera-scan-text'])['problems'] as $p) {
+                    $errors[] = 'Camera scan wording (camera-scan-text): ' . $p;
+                }
             }
             $clean = [];    // assembled live rules, for the cross-rule check below
             $rowNums = [];  // their 1-based dialog row numbers, for messages
@@ -10150,8 +10262,8 @@ class UniversalValidator extends AbstractExternalModule
         $keys = ['references-json', 'rule-note', 'rule-type', 'fields', 'fields-csv', 'when', 'case-sensitive', 'assert', 'assert-exact', 'message',
                  'unique-with', 'unique-also', 'unique-scope', 'unique-surveys',
                  'algorithm', 'source',
-                 'suggest-fix', 'pattern', 'alternates-json', 'strip', 'keep-chars', 'id-lengths', 'id-min-len', 'id-max-len',
-                 'expected-count', 'block-save'];
+                 'suggest-fix', 'camera-scan-hide', 'pattern', 'alternates-json', 'strip', 'keep-chars', 'id-lengths', 'id-min-len', 'id-max-len',
+                 'expected-count', 'enter-saves', 'block-save'];
         $n = count($settings['rules']);
         foreach ($keys as $k) {
             if (isset($settings[$k]) && is_array($settings[$k])) $n = max($n, count($settings[$k]));
@@ -14013,12 +14125,13 @@ class UniversalValidator extends AbstractExternalModule
      * whether this request has said that the counter tables are missing or
      * that a save ran inside a transaction (counterTablesMissing,
      * counterInTransactionLogged), with the counters' log reader a test pins
-     * (counterLogOverride).
+     * (counterLogOverride), and the folder the camera scanner's files are
+     * looked for in, which a test pins (scanAssetDir).
      */
     const SCAN_NOT_MEMOS = ['existsIndexCap', 'clockOverride', 'valueStampsOverride', 'returnQueue', 'surveySave', 'pageHookFailed',
         'returnBarred', 'valueHistoryOverride', 'roleBookOverride', 'auditPid', 'uniqueAuditPlan', 'uniqueAuditReads',
         'scanJustified', 'missingLogged', 'judgedClock', 'judgedSettled', 'liveReadSkipped', 'parseCacheMinMs', 'pageRead',
-        'counterTablesMissing', 'counterInTransactionLogged', 'counterLogOverride'];
+        'counterTablesMissing', 'counterInTransactionLogged', 'counterLogOverride', 'scanAssetDir'];
 
     /** Every SCAN_MEMOS property back to its declared default. */
     private function resetScanMemos()

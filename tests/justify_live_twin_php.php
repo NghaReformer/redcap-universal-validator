@@ -796,6 +796,13 @@ namespace {
     $pages['labels'] = $LABELS;
     $pages['types'] = $TYPES;
     $pages['sections'] = $SECTIONS;
+    // The camera scanner's file URLs carry each file's time and size (?v=),
+    // which differ between two checkouts of the same commit: the file holds
+    // a fixed stamp in their place.
+    foreach ($pages as $k => $v) {
+        if (!is_array($v) || !isset($v['scanner']) || !is_array($v['scanner'])) continue;
+        foreach ($v['scanner'] as $a => $u) $pages[$k]['scanner'][$a] = preg_replace('/([?&]v=)[^&]*/', '$1stamp', (string) $u);
+    }
     $json = json_encode($pages, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
     $file = __DIR__ . '/justify_live_pages.json';
     if (in_array('--write', $argv ?? [], true)) {

@@ -849,6 +849,9 @@
      object — a field named "constructor" or "toString" must not inherit
      prototype members and corrupt lookups (COR-005). */
   var UV_validators = Object.create(null);
+  /* field => the variants of its pooled rule (QRIDPooledInit), so the camera
+     scanner reads a value's IDs with the rule that applies now (QRID_scanPooled) */
+  var UV_pooledVariants = Object.create(null);
   /* The public registry (INSPIREUniversalValidator.validators) keeps one
      entry per field. Modes compose on one field (@UVRANGE and @UVDELTA on a
      weight), and each used to overwrite the entry the last one wrote, so
@@ -11132,6 +11135,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       configError: configError } };
   UV_lastPooled = api;                                 /* namespace .lastPooled */
   (QRID_MULTI_CONFIG.fields || []).forEach(function(f){
+    UV_pooledVariants[f] = VS;
     if(IS_BRANCH){
       QRID_registerValidator(f, { type: "pooled", branch: true,
         branches: VS.all.map(function(V){ return { when: V.when, mode: V.mode, parse: V.parse, clean: V.clean }; }),
@@ -11568,6 +11572,459 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
   if(startsLater) document.addEventListener("DOMContentLoaded", QRID_lookupsClose);
 })();
 
+/* ---- the camera scan button (php/CodeScanner.php; plan
+   reports/camera-scan-plan-2026-12-04.md, Part A) -----------------------------
+   The server names the fields that get a button (config.scanFields: field =>
+   {mode, separator}) and the files the scanner loads (config.scanner: name =>
+   URL). The engine puts a "Scan" button beside each such box and loads
+   js/camera.js and js/scanner.js on the first press; the decoder loads from
+   there. The box itself is never touched: typing, pasting and hand-held
+   scanners work as before, and a box that cannot be edited gets no button.
+   The camera is asked for inside the click (iOS wants it there), before the
+   scripts load, and the scanner takes over the request. A single-value field
+   ("single") takes one code in place of its value; a pooled field
+   ("multiple") takes codes one after another, each added after the
+   separator.
+   Apart from the buttons, the server names the pooled fields whose text box
+   puts the separator on Enter instead of saving the form (config.enterFields:
+   field => separator), so a hand-held scanner that ends each code with Enter
+   fills a rack without saving after the first tube. That holds with or
+   without a camera button, on http too; "enter":"save" on a rule leaves the
+   field's Enter to REDCap. config.scanWarnings names fields whose "scan" or
+   "enter" is wrong: the page shows them under the field, on staff pages only. */
+var QRID_SCAN_MODES = { single: true, multiple: true };
+/* What the first press asks of the camera; js/camera.js asks the same when
+   the person switches cameras. ideal, never exact: a laptop has no back camera. */
+var QRID_SCAN_VIDEO = { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } };
+/* The files a press needs, by the names php/code_scanner.json gives them. */
+var QRID_SCAN_ASSETS = ["camera", "scanner", "worker", "decoder", "wasm"];
+var QRID_scanMade = Object.create(null);    /* field => {input, button} */
+var QRID_enterMade = Object.create(null);   /* field => {input, separator}: Enter adds the separator */
+var QRID_scanScriptsLoading = null;         /* the promise of camera.js + scanner.js */
+var QRID_scanNoted = false;
+/* A scan dialog is open, or its scripts are loading: one camera at a time
+   on the page, whichever field's button is pressed. */
+var QRID_scanBusy = false;
+/* The words of the button and the dialog in the page's language. The English
+   is given where each is used; the project setting camera-scan-text sends
+   other wording as config.scannerText, language id (lower case, as Multi-
+   Language Management names it, or "default" for every language) => key =>
+   text, checked by php/CodeScanner.php against php/scanner_text.json. {name}
+   takes vars.name. js/camera.js and js/scanner.js ask through scanText. */
+function QRID_scanText(key, def, vars){
+  var t = def;
+  var all = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scannerText;
+  if(all && typeof all === "object" && !Array.isArray(all)){
+    var map = {}, have = false;
+    for(var lang in all){
+      if(!Object.prototype.hasOwnProperty.call(all, lang)) continue;
+      var tbl = all[lang];
+      if(tbl && typeof tbl === "object" && Object.prototype.hasOwnProperty.call(tbl, key) && typeof tbl[key] === "string" && tbl[key] !== ""){
+        map[lang] = tbl[key];
+        have = true;
+      }
+    }
+    if(have) t = QRID_pickText(Object.prototype.hasOwnProperty.call(map, "default") ? map["default"] : def, map);
+  }
+  return String(t).replace(/\{([A-Za-z0-9_]+)\}/g, function(m, k){
+    return vars && Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m;
+  });
+}
+/* config.scanFields and config.scanner as the page can use them, or null. */
+function QRID_scanConfig(cfg){
+  if(!cfg || !cfg.scanFields || typeof cfg.scanFields !== "object" || Array.isArray(cfg.scanFields)) return null;
+  if(!cfg.scanner || typeof cfg.scanner !== "object") return null;
+  for(var i = 0; i < QRID_SCAN_ASSETS.length; i++){
+    if(typeof cfg.scanner[QRID_SCAN_ASSETS[i]] !== "string" || !cfg.scanner[QRID_SCAN_ASSETS[i]]) return null;
+  }
+  return { fields: cfg.scanFields, assets: cfg.scanner };
+}
+/* The text box of a field: the first input that is not hidden, or a textarea. */
+function QRID_scanInput(name){
+  var els = document.getElementsByName ? document.getElementsByName(name) : [];
+  for(var i = 0; i < els.length; i++){
+    var tag = (els[i].tagName || "").toLowerCase();
+    if(tag === "textarea") return els[i];
+    if(tag === "input" && String(els[i].type || "text").toLowerCase() !== "hidden") return els[i];
+  }
+  return null;
+}
+/* Whether the person may write the box now. Unlike QRID_cannotEdit, the
+   write-once lock's own read-only state counts: a locked field gets no button. */
+function QRID_scanEditable(input, name){
+  if(QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.formReadOnly === true) return false;
+  if(input.disabled || input.readOnly || UV_LOCKED[name] === true) return false;
+  return !(input.getAttribute && input.getAttribute("aria-readonly") === "true");
+}
+/* Show each button only beside a box the person can write. Asked at start,
+   once the page has loaded (REDCap applies @READONLY in its own start-up),
+   and on every press. The box names the shortcut (aria-keyshortcuts, and a
+   sentence in its description) only while the button shows. */
+function QRID_scanSync(){
+  for(var name in QRID_scanMade){
+    var m = QRID_scanMade[name];
+    var on = QRID_scanEditable(m.input, name);
+    m.button.hidden = !on;
+    m.button.style.display = on ? "" : "none";
+    QRID_scanShortcut(m, on);
+  }
+}
+/* The box's own description gains or loses the shortcut sentence's id; the
+   other ids there (the check's own line) are left as they are. */
+function QRID_scanShortcut(m, on){
+  var input = m.input;
+  if(!input.setAttribute || !m.hint) return;
+  var ids = String(input.getAttribute("aria-describedby") || "").split(/\s+/).filter(function(x){ return x && x !== m.hint.id; });
+  if(on) ids.push(m.hint.id);
+  if(ids.length) input.setAttribute("aria-describedby", ids.join(" ")); else input.removeAttribute("aria-describedby");
+  if(on) input.setAttribute("aria-keyshortcuts", "Alt+ArrowDown"); else input.removeAttribute("aria-keyshortcuts");
+}
+/* The variant of a pooled field's rule that applies now, or null: no pooled
+   rule, none or two of its branches apply, a deferred branch, or a
+   configuration error. The scanner reads values with it, so "already in
+   this field" and "4 of 4" are what the check under the box says. */
+function QRID_scanPooled(name){
+  var vs = UV_pooledVariants[name];
+  if(!vs || vs.configError) return null;
+  var act;
+  try { act = QRID_activeVariants(vs); } catch(e){ return null; }
+  if(!act || act.length !== 1) return null;
+  var V = act[0];
+  return (V && !V.deferred && !V.configError && typeof V.parse === "function") ? V : null;
+}
+/* The IDs the rule that applies now reads in text: [{id, valid}], or null. */
+function QRID_scanMembers(name, text){
+  var V = QRID_scanPooled(name);
+  if(!V) return null;
+  var segs = V.parse(String(text == null ? "" : text));
+  if(!segs) return null;                      /* over the rule's length budget */
+  var out = [];
+  for(var i = 0; i < segs.length; i++) if(segs[i].type === "id") out.push({ id: segs[i].id, valid: segs[i].valid === true });
+  return out;
+}
+/* Whether text ends where a separator would go already: empty, or its last
+   character is one of the separator's (none can belong to an ID). */
+function QRID_scanAtBreak(text, sep){
+  return text === "" || sep.indexOf(text.charAt(text.length - 1)) >= 0;
+}
+/* Enter in the text box of a pooled field (config.enterFields): the
+   separator at the caret, not REDCap's save (plan, section 5). Listened for
+   on window in the capture phase, so it runs before REDCap's own keydown
+   handler and before the save guard notes the key (QRID_watchEnter). Only a
+   bare Enter in a box the person may write; a textarea's Enter is already a
+   line break. A separator added fires "input" and "change", as a scan
+   does, so calculations, branching and REDCap's unsaved-changes prompt see
+   it (review P3-5). */
+function QRID_scanEnter(e){
+  if(!e || e.defaultPrevented) return;
+  if(!(e.key === "Enter" || e.keyCode === 13)) return;
+  if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+  var t = e.target, name = null;
+  for(var n in QRID_enterMade){
+    if(QRID_enterMade[n].input === t){ name = n; break; }
+  }
+  if(name === null || !QRID_scanEditable(t, name)) return;
+  if(typeof e.preventDefault === "function") e.preventDefault();
+  if(typeof e.stopPropagation === "function") e.stopPropagation();
+  /* at the end of any selection: Enter never deletes what was typed */
+  var sep = QRID_enterMade[name].separator, v = String(t.value || "");
+  var at = typeof t.selectionEnd === "number" ? t.selectionEnd : v.length;
+  var before = v.slice(0, at), after = v.slice(at);
+  var add = QRID_scanAtBreak(before, sep) ? "" : sep;      /* nothing to separate, or a separator is there */
+  if(add) t.value = before + add + after;
+  at += add.length;
+  try { if(typeof t.setSelectionRange === "function") t.setSelectionRange(at, at); } catch(x){}
+  if(add && typeof t.dispatchEvent === "function" && typeof Event === "function"){
+    try { t.dispatchEvent(new Event("input", { bubbles: true })); } catch(x2){}
+    try { t.dispatchEvent(new Event("change", { bubbles: true })); } catch(x3){}
+  }
+}
+var QRID_scanEnterOn = false;
+/* Bind Enter in every text box config.enterFields names, once per field.
+   Needs no camera, no https and no scan button. */
+function QRID_enterBoot(){
+  var ef = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.enterFields;
+  if(!ef || typeof ef !== "object" || Array.isArray(ef)) return;
+  for(var name in ef){
+    if(!Object.prototype.hasOwnProperty.call(ef, name) || QRID_enterMade[name]) continue;
+    if(typeof ef[name] !== "string" || ef[name] === "") continue;
+    var input = QRID_scanInput(name);
+    if(!input || (input.tagName || "").toLowerCase() !== "input") continue;
+    QRID_enterMade[name] = { input: input, separator: ef[name] };
+    if(!QRID_scanEnterOn){
+      QRID_scanEnterOn = true;
+      var host = (typeof window !== "undefined" && typeof window.addEventListener === "function") ? window : document;
+      host.addEventListener("keydown", QRID_scanEnter, true);
+    }
+  }
+}
+/* A line under each field whose "scan" or "enter" is wrong
+   (config.scanWarnings: field => [sentence, ...]). Amber, not the red of a
+   configuration error: the field's checks run as usual. Staff pages only;
+   the server sends none to a survey. */
+function QRID_scanWarnBoot(){
+  var sw = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scanWarnings;
+  if(QRID_IS_SURVEY || !sw || typeof sw !== "object" || Array.isArray(sw)) return;
+  for(var name in sw){
+    if(!Object.prototype.hasOwnProperty.call(sw, name) || !Array.isArray(sw[name]) || !sw[name].length) continue;
+    var input = QRID_findField(name) || QRID_findAnchor(name);
+    if(!input || !input.parentNode) continue;
+    var id = QRID_msgId(name) + "-scanwarn";
+    if(document.getElementById(id)) continue;
+    var msg = document.createElement("div");
+    msg.id = id;
+    msg.className = "uv-scan-warning";
+    msg.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
+      "font-size:13px;font-family:inherit;border:1px solid #e6c88a;background:#fff8e6;color:#7a4f00";
+    msg.textContent = "\u26A0 Validator configuration warning: " + sw[name].join(" ");
+    var made = QRID_scanMade[name], after = (made && made.hint && made.hint.parentNode === input.parentNode) ? made.hint : input;
+    input.parentNode.insertBefore(msg, after.nextSibling);
+    if(input.setAttribute && input.getAttribute){
+      var desc = input.getAttribute("aria-describedby") || "";
+      input.setAttribute("aria-describedby", desc ? desc + " " + id : id);
+    }
+  }
+}
+function QRID_scanNote(text){
+  if(!QRID_scanNoted && typeof console !== "undefined" && console.info) console.info("Universal REDCap Validation Toolkit: " + text);
+  QRID_scanNoted = true;
+}
+/* Load camera.js, then scanner.js, once per page; a failed load is asked
+   again on the next press. */
+function QRID_scanScripts(assets){
+  var ns = window.INSPIREUniversalValidator;
+  if(ns && ns.scanner && typeof ns.scanner.open === "function") return Promise.resolve(ns.scanner);
+  if(QRID_scanScriptsLoading) return QRID_scanScriptsLoading;
+  function load(src){
+    return new Promise(function(ok, no){
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = false;
+      s.onload = function(){ ok(); };
+      s.onerror = function(){ no(new Error("did not load: " + src)); };
+      (document.head || document.body).appendChild(s);
+    });
+  }
+  QRID_scanScriptsLoading = load(assets.camera).then(function(){ return load(assets.scanner); }).then(function(){
+    var api = window.INSPIREUniversalValidator && window.INSPIREUniversalValidator.scanner;
+    if(!api || typeof api.open !== "function") throw new Error("the scanner did not start");
+    return api;
+  });
+  QRID_scanScriptsLoading.then(null, function(){ QRID_scanScriptsLoading = null; });
+  return QRID_scanScriptsLoading;
+}
+/* A short line under the button: why the scanner cannot start at all, or,
+   after a read, what went into the box (a status region, so a screen reader
+   says it once the dialog has gone). */
+function QRID_scanSay(m, text, ok){
+  if(!m.note){
+    m.note = document.createElement("span");
+    m.note.className = "uv-scan-note";
+    m.note.setAttribute("role", "status");
+    if(m.button.parentNode) m.button.parentNode.insertBefore(m.note, m.button.nextSibling);
+  }
+  m.note.style.cssText = "display:block;font-size:12px;margin-top:2px;color:" + (ok ? "#3c763d" : "#a94442");
+  m.note.textContent = text;
+}
+/* Whether the page may use the camera at all: false where its permissions
+   policy forbids it (a Permissions-Policy header, or an iframe without
+   allow="camera"). A browser that cannot tell says yes. */
+function QRID_scanCameraAllowed(){
+  try {
+    var pp = document.permissionsPolicy || document.featurePolicy;
+    if(pp && typeof pp.allowsFeature === "function") return pp.allowsFeature("camera") !== false;
+  } catch(e){}
+  return true;
+}
+/* Open the scanner for one field. The camera is asked for here, inside the
+   person's click or key press; the scanner shows why when it was refused. */
+function QRID_scanOpen(name){
+  var sc = QRID_scanConfig(QRID_COMBINED_CONFIG), m = QRID_scanMade[name];
+  if(!sc || !m || m.busy || QRID_scanBusy) return false;
+  QRID_scanSync();
+  if(!QRID_scanEditable(m.input, name)) return false;
+  var md = (typeof navigator !== "undefined" && navigator) ? navigator.mediaDevices : null;
+  var stream = null;
+  if(md && typeof md.getUserMedia === "function"){
+    if(!QRID_scanCameraAllowed()){
+      /* asking would only fail as "refused", and the settings cannot change that */
+      var pe = new Error("the page's permissions policy does not allow the camera");
+      pe.name = "PolicyError";
+      try { pe.inFrame = window.top !== window; } catch(x){ pe.inFrame = true; }
+      stream = Promise.reject(pe);
+    } else {
+      try { stream = md.getUserMedia({ audio: false, video: QRID_SCAN_VIDEO }); } catch(e){ stream = Promise.reject(e); }
+    }
+    /* the scanner reads the refusal; this only stops an unhandled-rejection report meanwhile */
+    if(stream && typeof stream.then === "function") stream.then(null, function(){});
+  }
+  /* A sound after a read needs an audio context made in the click. */
+  var audio = null;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(typeof AC === "function") audio = new AC();
+  } catch(e){ audio = null; }
+  m.busy = true;
+  QRID_scanBusy = true;
+  m.button.setAttribute("aria-busy", "true");
+  if(m.note) m.note.textContent = "";
+  var spec = sc.fields[name];
+  var ended = false;
+  var finish = function(reason, read){
+    if(ended) return;
+    ended = true;
+    m.busy = false;
+    QRID_scanBusy = false;
+    m.button.removeAttribute("aria-busy");
+    QRID_scanSync();
+    /* back into the box, on every device (plan, section 2) */
+    try { m.input.focus(); } catch(e){}
+    if(typeof read === "string" && read !== "") QRID_scanSay(m, QRID_scanText("engine.read", "Read {code}.", { code: read }), true);
+  };
+  var fail = function(err){
+    if(stream && typeof stream.then === "function"){
+      stream.then(function(s){ try { s.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} }, function(){});
+    }
+    if(audio && typeof audio.close === "function") try { audio.close(); } catch(e){}
+    QRID_scanSay(m, QRID_scanText("engine.noStart", "The scanner could not start on this page. Type the code instead."));
+    if(typeof console !== "undefined" && console.warn) console.warn("Universal REDCap Validation Toolkit: the scanner could not start: " + (err && err.message || err));
+    finish("failed");
+  };
+  QRID_scanScripts(sc.assets).then(function(api){
+    try {
+      api.open({
+        field: name, input: m.input, label: QRID_fieldLabel(m.input, name),
+        mode: spec.mode, separator: typeof spec.separator === "string" ? spec.separator : null,
+        current: typeof m.input.value === "string" ? m.input.value : "",
+        textarea: (m.input.tagName || "").toLowerCase() === "textarea",
+        /* REDCap's @CHARLIMIT: a longer code would be cut by the browser */
+        maxLength: typeof m.input.maxLength === "number" && m.input.maxLength > 0 ? m.input.maxLength : null,
+        survey: QRID_IS_SURVEY, assets: sc.assets, video: QRID_SCAN_VIDEO,
+        stream: stream, audio: audio,
+        write: function(text){ return QRID_writeReturned(name, text, true, true); },
+        value: function(){ return typeof m.input.value === "string" ? m.input.value : ""; },
+        members: function(text){ return QRID_scanMembers(name, text); },
+        expected: function(){
+          var V = QRID_scanPooled(name);
+          return V && typeof V.expectedIds === "number" && V.expectedIds > 0 ? V.expectedIds : null;
+        },
+        editable: function(){ return QRID_scanEditable(m.input, name); },
+        done: finish
+      });
+    } catch(err){
+      /* a dialog that threw half-way (showModal refused, say): the camera
+         asked for in the press stops, and the button is free again */
+      fail(err);
+    }
+  }, fail);
+  return true;
+}
+/* The button's size: 24 px at least, 44 px where a finger is the pointer
+   (REDCap's btn-xs alone is about 18 px tall). One style element a page. */
+function QRID_scanStyle(){
+  if(!document.getElementById || document.getElementById("uv-scan-style")) return;
+  var s = document.createElement("style");
+  s.id = "uv-scan-style";
+  s.textContent = ".uv-scan-btn{min-height:24px;min-width:24px}"
+    + "@media (pointer:coarse){.uv-scan-btn{min-height:44px;min-width:44px}}"
+    + ".uv-scan-hint{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
+  (document.head || document.body).appendChild(s);
+}
+/* The words on one button, asked again when Multi-Language Management changes the language. */
+function QRID_scanLabel(m){
+  var several = m.mode === "multiple", label = QRID_fieldLabel(m.input, m.name);
+  m.button.setAttribute("aria-label", several ? QRID_scanText("engine.buttonNameMany", "Scan codes into {field}", { field: label })
+    : QRID_scanText("engine.buttonNameOne", "Scan a code into {field}", { field: label }));
+  m.button.setAttribute("title", several ? QRID_scanText("engine.buttonTitleMany", "Scan QR codes or barcodes with the camera (Alt+Down Arrow)")
+    : QRID_scanText("engine.buttonTitleOne", "Scan a QR code or barcode with the camera (Alt+Down Arrow)"));
+  /* a viewfinder drawn in strokes; the word carries the meaning */
+  m.button.innerHTML = '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" style="vertical-align:-2px;margin-right:3px">'
+    + '<path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4M4 8h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
+    + QRID_escapeHtml(QRID_scanText("engine.button", "Scan"));
+  if(m.hint) m.hint.textContent = QRID_scanText("engine.shortcut", "Alt+Down Arrow opens the camera scanner.");
+}
+function QRID_scanRelabel(){
+  for(var name in QRID_scanMade) QRID_scanLabel(QRID_scanMade[name]);
+}
+/* The button beside one box. Out of the Tab order: a typist who tabs from
+   field to field never stops on it; Alt+Down Arrow in the box opens it, and
+   the box's description says so (QRID_scanShortcut). */
+function QRID_scanButton(name, input, mode){
+  QRID_scanStyle();
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn btn-defaultrc btn-xs uv-scan-btn";
+  b.setAttribute("tabindex", "-1");
+  b.style.cssText = "margin:2px 0 2px 4px;vertical-align:middle;white-space:nowrap;line-height:1.2";
+  var hint = document.createElement("span");
+  hint.className = "uv-scan-hint";
+  hint.id = "uv-scan-hint-" + String(name).replace(/[^A-Za-z0-9_-]/g, "_");
+  if(input.parentNode) input.parentNode.insertBefore(b, input.nextSibling);
+  if(input.parentNode) input.parentNode.insertBefore(hint, b.nextSibling);
+  b.addEventListener("click", function(e){
+    if(e && typeof e.preventDefault === "function") e.preventDefault();
+    QRID_scanOpen(name);
+  });
+  /* In the capture phase and stopped there once the scanner opens: Alt+Down
+     Arrow is also the key of Chrome's autofill list and of jQuery UI's
+     autocomplete menu, which would move under the dialog. */
+  input.addEventListener("keydown", function(e){
+    if(!e || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if(e.key !== "ArrowDown" && e.key !== "Down" && e.keyCode !== 40) return;
+    if(!QRID_scanOpen(name)) return;
+    if(typeof e.preventDefault === "function") e.preventDefault();
+    if(typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+    if(typeof e.stopPropagation === "function") e.stopPropagation();
+  }, true);
+  return { button: b, hint: hint };
+}
+function QRID_scanBoot(){
+  var sc = QRID_scanConfig(QRID_COMBINED_CONFIG);
+  if(!sc) return;
+  if(typeof window !== "undefined" && window.isSecureContext === false){
+    QRID_scanNote("camera scanning needs a secure (https) page; the fields work as typed fields.");
+    return;
+  }
+  for(var name in sc.fields){
+    if(!Object.prototype.hasOwnProperty.call(sc.fields, name) || QRID_scanMade[name]) continue;
+    var spec = sc.fields[name];
+    if(!spec || typeof spec !== "object" || QRID_SCAN_MODES[spec.mode] !== true) continue;
+    /* several codes need the separator the server chose for the field */
+    if(spec.mode === "multiple" && (typeof spec.separator !== "string" || spec.separator === "")) continue;
+    var input = QRID_scanInput(name);
+    if(!input) continue;
+    var made = QRID_scanButton(name, input, spec.mode);
+    QRID_scanMade[name] = { name: name, mode: spec.mode, input: input, button: made.button, hint: made.hint, busy: false, note: null,
+                            separator: spec.mode === "multiple" ? spec.separator : null };
+    QRID_scanLabel(QRID_scanMade[name]);
+  }
+  QRID_scanSync();
+  /* wording of the project's for other languages: follow Multi-Language Management */
+  var st = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scannerText;
+  if(st && typeof st === "object"){
+    UV_relabelHooks.push(QRID_scanRelabel);
+    QRID_watchLang();
+  }
+  var probs = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.scannerTextProblems;
+  if(Array.isArray(probs) && probs.length && typeof console !== "undefined" && console.warn){
+    console.warn("Universal REDCap Validation Toolkit: camera-scan-text: " + probs.join(" "));
+  }
+}
+(function(){
+  if(typeof document === "undefined") return;
+  var c = QRID_COMBINED_CONFIG || {}, buttons = !!QRID_scanConfig(c);
+  if(!buttons && !c.enterFields && !c.scanWarnings) return;
+  /* the buttons first: a warning line goes after a field's button */
+  var boot = function(){
+    if(buttons) QRID_scanBoot();
+    QRID_enterBoot();
+    QRID_scanWarnBoot();
+  };
+  if(document.readyState === "loading" && typeof document.addEventListener === "function") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  if(buttons && typeof window !== "undefined" && typeof window.addEventListener === "function") window.addEventListener("load", QRID_scanSync);
+})();
+
 /* ---- single public namespace (module deviation; REDCap JS guidance strongly
    discourages global scope). EVERYTHING this module exposes is reachable
    through this one global; the legacy upstream/JavaScript-Injector globals
@@ -11585,6 +12042,7 @@ window.INSPIREUniversalValidator = {
   swallowSum: QRID_swallowSum,              /* hand-mirrored php twins, locked by tests/alternates_dom_js.cjs */
   alternatesOf: QRID_alternatesOf,
   configErrorNotice: QRID_configErrorNotice, /* exercised by tests/config_notice_js.cjs */
+  scanText: QRID_scanText,                  /* the camera dialog's words in the page's language (js/camera.js, js/scanner.js) */
   whenLogic: {                               /* "when" twins, locked by tests/when_js.cjs */
     parse: QRID_whenParse,
     refKey: QRID_whenRefKey, qualifiedRefs: QRID_whenQualifiedRefs,
@@ -11659,6 +12117,7 @@ window.INSPIREUniversalValidator = {
   writeOnceInit: QRIDWriteOnceInit,     /* @UVWRITEONCE — locked by tests/writeonce_dom_js.cjs */
   justifyInit: QRIDJustifyInit,         /* @UVJUSTIFY — locked by tests/justify_dom_js.cjs */
   counterInit: QRIDCounterInit,         /* @UVCOUNTER — locked by tests/counter_dom_js.cjs */
+  scan: { open: QRID_scanOpen, sync: QRID_scanSync },  /* the camera scan button, locked by tests/scanner_dom_js.cjs */
   get validators(){ return UV_validators; },
   /* The save guard's state is not published on a page: a script there could
      set its pass flags or empty its items (FRM-12). The Node test suites

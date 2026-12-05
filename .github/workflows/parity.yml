@@ -37,6 +37,10 @@ jobs:
         run: node tests/release_version_js.cjs
       - name: The release archive holds no test, tool or development file, and the package job checks it
         run: node tests/package_contents_js.cjs
+      - name: Vendored third-party files (js/vendor) are the pinned bytes, with their licences and notice, and a changed file is refused even with VENDOR.json written to match
+        run: |
+          node tools/vendor.cjs --check
+          node tests/vendor_check_js.cjs
       - name: Qualified reference parser and deferral contracts
         run: |
           node tests/qualified_js.cjs
@@ -156,6 +160,10 @@ jobs:
         run: node tests/scan_panel_js.cjs
       - name: JS message parity fixture (the form's sentence beside the report's)
         run: node tests/messages_fixture_js.cjs
+      - name: Camera scan button and dialog (one code, photo, failures, read-only)
+        run: node tests/scanner_dom_js.cjs
+      - name: Camera scan decoder corpus (vendored reader, worker and page, no CDN)
+        run: node tests/scan_decoder_js.cjs
 
   php-parity:
     runs-on: ubuntu-latest
@@ -295,6 +303,8 @@ jobs:
         run: php tests/branching_php.php
       - name: PHP mode registry (frozen maps, coverage, malformed file)
         run: php tests/registry_php.php
+      - name: PHP camera scan button (the scan key in both channels, which fields get a button, false wins, the separators)
+        run: php tests/code_scanner_php.php
       - name: PHP "when" engine vs the JS twin (differential fuzz)
         run: php tests/when_fuzz_php.php
       - name: PHP @UVALIDATE annotation parser

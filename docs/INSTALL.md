@@ -531,3 +531,30 @@ worker places, and deletes nothing (`scan-project-disable` in the log).
   extension is missing.
 - After installing or upgrading, run the manual integration checklist in
   [`TESTING.md`](TESTING.md) on a test project.
+- **Camera scanning** (the Scan button beside `@UVALIDATE` fields) needs four
+  things from the web server. The system setting `camera-scan-disabled` turns
+  the button off on every project if any of them cannot be met.
+  - The page must be served over https. On plain http the browser gives no
+    camera, and the module shows no button.
+  - The code reader is a WebAssembly file, `js/vendor/zxing-wasm/zxing_reader.wasm`.
+    The server must serve it, with the type `application/wasm`. IIS refuses a
+    file whose extension it does not know: add a MIME map for `.wasm` there.
+  - The reader runs in a Web Worker, and a worker follows the
+    Content-Security-Policy sent in the HTTP headers of the worker's own script
+    (`js/scanner-worker.js`), not a `<meta>` policy in the page. If the server
+    sends a `script-src` header on static `.js` files, it must allow
+    `'wasm-unsafe-eval'` (or `'unsafe-eval'`). Without it the dialog says that
+    scanning is not available on this server, and people type the code or use a
+    hand-held scanner.
+  - The camera must be allowed to the page. A server that sends
+    `Permissions-Policy: camera=()` blocks it, and so does a survey shown inside
+    another site's `<iframe>` without `allow="camera"`. The dialog then offers
+    a photo and the typed code.
+
+  The button and the dialog are in English. A project gives other wording, per
+  Multi-Language Management language, in the project setting "Camera scan
+  wording" (`camera-scan-text`); the keys and their English are in
+  `php/scanner_text.json`. Enter in a pooled Text field adds the separator
+  between IDs instead of saving the form, with or without the camera button
+  and on http too. `"enter":"save"` on the rule, or "Enter saves the form from
+  this field" on a dialog rule, keeps REDCap's Enter there.
