@@ -4480,6 +4480,24 @@ namespace {
         check('camera: the box ticked on a single-value rule is ignored, with no warning',
             !isset($cfg['enterFields']['d1']) && !isset($cfg['scanWarnings']['d1']) && isset($cfg['scanFields']['d1']));
 
+        // @CHARLIMIT for the page (live test 2026-12-08, check 13): REDCap 17 sets no maxlength
+        $limDict = $enterDict;
+        $limDict['short']    = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE @CHARLIMIT=6', 'form_name' => 'f'];
+        $limDict['rack_off']['field_annotation'] .= " @CHARLIMIT='40'";
+        $limDict['plain']    = ['field_type' => 'text', 'field_annotation' => '@CHARLIMIT=3', 'form_name' => 'f'];
+        $limDict['hidden']   = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"scan":false} @CHARLIMIT=5', 'form_name' => 'f'];
+        $cfg = $pageCfg(newModule([], $limDict, [], 149));
+        $got = $cfg['charLimits'] ?? [];
+        ksort($got);
+        check('camera: charLimits names the limit of a button field and of an Enter-only field, nothing else',
+            $got === ['rack_off' => 40, 'short' => 6]);
+        $m = newModule([], $limDict, [], 149);
+        $m->systemSettings['camera-scan-disabled'] = true;
+        $cfg = $pageCfg($m);
+        check('camera: with the buttons off for the system, the Enter field keeps its limit',
+            ($cfg['charLimits'] ?? null) === ['rack_off' => 40], $cfg['charLimits'] ?? null);
+        check('camera: a page with no @CHARLIMIT has no charLimits', !array_key_exists('charLimits', $pageCfg(newModule([], $enterDict, [], 149))));
+
         // review SR-32: a wrong "scan" is a warning on staff pages, and the rule keeps checking
         $warnDict = $camDict;
         $warnDict['typo'] = ['field_type' => 'text', 'field_annotation' => '@UVALIDATE={"scan":"yes"}', 'form_name' => 'f'];

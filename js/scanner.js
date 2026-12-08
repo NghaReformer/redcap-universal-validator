@@ -271,8 +271,9 @@
    * them), dashes become "-", other spaces a space; line breaks are kept as
    * one LF and only where the box can hold one. "<" and ">" are refused: no
    * ID holds them, and a value of the field may be piped into the page.
-   * ctx.maxLength, the box's own limit (REDCap's @CHARLIMIT), refuses a
-   * longer code in single mode.
+   * ctx.maxLength, the box's own limit (REDCap's @CHARLIMIT: the box's
+   * maxlength, or the server's config.charLimits where REDCap 17 sets none),
+   * refuses a longer code in single mode.
    */
   function clean(text, ctx) {
     ctx = ctx || {};
@@ -1023,7 +1024,8 @@
         if (j.why) { whys.push(j.why); continue; }
         if (j.dup) { dups.push(c.text); continue; }
         var next = appended(cur, c.text, ctx.separator);
-        /* the box's own limit (REDCap's @CHARLIMIT): the browser would cut the value */
+        /* the box's own limit (REDCap's @CHARLIMIT, as maxlength or from the
+           server on REDCap 17): a longer value would be cut or stored too long */
         if (limit && next.length > limit) {
           whys.push(T('scanner.fieldFull', 'Adding {code} would make the field longer than its limit of {max} characters.', { code: c.text, max: limit }));
           continue;

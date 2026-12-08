@@ -501,8 +501,8 @@ Enter fills the field; set the scanner's suffix to Enter (CR), since a Tab suffi
 moves to the next field and a line feed sent as Ctrl+J opens the downloads page in
 Chrome. This holds with or without the Scan button, `"scan":false` included. The
 separator after the last code comes off when the cursor leaves the box, so the saved
-value does not end in one, and Enter adds none past the box's `maxlength`
-(`@CHARLIMIT`). `"enter":"save"` keeps REDCap's Enter on the field. `enter` takes
+value does not end in one, and Enter adds none past the field's `@CHARLIMIT`.
+`"enter":"save"` keeps REDCap's Enter on the field. `enter` takes
 `"separator"` (the default) or `"save"`; another value, or `enter` on a single-value
 rule, is a warning like a wrong `scan`. A Notes field keeps its own Enter, which
 starts a new line.

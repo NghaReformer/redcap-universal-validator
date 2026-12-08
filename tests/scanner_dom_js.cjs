@@ -1523,6 +1523,83 @@ function boot(opts) {
       env.inputs.rack.value === env.id(1), env.status());
     env.btn('Done').fire('click');
   }
+  /* REDCap 17: @CHARLIMIT is a counter, the box has no maxlength; the server
+     sends the limit as config.charLimits (live test 2026-12-08, check 13) */
+  {
+    const env = boot({ config: { charLimits: { sid: 5 } } });
+    env.press();
+    await until(() => /Point the camera/.test(env.status() || ''));
+    env.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => /at most 5/.test(env.status() || ''));
+    check('charLimits 5 on a box with no maxlength: a 9-character code is refused, the box untouched', env.inputs.sid.value === '' && env.dialog() !== null);
+    env.btn('Close').fire('click');
+  }
+  for (const [label, f, limits, max] of [
+    ['maxlength 30, charLimits 5: the smaller, 5, counts', { maxLength: 30 }, { sid: 5 }, 5],
+    ['maxlength 5, charLimits 30: the smaller, 5, counts', { maxLength: 5 }, { sid: 30 }, 5],
+    ['charLimits for another field: this box has no limit', {}, { other: 3 }, 0],
+  ]) {
+    const env = boot({ fields: [Object.assign({ name: 'sid', label: 'Specimen ID' }, f)], config: { charLimits: limits } });
+    env.press();
+    await until(() => /Point the camera/.test(env.status() || ''));
+    env.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => (max ? new RegExp('at most ' + max).test(env.status() || '') : env.inputs.sid.value !== ''));
+    check(label, max ? env.inputs.sid.value === '' : env.inputs.sid.value === 'FC1-0589C', [env.inputs.sid.value, env.status()]);
+    if (env.dialog()) env.btn('Close').fire('click');
+  }
+  for (const bad of ['5', 0, -5, 5.5, null, [5], { n: 5 }, true]) {
+    const env = boot({ config: { charLimits: { sid: bad } } });
+    env.press();
+    await until(() => /Point the camera/.test(env.status() || ''));
+    env.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => env.inputs.sid.value !== '' || /at most/.test(env.status() || ''));
+    check('charLimits ' + JSON.stringify(bad) + ' is not a limit: the code goes in', env.inputs.sid.value === 'FC1-0589C', [env.inputs.sid.value, env.status()]);
+    if (env.dialog()) env.btn('Close').fire('click');
+  }
+  for (const bad of [[{ sid: 5 }], 'sid', 5]) {
+    const env = boot({ config: { charLimits: bad } });
+    env.press();
+    await until(() => /Point the camera/.test(env.status() || ''));
+    env.scene = { text: 'FC1-0589C', format: 'QRCode' };
+    await until(() => env.inputs.sid.value !== '' || /at most/.test(env.status() || ''));
+    check('charLimits as ' + JSON.stringify(bad) + ' (not an object of fields) is ignored', env.inputs.sid.value === 'FC1-0589C', env.status());
+    if (env.dialog()) env.btn('Close').fire('click');
+  }
+  {
+    const env = rackEnv({ boot: { config: { charLimits: { rack: 19 } } } });
+    env.press('rack');
+    await until(() => /Point the camera/.test(env.status() || ''));
+    env.scene = { text: env.id(1), format: 'QRCode' };
+    await until(() => env.inputs.rack.value === env.id(1));
+    env.scene = { text: env.id(2), format: 'QRCode' };
+    await until(() => /limit of 19 characters/.test(env.status() || ''));
+    check('multiple mode, charLimits 19 and no maxlength: the second code is not added, and the dialog says so',
+      env.inputs.rack.value === env.id(1), env.status());
+    env.btn('Done').fire('click');
+  }
+  {
+    const env = rackEnv({ boot: { config: { enterFields: { rack: ', ' }, charLimits: { rack: 10 } } } });
+    const r = env.inputs.rack;
+    r.value = env.id(1);
+    r.selectionStart = r.selectionEnd = r.value.length;
+    const ev = key(env, r, 'Enter');
+    check('Enter with charLimits 10 and no maxlength: no separator past the limit, and no save', r.value === env.id(1) && ev.defaultPrevented && !env.saves, r.value);
+    r.value = env.id(1).slice(0, 7);
+    r.selectionStart = r.selectionEnd = r.value.length;
+    key(env, r, 'Enter');
+    check('...a separator that fits still goes in', r.value === env.id(1).slice(0, 7) + ', ', r.value);
+  }
+  {
+    const env = rackEnv({ boot: { config: { enterFields: { rack: ', ' }, charLimits: { rack: 11 } } } });
+    const r = env.inputs.rack;
+    r.value = env.id(1);
+    r.selectionStart = r.selectionEnd = r.value.length;
+    key(env, r, 'Enter');
+    r.fire('blur');
+    r.selectionStart = r.selectionEnd = r.value.length;
+    const ev = key(env, r, 'T');
+    check('P3W-6 with charLimits 11: the separator is not put back when it and the key would pass the limit', r.value === env.id(1) && !ev.defaultPrevented, r.value);
+  }
   {
     /* SR-3: Android hands "Use a photo instead" to the camera app, which hides the page */
     const env = boot({ touch: true, pointer: 'coarse' });

@@ -361,5 +361,33 @@ $rc = CheckCharacter::ruleConfig(['algorithm' => 'luhn', 'source' => 'digits_onl
 check('ruleConfig keeps what the rule gives, an empty strip list included',
     $rc['algorithm'] === 'luhn' && $rc['source'] === 'digits_only' && $rc['strip'] === '' && $rc['keepChars'] === '.' && $rc['idLengths'] === [8]);
 
+// ---- 8) @CHARLIMIT, which REDCap 17 shows with a counter and no maxlength --------------
+// (live test 2026-12-08, check 13: a 9-character code went into a box limited to 6)
+$cl = [
+    ['@CHARLIMIT=6', 6], ['@UVALIDATE @CHARLIMIT=6', 6], ['@charlimit=6', 6], ['@CHARLIMIT = 12', 12],
+    ["@CHARLIMIT='6'", 6], ['@CHARLIMIT="6"', 6], ["@CHARLIMIT=' 6 '", 6], ["x\n@CHARLIMIT=7", 7],
+    ['@CHARLIMIT=10 @CHARLIMIT=4', 4], ["@IF([a]='1', @CHARLIMIT=5, @CHARLIMIT=9)", 5], ['@IF([a]=1,@CHARLIMIT=8,@HIDDEN)', 8],
+    ['', null], [null, null], [6, null], ['@HIDDEN', null], ['@CHARLIMIT', null], ['@CHARLIMIT=', null], ['@CHARLIMIT=0', null],
+    ['@CHARLIMIT=[lim]', null], ['@CHARLIMIT=6.5', null], ['@CHARLIMIT=6x', null], ['@CHARLIMIT=-6', null], ["@CHARLIMIT='6", null],
+    ['@CHARLIMITS=6', null], ['@WORDLIMIT=6', null], ['x@CHARLIMIT=6', null], ['@UVALIDATE={"note":"@CHARLIMIT=3"}', null],
+    ['@UVALIDATE={"note":"@CHARLIMIT=3"} @CHARLIMIT=20', 20], ["'@CHARLIMIT=3' @CHARLIMIT=20", 20], ['@CHARLIMIT=1234567890', null],
+    ['@UVALIDATE={"note":"see @CHARLIMIT=3"}', null], ["@PLACEHOLDER='max @CHARLIMIT=2' @CHARLIMIT=8", 8],
+    ["Don't scan @CHARLIMIT=6", 6], ["@CHARLIMIT=6 it's", 6],
+];
+foreach ($cl as $c) {
+    $got = CodeScanner::charLimit($c[0]);
+    check('charLimit(' . json_encode($c[0]) . ') = ' . json_encode($c[1]), $got === $c[1], $got);
+}
+$dd = [
+    'a' => ['field_annotation' => '@UVALIDATE @CHARLIMIT=6'],
+    'b' => ['field_annotation' => '@UVALIDATE'],
+    'c' => ['field_annotation' => '@CHARLIMIT=9'],
+    'd' => ['field_type' => 'text'],
+    'e' => 'not a row',
+];
+$got = CodeScanner::charLimits($dd, ['a', 'b', 'd', 'e', 'missing', 7]);
+check('charLimits: only the named fields with a limit, field => int', $got === ['a' => 6], $got);
+check('charLimits: no fields, nothing', CodeScanner::charLimits($dd, []) === []);
+
 echo sprintf("code_scanner_php: %d checks, %d failure(s)\n", $n, $fail);
 exit($fail === 0 ? 0 : 1);
