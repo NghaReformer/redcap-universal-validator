@@ -7297,6 +7297,9 @@ class UniversalValidator extends AbstractExternalModule
      *   enterFields  field => separator, the pooled fields whose text box puts
      *                the separator on Enter
      *   scanWarnings field => [sentence, ...], wrong "scan" or "enter" values
+     *   charLimits   field => n, the @CHARLIMIT of a field in scanFields or
+     *                enterFields (CodeScanner::charLimit); the page also reads
+     *                the box's maxlength, which REDCap 17 no longer sets
      * The buttons need the system setting camera-scan-disabled unticked and
      * every file in the module folder; Enter and the warnings do not, since a
      * hand-held scanner types into the box with or without a camera button.
@@ -7325,11 +7328,17 @@ class UniversalValidator extends AbstractExternalModule
             $out = [];
             if ($found['enter']) $out['enterFields'] = $found['enter'];
             if ($found['warnings'] && !$survey) $out['scanWarnings'] = $found['warnings'];
+            // REDCap 17's @CHARLIMIT puts no maxlength on the box: the page gets the
+            // limit of each field it writes to, by Enter here and by a scan below
+            $limits = CodeScanner::charLimits($dd, array_keys($found['enter']));
+            if ($limits) $out['charLimits'] = $limits;
             if (!$found['fields'] || $this->systemFlag('camera-scan-disabled')) return $out;
             $assets = CodeScanner::assets($this->scanAssetDir !== null ? $this->scanAssetDir : __DIR__);
             if ($assets === null) return $out;
             $urls = [];
             foreach ($assets as $name => $path) $urls[$name] = $this->stampedUrl($path);
+            $limits += CodeScanner::charLimits($dd, array_keys($found['fields']));
+            if ($limits) $out['charLimits'] = $limits;
             $out['scanFields'] = $found['fields'];
             $out['scanner'] = $urls;
             $words = CodeScanner::texts($this->projectText('camera-scan-text', $pid));

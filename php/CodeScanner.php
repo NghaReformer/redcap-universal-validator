@@ -415,4 +415,66 @@ class CodeScanner
         }
         return $out;
     }
+
+    /**
+     * The character limit REDCap's @CHARLIMIT puts on a field, from its
+     * annotation: the smallest positive whole number given to any
+     * @CHARLIMIT in it, written bare or in quotes (@CHARLIMIT=6,
+     * @CHARLIMIT = '6'), or null when there is none.
+     *
+     * The page cannot always see it: REDCap 17 enforces @CHARLIMIT with a
+     * character counter and puts no maxlength on the box, so a scan or an
+     * Enter separator would go past it (live test 2026-12-08, check 13).
+     *
+     * Text inside quotes is skipped, so a @CHARLIMIT named in a note or in a
+     * JSON value is not read. A limit inside @IF(...) counts, the smallest
+     * of all: refusing a long code costs a retype, a code cut short costs a
+     * wrong ID. A piped or non-numeric value ([limit_field]) gives no limit.
+     *
+     * @param mixed $annotation a field's field_annotation
+     * @return int|null
+     */
+    public static function charLimit($annotation)
+    {
+        if (!is_string($annotation) || stripos($annotation, '@CHARLIMIT') === false) return null;
+        $n = strlen($annotation);
+        $best = null;
+        $i = 0;
+        while ($i < $n) {
+            $c = $annotation[$i];
+            if ($c === '"' || $c === "'") {
+                $end = strpos($annotation, $c, $i + 1);
+                // a quote that never closes is a stray apostrophe ("Don't"), not a value
+                $i = $end === false ? $i + 1 : $end + 1;
+                continue;
+            }
+            if ($c === '@' && ($i === 0 || strpos(" \t\r\n(,", $annotation[$i - 1]) !== false)
+                    && preg_match('/\G@CHARLIMIT[ \t]*=[ \t]*(?:([0-9]{1,9})(?![\w.-])|([\'"])[ \t]*([0-9]{1,9})[ \t]*\2)/i', $annotation, $m, 0, $i)) {
+                $v = (int) (isset($m[3]) && $m[3] !== '' ? $m[3] : $m[1]);
+                if ($v > 0 && ($best === null || $v < $best)) $best = $v;
+                $i += strlen($m[0]);
+                continue;
+            }
+            $i++;
+        }
+        return $best;
+    }
+
+    /**
+     * The @CHARLIMIT of each named field, field => limit, for the fields
+     * that have one; the page config's "charLimits".
+     *
+     * @param array $dd     field name => data dictionary row (field_annotation)
+     * @param array $fields field names: the scan buttons and the Enter fields
+     */
+    public static function charLimits(array $dd, array $fields)
+    {
+        $out = [];
+        foreach ($fields as $f) {
+            if (!is_string($f) || !isset($dd[$f]) || !is_array($dd[$f]) || !isset($dd[$f]['field_annotation'])) continue;
+            $v = self::charLimit($dd[$f]['field_annotation']);
+            if ($v !== null) $out[$f] = $v;
+        }
+        return $out;
+    }
 }

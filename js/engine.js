@@ -12422,6 +12422,18 @@ function QRID_scanMembers(name, text){
 function QRID_scanAtBreak(text, sep){
   return text === "" || sep.indexOf(text.charAt(text.length - 1)) >= 0;
 }
+/* The most characters the box of field `name` takes, 0 for no limit: the
+   smaller of its maxlength and the field's @CHARLIMIT from the server
+   (config.charLimits). REDCap 17 enforces @CHARLIMIT with a counter and puts
+   no maxlength on the box, so the server's number is the one that counts
+   there (live test 2026-12-08, check 13). */
+function QRID_boxLimit(t, name){
+  var max = t && typeof t.maxLength === "number" && t.maxLength > 0 ? t.maxLength : 0;
+  var cl = QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.charLimits;
+  var v = cl && typeof cl === "object" && Object.prototype.hasOwnProperty.call(cl, name) ? cl[name] : null;
+  if(typeof v === "number" && v > 0 && Math.floor(v) === v && (!max || v < max)) max = v;
+  return max;
+}
 /* Enter in the text box of a pooled field (config.enterFields): the
    separator at the caret, not REDCap's save (plan, section 5). Listened for
    on window in the capture phase, so it runs before REDCap's own keydown
@@ -12453,7 +12465,7 @@ function QRID_scanEnter(e){
   var at = typeof t.selectionEnd === "number" ? t.selectionEnd : v.length;
   var before = v.slice(0, at), after = v.slice(at);
   var add = QRID_scanAtBreak(before, sep) ? "" : sep;      /* nothing to separate, or a separator is there */
-  var max = typeof t.maxLength === "number" && t.maxLength > 0 ? t.maxLength : 0;
+  var max = QRID_boxLimit(t, name);
   if(add && max && v.length + add.length > max) add = "";
   if(add) t.value = before + add + after;
   at += add.length;
@@ -12502,7 +12514,7 @@ function QRID_enterResume(name, e){
   var sep = m.separator;
   m.trimmed = null;
   if(sep.indexOf(k) >= 0 || !QRID_scanEditable(t, name)) return;
-  var max = typeof t.maxLength === "number" && t.maxLength > 0 ? t.maxLength : 0;
+  var max = QRID_boxLimit(t, name);
   if(max && v.length + sep.length + k.length > max) return;
   t.value = v + sep;
   try { if(typeof t.setSelectionRange === "function") t.setSelectionRange(t.value.length, t.value.length); } catch(x){}
@@ -12679,8 +12691,8 @@ function QRID_scanOpen(name){
         mode: spec.mode, separator: typeof spec.separator === "string" ? spec.separator : null,
         current: typeof m.input.value === "string" ? m.input.value : "",
         textarea: (m.input.tagName || "").toLowerCase() === "textarea",
-        /* REDCap's @CHARLIMIT: a longer code would be cut by the browser */
-        maxLength: typeof m.input.maxLength === "number" && m.input.maxLength > 0 ? m.input.maxLength : null,
+        /* REDCap's @CHARLIMIT, as maxlength or from the server (QRID_boxLimit) */
+        maxLength: QRID_boxLimit(m.input, name) || null,
         survey: QRID_IS_SURVEY, assets: sc.assets, video: video,
         stream: stream, audio: audio,
         write: function(text){ return QRID_writeReturned(name, text, true, true); },
