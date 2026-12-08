@@ -25,6 +25,9 @@ require_once __DIR__ . '/bootstrap.php';
 use INSPIRE\UniversalValidator\Scan\CounterAssigner;
 use INSPIRE\UniversalValidator\Scan\CounterStore;
 
+/** How long one save is tried again while it finds its entry busy, in seconds. */
+const RETRY_SECONDS = 10;
+
 list(, $schema, $worker, $count, $mode, $startFile, $readyFile) = $argv;
 $worker = (int) $worker;
 $count = (int) $count;
@@ -62,16 +65,31 @@ for ($i = 1; $i <= $count; $i++) {
         $at['ended'] = function (array $entry) { return $entry['seq'] !== null && $entry['seq'] <= 20 ? 'yes' : 'no'; };
     }
     // A save that finds the entry busy is saved again, as a person would.
-    for ($try = 0; $try < 50; $try++) {
+    // How long that takes is the server's pace, not a count of tries: on a
+    // loaded CI runner the request numbering a shared record held it past 50
+    // quick tries (MySQL 5.7, 2026-12-05), where a person saving again would
+    // still have got through. So a save is tried at least 50 times, quickly,
+    // and then every 20 ms or so until RETRY_SECONDS have passed. A claim that
+    // never settles still fails the case: a dead claim is taken over only
+    // after CounterAssigner::STALE_CLAIM_SECONDS, far past this budget.
+    $began = microtime(true);
+    $tries = 0;
+    do {
+        $tries++;
         try {
             $r = $assigner->settle($spec, $at + ['counted' => true, 'value' => '']);
         } catch (\Throwable $e) {
             $r = ['outcome' => 'error', 'seq' => null, 'repeatOf' => null, 'label' => null, 'why' => get_class($e) . ': ' . $e->getMessage()];
         }
-        if ($r['outcome'] !== 'busy' && $r['outcome'] !== 'error') break;
-        usleep(1000 + mt_rand(0, 3000));
+        $settled = $r['outcome'] !== 'busy' && $r['outcome'] !== 'error';
+        if ($settled) break;
+        usleep(($tries < 50 ? 1000 : 20000) + mt_rand(0, 3000));
+    } while ($tries < 50 || microtime(true) - $began < RETRY_SECONDS);
+    $why = isset($r['why']) ? $r['why'] : null;
+    if (!$settled) {
+        $why = trim($why . ' after ' . $tries . ' tries in ' . (int) round((microtime(true) - $began) * 1000) . ' ms');
     }
     $out[] = ['record' => $at['record'], 'outcome' => $r['outcome'], 'seq' => $r['seq'], 'repeatOf' => $r['repeatOf'],
-              'tries' => $try + 1, 'why' => isset($r['why']) ? $r['why'] : null];
+              'tries' => $tries, 'why' => $why];
 }
 echo 'RESULT ' . json_encode($out) . "\n";
