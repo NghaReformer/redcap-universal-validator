@@ -1448,15 +1448,24 @@ $KEY = uv_lix_secret();
     $A->query("INSERT INTO redcap_log_event (log_event_id, project_id, pk, event, ts, object_type) VALUES (800000, $P13, 'a1', 'INSERT', $old, 'redcap_data')");
     $logId = 800000;
     $stored = (int) $A->query("SELECT COUNT(DISTINCT CAST(record AS BINARY)) FROM redcap_data WHERE project_id = $P13 AND field_name = 'code'")->fetch_row()[0];
-    // The twins only test something where the data table's collation ties them.
+    // The twins only test something where the data table's collation ties them,
+    // and which twins it ties is the collation's call. Every utf8mb4 _ci
+    // collation ties letter case and accents. ß with ss is tied by
+    // utf8mb4_unicode_ci (REDCap's own) and MySQL 8.0's utf8mb4_0900_ai_ci,
+    // not by utf8mb4_general_ci, which MariaDB's service database takes and
+    // which ties ß with s. So the server is asked, apart from the rows.
+    $coll = $A->query("SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'redcap_data' AND COLUMN_NAME = 'record'")->fetch_row()[0];
+    $ssTied = preg_match('/^utf8mb4_\w+$/', $coll) === 1
+        && (int) $A->query("SELECT _utf8mb4'ss' = _utf8mb4'\u{00DF}' COLLATE $coll")->fetch_row()[0] === 1;
     $ties = array();
     foreach (array('a1', 'e1', 'ss') as $rec) {
         $ties[$rec] = (int) $A->query("SELECT COUNT(*) FROM redcap_data WHERE project_id = $P13 AND event_id = 1
             AND field_name = 'code' AND record = '$rec'")->fetch_row()[0];
     }
-    check('fieldCandidates: the fixture stores every id apart, and the data table ties a1 with A1, e1 with é1 and É1, ss with ß (got '
-        . json_encode(array($stored, $ties)) . ')',
-        $stored === count($holders) + count($others) && $ties === array('a1' => 2, 'e1' => 3, 'ss' => 2));
+    check('fieldCandidates: the fixture stores every id apart, and the data table (' . $coll . ') ties a1 with A1, e1 with é1 and É1, '
+        . ($ssTied ? 'ss with ß' : 'and keeps ss apart from ß') . ' (got ' . json_encode(array($stored, $ties)) . ')',
+        $stored === count($holders) + count($others) && $ties === array('a1' => 2, 'e1' => 3, 'ss' => $ssTied ? 2 : 1));
 
     $want = $bytes($holders);
     $fc = function ($ix, $field, $mark, $value, $after = '', $limit = 0) use ($P13) {
