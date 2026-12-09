@@ -5518,6 +5518,7 @@ class UniversalValidator extends AbstractExternalModule
     {
         $this->counterEntryMemo = [];
         $this->counterEntryLoaded = [];
+        $this->counterUnitMemo = [];
         $dd = $this->dataDictionary($pid);
         if (!$dd) return;
         $counters = self::counterOrder($rules, $dd);
@@ -5645,11 +5646,13 @@ class UniversalValidator extends AbstractExternalModule
         };
         $needDag = in_array('dag', $settings['scope'], true) || ($format !== null && strpos($format, '{dag}') !== false);
         $parts = $in['stratum'];
-        $stratum = function () use ($parts, $needDag, $dagOf, $settings) {
+        $stratum = function () use ($parts, $needDag, $dagOf, $settings, $pid) {
             if (!$needDag || !in_array('dag', $settings['scope'], true)) return $parts;
             $d = $dagOf();
             if ($d === false) return null;
-            return ['dag' => (string) $d] + $parts;
+            $token = $this->counterGroupToken($pid, (string) $d);
+            if ($token === null) return null;
+            return ['dag' => $token] + $parts;
         };
         $pk = $this->recordIdFieldOf($pid);
         return $assigner->settle([
@@ -5659,7 +5662,12 @@ class UniversalValidator extends AbstractExternalModule
             'caseSensitive' => $settings['caseSensitive'],
             'configPrint' => Scan\CounterStore::configPrintOf($settings),
             'adoptBelow' => function () use ($pid, $field, $format) { return $this->counterAdoptBelow($pid, $field, $format); },
-            'parse' => function ($text) use ($format) { return AnnotationRules::counterNumber($format, $text); },
+            // The field's text is read under the record's own group name: "{dag}{seq}"
+            // read with any text for {dag} misreads a name that ends in digits.
+            'parse' => function ($text) use ($format, $dagOf) {
+                $d = $format !== null && strpos($format, '{dag}') !== false ? $dagOf() : '';
+                return AnnotationRules::counterNumber($format, $text, $d === false ? null : [(string) $d]);
+            },
         ], [
             'pid' => (int) $pid, 'record' => (string) $record,
             'event' => $place['event'], 'instance' => $place['instance'],
@@ -5679,12 +5687,49 @@ class UniversalValidator extends AbstractExternalModule
                 return $this->counterEnded($pid, $record, $form, $settings['each'], $place, $entry);
             },
             'gone' => function ($other) use ($pid, $pk) { return $this->recordGone($pid, $other, $pk); },
+            // Whether a record that is gone was deleted rather than renamed: only a
+            // renamed record's number follows the field that shows it.
+            'deleted' => function ($other, $since) use ($pid) {
+                $log = $this->counterLog($pid);
+                return $log === false ? 'unknown' : (string) $log->endedSince((string) $other, (int) $since);
+            },
         ]);
+    }
+
+    /** "pid|group id" => the group's counter token (counterGroupToken), once per request. */
+    private $counterGroupMemo = [];
+
+    /**
+     * What stands for Data Access Group $name (a unique group name) in the
+     * strata of the project's counters: CounterStore::groupToken, the name
+     * the group had when a counter first saw it, so a group renamed since
+     * keeps counting where it was. '' for a record in no group. When the
+     * group's id cannot be read, or the token table is not there yet (a
+     * server upgraded without its enable hook), the name itself, as before
+     * the token: a rename then restarts the count, as it always did, but the
+     * counter still numbers. Null when the token cannot be read or made.
+     */
+    private function counterGroupToken($pid, $name)
+    {
+        if ($name === '') return '';
+        $id = $this->dagIdOf($name);
+        if ($id === null || !ctype_digit((string) $id)) return $name;
+        $k = (int) $pid . '|' . $id;
+        if (!array_key_exists($k, $this->counterGroupMemo)) {
+            try {
+                $this->counterGroupMemo[$k] = $this->counterStore()->groupToken((int) $pid, (int) $id, $name, time());
+            } catch (\Throwable $e) {
+                if (!Scan\DbError::isMissingTable($e)) throw $e;
+                $this->counterGroupMemo[$k] = $name;
+            }
+        }
+        return $this->counterGroupMemo[$k];
     }
 
     /**
      * One more than the largest number field $field already holds in the
-     * project, read under "format" (AnnotationRules::counterNumber), or 0
+     * project, read under "format" (AnnotationRules::counterNumber, with
+     * {dag} read as any of the project's unique group names, or none), or 0
      * when it holds none: read once, when the counter is made, so the
      * counter never gives a number a record already shows and adopts those
      * on their record's next save. Throws when the values cannot be read:
@@ -5692,9 +5737,19 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function counterAdoptBelow($pid, $field, $format)
     {
+        $dags = null;
+        if ($format !== null && strpos((string) $format, '{dag}') !== false) {
+            try {
+                $g = is_callable(['\REDCap', 'getGroupNames']) ? \REDCap::getGroupNames(true) : null;
+            } catch (\Throwable $e) {
+                Faults::swallow($e, 'UniversalValidator::counterAdoptBelow');
+                $g = null;
+            }
+            if (is_array($g)) $dags = array_merge([''], array_map('strval', array_values($g)));
+        }
         $max = -1;
         foreach ($this->fieldValuesEverywhere($pid, $field) as $v) {
-            $n = AnnotationRules::counterNumber($format, trim((string) $v));
+            $n = AnnotationRules::counterNumber($format, trim((string) $v), $dags);
             if ($n !== null && $n > $max) $max = $n;
         }
         return $max + 1;
@@ -5950,8 +6005,16 @@ class UniversalValidator extends AbstractExternalModule
         $this->counterDefMemo[$pid . '|' . $field] = 'ok';
         $this->counterEntryMemo[$pid . '|' . $field . '|' . $record . '|' . $place['event'] . '|' . $place['instance']] = [
             'seq' => $res['seq'], 'repeat_of' => $res['repeatOf'], 'status' => $status, 'label' => $text,
-            'claimed_at' => 0, 'db_now' => 0, 'assigned_at' => 0];
+            'claimed_at' => 0, 'db_now' => 0, 'assigned_at' => 0,
+            'stratum_key' => isset($res['stratumKey']) ? $res['stratumKey'] : null];
+        // what this save found of a corrected "key": the audit reads it here
+        if (!empty($res['rekeyed'])) $this->counterEntryMemo[$pid . '|' . $field . '|' . $record . '|' . $place['event'] . '|' . $place['instance']]['keyConflict'] = !empty($res['keyConflict']);
         if ($text !== null && $text !== '' && (string) $in['value'] === '') $queue[$field] = ['form' => $form, 'text' => $text];
+        if (!empty($res['rekeyed'])) {
+            // the "key" was corrected: the person row followed it (CounterAssigner::rekey)
+            $this->logCounter($logMode, $pid, $record, $field, 'rekeyed', $res['seq'] !== null ? $res['seq'] : $res['repeatOf'], $text,
+                $instrument, $event_id, $instance, $form);
+        }
         if ($o === 'held') return;
         $this->logCounter($logMode, $pid, $record, $field, $o, $o === 'repeat' ? $res['repeatOf'] : $res['seq'], $text, $instrument, $event_id, $instance, $form);
         if ($o === 'numbered' || $o === 'repeat') {
@@ -6076,6 +6139,7 @@ class UniversalValidator extends AbstractExternalModule
     {
         $this->counterEntryMemo = [];
         $this->counterEntryLoaded = [];
+        $this->counterUnitMemo = [];
         $fields = [];
         foreach ($rules as $r) {
             if (!is_array($r) || !empty($r['configError']) || ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '') !== 'counter') continue;
@@ -6088,10 +6152,78 @@ class UniversalValidator extends AbstractExternalModule
             Faults::swallow($e, 'UniversalValidator::expectCounterEntries');
             return;
         }
+        $units = [];        // field => [part|unit => [part, unit]], for counterKeyConflict
+        $partOf = [];       // field => true when its "key" is distinct per stratum
+        foreach ($rules as $r) {
+            if (!is_array($r) || !empty($r['configError']) || !isset($r['counterKey'])) continue;
+            foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+                $partOf[(string) $f] = self::counterSettings($r)['distinct'] === 'stratum';
+            }
+        }
         foreach ($rows as $e) {
             $this->counterEntryMemo[$pid . '|' . $e['counter'] . '|' . $e['record'] . '|' . $e['event_id'] . '|' . $e['instance']] = $e;
+            if (isset($partOf[$e['counter']]) && $e['unit_key'] !== null) {
+                $part = $partOf[$e['counter']] ? $e['stratum_key'] : Scan\CounterStore::NO_PART;
+                $units[$e['counter']][$part . '|' . $e['unit_key']] = [$part, $e['unit_key']];
+            }
         }
         foreach (array_keys($fields) as $f) foreach ($recordIds as $rec) $this->counterEntryLoaded[$pid . '|' . $f . '|' . $rec] = true;
+        foreach ($units as $f => $list) {
+            try {
+                foreach ($this->counterStore()->unitOwners((int) $pid, (string) $f, array_values($list)) as $pu => $owner) {
+                    $this->counterUnitMemo[(int) $pid . '|' . $f . '|' . $pu] = $owner;
+                }
+            } catch (\Throwable $e) {
+                Faults::swallow($e, 'UniversalValidator::expectCounterEntries');
+            }
+        }
+    }
+
+    /** "pid|field|part|unit" => CounterStore::unitOwner(), read ahead by expectCounterEntries or once per request. */
+    private $counterUnitMemo = [];
+
+    /**
+     * What is wrong between entry $entry and the person its "key" values name
+     * now ($in['key']), as a finding reason, or null:
+     *   key-changed     a numbered entry whose person row is another
+     *                   entry's (that person holds another number), or a
+     *                   repeat of a number that person does not hold (holds
+     *                   another, or none: CounterAssigner::rekey answers the
+     *                   same);
+     *   holder-changed  a repeat whose person is still held by the entry
+     *                   that holds the number, but that entry's own "key"
+     *                   was corrected since and names someone else now: the
+     *                   repeat may not be that person (CounterStore::dropUnit
+     *                   kept the person for it).
+     * A numbered entry whose person nobody holds yet is no conflict (the next
+     * save claims them for it, CounterAssigner::rekey). This save's own
+     * answer is taken when it corrected the entry's "key" ('keyConflict' in
+     * the memo).
+     *
+     * @return string|null
+     */
+    private function counterKeyConflict(array $rule, $field, $pid, $record, array $place, array $entry, array $in, $secret)
+    {
+        if (!isset($rule['counterKey']) || !is_array($in['key'])) return null;
+        if (array_key_exists('keyConflict', $entry)) return $entry['keyConflict'] ? 'key-changed' : null;
+        $settings = self::counterSettings($rule);
+        $unit = Scan\CounterStore::unitKey($secret, (int) $pid, (string) $field, $in['key'], $settings['caseSensitive'],
+            is_array($in['marks']) ? $in['marks'] : []);
+        if ($unit === null || !isset($entry['stratum_key'])) return null;
+        $part = $settings['distinct'] === 'stratum' ? (string) $entry['stratum_key'] : Scan\CounterStore::NO_PART;
+        $k = (int) $pid . '|' . $field . '|' . $part . '|' . $unit;
+        if (!array_key_exists($k, $this->counterUnitMemo)) {
+            $one = $this->counterStore()->unitOwners((int) $pid, (string) $field, [[$part, $unit]]);
+            $this->counterUnitMemo[$k] = isset($one[$part . '|' . $unit]) ? $one[$part . '|' . $unit] : null;
+        }
+        $owner = $this->counterUnitMemo[$k];
+        if ($entry['status'] === Scan\CounterStore::STATUS_REPEAT) {
+            if ($owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of']) return 'key-changed';
+            return ($owner['retired'] === 0 && isset($owner['owner_unit']) && $owner['owner_unit'] !== $unit) ? 'holder-changed' : null;
+        }
+        if ($owner === null || $owner['seq'] === null) return null;
+        return ($owner['retired'] === 0 && $owner['record'] === (string) $record
+            && $owner['event_id'] === (int) $place['event'] && $owner['instance'] === (int) $place['instance']) ? null : 'key-changed';
     }
 
     /** The entry of one place, from the memo when it was read ahead or settled by this save, else from the ledger. */
@@ -6130,6 +6262,13 @@ class UniversalValidator extends AbstractExternalModule
      *                      ledger holds no number for it
      *   no-longer-counted  the entry holds its number, and "when" no
      *                      longer holds for it
+     *   key-changed        with "key": the person the entry's "key" values
+     *                      name now holds another number than the entry
+     *                      (its "key" was corrected after it was numbered:
+     *                      one person, two numbers; counterKeyConflict)
+     *   holder-changed     with "key": a repeat whose number's holder had
+     *                      its own "key" corrected since, so the repeat may
+     *                      not be that person (counterKeyConflict)
      * A claim younger than CounterAssigner::STALE_CLAIM_SECONDS is a save
      * numbering it right now, and no finding. A voided or retired entry is
      * not counted again. A paused counter, and a ledger that cannot be read,
@@ -6175,16 +6314,23 @@ class UniversalValidator extends AbstractExternalModule
                 if ((isset($resolution[$f]) ? $resolution[$f] : 'ok') !== 'ok') { $refsOk = $f; break; }
             }
             if ($entry !== null && in_array($entry['status'], [Scan\CounterStore::STATUS_ASSIGNED, Scan\CounterStore::STATUS_REPEAT], true)) {
-                $want = $entry['label'] !== null ? (string) $entry['label']
+                // Trimmed, as the field is read: a label written before labels were
+                // trimmed (a "format" that began or ended with a space) still matches.
+                $want = $entry['label'] !== null ? trim((string) $entry['label'])
                     : ($entry['status'] === Scan\CounterStore::STATUS_ASSIGNED ? (string) (int) $entry['seq'] : '');
                 if ($cur !== $want) {
                     $out['invalid'][] = $finding + ['reason' => $cur === '' ? 'unwritten' : 'differs'];
                     continue;
                 }
-                if ($refsOk === true && $entry['status'] === Scan\CounterStore::STATUS_ASSIGNED) {
+                if ($refsOk === true) {
+                    $assigned = $entry['status'] === Scan\CounterStore::STATUS_ASSIGNED;
                     $in = $this->counterInputs($rule, $field, $form, $project_id, $record, $event_id, $instance, $values);
-                    if ($in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];
-                    elseif ($in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];
+                    if ($assigned && $in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];
+                    elseif ($assigned && $in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];
+                    elseif ($in['state'] === 'counted'
+                            && ($why = $this->counterKeyConflict($rule, $field, $project_id, $record, $place, $entry, $in, $secret)) !== null) {
+                        $out['invalid'][] = $finding + ['reason' => $why];
+                    }
                 }
                 continue;
             }
@@ -14188,9 +14334,9 @@ class UniversalValidator extends AbstractExternalModule
      *     uv_lookup_sync, uv_lookup_record, uv_lookup_def), unless an administrator turned
      *     the index off (lookup-index-system-off). They hold nothing until a
      *     project uses @UVUNIQUE or @UVEXISTS.
-     *   - the four tables of the @UVCOUNTER ledger (uv_counter_def,
-     *     uv_counter, uv_counter_entry, uv_counter_unit), always. They hold
-     *     nothing until a project uses @UVCOUNTER.
+     *   - the five tables of the @UVCOUNTER ledger (uv_counter_def,
+     *     uv_counter, uv_counter_entry, uv_counter_unit, uv_counter_group),
+     *     always. They hold nothing until a project uses @UVCOUNTER.
      *
      * The scan's twelve other tables are made by installScanSchema() and only
      * with its switch on. Each statement is CREATE TABLE IF NOT EXISTS.
@@ -14594,6 +14740,7 @@ class UniversalValidator extends AbstractExternalModule
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
+        'counterGroupMemo', 'counterUnitMemo',
     ];
 
     /**

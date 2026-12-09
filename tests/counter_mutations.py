@@ -30,11 +30,14 @@ RULES = 'php/AnnotationRules.php'
 HISTORY = 'php/ValueHistory.php'
 DBERROR = 'php/Scan/DbError.php'
 MAINT = 'php/Scan/ScanMaintenance.php'
+SCHEMA = 'php/Scan/Schema.php'
 ENGINE = 'js/engine.js'
 
 CP = 'tests/counter_php.php'
 CM = 'tests/counter_module_php.php'
 CH = 'tests/counter_history_php.php'
+CE = 'tests/counter_edge_php.php'
+CS = 'tests/scan_schema_php.php'
 CD = 'tests/counter_dom_js.cjs'
 CRON = 'tests/scan_cron_php.php'
 MYSQL = 'tests/mysql/run.php'
@@ -201,7 +204,7 @@ MUTATIONS = [
      "                    && $entry['db_now'] - $entry['claimed_at'] < Scan\\CounterAssigner::STALE_CLAIM_SECONDS) continue;",
      "                    && false) continue;", CM),
     ('a number "when" no longer holds for not reported', UV,
-     "                    if ($in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];",
+     "                    if ($assigned && $in['state'] === 'not-counted') $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];",
      "                    if (false) $out['invalid'][] = $finding + ['reason' => 'no-longer-counted'];", CM),
     ('a paused counter reported as not-numbered', UV,
      "                if ($state === 'paused-key' || $state === 'paused-config') {",
@@ -250,6 +253,71 @@ MUTATIONS = [
     ('the words of a saved record REDCap returns nothing for left out (D3)', UV,
      "        return 'REDCap returns no data for this record, not even its record ID, though this save wrote to it'",
      "        return ''", CM),
+
+    # ---- the edge tests of 2026-12-08 (F1-F7, and the kept person the random walk found) ----
+    ('a label written untrimmed (F3)', RULES,
+     "        return trim(preg_replace_callback('/\\{(seq(?::([0-9]+))?|dag)\\}/', function ($m) use ($seq, $dag) {",
+     "        return (preg_replace_callback('/\\{(seq(?::([0-9]+))?|dag)\\}/', function ($m) use ($seq, $dag) {", CE),
+    ('the largest held number refused as a start (F5)', STORE,
+     "        if ($start < 0 || $start > self::MAX_FROM + 1) throw",
+     "        if ($start < 0 || $start > self::MAX_FROM) throw", CE),
+    ('a retire burst tries one second after another (F6)', STORE,
+     "                $mark = max($mark + 1, $top + 1);",
+     "                $mark = $mark + 1;", CE),
+    ('a group token never falls back to its id (F1)', STORE,
+     "        foreach ([$name, '#' . $groupId] as $token) {",
+     "        foreach ([$name] as $token) {", CM),
+    ('a stratum keyed by the group name, not its token (F1)', UV,
+     "            $token = $this->counterGroupToken($pid, (string) $d);",
+     "            $token = (string) $d;", CM),
+    ('a group with an id keyed by its name (F1)', UV,
+     "        if ($id === null || !ctype_digit((string) $id)) return $name;",
+     "        return $name;", CM),
+    ('a deleted record read as renamed when the log cannot say (F7)', ASSIGNER,
+     "                if ($deleted !== null && (string) call_user_func($deleted, $c['record'], (int) $c['assigned_at']) !== 'no') continue;",
+     "                if ($deleted !== null && (string) call_user_func($deleted, $c['record'], (int) $c['assigned_at']) === 'yes') continue;", CE),
+    ("the module's move asks no log (F7)", UV,
+     "                return $log === false ? 'unknown' : (string) $log->endedSince((string) $other, (int) $since);",
+     "                return 'no';", CM),
+    ('a corrected key not followed (F2)', ASSIGNER,
+     "        if ($unit === null || $unit === $was) return $out;",
+     "        return $out;", CE),
+    ('a corrected key keeps the wrong value (F2)', ASSIGNER,
+     "        if ($was !== null) $this->store->dropUnit($pid, $counter, $part, $was, $record, $event, $instance);",
+     "", CE),
+    ('a corrected key never written to the entry (F2)', STORE,
+     "    public function setEntryUnit($pid, $counter, $record, $event, $instance, $unit)\n    {\n",
+     "    public function setEntryUnit($pid, $counter, $record, $event, $instance, $unit)\n    {\n        return true;\n", CE),
+    ('a repeat corrected to someone counted nowhere is no conflict', ASSIGNER,
+     "            $conflict = $owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of'];",
+     "            $conflict = $owner !== null && $owner['seq'] !== null && $owner['seq'] !== $entry['repeat_of'];", CE),
+    ('the audit calls a repeat of nobody fine', UV,
+     "            if ($owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of']) return 'key-changed';",
+     "            if ($owner !== null && $owner['seq'] !== null && $owner['seq'] !== $entry['repeat_of']) return 'key-changed';", CM),
+    ('a person dropped while other strata name a person of their own', STORE,
+     "        $inPart = (string) $part === self::NO_PART ? '' : ' AND e.stratum_key = ?';",
+     "        $inPart = '';", CE),
+    ('a person dropped while a repeat still names them (server)', STORE,
+     "AND (e.record <> ? OR e.event_id <> ? OR e.instance <> ?)",
+     "AND (e.record = ? OR e.event_id <> ? OR e.instance <> ?)", MYSQL),
+    ("the holder's corrected key not read", STORE,
+     "                    'owner_unit' => ($row[7] === null || $row[7] === '') ? null : (string) $row[7],",
+     "                    'owner_unit' => null,", CM),
+    ('a repeat of a corrected holder not reported', UV,
+     "            return ($owner['retired'] === 0 && isset($owner['owner_unit']) && $owner['owner_unit'] !== $unit) ? 'holder-changed' : null;",
+     "            return null;", CM),
+    ("a repeat's stratum not handed to the audit", ASSIGNER,
+     "                                return self::in(self::out('repeat', null, $owner['seq'], $label, $retired), $stratum);",
+     "                                return self::out('repeat', null, $owner['seq'], $label, $retired);", CM),
+    ("this save's answer taken for an entry it did not correct", UV,
+     "        if (!empty($res['rekeyed'])) $this->counterEntryMemo[",
+     "        if (true) $this->counterEntryMemo[", CM),
+    ('the scan reads no person ahead', UV,
+     "                foreach ($this->counterStore()->unitOwners((int) $pid, (string) $f, array_values($list)) as $pu => $owner) {",
+     "                foreach ($this->counterStore()->unitOwners((int) $pid, (string) $f, []) as $pu => $owner) {", CM),
+    ('the index of corrected keys never added outside the scan', SCHEMA,
+     "            if (!self::alreadyApplied($module, $ix['skipIf'])) $module->query($ix['sql'], []);",
+     "", CS),
 
     # ---- the page ----------------------------------------------------------------------
     ('the counter shown on a survey page', ENGINE,

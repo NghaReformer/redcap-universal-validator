@@ -286,7 +286,7 @@ namespace INSPIRE\UniversalValidator\Scan {
     }
     check('docs: INSTALL states how many tables the scan keeps', $counted > 0
         && preg_match('/\b(?:thirteen|13) tables\b/i', (string) $docs['docs/INSTALL.md']) === 1
-        && count($scanTables) === 13 && count($lookupTables) === 5 && count($counterTables) === 4);
+        && count($scanTables) === 13 && count($lookupTables) === 5 && count($counterTables) === 5);
     // Counted in the latest upgrade's own note, from its heading to the next.
     $n7 = count($upgrade);
     $note = preg_match('/^#{2,4} Upgrading from [^\n]*\(schema versions? (?:\d+ to )?' . Schema::VERSION . '\)\n(.*?)(?=^#{1,4} |\z)/ms',

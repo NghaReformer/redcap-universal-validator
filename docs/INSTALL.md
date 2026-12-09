@@ -181,11 +181,11 @@ of the live lookups (`uv_lookup_key`, `uv_lookup_field`, `uv_lookup_sync`,
 `uv_lookup_record`, `uv_lookup_def`), which the README's "Lookups on large
 projects: the value index" describes, unless that index is turned off. The
 `@UVCOUNTER` ledger (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
-`uv_counter_unit`) is created in every case too.
+`uv_counter_unit`, `uv_counter_group`) is created in every case too.
 
 ### Every table the module creates, and when
 
-The module's own tables number 22 at most, all prefixed `uv_`. It writes to no table of
+The module's own tables number 23 at most, all prefixed `uv_`. It writes to no table of
 REDCap's, and creates none during data entry: a table is created only when an
 administrator enables the module, installs a new version or saves the module's
 system settings. Every statement is `CREATE TABLE IF NOT EXISTS`.
@@ -194,7 +194,7 @@ system settings. Every statement is `CREATE TABLE IF NOT EXISTS`.
 |---|---|---|
 | `uv_rate_bucket` | Always | A counter per project and minute that limits `@UVUNIQUE` and `@UVEXISTS` lookups from surveys and into other projects. No value, no record. While it cannot be created or written, lookups from a survey are refused (the page shows nothing and the save goes through). |
 | `uv_lookup_key`, `uv_lookup_field`, `uv_lookup_sync`, `uv_lookup_record`, `uv_lookup_def` | Unless *Live lookups: turn OFF the value index* is checked | The value index. Empty until a project uses `@UVUNIQUE` or `@UVEXISTS`. A key is a keyed hash of a saved value (HMAC-SHA-256 with the module's secret and the project id) beside the record that holds it. |
-| `uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit` | Always | The `@UVCOUNTER` ledger. Empty until a project uses `@UVCOUNTER`. The next number of each count, one row per numbered record, event or instance (the number, the record id, the username of who saved it, the text written, which names the group with `{dag}`), and one row per distinct person of a `key`. The values of `scope`, `with` and `key` are kept only as 16-byte keyed hashes made with the module's hashing key (system setting `log-hmac-key`): back that setting up with the database, since a counter gives no number under another key. About 400 bytes per entry row (350 MB at 900,000 rows) and 150 bytes per person row. Never dropped when the module is disabled, also with `scan-system-drop-tables-on-disable` on: made again empty, a counter would give its numbers again. While they cannot be created or written, no number is given and the module log says why. |
+| `uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit`, `uv_counter_group` | Always | The `@UVCOUNTER` ledger. Empty until a project uses `@UVCOUNTER`. The next number of each count, one row per numbered record, event or instance (the number, the record id, the username of who saved it, the text written, which names the group with `{dag}`), one row per distinct person of a `key`, and one row per Data Access Group a `"scope":"dag"` counter has counted in (the group's unique name when the counter first saw it, so a renamed group keeps its count). The values of `scope`, `with` and `key` are kept only as 16-byte keyed hashes made with the module's hashing key (system setting `log-hmac-key`): back that setting up with the database, since a counter gives no number under another key. About 400 bytes per entry row (350 MB at 900,000 rows) and 150 bytes per person row. Never dropped when the module is disabled, also with `scan-system-drop-tables-on-disable` on: made again empty, a counter would give its numbers again. While they cannot be created or written, no number is given and the module log says why. |
 | The scan's other twelve | Only with `scan-system-enable-durable` on | Scan runs, findings and their audit rows. |
 
 To keep the module from creating anything but the throttle counter and the
@@ -322,14 +322,28 @@ system configuration once. The module finds the changes already made, skips
 them, runs the steps that are not DDL (the version-2 and version-8 data
 steps below), verifies the result and records the version.
 
-### Upgrading from 2.5.0 (schema version 11)
+### Upgrading from 2.5.x (schema version 11)
 
-Version 11 is one statement. It adds `uv_unique_candidate.cap`, how many
-records may share a value of a `@UVUNIQUE` rule with `"max"`, with an
-`ALTER TABLE ... ADD COLUMN` whose time grows with the rows of
-`uv_unique_candidate` on MySQL 5.7 and on MySQL 8.0 before 8.0.12 (later 8.0
-releases, and MariaDB from 10.3, add the column in place). The statement is
-skipped when the column is already there.
+Version 11 is three statements:
+
+1. It adds `uv_unique_candidate.cap`, how many records may share a value of
+   a `@UVUNIQUE` rule with `"max"`, with an `ALTER TABLE ... ADD COLUMN`
+   whose time grows with the rows of `uv_unique_candidate` on MySQL 5.7 and
+   on MySQL 8.0 before 8.0.12 (later 8.0 releases, and MariaDB from 10.3,
+   add the column in place). It is skipped when the column is already there.
+2. It creates `uv_counter_group` (`CREATE TABLE IF NOT EXISTS`), which keeps
+   for each Data Access Group the unique name it had when a `"scope":"dag"`
+   counter first counted in it. REDCap makes that name from the group's
+   name, so renaming a group used to start its count again at `from`.
+3. It adds the index `ix_unit` to `uv_counter_entry` (`ALTER TABLE ... ADD
+   KEY`), which finds the entries of one `key` person when a `key` is
+   corrected after a number was given. Its time grows with the rows of
+   `uv_counter_entry`. It is skipped when the index is already there.
+
+The module runs statements 2 and 3 on an installation without the scan too,
+when it is enabled or upgraded or its system settings are saved. A database
+user without `ALTER` leaves the index out; counters still number, and a
+corrected `key` then reads every entry of its counter.
 
 The scan page's health check reports the scan off until the installation is at
 version 11, and the migration records version 11 only once

@@ -2209,7 +2209,12 @@ saved.
   REDCap username of the person who saved), one value or a list. `project`
   (the default) is one count and is not combined with the others. Records in
   no Data Access Group form one group of their own, and a record moved to
-  another group keeps the number it was given. A survey
+  another group keeps the number it was given. REDCap makes a group's unique
+  name from its name, so renaming a group renames it; the count stays the
+  group's, keyed by the unique name it had when a counter of the project
+  first counted in it (`uv_counter_group`), and `{dag}` writes the name it
+  has now. A new group that takes an old name gets a count of its own. A
+  survey
   respondent has no username, so a counter with `user` gives a survey save no
   number. `event` needs `each` `event` or `instance`, since a record has a
   number in each event it is counted in.
@@ -2232,21 +2237,32 @@ saved.
   it is numbered on the save that fills it in. Each `key` and `with` field
   must be a field of the project that holds one value (not a file,
   descriptive or checkbox field), not the counter's own field, and not in
-  both lists. `distinct` and `repeat` need `key`.
+  both lists. `distinct` and `repeat` need `key`. A `key` corrected after
+  the entry was numbered (an ID typed wrong) keeps the entry's number, and
+  the corrected value takes it: the next record of the corrected value
+  repeats it, and the next record of the old value is counted as someone
+  new. Three cases are reported, never merged. When the corrected value
+  names a person who holds another number, both numbers stay and the audit
+  reports `key-changed`. A repeat whose corrected value names someone else
+  is reported the same way. While another record still repeats the number
+  under the old value, the old value keeps it, and the audit reports that
+  record as `holder-changed` so staff can check whether it is the same
+  person.
 - **`from`**: the first number of each count, 0 to 1,000,000,000 (default 1).
   Raising `from` later moves every count up to it; lowering it does not go
   back.
 - **`format`**: the text written, with `{seq}` or `{seq:N}` exactly once
   (padded to at least N digits, N from 1 to 12; a longer number is written in
   full) and `{dag}` at most once, which writes the record's unique group
-  name, or nothing for a record in no group. No other `{...}`, and at most
-  100 characters. Its text, with the
+  name, or nothing for a record in no group. The text is trimmed, as REDCap
+  trims a saved value, so `"{dag} {seq:3}"` writes `001` for a record in no
+  group. No other `{...}`, and at most 100 characters. Its text, with the
   longest number and group name, must fit in 400 bytes, and it may hold no
   control or invisible characters (right-to-left override, zero-width space).
 
 The number is given on the server after the save, from a ledger in the
 module's own tables (`uv_counter_def`, `uv_counter`, `uv_counter_entry`,
-`uv_counter_unit`, schema version 10). The next number is taken with one
+`uv_counter_unit`, schema version 10, and `uv_counter_group`, version 11). The next number is taken with one
 atomic `INSERT ... ON DUPLICATE KEY UPDATE` that reads it back with
 `LAST_INSERT_ID()`, and a unique key on (counter, stratum, number) refuses
 a second holder, so
@@ -2257,7 +2273,11 @@ numbered, the number stays with the deleted record and the record that has
 the id now is counted as new (with `key`, a person keeps their number). The
 log is read only when the field is found blank; when it cannot say, the
 number is not written back and the audit says why. A renamed record keeps its
-number. With `each` `instance`, deleting the instance (its form or its
+number: when the record with the new id is saved, its field shows the old
+record's text and the number moves to it. The number moves only when the log
+shows the old id renamed, not deleted; the text of a deleted record typed or
+imported into another record is reported as `differs`, and the number stays
+with the deleted record. With `each` `instance`, deleting the instance (its form or its
 event) also retires its number. Erasing all records, also when the project
 moves to production, does not start the numbers again: the next record gets
 the next number after the last one given. To start from 1, number a new
@@ -2328,7 +2348,8 @@ takes it once, and it never holds a save. Configure via field annotation
 only.
 
 Each number is logged as `uvalidate-counter` (field, outcome `numbered`,
-`repeat`, `moved`, `adopted` or `retired`), with no `key` or `with` value:
+`repeat`, `moved`, `adopted`, `retired`, or `rekeyed` when a corrected `key`
+moved the person), with no `key` or `with` value:
 the number and text in clear under log mode `raw`, as a keyed hash under
 `hashed`, and neither under `none`, where the record is a keyed hash too;
 nothing is logged under `off`. The
@@ -2336,10 +2357,13 @@ audit and the Validation scan report a field that does not hold the ledger's
 number (`differs`, "Not the number the counter gave", a Missing Data Code in
 the field included; or `unwritten`, "Numbered, but the number is not in the
 field", when blank), an entry that counts but has no number
-(`not-numbered`, "Counted, but given no number"), and a numbered entry that
+(`not-numbered`, "Counted, but given no number"), a numbered entry that
 `when` no longer holds for (`no-longer-counted`, "Numbered, but no longer
-counted"). A paused counter, or a ledger that cannot be read, is
-a rule problem, not a finding.
+counted"), an entry whose corrected `key` names a person who holds another
+number (`key-changed`, "Key changed: one person, two numbers"), and a repeat
+whose number's holder had its own `key` corrected since (`holder-changed`,
+"Repeats a number whose holder's key changed"). A paused counter, or a
+ledger that cannot be read, is a rule problem, not a finding.
 
 The tag only numbers. To pick every 5th eligible person of each site, test
 the number in a calc:
@@ -2848,10 +2872,10 @@ whose database had 128 MB of memory for its tables, and 33 to 39 seconds at
 `uv_lookup_field`, `uv_lookup_sync`, `uv_lookup_record`, `uv_lookup_def`). They are created when
 the module is enabled or upgraded and when its system settings are saved,
 whether or not the Validation scan is on. With `uv_rate_bucket`, the counter
-of the survey throttle, and the four tables of the `@UVCOUNTER` ledger
-(`uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit`), that
-makes 10 module tables on every installation, or 5 while the value index is
-turned off: the live lookups and the throttle they serve run without the scan,
+of the survey throttle, and the five tables of the `@UVCOUNTER` ledger
+(`uv_counter_def`, `uv_counter`, `uv_counter_entry`, `uv_counter_unit`,
+`uv_counter_group`), that makes 11 module tables on every installation, or 6
+while the value index is turned off: the live lookups and the throttle they serve run without the scan,
 and a table made by the first lookup would be made inside a person's request.
 
 - **Built once per field.** A build reads all the field's rows once and

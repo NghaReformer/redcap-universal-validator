@@ -36,6 +36,7 @@ final class CounterFakeDb implements ScanDb
     public $entry = [];    // "pid|counter|record|event|instance" => row (retired = 0)
     public $retired = [];  // list of rows, each with 'k' (the live key it had) and 'mark'
     public $unit = [];     // "pid|counter|part|unit" => row
+    public $group = [];    // "pid|group_id" => token
     public $lastId = null;
     public $affected = null;
     /** Statement fragment => \Throwable to throw once when a statement holds it. */
@@ -68,7 +69,7 @@ final class CounterFakeDb implements ScanDb
     private function entryRow(array $r)
     {
         return [$r['seq'], $r['repeat_of'], $r['status'], $r['stratum_key'], $r['claim_token'], (string) $r['claimed_at'],
-                (string) $r['assigned_at'], $r['username'], $r['source'], $r['label'], (string) $this->dbNow()];
+                (string) $r['assigned_at'], $r['username'], $r['source'], $r['label'], (string) $this->dbNow(), $r['unit_key']];
     }
 
     public function select($sql, array $p = [])
@@ -93,11 +94,11 @@ final class CounterFakeDb implements ScanDb
             foreach ($this->retired as $r) if (strpos($r['k'], $pre) === 0) return [['1']];
             return [];
         }
-        if (strpos($sql, 'SELECT seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label, UNIX_TIMESTAMP() FROM uv_counter_entry ') === 0) {
+        if (strpos($sql, 'SELECT seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label, UNIX_TIMESTAMP(), unit_key FROM uv_counter_entry ') === 0) {
             $k = implode('|', $p);
             return isset($this->entry[$k]) ? [$this->entryRow($this->entry[$k])] : [];
         }
-        if (strpos($sql, 'SELECT counter_id, record, event_id, instance, seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label, UNIX_TIMESTAMP() FROM uv_counter_entry ') === 0) {
+        if (strpos($sql, 'SELECT counter_id, record, event_id, instance, seq, repeat_of, status, stratum_key, claim_token, claimed_at, assigned_at, username, source, label, UNIX_TIMESTAMP(), unit_key FROM uv_counter_entry ') === 0) {
             $nc = substr_count(substr($sql, 0, strpos($sql, ') AND record IN')), '?') - 1;
             $pid = (string) $p[0];
             $counters = array_map('strval', array_slice($p, 1, $nc));
@@ -106,18 +107,42 @@ final class CounterFakeDb implements ScanDb
             foreach ($this->entry as $k => $r) {
                 $parts = explode('|', $k);
                 if ($parts[0] !== $pid || !in_array($parts[1], $counters, true) || !in_array($parts[2], $records, true)) continue;
-                $out[] = array_merge([$parts[1], $parts[2], $parts[3], $parts[4]], array_slice($this->entryRow($r), 0, 10), [(string) $this->dbNow()]);
+                $out[] = array_merge([$parts[1], $parts[2], $parts[3], $parts[4]], array_slice($this->entryRow($r), 0, 10), [(string) $this->dbNow(), $r['unit_key']]);
             }
             return $out;
         }
-        if (strpos($sql, 'SELECT record, event_id, instance, status FROM uv_counter_entry ') === 0) {
+        if (strpos($sql, 'SELECT MAX(retired) FROM uv_counter_entry ') === 0) {
+            $k = implode('|', $p);
+            $top = null;
+            foreach ($this->retired as $r) if ($r['k'] === $k && ($top === null || $r['mark'] > $top)) $top = $r['mark'];
+            return [[$top === null ? null : (string) $top]];
+        }
+        if (strpos($sql, 'SELECT token FROM uv_counter_group ') === 0) {
+            $k = $p[0] . '|' . $p[1];
+            return isset($this->group[$k]) ? [[$this->group[$k]]] : [];
+        }
+        if (strpos($sql, 'SELECT u.part, u.unit_key, u.record, u.event_id, u.instance, u.seq, u.retired, e.unit_key FROM uv_counter_unit u LEFT JOIN uv_counter_entry e ') === 0) {
+            // unitOwners: each person asked for, with the person its owner's live entry names now
+            $out = [];
+            for ($i = 2; $i + 1 < count($p); $i += 2) {
+                $k = $p[0] . '|' . $p[1] . '|' . $p[$i] . '|' . $p[$i + 1];
+                if (!isset($this->unit[$k])) continue;
+                $u = $this->unit[$k];
+                $ek = $p[0] . '|' . $p[1] . '|' . $u['record'] . '|' . $u['event_id'] . '|' . $u['instance'];
+                $names = ($u['retired'] === 0 && isset($this->entry[$ek])) ? $this->entry[$ek]['unit_key'] : null;
+                $out[] = [$p[$i], $p[$i + 1], $u['record'], (string) $u['event_id'], (string) $u['instance'],
+                          $u['seq'] === null ? null : (string) $u['seq'], (string) $u['retired'], $names];
+            }
+            return $out;
+        }
+        if (strpos($sql, 'SELECT record, event_id, instance, status, assigned_at FROM uv_counter_entry ') === 0) {
             list($pid, $counter, $stratum, $label, $s1, $s2) = $p;
             $out = [];
             foreach ($this->entry as $k => $r) {
                 $parts = explode('|', $k);
                 if ($parts[0] !== (string) $pid || $parts[1] !== (string) $counter) continue;
                 if ($r['stratum_key'] !== $stratum || $r['label'] !== $label || !in_array($r['status'], [$s1, $s2], true)) continue;
-                $out[] = [$parts[2], $parts[3], $parts[4], $r['status']];
+                $out[] = [$parts[2], $parts[3], $parts[4], $r['status'], (string) $r['assigned_at']];
                 if (count($out) >= 3) break;
             }
             return $out;
@@ -308,6 +333,40 @@ final class CounterFakeDb implements ScanDb
             $k = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4];
             if (!isset($this->unit[$k]) || $this->unit[$k]['seq'] !== null) return 0;
             $this->unit[$k]['seq'] = (int) $p[0];
+            return 1;
+        }
+        if (strpos($sql, 'DELETE FROM uv_counter_unit ') === 0 && strpos($sql, 'AND NOT EXISTS (SELECT 1 FROM uv_counter_entry e ') !== false) {
+            // dropUnit: the owner lets go of the person, numbered or not, unless
+            // another live entry (of the same stratum, when the part is one) names them
+            $k = $p[0] . '|' . $p[1] . '|' . $p[2] . '|' . $p[3];
+            if (!isset($this->unit[$k])) return 0;
+            $r = $this->unit[$k];
+            if ($r['record'] !== (string) $p[4] || $r['event_id'] !== (int) $p[5] || $r['instance'] !== (int) $p[6] || $r['retired'] !== 0) return 0;
+            $inPart = isset($p[13]);
+            foreach ($this->entry as $ek => $e) {
+                $parts = explode('|', $ek);
+                if ($parts[0] !== (string) $p[7] || $parts[1] !== (string) $p[8] || $e['unit_key'] !== $p[9]) continue;
+                if ($parts[2] === (string) $p[10] && (int) $parts[3] === (int) $p[11] && (int) $parts[4] === (int) $p[12]) continue;
+                if ($inPart && $e['stratum_key'] !== $p[13]) continue;
+                return 0;
+            }
+            unset($this->unit[$k]);
+            return 1;
+        }
+        if (strpos($sql, 'UPDATE uv_counter_entry SET unit_key = ?') === 0) {
+            $k = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5];
+            if (!isset($this->entry[$k]) || !in_array($this->entry[$k]['status'], [$p[6], $p[7]], true)) return 0;
+            if ($this->entry[$k]['unit_key'] === $p[0]) return 0;
+            $this->entry[$k]['unit_key'] = $p[0];
+            return 1;
+        }
+        if (strpos($sql, 'INSERT INTO uv_counter_group ') === 0) {
+            $k = $p[0] . '|' . $p[1];
+            if (isset($this->group[$k])) throw new FakeDuplicateKey('PRIMARY');
+            foreach ($this->group as $gk => $tok) {
+                if (strpos($gk, $p[0] . '|') === 0 && $tok === (string) $p[2]) throw new FakeDuplicateKey('uq_counter_group_token');
+            }
+            $this->group[$k] = (string) $p[2];
             return 1;
         }
         if (strpos($sql, 'DELETE FROM uv_counter_unit ') === 0) {

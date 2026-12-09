@@ -512,9 +512,18 @@ check('v11 upgrade: an ALTER that left no cap column records versions 9 and 10 a
     && Schema::currentVersion($ca) === 10 && $capCol() === null);
 $r9u = Schema::migrate($ca);
 $capOld = $ca->query('SELECT cap FROM ' . Schema::table('unique_candidate') . ' WHERE project_id = ? AND record_id_bin = ?', [$PID, 'R1']);
+// The ALTER that adds cap, and version 11's CREATE TABLE IF NOT EXISTS, which runs every time;
+// ix_unit was added by the run whose cap ALTER did not take, so it is skipped now.
+$v11Creates = count(array_filter(Schema::statements(11), function ($i) { return $i['skipIf'] === null; }));
 check('v11 upgrade: then an installation at version 10 without the column moves to version 11, and the candidate already there has cap 1 (got '
     . json_encode(array($r9u, $capCol(), $capOld)) . ')',
-    $r9u['ok'] === true && $r9u['from'] === 10 && $r9u['applied'] === 1 && Schema::currentVersion($ca) === 11 && $capOk($capCol())
+    $r9u['ok'] === true && $r9u['from'] === 10 && $r9u['applied'] === 1 + $v11Creates && Schema::currentVersion($ca) === 11 && $capOk($capCol())
     && isset($capOld[0][0]) && (int) $capOld[0][0] === 1);
+$ixUnit = $ca->query('SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics
+    WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?', [Schema::table('counter_entry'), 'ix_unit']);
+check('v11 upgrade: uv_counter_entry has ix_unit on (project_id, counter_id, unit_key) (got ' . json_encode($ixUnit) . ')',
+    isset($ixUnit[0][0]) && strtolower((string) $ixUnit[0][0]) === 'project_id,counter_id,unit_key');
+$grp = $ca->query('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [Schema::table('counter_group')]);
+check('v11 upgrade: and uv_counter_group is there', isset($grp[0][0]) && (int) $grp[0][0] === 1);
 $r9b = Schema::migrate($ca);
 check('v11 upgrade: migrating again applies nothing', $r9b['ok'] === true && $r9b['applied'] === 0);

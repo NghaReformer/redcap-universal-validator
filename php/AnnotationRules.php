@@ -4367,17 +4367,39 @@ class AnnotationRules
      * The number a field's text stands for under template $format (the
      * inverse of counterText), or null: digits alone without a template;
      * with one, the text the template's literal parts and {seq} or {seq:N}
-     * (at least N digits) and {dag} (any text) make. A number above
-     * MAX_COUNTER_FROM is none: no counter starts there.
+     * (at least N digits) and {dag} make, trimmed at both ends as counterText
+     * writes it and the field holds it. A number above MAX_COUNTER_FROM is
+     * none: no counter starts there.
+     *
+     * {dag} is read as one of $dags, the unique group names it may stand
+     * for ('' for a record in no group), when the caller knows them: a group
+     * name may end in digits, so "{dag}{seq}" read with any text for {dag}
+     * gives "site_2" and 5 back as 25. When several names read, the largest
+     * number is the answer: a caller that knows only the project's names
+     * wants a bound, and one that knows the record's group names one. With
+     * $dags null, {dag} is any text, or none.
+     *
+     * @param ?string[] $dags
      */
-    public static function counterNumber($format, $text)
+    public static function counterNumber($format, $text, $dags = null)
     {
-        $text = (string) $text;
+        $text = trim((string) $text);
         if (!is_string($format) || $format === '') {
-            $digits = preg_match('/^([0-9]{1,10})$/D', $text, $m) ? $m[1] : null;
+            return self::counterDigits(preg_match('/^([0-9]{1,10})$/D', $text, $m) ? $m[1] : null);
+        }
+        $templates = [];
+        if (strpos($format, '{dag}') === false) {
+            $templates[] = trim($format);
+        } elseif (is_array($dags)) {
+            foreach ($dags as $d) $templates[] = trim(str_replace('{dag}', (string) $d, $format));
         } else {
+            $templates[] = trim($format);
+            $templates[] = trim(str_replace('{dag}', '', $format));
+        }
+        $best = null;
+        foreach (array_unique($templates) as $t) {
             $re = '';
-            foreach (preg_split('/(\{seq(?::[0-9]+)?\}|\{dag\})/', $format, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
+            foreach (preg_split('/(\{seq(?::[0-9]+)?\}|\{dag\})/', $t, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
                 if ($part === '{dag}') { $re .= '.*?'; continue; }
                 if (preg_match('/^\{seq(?::([0-9]+))?\}$/D', $part, $p)) {
                     $re .= '([0-9]{' . (isset($p[1]) && $p[1] !== '' ? (int) $p[1] : 1) . ',})';
@@ -4385,8 +4407,15 @@ class AnnotationRules
                 }
                 $re .= preg_quote($part, '/');
             }
-            $digits = preg_match('/^' . $re . '$/sD', $text, $m) ? $m[1] : null;
+            $n = self::counterDigits(preg_match('/^' . $re . '$/sD', $text, $m) ? $m[1] : null);
+            if ($n !== null && ($best === null || $n > $best)) $best = $n;
         }
+        return $best;
+    }
+
+    /** The number a run of digits stands for, or null when there is none or it passes MAX_COUNTER_FROM (counterNumber). */
+    private static function counterDigits($digits)
+    {
         if ($digits === null) return null;
         $digits = ltrim($digits, '0');
         if ($digits === '') return 0;
@@ -4399,14 +4428,17 @@ class AnnotationRules
      * The text a @UVCOUNTER writes for number $seq under template $format
      * (counterFormatProblem has accepted it), with $dag the record's unique
      * group name ('' for a record in no group). No template: the number.
+     * Trimmed at both ends: REDCap and the module read a field trimmed, so a
+     * space the template begins or ends with ("{dag} {seq}" for a record in
+     * no group) would leave a field that never reads back as the text written.
      */
     public static function counterText($format, $seq, $dag = '')
     {
         if (!is_string($format) || $format === '') return (string) (int) $seq;
-        return preg_replace_callback('/\{(seq(?::([0-9]+))?|dag)\}/', function ($m) use ($seq, $dag) {
+        return trim(preg_replace_callback('/\{(seq(?::([0-9]+))?|dag)\}/', function ($m) use ($seq, $dag) {
             if ($m[1] === 'dag') return (string) $dag;
             return isset($m[2]) && $m[2] !== '' ? str_pad((string) (int) $seq, (int) $m[2], '0', STR_PAD_LEFT) : (string) (int) $seq;
-        }, $format);
+        }, $format));
     }
 
     /**

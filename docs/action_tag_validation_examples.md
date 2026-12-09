@@ -5762,6 +5762,8 @@ number.
   longer number is written in full, so `{seq:3}` writes `1000`). `{dag}` is the
   record's unique Data Access Group name, and empty for a record in no group.
   The number appears exactly once, `{dag}` at most once, and no other `{...}`.
+  The text is trimmed, as REDCap trims a saved value: `"{dag} {seq:3}"` writes
+  `001` for a record in no group.
 - The template holds at most 100 characters and no control or invisible
   characters, and its text with the longest number and group name must fit in
   400 bytes. With `format` the field takes no validation.
@@ -5828,7 +5830,27 @@ number in a calc, and require what the picked people need:
   To start again from 1, number a new field. The ledger stays when the module is
   disabled, also with the system setting that deletes the module's tables on
   disable.
-- **A renamed record keeps its number.**
+- **A renamed record keeps its number.** On its first save under the new id,
+  the field shows the old record's text and the number moves to it. The number
+  moves only when REDCap's log shows the old id renamed. The text of a deleted
+  record, typed or imported into another record, is reported as "Not the number
+  the counter gave", and the number stays with the deleted record.
+- **A renamed Data Access Group keeps its count.** REDCap makes a group's
+  unique name from its name, so renaming the group renames it. The count is
+  kept by the unique name the group had when a counter of the project first
+  counted in it, so the next number follows the last one, and `{dag}` writes the
+  name the group has now. A new group that takes the old name gets a count of
+  its own.
+- **A corrected `key`.** When a `key` value is corrected after the entry was
+  numbered (an ID typed wrong), the entry keeps its number and the corrected
+  value takes it: the next record of the corrected value repeats it, and the
+  next record of the old value is counted as someone new. When the corrected
+  value names a person who already holds another number, both numbers stay and
+  the audit reports "Key changed: one person, two numbers"; the module never
+  merges them. While another record still repeats the number under the old
+  value, the old value keeps it, and that record is reported as "Repeats a
+  number whose holder's key changed", so staff can check whether it is the same
+  person. The save logs the correction as outcome `rekeyed`.
 - **Numbers already in the field.** When the counter is first made, the module
   reads the largest number the field already holds anywhere in the project (read
   under `format`) and starts every count past it. Each of those numbers becomes
@@ -5854,10 +5876,11 @@ number in a calc, and require what the picked people need:
   does. A `@UVJUSTIFY` may not name the field as its reason, and a rule that
   returns values (`@UVRANGE` or `@UVEXISTS` `"return"`) may not read it.
 - **The log.** Each number is logged as `uvalidate-counter`, with the field and
-  its outcome (`numbered`, `repeat`, `moved`, `adopted` or `retired`) and no `key`
-  or `with` value. The number and its text are in clear under the log mode `raw`,
-  a keyed hash under `hashed`, and left out under `none`; `off` logs nothing.
-- **The audit and the scan** report four findings:
+  its outcome (`numbered`, `repeat`, `moved`, `adopted`, `retired` or `rekeyed`)
+  and no `key` or `with` value. The number and its text are in clear under the
+  log mode `raw`, a keyed hash under `hashed`, and left out under `none`; `off`
+  logs nothing.
+- **The audit and the scan** report six findings:
 
   | Reason code | Issue (scan) | When |
   | --- | --- | --- |
@@ -5865,6 +5888,8 @@ number in a calc, and require what the picked people need:
   | `unwritten` | Numbered, but the number is not in the field | The ledger holds a number and the field is blank; the next save writes it back |
   | `differs` | Not the number the counter gave | The field holds something else: a typed or imported number, a Missing Data Code, or text in an entry the counter never numbered |
   | `no-longer-counted` | Numbered, but no longer counted | The entry holds its number and `when` no longer holds for it |
+  | `key-changed` | Key changed: one person, two numbers | With `key`: the entry's `key` was corrected after it was numbered, and the person it names now holds another number (or, for a repeat, does not hold the number it repeats) |
+  | `holder-changed` | Repeats a number whose holder's key changed | With `key`: the entry repeats a number, and the `key` of the entry that holds that number was corrected since, so it names someone else |
 
   A paused counter, a ledger that cannot be read, a missing hashing key and a
   `when` that cannot be worked out are rule problems, not findings, and a scan

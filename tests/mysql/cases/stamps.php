@@ -140,7 +140,9 @@ check('stamps: an installation at version 2 migrates to 3 and on (got ' . json_e
     $mig['ok'] === true && $mig['from'] === 2 && $mig['to'] === Schema::VERSION
     && $mig['applied'] === count(Schema::statements(3)) + count(Schema::statements(4)) + count(Schema::statements(5))
         + count(Schema::statements(6)) + count(Schema::statements(7)) + count(Schema::statements(9))
-        + count(Schema::statements(10)) + count(Schema::statements(11)));
+        + count(Schema::statements(10))
+        // version 11: the cap ALTER (dropped above), its CREATE TABLE IF NOT EXISTS; ix_unit is there, so skipped
+        + 1 + count(array_filter(Schema::statements(11), function ($i) { return $i['skipIf'] === null; })));
 check('stamps: and health says so', Schema::health($ca)['ok'] === true);
 
 // A durable finding keeps the day it was judged against.
