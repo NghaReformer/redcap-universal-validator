@@ -176,6 +176,21 @@ $regionResolved = Branching::resolve($regionRules);
 check('six-region annotation compiles to one choice rule', count($regionResolved) === 1
     && !isset($regionResolved[0]['configError']) && count($regionResolved[0]['branches']) === 6);
 
+// ---- LKE-6: a setting written as null is refused, never read as left out ----
+// isset() read "when":null as no condition and "hide":null beside a "show"
+// list as no hide list, with no word to the designer.
+foreach (['when', 'hide', 'message', 'blockSave', 'caseSensitive', 'references'] as $k) {
+    $ann = '@UVCHOICES={"show":["1"],"' . $k . '":null}';
+    $f = frag($ann);
+    check('LKE-6: ' . $ann . ' is refused (got ' . json_encode($f) . ')', isset($f['error']));
+}
+foreach (['@UVCHOICES={"show":null}', '@UVCHOICES={"hide":["1"],"show":null}'] as $ann) {
+    $f = frag($ann);
+    check('LKE-6: ' . $ann . ' is refused (got ' . json_encode($f) . ')', isset($f['error']));
+}
+check('LKE-6: "hide":null names the list', strpos(frag('@UVCHOICES={"show":["1"],"hide":null}')['error'] ?? '', '"hide" must be a list of choice codes') !== false);
+check('LKE-6: string settings still parse', (frag('@UVCHOICES={"show":["1"],"when":"[a]=\'1\'","message":"m"}')['when'] ?? null) === "[a]='1'");
+
 // ---- summary ----
 echo ($fail === 0 ? "OK" : "FAILED") . " — $n checks, $fail failures\n";
 exit($fail === 0 ? 0 : 1);

@@ -2334,6 +2334,13 @@ namespace {
         ['rule-type' => 'unique', 'fields' => ['pid'], 'unique-with' => 'pid', 'block-save' => 'off'],
     ]));
     check('save gate: self-composite rejected', is_string($msg) && strpos($msg, 'must not name') !== false);
+    // LKE-5: no two records share an ID, so a rule over it never finds a duplicate.
+    $pkName = (string) array_keys($uqDict)[0];
+    $msg = $m->validateSettings(modeFlat([
+        ['rule-type' => 'unique', 'fields' => ['pid'], 'unique-with' => $pkName, 'block-save' => 'off'],
+    ]));
+    check('save gate: a "with" naming the record ID field ' . $pkName . ' is rejected (LKE-5, got ' . json_encode($msg) . ')',
+        is_string($msg) && strpos($msg, 'record ID field') !== false);
     $msg = $m->validateSettings(modeFlat([
         ['rule-type' => 'unique', 'fields' => ['spec'], 'unique-with' => 'site', 'unique-scope' => 'event', 'block-save' => 'hard'],
     ]));

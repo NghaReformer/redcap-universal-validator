@@ -10402,7 +10402,7 @@ class UniversalValidator extends AbstractExternalModule
             // Composite-key fields: exist, scalar, and not one of the covered
             // fields (a self-composite is a tautology).
             if (isset($rule['uniqueWith']) && is_array($rule['uniqueWith']) && !$errors) {
-                foreach (self::checkUniqueWith($rule['uniqueWith'], null, $types) as $e) $errors[] = $e;
+                foreach (self::checkUniqueWith($rule['uniqueWith'], null, $types, $dd) as $e) $errors[] = $e;
                 foreach ($fields as $f) {
                     if (in_array($f, $rule['uniqueWith'], true)) {
                         $errors[] = '"with" must not name a field this rule validates ("' . $f . '").';
@@ -11022,7 +11022,7 @@ class UniversalValidator extends AbstractExternalModule
     private function annotateUniqueDictionary(array $frag, $name, $types, $choices, $pid = null)
     {
         $errs = [];
-        if (isset($frag['uniqueWith'])) $errs = self::checkUniqueWith($frag['uniqueWith'], $name, $types);
+        if (isset($frag['uniqueWith'])) $errs = self::checkUniqueWith($frag['uniqueWith'], $name, $types, $this->dataDictionary($pid));
         if (!$errs && isset($frag['uniqueWith']) && is_array($frag['uniqueWith']) && $frag['uniqueWith']) {
             $p = self::withPlacementProblem($frag['uniqueWith'], $name, $this->dataDictionary($pid), $pid ? $this->eventLayout($pid) : null);
             if ($p !== null) $errs[] = $p;
@@ -13780,14 +13780,26 @@ class UniversalValidator extends AbstractExternalModule
      * several fields — the self-reference check then runs per covered field
      * in the caller).
      */
-    private static function checkUniqueWith(array $with, $selfField, $types)
+    private static function checkUniqueWith(array $with, $selfField, $types, $dd = null)
     {
         $errors = [];
         $scalar = ['text', 'notes', 'dropdown', 'radio', 'yesno', 'truefalse', 'sql', 'slider', 'calc'];
+        // The record ID field is the dictionary's first (LKE-5). No two
+        // records share an ID, so with it in "with" the rule could never
+        // find a duplicate, and said nothing of it.
+        $pk = null;
+        if (is_array($dd) && $dd) {
+            reset($dd);
+            $pk = (string) key($dd);
+        }
         foreach ($with as $w) {
             if (!is_string($w) || $w === '') continue; // shape errors already caught by checkUnique
             if ($selfField !== null && $w === $selfField) {
                 $errors[] = '"with" must not name the unique field itself ("' . $w . '").';
+                continue;
+            }
+            if ($pk !== null && $w === $pk) {
+                $errors[] = '"with" must not name the record ID field ("' . $w . '"): no two records share an ID, so the rule could never find a duplicate.';
                 continue;
             }
             if (is_array($types)) {

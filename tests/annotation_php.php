@@ -1685,5 +1685,55 @@ $e = $uvErr('{"algorithm":"none","pattern":"FC\\\\d{4}" "x"}');
 check('VAL-10: a doubled backslash is not blamed for another mistake',
     strpos($e, 'JSON does not parse') !== false && strpos($e, 'doubled') === false);
 
+// ---- LKE-6: a setting written as null is refused, never read as left out ----
+// isset() read "when":null as no condition, so the rule applied always, and
+// "message":null or "blockSave":null as the defaults, with no word to the designer.
+// Each tag: a sound value, and every setting it takes. Each setting is set to
+// null in turn (in place of its value where the sound value has one).
+$nullCases = [
+    '@UVREQUIRED'  => [[], ['when', 'message', 'blockSave', 'caseSensitive', 'references']],
+    '@UVASSERT'    => [['assert' => '[a]=1'], ['assert', 'message', 'blockSave', 'when', 'caseSensitive', 'exact', 'references']],
+    '@UVWINDOW'    => [['notFuture' => true], ['from', 'window', 'unit', 'period', 'offset', 'weekStart', 'notFuture', 'notPast',
+                        'when', 'message', 'blockSave', 'caseSensitive', 'references']],
+    // "scan" and "enter" are left out: a wrong value of theirs, null too, is a
+    // warning under the field, not a refusal (review SR-32).
+    // A check algorithm needs no pattern, so "pattern":null meets its own refusal.
+    '@UVALIDATE'   => [['algorithm' => 'luhn'], ['type', 'algorithm', 'source', 'pattern', 'alternates',
+                        'strip', 'keepChars', 'idLengths', 'idMinLen', 'idMaxLen', 'expectedIds', 'blockSave', 'when',
+                        'suggestFix', 'note', 'caseSensitive']],
+    '@UVRANGE'     => [['soft' => [1, 5]], ['soft', 'hard', 'softBlock', 'hardBlock', 'unit', 'when', 'message', 'caseSensitive',
+                        'reference', 'sex', 'male', 'female', 'age', 'by', 'measured', 'plausible', 'measureScale',
+                        'return', 'returnLimits', 'decimals', 'percentileDecimals', 'show']],
+    '@UVDELTA'     => [['vs' => '[w]', 'max' => 1], ['vs', 'max', 'maxPct', 'direction', 'previous', 'unit', 'when', 'message',
+                        'blockSave', 'caseSensitive', 'references']],
+    '@UVWRITEONCE' => [[], ['roles', 'since', 'message']],
+    '@UVJUSTIFY'   => [['reason' => '[r]'], ['reason', 'message', 'when', 'caseSensitive', 'blockSave', 'references']],
+    '@UVCONFIRM'   => [['of' => '[x]'], ['of', 'compare', 'paste', 'blockSave', 'when', 'message', 'caseSensitive', 'references']],
+];
+$nullOpts = ['qualified' => true, 'arith' => true];
+foreach ($nullCases as $tag => $case) {
+    list($base, $keys) = $case;
+    $f = AnnotationRules::parseAllTags($tag . '=' . json_encode((object) $base), $nullOpts);
+    check('LKE-6: the sound value of ' . $tag . ' parses (got ' . json_encode($f[0] ?? null) . ')', !isset($f[0]['error']));
+    foreach ($keys as $k) {
+        $cfg = $base;
+        $cfg[$k] = null;
+        $ann = $tag . '=' . json_encode($cfg);
+        $f = AnnotationRules::parseAllTags($ann, $nullOpts);
+        check('LKE-6: ' . $ann . ' is refused, not read as left out (got ' . json_encode($f[0] ?? null) . ')',
+            isset($f[0]['error']) && $f[0]['_tag'] === $tag);
+    }
+}
+// The refusal names the setting with the message of its type.
+$f = AnnotationRules::parseAllTags('@UVREQUIRED={"when":null}');
+check('LKE-6: "when":null is refused with "must be a string"', strpos($f[0]['error'] ?? '', '"when" must be a string') !== false);
+// The settings themselves still read as before.
+$f = AnnotationRules::parseAllTags('@UVREQUIRED={"when":"[a]=\'1\'","message":"Needed","blockSave":"hard"}');
+check('LKE-6: @UVREQUIRED with string settings still parses', !isset($f[0]['error']) && $f[0]['when'] === "[a]='1'"
+    && $f[0]['message'] === 'Needed' && $f[0]['blockSave'] === 'hard');
+$f = AnnotationRules::parseAllTags('@UVWINDOW={"notFuture":true,"when":"[a]=\'1\'","message":"Not ahead"}');
+check('LKE-6: @UVWINDOW with string settings still parses', !isset($f[0]['error']) && $f[0]['when'] === "[a]='1'"
+    && $f[0]['message'] === 'Not ahead');
+
 echo sprintf("annotation_php: %d checks, %d failure(s)\n", $n, $fail);
 exit($fail === 0 ? 0 : 1);

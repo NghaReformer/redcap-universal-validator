@@ -1835,7 +1835,9 @@ namespace {
               'a "when" of only spaces, beside a tag with a "when" (W4)' => ['{"vs":"previous-event","max":"x","when":"  "}', ',"when":"[flag] > 0"'],
               'an extra key the tag does not take, "label" (K6)' => ['{"vs":"previous-event","max":1,"label":"x"}', ''],
               'a "vs" that is a list (N1)' => ['{"vs":["previous-event"],"max":1}', ''],
-              'a "vs" that is a number (N1)' => ['{"vs":5,"max":1}', '']] as $how => $c) {
+              'a "vs" that is a number (N1)' => ['{"vs":5,"max":1}', ''],
+              // "when":null was read as no condition (N4) until the parser refused it (LKE-6)
+              '"when":null, refused as the parser refuses it (N4, LKE-6)' => ['{"vs":"previous-event","max":"x","when":null}', '']] as $how => $c) {
         set_error_handler(function ($no, $str) { throw new \ErrorException($str, 0, $no); },
                           E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE);
         try {
@@ -1848,10 +1850,9 @@ namespace {
         check('R12-3: beside a tag that failed to parse with ' . $how . ' nothing is offered, and the refusal says why (got ' . json_encode($e) . ')',
             count($e) === 2 && $e[1] === $UNREAD11);
     }
-    // N4, D1, D2, T1: what the parser reads once that tag is fixed, the lenient read
+    // D1, D2, T1: what the parser reads once that tag is fixed, the lenient read
     // reads too, so the suggestion beside it stands.
-    foreach (['"when":null, no condition (N4)' => ['{"vs":"previous-event","max":"x","when":null}', '', '{"vs":"previous-event","max":1,"when":null}'],
-              'direction "both" (D1)' => ['{"vs":"previous-event","max":"x","direction":"both"}', '', '{"vs":"previous-event","max":1,"direction":"both"}'],
+    foreach (['direction "both" (D1)' => ['{"vs":"previous-event","max":"x","direction":"both"}', '', '{"vs":"previous-event","max":1,"direction":"both"}'],
               'direction "down" (D2)' => ['{"vs":"previous-event","max":"x","direction":"down"}', ',"direction":"down"', '{"vs":"previous-event","max":1,"direction":"down"}'],
               'a "vs" with spaces around it (T1)' => ['{"vs":" previous-event ","max":"x"}', '', '{"vs":" previous-event ","max":1}']] as $how => $c) {
         $e = $fieldErrs($X11, 'w9', 'visit_form', 3, '@UVDELTA=' . $c[0] . ' @UVDELTA={"vs":"[w9]","max":5' . $c[1] . '}');
