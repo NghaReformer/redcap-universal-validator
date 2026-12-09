@@ -52,6 +52,15 @@ use INSPIRE\UniversalValidator\Logic;
     $A->query('DROP TABLE IF EXISTS redcap_metadata');
     $A->query('CREATE TABLE redcap_metadata (project_id INT NOT NULL, field_name VARCHAR(100) NOT NULL, field_order FLOAT NULL,
         PRIMARY KEY (project_id, field_name), KEY project_id_fieldorder (project_id, field_order)) ENGINE=InnoDB');
+    // The walk writes 2- and 4-byte text. REDCap declares its tables utf8mb4;
+    // a database made by the server (CI's MYSQL_DATABASE on MySQL 5.7) is
+    // latin1, which refuses that text, so every REDCap table here is made
+    // utf8mb4_unicode_ci, as the run's own database would make it.
+    $latin = $A->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME LIKE 'redcap\\_%' AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");
+    foreach ($latin ? $latin->fetch_all() : array() as $t) {
+        $A->query('ALTER TABLE `' . $t[0] . '` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    }
 
     $SECRET = str_repeat('5d', 32);
     $SECRET2 = str_repeat('e1', 32);
