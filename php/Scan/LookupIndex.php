@@ -553,6 +553,19 @@ final class LookupIndex
         return $at;
     }
 
+    /** The log position after $s, as a decimal string (positions can pass PHP_INT_MAX on paper). */
+    private static function decNext($s)
+    {
+        $s = ltrim((string) $s, '0');
+        if ($s === '') return '1';
+        $i = strlen($s) - 1;
+        while ($i >= 0 && $s[$i] === '9') {
+            $s[$i] = '0';
+            $i--;
+        }
+        return $i < 0 ? '1' . $s : substr($s, 0, $i) . chr(ord($s[$i]) + 1) . substr($s, $i + 1);
+    }
+
     /** Whether log position $top is more than $by positions above $from. */
     private static function further($top, $from, $by)
     {
@@ -638,7 +651,7 @@ final class LookupIndex
             }
             $this->builds++;
             $ok = $entry['kind'] === 'plain'
-                ? $this->build($pid, $f, $spec, $entry['mark'], $st, $cron, $cron ? (int) $until : 0)
+                ? $this->build($pid, $f, $spec, $entry['mark'], $st, $cron, $cron ? (int) $until : 0, $src)
                 : $this->buildComposite($pid, $src, $f, $entry, $st, $cron, $cron ? (int) $until : 0);
             if (!$ok) {
                 $this->why = 'building';
@@ -727,7 +740,13 @@ final class LookupIndex
 
         $reset = false;
         if (SourceFence::decCmp($top, $from) > 0) {
-            if ($min !== null && SourceFence::decCmp($from, '0') > 0 && SourceFence::decCmp($min, $from) > 0) $reset = true;
+            // Pruned into the window: the log's oldest row lies above the
+            // first position the window reads ($from + 1), so rows the window
+            // needs may be gone. A log whose rows are all newer than OVERLAP
+            // starts its window just below its oldest row (tsFloor()): that
+            // is not a pruned log, and was read as one on every sync, which
+            // reset every field on every lookup for the first hour (LKE-1).
+            if ($min !== null && SourceFence::decCmp($from, '0') > 0 && SourceFence::decCmp($min, self::decNext($from)) > 0) $reset = true;
             if ($win['meta'] !== null && SourceFence::decCmp($win['meta'], $row['meta']) > 0) {
                 // The fields the change can have touched, or every field.
                 $some = $reset ? null : $this->metaFields($pid, $src['log'],
@@ -749,7 +768,12 @@ final class LookupIndex
         // reads no definitions.
         $kept = null;
         $overflow = false;
-        $read = function ($a, $b) use (&$overflow, &$kept, &$states, $reset, $pid, $src, $now) {
+        // $again: the range was read before and its count grew, so a row
+        // became visible late. Its record may have been indexed since at a
+        // higher position, from data that did not hold the late row's change
+        // yet (it was not committed), so every record the range names is
+        // indexed again, whatever position it was indexed at (LKE-2).
+        $read = function ($a, $b, $again = false) use (&$overflow, &$kept, &$states, $reset, $pid, $src, $now) {
             if ($reset || $overflow) return;
             if ($kept === null) $kept = $this->keptOf($pid, $states, $now);
             if (!$kept || $overflow) return;
@@ -762,7 +786,7 @@ final class LookupIndex
             foreach ($renamed as $rec => $at) {
                 if (!isset($changed[$rec]) || SourceFence::decCmp($at, $changed[$rec]) > 0) $changed[$rec] = $at;
             }
-            $todo = count($changed) > self::MAX_CHANGED ? null : $this->staleOf($pid, $changed);
+            $todo = count($changed) > self::MAX_CHANGED ? null : ($again ? $changed : $this->staleOf($pid, $changed));
             if ($todo === null || count($todo) > self::MAX_REINDEX) {
                 $overflow = true;
                 return;
@@ -773,14 +797,14 @@ final class LookupIndex
         for ($i = 1; $i <= $last; $i++) {
             $c = $win['counts'][$i - 1];
             if ($c !== $samples[$i][2]) {
-                $read($samples[$i - 1][1], $samples[$i][1]);
+                $read($samples[$i - 1][1], $samples[$i][1], true);
                 $samples[$i][2] = $c;
             }
         }
         $open = 0;
         if (SourceFence::decCmp($synced, $lastId) > 0) {
             $open = $win['counts'][$last];
-            if ($open !== $row['open']) $read($lastId, $synced);
+            if ($open !== $row['open']) $read($lastId, $synced, true);
         }
         if (SourceFence::decCmp($top, $synced) > 0) {
             $open += $win['counts'][$last + 1];
@@ -860,10 +884,13 @@ final class LookupIndex
      * the new ones are written, before the field answers from them alone; one
      * a cron run has no time left for stays as part of a superset, until the
      * next build. The build counts only if no reset or other build changed
-     * the field's generation meanwhile.
+     * the field's generation meanwhile. A build that let the lock go settles
+     * the records changed meanwhile before it counts (settleBuild()).
      */
-    private function build($pid, $field, $spec, $mark, $st, $release, $until = 0)
+    private function build($pid, $field, $spec, $mark, $st, $release, $until = 0, ?array $src = null)
     {
+        // Where this request's sync left the log, before the lock goes.
+        $from = ($release && $src !== null && isset($this->rows[$pid])) ? (string) $this->rows[$pid]['synced'] : null;
         $ft = Schema::table('lookup_field');
         $now = time();
         $keep = $st !== null && $st['spec'] === $spec && !$st['wipe'];
@@ -889,6 +916,7 @@ final class LookupIndex
         if ($release && !$this->lock($pid, self::CRON_LOCK_WAIT)) return false;
         $cur = $this->db->select('SELECT gen, building_at FROM ' . $ft . ' WHERE project_id = ? AND field_name = ?', [$pid, $field]);
         if (!isset($cur[0]) || (int) $cur[0][0] !== $gen || (int) $cur[0][1] !== $now) return false;
+        if ($ok && $from !== null) $ok = $this->settleBuild($pid, $src, [$field => ['kind' => 'plain', 'mark' => $mark, 'gen' => $gen]], $from);
         if (!$ok) {
             $this->db->execNoCount('UPDATE ' . $ft . ' SET building_at = 0 WHERE project_id = ? AND field_name = ? AND gen = ?', [$pid, $field, $gen]);
             return false;
@@ -897,6 +925,39 @@ final class LookupIndex
             WHERE project_id = ? AND field_name = ? AND gen = ?', [$now, $pid, $field, $gen]);
         $this->built++;
         return true;
+    }
+
+    /**
+     * After a build that let the project's lock go (the cron's): index again,
+     * for the entries of $kept alone, every record the log names since
+     * position $from, whatever position it was indexed at. A lookup made
+     * meanwhile can have indexed such a record from data newer than the rows
+     * the build had read, and the build then wrote the older key beside the
+     * new one; no later sync takes it out, since the record is indexed at its
+     * newest position (LKE-3). The records' positions are not written: the
+     * other entries have not been indexed again here. False when more
+     * records changed than are worth patching or the log cannot be read; the
+     * build does not count then.
+     */
+    private function settleBuild($pid, array $src, array $kept, $from)
+    {
+        try {
+            $top = $this->logEnds($src['log'])[0];
+            if (SourceFence::decCmp($top, $from) <= 0) return true;
+            $changed = $this->changedSince($src['log'], $pid, $from, $top, self::MAX_REINDEX + 1);
+            if (count($changed) > self::MAX_REINDEX) return false;
+            $renamed = $this->renamedSince($src['log'], $pid, $from, $top);
+            if ($renamed === null) return false;
+            foreach ($renamed as $rec => $at) {
+                if (!isset($changed[$rec]) || SourceFence::decCmp($at, $changed[$rec]) > 0) $changed[$rec] = $at;
+            }
+            if (count($changed) > self::MAX_REINDEX) return false;
+            if ($changed) $this->reindex($pid, $src['data'], $kept, $changed, false);
+            return true;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'LookupIndex::settleBuild');
+            return false;
+        }
     }
 
     /** Write a key for every row the data table holds for $field, as generation $gen. */
@@ -949,6 +1010,7 @@ final class LookupIndex
             $cursor = '';
         }
         $this->saveDef($pid, $name, $json, $cursor, $gen);
+        $from = ($release && isset($this->rows[$pid])) ? (string) $this->rows[$pid]['synced'] : null;
         $this->db->execNoCount('INSERT INTO ' . $ft . '
             (project_id, field_name, spec, ready, built_at, gen, building_at, wanted_at, asked_at, wipe)
             VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?, 0)
@@ -961,6 +1023,7 @@ final class LookupIndex
         if ($release && !$this->lock($pid, self::CRON_LOCK_WAIT)) return false;
         $cur = $this->db->select('SELECT gen, building_at FROM ' . $ft . ' WHERE project_id = ? AND field_name = ?', [$pid, $name]);
         if (!isset($cur[0]) || (int) $cur[0][0] !== $gen || (int) $cur[0][1] !== $now) return false;
+        if ($ok && $from !== null) $ok = $this->settleBuild($pid, $src, [$name => ['kind' => 'c', 'def' => $entry['def'], 'gen' => $gen]], $from);
         if (!$ok || $cursor !== '') {
             // Failed, or paused: a paused build keeps its place for the next run.
             if ($ok) $this->saveDef($pid, $name, $json, $cursor, $gen);
@@ -1190,9 +1253,10 @@ final class LookupIndex
      * keys go in before stale ones come out, so a lookup reading at the same
      * time sees the old keys, the new ones or both: a superset. A key kept
      * from an older generation is written again at the entry's generation, so
-     * the end of a build running meanwhile does not clear it.
+     * the end of a build running meanwhile does not clear it. $stamp false
+     * leaves the records' positions as they were (settleBuild()).
      */
-    private function reindex($pid, $dataTable, array $kept, array $todo)
+    private function reindex($pid, $dataTable, array $kept, array $todo, $stamp = true)
     {
         $plain = [];
         $defs = [];
@@ -1260,6 +1324,7 @@ final class LookupIndex
                 }
                 $this->db->execNoCount('DELETE FROM ' . $kt . ' WHERE project_id = ? AND (' . implode(' OR ', $or) . ')', $params);
             }
+            if (!$stamp) continue;
             $vals = [];
             $params = [];
             foreach ($chunk as $r) {

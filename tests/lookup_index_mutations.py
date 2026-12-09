@@ -6,7 +6,7 @@ a mutation it survives is a hole in the tests. The anchors are exact text and mu
 
 Usage: PHP_BIN=php python tests/lookup_index_mutations.py [--shard I/N]
 
-The mutations of the SQL (suite tests/mysql/run.php, case "lookup_index") run only when
+The mutations of the SQL (suite tests/mysql/run.php, cases "lookup_index" and "lookup_walk") run only when
 UV_DB_HOST and the other UV_DB_* variables name a MySQL or MariaDB server; without one they
 are reported as skipped, never as killed. --shard I/N runs every Nth mutation from the Ith
 (1-based), so two copies can share the work against two servers.
@@ -61,6 +61,17 @@ MUTATIONS = [
      "if ($win['counts'][$last + 1] !== 0) $read($synced, $top);", '$read($synced, $top);', MYSQL),
     ('a build past BUILD_STALE not kept current', LI,
      "$live = $st['ready'] || $st['building'] > 0;", "$live = $st['ready'] || self::building($st, $now);", MYSQL),
+    # ---- the defects the random walk found (tests/mysql/cases/lookup_walk.php) ----
+    ('LKE-1: a log of recent rows only resets every field on each sync', LI,
+     "SourceFence::decCmp($min, self::decNext($from)) > 0) $reset = true;", "SourceFence::decCmp($min, $from) > 0) $reset = true;", MYSQL),
+    ('LKE-2: a late row skipped for a record indexed since', LI,
+     "($again ? $changed : $this->staleOf($pid, $changed));", "$this->staleOf($pid, $changed);", MYSQL),
+    ('LKE-3: a cron build of a field ends without the saves made meanwhile', LI,
+     "if ($ok && $from !== null) $ok = $this->settleBuild($pid, $src, [$field => ['kind' => 'plain',",
+     "if (false && $from !== null) $ok = $this->settleBuild($pid, $src, [$field => ['kind' => 'plain',", MYSQL),
+    ('LKE-3: a cron build of a composite ends without the saves made meanwhile', LI,
+     "if ($ok && $from !== null) $ok = $this->settleBuild($pid, $src, [$name => ['kind' => 'c',",
+     "if (false && $from !== null) $ok = $this->settleBuild($pid, $src, [$name => ['kind' => 'c',", MYSQL),
     # ---- building ----
     ('a new spec leaves the old build able to finish', LI,
      "                gen = IF(spec = VALUES(spec), gen, gen + 1), building_at = IF(spec = VALUES(spec), building_at, 0),\n", '', MYSQL),
@@ -137,7 +148,8 @@ def run(suite, cwd):
         if not os.environ.get('UV_DB_HOST'):
             return None
         cmd = [PHP, '-d', 'extension=mysqli', suite]
-        env = dict(os.environ, UV_CASES='lookup_index')
+        # The walk's pinned part replays LKE-1 to LKE-3; two short walks follow it.
+        env = dict(os.environ, UV_CASES='lookup_index,lookup_walk', UV_WALK_SEEDS='2', UV_WALK_STEPS='40')
     else:
         cmd = [PHP, suite]
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
