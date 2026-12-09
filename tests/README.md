@@ -33,6 +33,8 @@ php  tests/exists_table_php.php   # @UVEXISTS data-table reads, groups, rights o
 php  tests/repeat_metadata_php.php   # what repeats, read from \Project or the static method; "return"/"where" on REDCap 17
 php  tests/lookup_php.php         # @UVEXISTS/@UVUNIQUE comparison key vs lookup_fixture.json
 node tests/lookup_js.cjs          # the same comparison key, JS twin, same fixture
+php  tests/lookup_edge_php.php    # @UVUNIQUE/@UVEXISTS edges: grammar, hostile values and timing ratios, a seeded random walk against an oracle in six ways of answering, the endpoints' limits
+node tests/lookup_edge_js.cjs     # the page's lookup keys against lookup_edge_fixture.json (620 hostile values)
 node tests/unique_dom_js.cjs      # @UVUNIQUE browser rule (transport, fail-open, cache, "also" message)
 node tests/lookup_save_hold_dom_js.cjs  # Save never asks the server; a lookup already on its way holds the save briefly with no dialog, then it goes on by itself
 node tests/quiet_ok_dom_js.cjs          # quiet mode ("quietOk"): a field that passes shows no line; problems show and block as before
@@ -480,15 +482,71 @@ plain build past `BUILD_STALE` is kept current; a rebuild under another spec
 marks the field, then deletes keys while the field does not answer, clearing
 a key an older generation left; and a lookup that finds a new spec for a
 field too large for it raises the generation and ends the old build.
-`tests/lookup_index_mutations.py` applies 42 mutations of the value index
-and the cron and key code around it to a copy (the 36 of the SQL against the
-server UV_DB_HOST names, `--shard I/N` to split them over two), and every one
-must fail its suite.
+`tests/lookup_index_mutations.py` applies 46 mutations of the value index
+and the cron and key code around it to a copy (the 40 of the SQL against the
+server UV_DB_HOST names, cases `lookup_index` and two short runs of
+`lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
+`--shard I/N` to split them over two), and every one must fail its suite.
 `tests/scan_cron_php.php` checks the cron's declaration, that its off switch
 stops it before any statement, its summary line, that
 a database failure comes back as its summary line, the statement
 `recordsAfter()` sends, and that a spec of another key version or secret is
 not read.
+
+`lookup_edge_php.php` and `lookup_edge_js.cjs` push @UVUNIQUE and @UVEXISTS
+with hostile and random input. The PHP suite has five parts. Grammar: keys
+named twice through `\u` escapes, a byte order mark before the JSON, every bad
+`max`, `with` and `also` limits, and a setting written as `null`, which is
+refused with the message of its type (LKE-4). Hostile values: 40,000 random
+strings of spaces, no-break spaces, NUL, invisible characters, half
+characters and digits, checked against the trim's contract written out again
+in the test; letter case folds A to Z only; numbers in every spelling;
+Missing Data Codes; index keys; and two timing ratios (a key of 400,000
+characters of space costs no more than 40 times 1,000 short keys). The
+browser's twin: `tests/lookup_edge_fixture.json` holds 620 hostile values with
+the trim and four keys the server gives each, and `lookup_edge_js.cjs` holds
+`QRID_lookupTrim` and `QRID_lookupKey` to the same rows
+(`php tests/lookup_edge_php.php --write-fixture` writes it again). A seeded
+random walk: records saved, deleted, renamed and moved between two Data
+Access Groups, with letter-case twins, padded values, numbers and codes;
+after every step a few unique-check and exists-check lookups, from staff and
+from a user in a group, are asked through the data table, the fake value
+index, a fake index that also names stale and padded records, one that
+answers nothing, one that pages strangers, and without the data table, and
+each answer must be the one an oracle gives that reads the records one by
+one (`--seeds=N --steps=N`, 6 and 100 by default). And the endpoints' limits:
+1,024 bytes counted in bytes whatever the characters, 8 values, values that
+are not strings, `max` at its edges and above the live limit, and what a count
+or a lookup reads among 3,000 holders.
+`tests/lookup_edge_mutations.py` applies 32 mutations the suite must kill,
+with a walk of 3 seeds of 80 steps: five settings written as `null` read as
+left out (LKE-4), seventeen more in ten other tags' parsers that
+`annotation_php.php` and `choices_php.php` must kill (LKE-6),
+a "with" naming the record ID field accepted (LKE-5), and
+faults the walk's oracle catches (a saved Missing Data
+Code counted as a duplicate, the record being checked not left out, a "dag"
+rule comparing every group, a blank "with" part matching any value, a code
+counted toward `max`, `max` full one holder late, a Missing Data Code typed
+looked up as a value, the 1,024-byte limit counted in characters or one byte
+over).
+
+`tests/mysql/cases/lookup_walk.php` runs the real index through seeded random
+walks on a real server: saves, new records, deletes, renames, moves between
+groups, deleted repeat instances, late log rows, dictionary changes, the cron,
+fields a week old, time passing, small live builds, another secret, the
+neighbour project, and saves from a second connection while a lookup or the
+cron builds. After every step each field and composite entry must answer
+exactly what a scan of the data table gives, or say why it cannot
+(`UV_WALK_SEEDS`, `UV_WALK_STEPS`, `UV_WALK_SEED`, `UV_WALK_TRACE`,
+`UV_WALK_ECHO`). A pinned part first replays the three defects the walk found
+(LKE-1 to LKE-3, the last for a plain field and for a composite entry). `tests/mysql/cases/lookup_live.php` runs the module's own
+survey throttle against `uv_rate_bucket` (`tests/mysql/support/module_stub.php`
+loads the module over the connection): two connections taking turns, then four
+processes at once (`tests/mysql/support/throttle_child.php`) lose no increment
+and meet an exact cap; one address is refused before the project's counter is
+touched; the request that opens a bucket deletes the old ones; a counter that
+cannot be kept refuses. It also EXPLAINs the key read of two fields (an
+"also" rule) among 40,000 keys: ranges of the primary key.
 
 `exists_table_php.php` covers the @UVEXISTS reads of the data table. A lookup
 asks the table which records hold the value and reads only those through
@@ -1568,7 +1626,8 @@ matching). On each PHP version it also runs the mutation runners,
 `tests/arith_mutations.py`, `tests/delta_mutations.py`,
 `tests/writeonce_mutations.py`, `tests/justify_mutations.py`,
 `tests/confirm_mutations.py`, `tests/counter_mutations.py`,
-`tests/lookup_index_mutations.py` and `tests/unique_max_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/lookup_index_mutations.py`, `tests/unique_max_mutations.py` and
+`tests/lookup_edge_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

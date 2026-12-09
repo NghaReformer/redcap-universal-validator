@@ -158,6 +158,8 @@ $cases = array(
     'walk',         // RecordManifestSource over REDCap-shaped tables
     'field_values', // FieldValues: the records holding a value, from the data table
     'lookup_index', // LookupIndex: the live lookups' value index, kept current from the log
+    'lookup_walk',  // LookupIndex against a scan of the data table, after every step of seeded random walks
+    'lookup_live',  // the survey throttle's counters from several processes at once, and the key read of several fields
     'dag',          // one group axis, and the two halves of a run agreeing about a record
     'fence',        // SourceFence: versions, retention of the log, catch-up paging
     'stamps',       // ValueStamps: the day a value was saved, from the log; a finding's as_of

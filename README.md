@@ -282,7 +282,10 @@ kind. The other nine tags (`@UVCHOICES`, `@UVWINDOW`, `@UVEXISTS`, `@UVRANGE`,
    `keepChars`, `idLengths`, `idMinLen`, `idMaxLen`, `expectedIds`, `blockSave`,
    `when`, `suggestFix`, `note`, `caseSensitive`. A malformed tag shows a configuration error under
    that field — never a silent no-op. So does a key written twice in the JSON,
-   on every tag, since only the last one would be read. Fields with identical tags are grouped into
+   on every tag, since only the last one would be read. A setting written as `null` is
+   refused too, on every tag, with the message of its type; leave it out to mean none.
+   (`"scan"` and `"enter"` in `@UVALIDATE` give a warning instead, as any wrong value of
+   theirs does.) Fields with identical tags are grouped into
    one rule automatically, and one field may carry SEVERAL tags when each has
    a different `when` condition (branched validation — see below).
 
@@ -913,6 +916,8 @@ enforcement:
   in no event that also collects the tagged field, or sits on a repeating
   instrument the tagged field is not on. Up to 2.3.0-rc.2, such a `with` field read
   as blank: `SP-9` at site 1 and `SP-9` at site 2 counted as duplicates. A
+  `with` naming the record ID field is refused: no two records share an ID,
+  so the rule could never find a duplicate. A
   `with` value on another form that the module cannot read for one record
   leaves that check as *could not check*; the save audit logs it as a rule
   problem instead of comparing a blank. A Missing Data Code in a `with` field

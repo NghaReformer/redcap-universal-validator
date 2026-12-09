@@ -95,6 +95,8 @@ jobs:
         run: node tests/exists_where_dom_js.cjs
       - name: JS lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture
         run: node tests/lookup_js.cjs
+      - name: JS lookup keys of 620 hostile values vs the server's (lookup_edge_fixture.json)
+        run: node tests/lookup_edge_js.cjs
       - name: JS range (@UVRANGE) verdict vs fixture, and its DOM contract (tiers, comma decimals, calc never blocks)
         run: |
           node tests/range_js.cjs
@@ -339,6 +341,10 @@ jobs:
         run: php tests/repeat_metadata_php.php
       - name: PHP lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture
         run: php tests/lookup_php.php
+      - name: PHP @UVUNIQUE/@UVEXISTS edges (grammar, hostile values, a random walk against an oracle, the endpoints' limits)
+        run: php tests/lookup_edge_php.php
+      - name: '@UVUNIQUE/@UVEXISTS edge mutations (null settings, the comparison the random walk checks, the byte limits)'
+        run: PHP_BIN=php python3 tests/lookup_edge_mutations.py
       - name: PHP @UVRANGE verdict vs fixture, grammar, field hook, branches, audit and scan
         run: |
           php tests/range_php.php

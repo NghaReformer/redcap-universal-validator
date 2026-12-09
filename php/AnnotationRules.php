@@ -714,7 +714,11 @@ class AnnotationRules
             }
             if ($cfg['max'] > 1) $out['uniqueMax'] = $cfg['max'];
         }
-        if (isset($cfg['with'])) {
+        // A setting written as null is refused with the message of its
+        // type, never read as left out (LKE-4): isset() let "when":null make
+        // a rule that always applies and "scope":null one over the whole
+        // project, with no word to the designer.
+        if (array_key_exists('with', $cfg)) {
             if (!is_array($cfg['with'])) return ['error' => '"with" must be a list of field names, e.g. ["site"].'];
             // Field names are lowercase in REDCap — normalize here so the rule,
             // the client payload and the server lookup all agree.
@@ -722,23 +726,23 @@ class AnnotationRules
                 return is_string($w) ? strtolower(trim($w)) : $w;
             }, array_values($cfg['with']));
         }
-        if (isset($cfg['also'])) {
+        if (array_key_exists('also', $cfg)) {
             if (!is_array($cfg['also'])) return ['error' => '"also" must be a list of field names, e.g. ["typed_id"].'];
             $out['uniqueAlso'] = array_map(function ($a) {
                 return is_string($a) ? strtolower(trim($a)) : $a;
             }, array_values($cfg['also']));
         }
-        if (isset($cfg['scope'])) {
+        if (array_key_exists('scope', $cfg)) {
             if (!is_string($cfg['scope'])) return ['error' => '"scope" must be a string.'];
             $out['uniqueScope'] = strtolower($cfg['scope']);
         }
-        if (isset($cfg['surveys'])) {
+        if (array_key_exists('surveys', $cfg)) {
             if (!is_bool($cfg['surveys'])) return ['error' => '"surveys" must be true or false (unquoted).'];
             $out['uniqueSurveys'] = $cfg['surveys'];
         }
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['when', 'message', 'blockSave'] as $k) {
-            if (isset($cfg[$k])) {
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -821,7 +825,8 @@ class AnnotationRules
         }
         $out = ['type' => 'choices'];
         foreach (['show' => 'choicesShow', 'hide' => 'choicesHide'] as $k => $ruleKey) {
-            if (!isset($cfg[$k])) continue;
+            // A list written as null is refused, never read as left out (LKE-6).
+            if (!array_key_exists($k, $cfg)) continue;
             if (!is_array($cfg[$k])) {
                 return ['error' => '"' . $k . '" must be a list of choice codes, e.g. ["1","2"].'];
             }
@@ -839,7 +844,8 @@ class AnnotationRules
         }
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['when', 'message', 'blockSave'] as $k) {
-            if (isset($cfg[$k])) {
+            // null is refused, never read as left out (LKE-6).
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -887,7 +893,8 @@ class AnnotationRules
         $out = ['type' => 'required'];
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach ($strings as $k) {
-            if (isset($cfg[$k])) {
+            // null is refused, never read as left out (LKE-6).
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -938,7 +945,8 @@ class AnnotationRules
         $out = ['type' => 'constraint'];
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach ($strings as $k) {
-            if (isset($cfg[$k])) {
+            // null is refused, never read as left out (LKE-6).
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -1056,7 +1064,8 @@ class AnnotationRules
         if (array_key_exists('notPast', $cfg) && $cfg['notPast'] !== false) $out['windowNotPast'] = $cfg['notPast'];
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['when', 'message', 'blockSave'] as $k) {
-            if (isset($cfg[$k])) {
+            // null is refused, never read as left out (LKE-6).
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -1139,7 +1148,8 @@ class AnnotationRules
                 . json_encode($cfg['in']) . '. To look in one event, add "event".'];
         }
         $out = ['type' => 'exists', 'existsIn' => $in];
-        if (isset($cfg['project'])) {
+        // A setting written as null is refused, never read as left out (LKE-4).
+        if (array_key_exists('project', $cfg)) {
             $p = $cfg['project'];
             if (is_int($p) || (is_string($p) && trim($p) !== '')) {
                 $out['existsProject'] = strtolower(trim((string) $p));
@@ -1147,15 +1157,15 @@ class AnnotationRules
                 return ['error' => '"project" must be a project id such as 123, or a project alias such as "lab".'];
             }
         }
-        if (isset($cfg['event'])) {
+        if (array_key_exists('event', $cfg)) {
             if (!is_string($cfg['event'])) return ['error' => '"event" must be a unique event name such as "enrolment_arm_1".'];
             $out['existsEvent'] = strtolower(trim($cfg['event']));
         }
-        if (isset($cfg['scope'])) {
+        if (array_key_exists('scope', $cfg)) {
             if (!is_string($cfg['scope'])) return ['error' => '"scope" must be a string.'];
             $out['existsScope'] = strtolower(trim($cfg['scope']));
         }
-        if (isset($cfg['match'])) {
+        if (array_key_exists('match', $cfg)) {
             if (!is_array($cfg['match']) || !$cfg['match'] || array_keys($cfg['match']) === range(0, count($cfg['match']) - 1)) {
                 return ['error' => '"match" must be an object of target field to field of this record, e.g. '
                     . '{"site_code":"[site]"}.'];
@@ -1198,7 +1208,7 @@ class AnnotationRules
             $out['existsReturn'] = $ret;
             $out['existsReturnFields'] = array_values($ret);
         }
-        if (isset($cfg['surveys'])) {
+        if (array_key_exists('surveys', $cfg)) {
             if (!is_bool($cfg['surveys'])) return ['error' => '"surveys" must be true or false (unquoted).'];
             if ($cfg['surveys']) $out['existsSurveys'] = true;
         }
@@ -1211,7 +1221,7 @@ class AnnotationRules
         }
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['when', 'message', 'blockSave', 'whereMessage'] as $k) {
-            if (isset($cfg[$k])) {
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -1333,7 +1343,8 @@ class AnnotationRules
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['softBlock' => 'rangeSoftBlock', 'hardBlock' => 'rangeHardBlock', 'unit' => 'rangeUnit',
                   'when' => 'when', 'message' => 'message'] as $k => $key) {
-            if (!isset($cfg[$k])) continue;
+            // null is refused, never read as left out (LKE-6).
+            if (!array_key_exists($k, $cfg)) continue;
             if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
             $out[$key] = $k === 'unit' ? trim($cfg[$k]) : $cfg[$k];
         }
@@ -1559,7 +1570,8 @@ class AnnotationRules
         }
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         foreach (['unit' => 'deltaUnit', 'when' => 'when', 'message' => 'message', 'blockSave' => 'blockSave'] as $k => $key) {
-            if (!isset($cfg[$k])) continue;
+            // null is refused, never read as left out (LKE-6).
+            if (!array_key_exists($k, $cfg)) continue;
             if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
             $out[$key] = $k === 'unit' ? trim($cfg[$k]) : $cfg[$k];
         }
@@ -1605,7 +1617,8 @@ class AnnotationRules
             if (!in_array($d, ['both', 'up', 'down'], true)) return null;
             if ($d !== 'both') $out['deltaDirection'] = $d;
         }
-        if (isset($cfg['when'])) {
+        // a "when" of null is refused as parseDeltaValue refuses it (LKE-6)
+        if (array_key_exists('when', $cfg)) {
             if (!is_string($cfg['when']) || empty(Logic::parse($cfg['when'], ModeRegistry::condOptions('when', ['qualified' => true, 'arith' => true]))['ok'])) return null;
             require_once __DIR__ . '/TemporalRules.php';
             $refs = array_key_exists('references', $cfg) ? ['references' => $cfg['references']] : [];
@@ -1724,7 +1737,8 @@ class AnnotationRules
                 $out['writeonceSince'] = trim($cfg['since']);
             }
             if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
-            if (isset($cfg['message'])) {
+            // null is refused, never read as left out (LKE-6).
+            if (array_key_exists('message', $cfg)) {
                 if (!is_string($cfg['message'])) return ['error' => '"message" must be a string.'];
                 $out['message'] = $cfg['message'];
             }
@@ -1783,7 +1797,8 @@ class AnnotationRules
             }
         }
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
-        if (isset($cfg['message'])) {
+        // null is refused, never read as left out (LKE-6).
+        if (array_key_exists('message', $cfg)) {
             if (!is_string($cfg['message'])) return ['error' => '"message" must be a string.'];
             $out['message'] = $cfg['message'];
         }
@@ -1930,7 +1945,8 @@ class AnnotationRules
             $out['confirmOf'] = [$of];
             if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
             foreach (['compare', 'paste', 'blockSave', 'when', 'message'] as $k) {
-                if (isset($cfg[$k]) && !is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+                // null is refused, never read as left out (LKE-6).
+                if (array_key_exists($k, $cfg) && !is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
             }
             // the defaults are dropped, so a rule that names one groups and
             // branches like one that does not; any other value is kept for
@@ -2636,8 +2652,11 @@ class AnnotationRules
     {
         $out = [];
 
+        // A setting written as null is refused with the message of its type,
+        // never read as left out (LKE-6). "scan" and "enter" are kept as
+        // written, as any wrong value of theirs is (review SR-32).
         foreach (['type', 'algorithm', 'source', 'blockSave'] as $k) {
-            if (isset($cfg[$k])) {
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
@@ -2647,20 +2666,20 @@ class AnnotationRules
         // the client all see the full iso7064_mod37_36 form.
         if (isset($out['algorithm'])) $out['algorithm'] = self::canonicalAlgorithm($out['algorithm']);
 
-        if (isset($cfg['pattern'])) {
+        if (array_key_exists('pattern', $cfg)) {
             if (!is_string($cfg['pattern']) || $cfg['pattern'] === '') {
                 return ['error' => '"pattern" must be a non-empty regex string.'];
             }
             $out['idPattern'] = $cfg['pattern'];
         }
 
-        if (isset($cfg['alternates'])) {
+        if (array_key_exists('alternates', $cfg)) {
             $norm = self::normalizeAlternates($cfg['alternates']);
             if (isset($norm['error'])) return ['error' => $norm['error']];
             $out['alternates'] = $norm['alternates'];
         }
 
-        if (isset($cfg['suggestFix'])) {
+        if (array_key_exists('suggestFix', $cfg)) {
             // Strict boolean: "true"/1 would hide a typo'd intent, and the
             // check-character hint is deliberately opt-in (see README).
             if (!is_bool($cfg['suggestFix'])) {
@@ -2678,13 +2697,13 @@ class AnnotationRules
         self::takeCaseSensitive($cfg, $out);
 
         foreach (['strip', 'keepChars', 'when', 'note'] as $k) {
-            if (isset($cfg[$k])) {
+            if (array_key_exists($k, $cfg)) {
                 if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
                 $out[$k] = $cfg[$k];
             }
         }
 
-        if (isset($cfg['idLengths'])) {
+        if (array_key_exists('idLengths', $cfg)) {
             $lens = $cfg['idLengths'];
             if (is_string($lens)) $lens = preg_split('/[,\s]+/', trim($lens), -1, PREG_SPLIT_NO_EMPTY);
             if (!is_array($lens) || !count($lens)) {
@@ -2700,7 +2719,7 @@ class AnnotationRules
             $out['idLengths'] = $clean;
         }
         foreach (['idMinLen', 'idMaxLen', 'expectedIds'] as $k) {
-            if (isset($cfg[$k])) {
+            if (array_key_exists($k, $cfg)) {
                 if (!self::posInt($cfg[$k])) {
                     return ['error' => '"' . $k . '" must be a positive whole number.'];
                 }
@@ -2723,6 +2742,11 @@ class AnnotationRules
      */
     public static function checkFragment(array $frag, array $opts = [])
     {
+        // "references":null is no binding left out (LKE-4): read as absent
+        // it passed in a project without event and instance references.
+        if (array_key_exists('references', $frag) && $frag['references'] === null) {
+            return ['"references" must be an object of bindings — leave it out for none.'];
+        }
         if (isset($frag['references']) || ($frag['uniqueScope'] ?? null) === 'record') {
             if (empty($opts['qualified'])) return ['Enable event and instance references in project settings first.'];
         }
