@@ -1,7 +1,9 @@
 # @UVUNIQUE and @UVEXISTS: hostile, edge and random tests (2026-12-09)
 
 Worktree branch `claude/nice-lamarr-187b49`, from local `main` at 2bf0e66.
-Nothing is committed, pushed or deployed. The tests cover the parts of the two
+Committed there as d7bfa2d (the value index, LKE-1 to LKE-3), 59db6e3 (the
+parsers, LKE-4 to LKE-6, and the edge suites) and 5cd9310 (docs, CI and this
+report). Not merged, pushed or deployed. The tests cover the parts of the two
 tags that were made fast:
 
 - the value index (`php/Scan/LookupIndex.php`): its keys, its sync from the
