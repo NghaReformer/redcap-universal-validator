@@ -381,7 +381,7 @@ MUTATIONS = [
      "            } elseif (false) {\n"
      "                // a \"when\" that could not be worked out", COUNTER_MOD),
     ('a numbered entry whose counter "when" is not worked out passed in silence (integration 1)', UV,
-     "                    elseif ($in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];\n",
+     "                    elseif ($assigned && $in['state'] === 'unresolved') $out['unconfigurable'][] = ['fields' => [$field], 'why' => $in['why']];\n",
      "", COUNTER_MOD),
     ('a branch "when" past the limit logged in the words of a syntax error (integration 6)', UV,
      "                if ($limited) { $broken[$g] = ['limit', null]; continue; }",
