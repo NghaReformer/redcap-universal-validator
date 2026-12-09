@@ -8466,7 +8466,7 @@ With *Enable arithmetic in conditions* on in the project settings:
 
 ---
 
-*Documents Universal REDCap Validation Toolkit 2.5.1. Every tag on this page is parsed by
+*Documents Universal REDCap Validation Toolkit 2.6.0. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see

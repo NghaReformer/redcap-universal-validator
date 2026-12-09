@@ -3,9 +3,11 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.6.0 — 2026-12-09
 
-**A new tag for double entry.** `@UVCONFIRM` holds the save until a value typed a second time, in another field, matches the first entry (phase C1 of `reports/rollup-confirm-plan-2026-11-26.md`). It is planned for 2.6.0 together with `@UVROLLUP`. Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files, `php/modes.json`, `php/messages/catalog.json` and `config.json` together. Four reviews of the first build (2026-12-05: the server, the page, the tests and docs, and a wargame of a clerk working round the tag) found 37 defects, 3 of them High; all are fixed below, and `reports/uvconfirm-c1-2026-12-05.md` lists them. The live checks of plan phase C0 (the mask in each browser, REDCap's live piping on a test project) and the live acceptance on pid 149 (`docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md`) are still to be done.
+**A test build of two new pieces, `@UVCONFIRM` and `@UVUNIQUE` `"max"`, for their live acceptance on a development project.** Their run sheets, `docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md` and `docs/testbed/UNIQUE_MAX_LIVE_ACCEPTANCE.md`, have not run yet. The build also holds the fixes from the hostile and random tests of `@UVUNIQUE` and `@UVEXISTS` (LKE-1 to LKE-6), from the edge tests of `@UVCOUNTER`, and for `@CHARLIMIT` on REDCap 17. Upgrading applies schema version 11. `@UVROLLUP`, planned with `@UVCONFIRM`, comes in a later release.
+
+**A new tag for double entry.** `@UVCONFIRM` holds the save until a value typed a second time, in another field, matches the first entry (phase C1 of `reports/rollup-confirm-plan-2026-11-26.md`). Nothing in the database changes. Deploy `js/engine.js`, `js/engine.min.js`, the PHP files, `php/modes.json`, `php/messages/catalog.json` and `config.json` together. Four reviews of the first build (2026-12-05: the server, the page, the tests and docs, and a wargame of a clerk working round the tag) found 37 defects, 3 of them High; all are fixed below, and `reports/uvconfirm-c1-2026-12-05.md` lists them. The live checks of plan phase C0 (the mask in each browser, REDCap's live piping on a test project) and the live acceptance on pid 149 (`docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md`) are still to be done.
 
 ### Added
 
