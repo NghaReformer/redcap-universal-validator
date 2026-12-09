@@ -121,7 +121,10 @@ unquoted. Single quotes or a trailing comma produce a visible configuration erro
 the field, never a silently skipped rule. Note that REDCap logic literals use single
 quotes *inside* a JSON string, which is exactly why the outer quoting must be double:
 `{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON is refused too
-(`names "when" twice`), since only the last one would be read.
+(`names "when" twice`), since only the last one would be read. A setting written as
+`null` is refused on every tag, with the message of its type (`"when" must be a
+string.`): leave a setting out to mean none. `"scan"` and `"enter"` in `@UVALIDATE`
+give a warning instead, as any wrong value of theirs does.
 
 **A malformed tag is always visible.** An unknown option name, a bad algorithm, a
 non-compiling regex — each shows a configuration error on the tagged field and names
@@ -1461,7 +1464,8 @@ unique. A specimen ID may repeat across sites but not within one.
 
 Constraints on `with`: a JSON list of real REDCap field names, at most **5** entries, no
 duplicates, and each must exist in the data dictionary and be a scalar field. A `with`
-field may not be the tagged field itself or also be listed in `also`; a calc may be a
+field may not be the tagged field itself, the record ID field (no two records share an
+ID, so the rule could never find a duplicate) or also be listed in `also`; a calc may be a
 `with` field. Names are lowercased automatically. A `with` value is read from the same
 entry as the tagged field,
 so each `with` field must be collected in an event that also collects the tagged field,
