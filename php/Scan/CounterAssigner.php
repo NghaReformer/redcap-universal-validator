@@ -49,6 +49,13 @@ namespace INSPIRE\UniversalValidator\Scan;
  *   paused-config  the counter's settings changed after it gave numbers
  *   unresolved     the stratum could not be read (the record's group)
  * 'retired' is true when this call retired the entry of a deleted record.
+ * 'stratumKey' is the stratum the entry holds its number in, for every
+ * outcome that leaves the entry holding one (numbered, held, repeat, moved,
+ * adopted).
+ * 'rekeyed' is true when a held entry's "key" was corrected since it was
+ * numbered, and this call moved the person to the corrected value (rekey);
+ * 'keyConflict' then says that value names a person who holds another
+ * number ("one person, two numbers": reported, never merged).
  */
 final class CounterAssigner
 {
@@ -96,7 +103,10 @@ final class CounterAssigner
      *                     'label' => callable(int $seq, bool $repeat): ?string, the text the field gets,
      *                     'ended' => callable(array $entry): 'yes'|'no'|'unknown', whether the entry's record
      *                                was deleted or its id made again since it was numbered,
-     *                     'gone' => callable(string $record): ?bool, whether a record is no longer there]
+     *                     'gone' => callable(string $record): ?bool, whether a record is no longer there,
+     *                     'deleted' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether a
+     *                                record that is gone was deleted (not renamed) since $since; only 'no'
+     *                                lets its number follow a field that shows it (takeOver)]
      * @return array ['outcome' => string, 'seq' => ?int, 'repeatOf' => ?int, 'label' => ?string, 'retired' => bool]
      */
     public function settle(array $spec, array $at)
@@ -130,7 +140,7 @@ final class CounterAssigner
                     $entry = null;
                 }
             }
-            if ($entry !== null) return self::heldOutcome($entry);
+            if ($entry !== null) return $this->held($spec, $at, $entry);
         }
         if ($entry !== null) {
             // A claim: another request is numbering this entry, or died doing it
@@ -206,7 +216,7 @@ final class CounterAssigner
                         if ($owner !== null && $owner['seq'] !== null) {
                             $label = call_user_func($labelOf, $owner['seq'], true);
                             if ($this->store->markRepeat($pid, $counter, $record, $event, $instance, $token, $owner['seq'], $unit, $label, $now)) {
-                                return self::out('repeat', null, $owner['seq'], $label, $retired);
+                                return self::in(self::out('repeat', null, $owner['seq'], $label, $retired), $stratum);
                             }
                             return self::out('busy', null, null, null, $retired);
                         }
@@ -251,7 +261,73 @@ final class CounterAssigner
             // The claim, or the person, was taken over: $seq stays a gap.
             return self::out('busy', null, null, null, $retired);
         }
-        return self::out('numbered', $seq, null, $label, $retired);
+        return self::in(self::out('numbered', $seq, null, $label, $retired), $stratum);
+    }
+
+    /**
+     * What an entry that holds a number, or repeats one, answers: held. With
+     * "key", when the person it names now (the "key" values as saved) is not
+     * the one it was numbered for, the "key" was corrected: rekey().
+     */
+    private function held(array $spec, array $at, array $entry)
+    {
+        $out = self::heldOutcome($entry);
+        if (!isset($at['key']) || !is_array($at['key'])
+                || !in_array($entry['status'], [CounterStore::STATUS_ASSIGNED, CounterStore::STATUS_REPEAT], true)) return $out;
+        $pid = (int) $at['pid'];
+        $counter = (string) $spec['counter'];
+        $unit = CounterStore::unitKey($this->secret, $pid, $counter, $at['key'], !empty($spec['caseSensitive']),
+            isset($at['marks']) && is_array($at['marks']) ? $at['marks'] : []);
+        $was = isset($entry['unit_key']) ? $entry['unit_key'] : null;
+        // A "key" made blank since keeps the person it had.
+        if ($unit === null || $unit === $was) return $out;
+        $part = (isset($spec['distinct']) && $spec['distinct'] === 'stratum') ? (string) $entry['stratum_key'] : CounterStore::NO_PART;
+        return $this->rekey($pid, $counter, $at, $entry, $was, $unit, $part, $out);
+    }
+
+    /**
+     * A numbered entry whose "key" was corrected (plan 5.5): the number stays
+     * with the entry, and the person row follows the correction, so the next
+     * record of the corrected value repeats this number and the next record
+     * of the old value is counted as someone new:
+     *   - the corrected person is free: this entry claims them, with its
+     *     number;
+     *   - the corrected person holds another number (or, for a repeat, holds
+     *     another number than the one repeated): "one person, two numbers",
+     *     reported (keyConflict) and never merged;
+     *   - the old value is let go when this entry owned it and no other
+     *     entry names it; while one does (a repeat saved before the
+     *     correction), it keeps the number (CounterStore::dropUnit).
+     * The entry then names the corrected person (setEntryUnit), so the audit
+     * reads the conflict back. Each step is one statement; a save that dies
+     * between them is finished by the next save, which finds the entry still
+     * naming the old value or the corrected person already its own.
+     */
+    private function rekey($pid, $counter, array $at, array $entry, $was, $unit, $part, array $out)
+    {
+        $record = (string) $at['record'];
+        $event = (int) $at['event'];
+        $instance = (int) $at['instance'];
+        $mine = function ($o) use ($record, $event, $instance) {
+            return $o !== null && $o['retired'] === 0 && $o['record'] === $record && $o['event_id'] === $event && $o['instance'] === $instance;
+        };
+        $owner = $this->store->unitOwner($pid, $counter, $part, $unit);
+        if ($entry['status'] === CounterStore::STATUS_ASSIGNED) {
+            if ($owner === null && !$this->store->claimUnit($pid, $counter, $part, $unit, $record, $event, $instance)) {
+                $owner = $this->store->unitOwner($pid, $counter, $part, $unit);
+            } elseif ($owner === null) {
+                $owner = ['record' => $record, 'event_id' => $event, 'instance' => $instance, 'seq' => null, 'retired' => 0];
+            }
+            if ($mine($owner) && $owner['seq'] === null) $this->store->setUnitSeq($pid, $counter, $part, $unit, (int) $entry['seq']);
+            $conflict = !$mine($owner);
+        } else {
+            $conflict = $owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of'];
+        }
+        if ($was !== null) $this->store->dropUnit($pid, $counter, $part, $was, $record, $event, $instance);
+        $this->store->setEntryUnit($pid, $counter, $record, $event, $instance, $unit);
+        $out['rekeyed'] = true;
+        $out['keyConflict'] = $conflict;
+        return $out;
     }
 
     /**
@@ -307,11 +383,16 @@ final class CounterAssigner
         $value = (string) $at['value'];
 
         $gone = isset($at['gone']) && is_callable($at['gone']) ? $at['gone'] : null;
+        $deleted = isset($at['deleted']) && is_callable($at['deleted']) ? $at['deleted'] : null;
         if ($gone !== null) {
             $from = null;
             foreach ($this->store->findByLabel($pid, $counter, $stratum, $value) as $c) {
                 if ($c['record'] === $record || $c['event_id'] !== $event || $c['instance'] !== $instance) continue;
                 if (call_user_func($gone, $c['record']) !== true) continue;
+                // A record that is gone because it was deleted, not renamed: its
+                // number stays with it, whoever's field shows that text now (an
+                // import, a copy). Only a log that says "not deleted" moves it.
+                if ($deleted !== null && (string) call_user_func($deleted, $c['record'], (int) $c['assigned_at']) !== 'no') continue;
                 if ($from !== null) { $from = null; break; }   // two gone records hold it: no answer
                 $from = $c['record'];
             }
@@ -342,7 +423,7 @@ final class CounterAssigner
                     $owner = $this->store->unitOwner($pid, $counter, $part, $unit);
                     if ($owner !== null && $owner['seq'] === $n
                             && $this->store->markRepeat($pid, $counter, $record, $event, $instance, $token, $n, $unit, $value, $now)) {
-                        return self::out('adopted', null, $n, $value);
+                        return self::in(self::out('adopted', null, $n, $value), $stratum);
                     }
                     // The person holds another number, or is being numbered now.
                     $this->store->releaseClaim($pid, $counter, $record, $event, $instance, $token);
@@ -360,7 +441,7 @@ final class CounterAssigner
             throw $e;
         }
         if (!$ok) return self::out('busy');
-        return self::out('adopted', $n, null, $value);
+        return self::in(self::out('adopted', $n, null, $value), $stratum);
     }
 
     /**
@@ -383,8 +464,8 @@ final class CounterAssigner
     private static function heldOutcome(array $entry)
     {
         switch ($entry['status']) {
-            case CounterStore::STATUS_ASSIGNED: return self::out('held', $entry['seq'], null, $entry['label']);
-            case CounterStore::STATUS_REPEAT:   return self::out('held', null, $entry['repeat_of'], $entry['label']);
+            case CounterStore::STATUS_ASSIGNED: return self::in(self::out('held', $entry['seq'], null, $entry['label']), $entry);
+            case CounterStore::STATUS_REPEAT:   return self::in(self::out('held', null, $entry['repeat_of'], $entry['label']), $entry);
             case CounterStore::STATUS_VOID:
             case CounterStore::STATUS_DELETED:  return self::out('void');
         }
@@ -394,5 +475,13 @@ final class CounterAssigner
     private static function out($outcome, $seq = null, $repeatOf = null, $label = null, $retired = false)
     {
         return ['outcome' => $outcome, 'seq' => $seq, 'repeatOf' => $repeatOf, 'label' => $label, 'retired' => (bool) $retired];
+    }
+
+    /** $r with the stratum its entry holds a number in ('stratumKey', raw bytes), from that entry or the key itself. */
+    private static function in(array $r, $entryOrKey)
+    {
+        $k = is_array($entryOrKey) ? (isset($entryOrKey['stratum_key']) ? $entryOrKey['stratum_key'] : null) : $entryOrKey;
+        if ($k !== null) $r['stratumKey'] = (string) $k;
+        return $r;
     }
 }

@@ -1353,7 +1353,7 @@ $runRow = function ($runId) use ($dbA) {
     $kept = count(Schema::keptOnDrop());
     // The @UVCOUNTER ledger stays: made again empty, a counter would give its numbers again.
     check('drop: every table the module created but the counter ledger is dropped, and nothing else',
-        $kept === 4 && $n === count(Schema::tables()) - $kept && $ours() === $kept && count($drops) === $n);
+        $kept === 5 && $n === count(Schema::tables()) - $kept && $ours() === $kept && count($drops) === $n);
     $keptDropped = false;
     foreach ($drops as $d) foreach (Schema::keptOnDrop() as $t) if (strpos($d[1], $t . ' ') !== false || substr($d[1], -strlen($t)) === $t) $keptDropped = true;
     check('drop: no DROP names a counter ledger table', !$keptDropped);

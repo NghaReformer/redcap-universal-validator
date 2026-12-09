@@ -207,6 +207,14 @@
     "staff":  "The counter gave this entry a number, but the entry no longer meets the counter's condition. The number stays with the entry and is not given again.",
     "survey": "This answer no longer meets the condition it was numbered under."
   },
+  "counter/key-changed": {
+    "staff":  "The counter's key fields were changed after this entry was numbered, and they now name a person who holds another number. The module keeps both numbers; check which one this person should hold.",
+    "survey": "This answer's number belongs to another entry."
+  },
+  "counter/holder-changed": {
+    "staff":  "This entry repeats the number of an earlier entry, but the key fields of that earlier entry were changed since, and they now name someone else. Check whether this entry is the same person as the one who holds the number.",
+    "survey": "This answer's number may belong to someone else."
+  },
   "constraint/assert": {
     "staff":  "The value does not satisfy this rule's condition.",
     "survey": "This entry is not valid together with the other answers."

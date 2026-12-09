@@ -73,6 +73,7 @@ python3 tests/confirm_mutations.py  # @UVCONFIRM: every mutation must make a nam
 php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger
 php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
 php  tests/counter_history_php.php  # @UVCOUNTER: was the record deleted or its id made again since its number
+php  tests/counter_edge_php.php   # @UVCOUNTER at its limits: grammar corners, read-back, byte limits, corrections, random walks
 node tests/counter_dom_js.cjs     # @UVCOUNTER page: read-only field, never holds the save, survey row hidden
 php  tests/arith_php.php          # arithmetic in conditions vs arith_fixture.json, digit limit, budget, parse option, fold
 node tests/arith_js.cjs           # arithmetic in conditions, browser twin, same fixture
@@ -1136,7 +1137,32 @@ against real servers and checks one number per holder under many saves at once.
   audited again;
 - the audit logs `uvalidate-counter` with no key or with a value under each
   log mode, the note on the next page, and the findings `differs` and
-  `no-longer-counted`. A fresh claim and a paused counter are no finding.
+  `no-longer-counted`. A fresh claim and a paused counter are no finding;
+- what the edge suite found, through the module: a renamed Data Access Group
+  goes on counting (the `REDCap::getGroupNames` stub answers
+  `$GLOBALS['__GROUPS']`), a corrected `key` gives `key-changed` and logs
+  `rekeyed`, a repeat of a corrected holder gives `holder-changed`, a
+  `{dag}` label is trimmed, and a deleted record's number moves only when the
+  log says it was renamed.
+
+`counter_edge_php.php` pushes the tag to its limits against the in-memory
+ledger: grammar corners (an escaped duplicate key, a byte order mark, Unicode
+format characters, byte limits with 2- and 4-byte text), read-back of every
+`format` by `counterNumber`, the byte limits of record ids, user names and
+labels, the stale-claim boundary, 20 retires of one record in one second,
+`key` corrections, and the deleted-record move for each log answer. Then it
+runs seeded random walks in five modes (with and without `key`, one count or
+a count per group, repeats written or left blank): saves, blanked and
+typed-over fields, deletes, ids made again, renames, `key` corrections, dead
+requests and failed writes, half of the walks with a log that tells deletes
+from renames. After every step it checks that no number is held twice, every
+number given is new, a held entry answers what it was given, `busy` comes only
+from a claim still fresh, a person holds one number that every repeat names
+(except an entry the save reported as `key-changed`), and, with nothing made to
+fail and `from` never raised, that no count has a gap. `php
+tests/counter_edge_php.php 300 1500` runs 300 seeds of 1,500 steps per mode.
+`UV_WALK_ONLY="seed:mode name"` with `UV_WALK_TRACE=N` replays one walk and
+prints its last N steps.
 
 `counter_history_php.php` checks `ValueHistory::endedSince`, the question the
 save asks REDCap's log: was this record deleted, or its id made again for
@@ -1150,8 +1176,11 @@ the field as one this person cannot change, as it reads `@READONLY`; a
 configuration error shows under the field; on a survey page the counter's row
 is hidden.
 
-`counter_mutations.py` applies 69 mutations to a copy of the code, one at a
-time, and fails if the named suite still passes on any of them. Two mutate the
+`counter_mutations.py` applies 90 mutations to a copy of the code, one at a
+time, and fails if the named suite still passes on any of them. 21 of them
+break what the edge tests of 2026-12-08 fixed (F1 to F7, and the person kept
+for a repeat), each killed by `counter_edge_php.php`, `counter_module_php.php`
+or `scan_schema_php.php`. Three mutate the
 SQL and are killed only by `tests/mysql/run.php` (case `counter`); they run
 when `UV_DB_HOST` and the other `UV_DB_*` variables name a server, and are
 reported as skipped otherwise. `--check` checks the anchors only.

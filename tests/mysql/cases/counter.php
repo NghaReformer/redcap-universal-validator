@@ -153,6 +153,66 @@ $count = function ($conn, $sql) { $r = $conn->query($sql)->fetch_row(); return (
     $plan = uv_explain_key($A, 'SELECT seq FROM ' . Schema::table('counter_entry')
         . ' WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ?', [990, 'screen_seq', 'abc', 0, 0]);
     check('counter: an entry is read by its primary key (got ' . json_encode($plan) . ')', $plan === 'PRIMARY');
+
+    // -- edge tests (2026-12-08) --------------------------------------------------------
+    // A group's token: its name the first time, kept through a rename; "#" and its id when another group holds the name.
+    $gs = new CounterStore($dbA);
+    check('counter: a group\'s token is its name the first time, and stays so after a rename',
+        $gs->groupToken(990, 10, 'north', time()) === 'north' && $gs->groupToken(990, 10, 'north_renamed', time()) === 'north');
+    check('counter: a new group under a name another group holds gets "#" and its id',
+        (new CounterStore($dbB))->groupToken(990, 11, 'north', time()) === '#11');
+    check('counter: another project keeps tokens of its own', $gs->groupToken(991, 11, 'north', time()) === 'north');
+    check('counter: a name past ' . CounterStore::GROUP_TOKEN_BYTES . ' bytes stands as "#" and its id',
+        $gs->groupToken(990, 12, str_repeat('n', CounterStore::GROUP_TOKEN_BYTES + 1), time()) === '#12');
+
+    // A burst of deletes of one record in one second: each retire gets a mark of its own.
+    $burst = true;
+    for ($i = 0; $i < 20; $i++) {
+        $a->number($spec, $at('burst'));
+        if (!$su->retire(990, 'screen_seq', 'burst', 0, 0, 1000)) $burst = false;
+    }
+    check('counter: 20 retires of one place in one second each succeed, with 20 marks',
+        $burst && $count($A, 'SELECT COUNT(DISTINCT retired) FROM ' . Schema::table('counter_entry') . " WHERE record = 'burst' AND retired > 0") === 20);
+
+    // A corrected "key": the person row follows it, and the old value is kept while another entry names it.
+    $ks = ['counter' => 'key_seq', 'from' => 1, 'distinct' => null, 'caseSensitive' => false];
+    $keyed = function ($rec, $v, $extra = []) use ($at) { return $at($rec, $extra + ['counted' => true, 'value' => '', 'key' => [$v]]); };
+    $ka = new CounterAssigner(new CounterStore($dbA), $SECRET);
+    $ka->settle($ks, $keyed('k1', 'AA'));
+    $ka->settle($ks, $keyed('k2', 'AA'));
+    $r = $ka->settle($ks, $keyed('k1', 'BB', ['value' => '1']));
+    $aa = CounterStore::unitKey($SECRET, 990, 'key_seq', ['AA']);
+    $bb = CounterStore::unitKey($SECRET, 990, 'key_seq', ['BB']);
+    $own = $su->unitOwners(990, 'key_seq', [[CounterStore::NO_PART, $aa], [CounterStore::NO_PART, $bb]]);
+    check('counter: a key corrected to someone new: re-keyed, no conflict, both values hold 1 on the server',
+        !empty($r['rekeyed']) && $r['keyConflict'] === false
+        && $own[CounterStore::NO_PART . '|' . $aa]['seq'] === 1 && $own[CounterStore::NO_PART . '|' . $bb]['seq'] === 1);
+    check('counter: the old value is kept for the repeat that names it, and its holder names the new value (owner_unit)',
+        $own[CounterStore::NO_PART . '|' . $aa]['record'] === 'k1' && $own[CounterStore::NO_PART . '|' . $aa]['owner_unit'] === $bb);
+    $ka->settle($ks, $keyed('k3', 'CC'));
+    $ka->settle($ks, $keyed('k3', 'DD', ['value' => '2']));
+    check('counter: a value nobody else names is let go', $su->unitOwner(990, 'key_seq', CounterStore::NO_PART, CounterStore::unitKey($SECRET, 990, 'key_seq', ['CC'])) === null);
+    // "distinct":"stratum": only an entry of the same stratum keeps the person.
+    $kd = ['counter' => 'kd_seq', 'from' => 1, 'distinct' => 'stratum', 'caseSensitive' => false];
+    $ka->settle($kd, $keyed('d1', 'EE', ['stratum' => ['dag' => 'north']]));
+    $ka->settle($kd, $keyed('d2', 'EE', ['stratum' => ['dag' => 'south']]));
+    $ka->settle($kd, $keyed('d1', 'FF', ['stratum' => ['dag' => 'north'], 'value' => '1']));
+    $north = CounterStore::stratumKey($SECRET, 990, 'kd_seq', ['dag' => 'north']);
+    $south = CounterStore::stratumKey($SECRET, 990, 'kd_seq', ['dag' => 'south']);
+    $ee = CounterStore::unitKey($SECRET, 990, 'kd_seq', ['EE']);
+    check('counter: with "distinct":"stratum", another stratum\'s entry of the old value does not keep it',
+        $su->unitOwner(990, 'kd_seq', $north, $ee) === null && $su->unitOwner(990, 'kd_seq', $south, $ee)['seq'] === 1);
+    $keys = uv_explain_keys($A, 'SELECT 1 FROM ' . Schema::table('counter_entry') . ' e
+        WHERE e.project_id = ? AND e.counter_id = ? AND e.unit_key = ? AND e.retired = 0
+          AND (e.record <> ? OR e.event_id <> ? OR e.instance <> ?)', [990, 'key_seq', $aa, 'k1', 0, 0]);
+    check('counter: the entries that name a person are found by ix_unit (got ' . json_encode($keys) . ')', in_array('ix_unit', $keys, true));
+    $keys = uv_explain_keys($A, 'SELECT u.seq, e.unit_key FROM ' . Schema::table('counter_unit') . ' u
+        LEFT JOIN ' . Schema::table('counter_entry') . ' e
+          ON e.project_id = u.project_id AND e.counter_id = u.counter_id AND e.record = u.record
+         AND e.event_id = u.event_id AND e.instance = u.instance AND e.retired = 0 AND u.retired = 0
+        WHERE u.project_id = ? AND u.counter_id = ? AND ((u.part = ? AND u.unit_key = ?))', [990, 'key_seq', CounterStore::NO_PART, $aa]);
+    check('counter: a person and their holder\'s entry are read by the primary keys (got ' . json_encode($keys) . ')',
+        $keys === ['PRIMARY', 'PRIMARY']);
 }
 
 // -- many requests at once ----------------------------------------------------------
@@ -208,7 +268,7 @@ $spawn = function ($mode, $workers, $per) use ($A) {
 };
 
 $reset = function () use ($A) {
-    foreach (['counter_unit', 'counter_entry', 'counter', 'counter_def'] as $t) $A->query('DELETE FROM ' . Schema::table($t));
+    foreach (['counter_unit', 'counter_entry', 'counter', 'counter_def', 'counter_group'] as $t) $A->query('DELETE FROM ' . Schema::table($t));
 };
 
 // 1. Ten requests, twenty-five records each, one count.

@@ -1975,16 +1975,16 @@ namespace {
         $mig->sql = [];
         $mig->redcap_module_save_configuration(null);
         // So is the @UVCOUNTER ledger (Schema::ensureCounterTables).
-        check('migrate: with the switch off, exactly ten tables are created',
-            $creates($mig) === 10);
+        check('migrate: with the switch off, exactly eleven tables are created',
+            $creates($mig) === 11);
         check('migrate: the throttle counter, the counter ledger and the lookup index, not a scan table',
-            $named($mig) === ['uv_counter', 'uv_counter_def', 'uv_counter_entry', 'uv_counter_unit',
+            $named($mig) === ['uv_counter', 'uv_counter_def', 'uv_counter_entry', 'uv_counter_group', 'uv_counter_unit',
                 'uv_lookup_def', 'uv_lookup_field', 'uv_lookup_key', 'uv_lookup_record', 'uv_lookup_sync', 'uv_rate_bucket']);
         check('migrate: each is created IF NOT EXISTS, so a re-save is a no-op',
             count(array_filter($mig->sql, function ($q) {
                 return stripos($q, 'CREATE TABLE') !== false
                     && stripos($q, 'IF NOT EXISTS') !== false;
-            })) === 10);
+            })) === 11);
 
         // ON: the administrator ticked the box and pressed Save, which IS the
         // choice, so the schema is installed.

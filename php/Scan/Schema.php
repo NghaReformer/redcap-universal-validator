@@ -109,15 +109,18 @@ final class Schema
         'counter',
         'counter_entry',
         'counter_unit',
+        // Version 11: what stands for each Data Access Group in a counter's strata.
+        'counter_group',
     ];
 
     /**
      * The tables a system-wide disable never drops, even with
      * scan-system-drop-tables-on-disable on (ScanMaintenance::dropTables):
      * the @UVCOUNTER ledger is the record of which numbers were given, and
-     * made again empty it would give them again.
+     * made again empty it would give them again. counter_group with it: made
+     * again empty, a group renamed since would start its count again.
      */
-    const KEPT_ON_DROP = ['counter_def', 'counter', 'counter_entry', 'counter_unit'];
+    const KEPT_ON_DROP = ['counter_def', 'counter', 'counter_entry', 'counter_unit', 'counter_group'];
 
     /** The real names of KEPT_ON_DROP. */
     public static function keptOnDrop()
@@ -1001,6 +1004,10 @@ final class Schema
      * skipped when the column is there (an installation that ran a test build
      * of @UVUNIQUE "max", which wrote it as version 9 or 10).
      *
+     * Also uv_counter_group (counterGroupDdl), what stands for each Data
+     * Access Group in a @UVCOUNTER's strata (CounterStore::groupToken), and
+     * ix_unit on uv_counter_entry (counterUnitIndex).
+     *
      * VERSION 11 STAYS OPEN until the release that ships it, then freezes as
      * the earlier versions did.
      *
@@ -1009,8 +1016,52 @@ final class Schema
     private static function statementsV11()
     {
         $uc = self::table('unique_candidate');
-        return [['sql' => 'ALTER TABLE ' . $uc . ' ADD COLUMN cap SMALLINT UNSIGNED NOT NULL DEFAULT 1',
+        $out = [['sql' => 'ALTER TABLE ' . $uc . ' ADD COLUMN cap SMALLINT UNSIGNED NOT NULL DEFAULT 1',
                  'skipIf' => ['column', $uc, 'cap']]];
+        foreach (self::counterGroupDdl() as $sql) $out[] = ['sql' => $sql, 'skipIf' => null];
+        $out[] = self::counterUnitIndex();
+        return $out;
+    }
+
+    /**
+     * ix_unit on uv_counter_entry: the entries that name one person of a
+     * counter. CounterStore::dropUnit asks it whether another entry still
+     * names a person whose owner's "key" was corrected (a rare save, but one
+     * that would otherwise read every entry of the counter). Not part of
+     * counterDdl(), which version 10 froze; skipped when the index is there.
+     *
+     * @return array ['sql' => string, 'skipIf' => array]
+     */
+    private static function counterUnitIndex()
+    {
+        $e = self::table('counter_entry');
+        return ['sql' => 'ALTER TABLE ' . $e . ' ADD KEY ix_unit (project_id, counter_id, unit_key)',
+                'skipIf' => ['index', $e, 'ix_unit']];
+    }
+
+    /**
+     * uv_counter_group: one row per project and Data Access Group, the text
+     * that stands for the group in a counter's strata. REDCap makes a
+     * group's unique name from its name, so a rename renames it; the token
+     * is the unique name the group had when a counter first saw it (or "#"
+     * and its id when another group holds that text), and never changes.
+     * Not part of counterDdl(), which version 10 froze with the tables of
+     * 2.5.0.
+     *
+     * @return string[]
+     */
+    private static function counterGroupDdl()
+    {
+        return [
+            'CREATE TABLE IF NOT EXISTS ' . self::table('counter_group') . ' (
+                project_id INT UNSIGNED NOT NULL,
+                group_id INT UNSIGNED NOT NULL,
+                token VARBINARY(120) NOT NULL,
+                created_at INT UNSIGNED NOT NULL,
+                PRIMARY KEY (project_id, group_id),
+                UNIQUE KEY uq_counter_group_token (project_id, token)
+            ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4',
+        ];
     }
 
     /**
@@ -1331,9 +1382,12 @@ final class Schema
     /**
      * The @UVCOUNTER ledger's tables, installed whether or not the scan was
      * asked for: a counter numbers records on every installation. No version
-     * row; one no-op statement per table once they exist. False when a
-     * statement failed (a database user without CREATE): counters then
-     * number nothing and say so (UniversalValidator::assignCounters).
+     * row; one no-op statement per table once they exist, then ix_unit
+     * (counterUnitIndex) when it is missing. False when a CREATE failed (a
+     * database user without CREATE): counters then number nothing and say so
+     * (UniversalValidator::assignCounters). The index only speeds up a
+     * corrected "key", so a database user without ALTER leaves it out and
+     * counters still number.
      *
      * @return bool
      */
@@ -1341,11 +1395,17 @@ final class Schema
     {
         if (!is_callable([$module, 'query'])) return false;
         try {
-            foreach (self::counterDdl() as $sql) $module->query($sql, []);
-            return true;
+            foreach (array_merge(self::counterDdl(), self::counterGroupDdl()) as $sql) $module->query($sql, []);
         } catch (\Throwable $e) {
             return false;
         }
+        try {
+            $ix = self::counterUnitIndex();
+            if (!self::alreadyApplied($module, $ix['skipIf'])) $module->query($ix['sql'], []);
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'Schema::ensureCounterTables');
+        }
+        return true;
     }
 
     public static function migrate($module)

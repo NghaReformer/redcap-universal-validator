@@ -119,7 +119,8 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        /** The project's groups, id => unique name, when a test sets $GLOBALS['__GROUPS']. */
+        public static function getGroupNames($u = false, $g = null) { return isset($GLOBALS['__GROUPS']) ? $GLOBALS['__GROUPS'] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     class Project {
@@ -786,6 +787,155 @@ namespace {
     // a save leaves no record marked as being saved, so a later read of it is not taken for the save's
     save($m, '110');
     check('D3: a save leaves no record marked as being saved', $saving->getValue($m) === null);
+
+    // ============================================================================
+    // Edge tests (2026-12-08): what the edge suite found, through the module
+    // ============================================================================
+    $DE = [
+        'record_id'  => f('screen_form'),
+        'eligible'   => f('screen_form', '', '', 'yesno'),
+        'nid'        => f('screen_form'),
+        'site_seq'   => f('screen_form', '@UVCOUNTER={"when":"[eligible]=\'1\'","scope":"dag","format":"{dag}-{seq:3}"}'),
+        'person_seq' => f('screen_form', '@UVCOUNTER={"when":"[eligible]=\'1\'","key":["nid"]}'),
+    ];
+    $re = function ($id, array $vals, $dag = '') {
+        return [351 => array_merge(['record_id' => (string) $id, 'eligible' => '', 'nid' => '', 'site_seq' => '', 'person_seq' => '',
+            'redcap_data_access_group' => $dag], $vals)];
+    };
+    // F1: REDCap makes a group's unique name from its name, so renaming the
+    // group renames it (pid 160 live, "edge_rename" became "edge_site_moved").
+    // The count goes on where it was; the text shows the new name.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $GLOBALS['__GROUPS'] = [10 => 'north'];
+    $m = mod($DE, ['1' => $re(1, ['eligible' => '1', 'nid' => 'G-1'], 'north'), '2' => $re(2, ['eligible' => '1', 'nid' => 'G-2'], 'north')], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '2');
+    check('F1: a group counts 001, 002', val('1', 'site_seq') === 'north-001' && val('2', 'site_seq') === 'north-002');
+    $GLOBALS['__GROUPS'] = [10 => 'north_renamed'];
+    \REDCap::$data['1'][351]['redcap_data_access_group'] = 'north_renamed';
+    \REDCap::$data['2'][351]['redcap_data_access_group'] = 'north_renamed';
+    \REDCap::$data['3'] = $re(3, ['eligible' => '1', 'nid' => 'G-3'], 'north_renamed');
+    $m = mod($DE, \REDCap::$data, 'nurse', $ledger);
+    save($m, '3');
+    check('F1: renamed, the group goes on at 003 under its new name (got ' . val('3', 'site_seq') . ')', val('3', 'site_seq') === 'north_renamed-003');
+    $m->logCalls = [];
+    save($m, '1');
+    check('F1: and a record numbered before the rename keeps its text, with no finding',
+        val('1', 'site_seq') === 'north-001' && !array_filter(counterFindings($m), function ($e) { return $e['field'] === 'site_seq'; }));
+    // A new group takes the old name: it is another group, with a count of its own.
+    $GLOBALS['__GROUPS'] = [10 => 'north_renamed', 11 => 'north'];
+    \REDCap::$data['4'] = $re(4, ['eligible' => '1', 'nid' => 'G-4'], 'north');
+    $m = mod($DE, \REDCap::$data, 'nurse', $ledger);
+    save($m, '4');
+    check('F1: a new group under the old name counts from 001 (got ' . val('4', 'site_seq') . ')', val('4', 'site_seq') === 'north-001');
+    check('F1: its token is "#" and its id, since the old name stands for group 10',
+        isset($ledger->group['149|11']) && $ledger->group['149|11'] === '#11' && $ledger->group['149|10'] === 'north');
+    unset($GLOBALS['__GROUPS']);
+    // With no group id to read (REDCap answers no list), the name stands for the group, as before.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($DE, ['1' => $re(1, ['eligible' => '1', 'nid' => 'G-1'], 'west')], 'nurse', $ledger);
+    save($m, '1');
+    check('F1: no group list: numbered under the name, no token made', val('1', 'site_seq') === 'west-001' && $ledger->group === []);
+
+    // F2: a "key" corrected after the number was given.
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($DE, ['1' => $re(1, ['eligible' => '1', 'nid' => 'A-1']), '2' => $re(2, ['eligible' => '1', 'nid' => 'B-2'])], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '2');
+    \REDCap::$data['1'][351]['nid'] = 'B-2';
+    $m->logCalls = [];
+    save($m, '1');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: a key corrected to a person who holds another number: the number stays, and the audit says key-changed (got ' . json_encode($f) . ')',
+        val('1', 'person_seq') === '1' && count($f) === 1 && $f[0]['reason'] === 'key-changed' && $f[0]['record'] === '1');
+    check('F2: and the correction is logged as rekeyed, with the number it holds',
+        (bool) array_filter(logged($m, 'uvalidate-counter'), function ($e) { return $e['field'] === 'person_seq' && $e['outcome'] === 'rekeyed' && $e['number'] === '1'; }));
+    $m->logCalls = [];
+    save($m, '1');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: a later save reads the conflict back from the ledger, with no second rekeyed entry',
+        count($f) === 1 && $f[0]['reason'] === 'key-changed' && !array_filter(logged($m, 'uvalidate-counter'), function ($e) { return $e['outcome'] === 'rekeyed'; }));
+    \REDCap::$data['5'] = $re(5, ['eligible' => '1', 'nid' => 'A-1']);
+    save($m, '5');
+    check('F2: the wrong value, saved for someone new, is counted as someone new (got ' . val('5', 'person_seq') . ')', val('5', 'person_seq') === '3');
+    // The wrong value was saved twice before the fix: the second record keeps
+    // the person, and the audit asks staff to check it (holder-changed).
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($DE, ['1' => $re(1, ['eligible' => '1', 'nid' => 'C-1']), '6' => $re(6, ['eligible' => '1', 'nid' => 'C-1'])], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '6');
+    check('F2: the second record of one value repeats the first number', val('6', 'person_seq') === '1');
+    \REDCap::$data['1'][351]['nid'] = 'D-9';
+    $m->logCalls = [];
+    save($m, '1');
+    check('F2: the first record\'s key fixed to someone counted nowhere: no finding for it',
+        !array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    $m->logCalls = [];
+    save($m, '6');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: the record that repeats its number is reported as holder-changed (got ' . json_encode($f) . ')',
+        count($f) === 1 && $f[0]['reason'] === 'holder-changed' && $f[0]['record'] === '6');
+    \REDCap::$data['7'] = $re(7, ['eligible' => '1', 'nid' => 'C-1']);
+    $m->logCalls = [];
+    save($m, '7');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: and a third record of the old value repeats that number too, reported on the save that gives it (got ' . json_encode($f) . ')',
+        val('7', 'person_seq') === '1' && count($f) === 1 && $f[0]['reason'] === 'holder-changed' && $f[0]['record'] === '7');
+    // A repeat whose key is corrected to someone counted nowhere holds another person's number.
+    \REDCap::$data['7'][351]['nid'] = 'Z-0';
+    $m->logCalls = [];
+    save($m, '7');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: a repeat whose key is corrected to someone counted nowhere: key-changed on that save (got ' . json_encode($f) . ')',
+        count($f) === 1 && $f[0]['reason'] === 'key-changed');
+    $m->logCalls = [];
+    save($m, '7');
+    $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['field'] === 'person_seq'; }));
+    check('F2: and on a later save, read from the ledger, as the save said (got ' . json_encode($f) . ')',
+        count($f) === 1 && $f[0]['reason'] === 'key-changed' && val('7', 'person_seq') === '1');
+    $rules = callPrivate($m, 'getRules', [PID]);
+    callPrivate($m, 'expectCounterEntries', [PID, $rules, ['1', '6', '7']]);
+    $memo = (new \ReflectionProperty(get_class($m), 'counterUnitMemo'));
+    $memo->setAccessible(true);
+    $owners = array_values(array_filter($memo->getValue($m), function ($o) { return $o !== null && $o['record'] === '1'; }));
+    check('F2: the scan reads each person ahead with who holds them and whom the holder names now',
+        count($owners) === 2 && count(array_unique(array_map(function ($o) { return $o['owner_unit']; }, $owners))) === 1);
+
+    // F3: a "format" with a space beside {dag}, on a record in no group: the text is trimmed, so it matches the field.
+    $D8 = [
+        'record_id' => f('screen_form'),
+        'sp_seq'    => f('screen_form', '@UVCOUNTER={"scope":"dag","format":"{dag} {seq:3}"}'),
+    ];
+    $ledger = new \CounterTest\CounterFakeDb();
+    $m = mod($D8, ['1' => [351 => ['record_id' => '1', 'sp_seq' => '', 'redcap_data_access_group' => '']],
+                   '2' => [351 => ['record_id' => '2', 'sp_seq' => '', 'redcap_data_access_group' => 'east']]], 'nurse', $ledger);
+    save($m, '1');
+    save($m, '2');
+    $m->logCalls = [];
+    save($m, '1');
+    save($m, '2');
+    check('F3: a record in no group is given "001", not " 001", and no finding follows (got "' . val('1', 'sp_seq') . '")',
+        val('1', 'sp_seq') === '001' && val('2', 'sp_seq') === 'east 001' && counterFindings($m) === []);
+
+    // F7: a deleted record's text typed into another record (a copy): the number stays with the deleted record.
+    foreach (['yes' => ['', 'differs'], 'no' => ['1', null]] as $answer => $want) {
+        $ledger = new \CounterTest\CounterFakeDb();
+        $m = mod($D2, ['1' => $r2(1, ['eligible' => '1'])], 'nurse', $ledger);
+        save($m, '1');
+        unset(\REDCap::$data['1']);
+        \REDCap::$data['2'] = $r2(2, ['eligible' => '1', 'screen_seq' => '1']);
+        $GLOBALS['__LOG']->answer = function ($rec) use ($answer) { return $rec === '1' ? $answer : 'no'; };
+        $m->logCalls = [];
+        save($m, '2');
+        $e2 = isset($ledger->entry['149|screen_seq|2|0|0']) ? $ledger->entry['149|screen_seq|2|0|0'] : null;
+        $f = array_values(array_filter(counterFindings($m), function ($e) { return $e['record'] === '2'; }));
+        check('F7: the log says record 1 was ' . ($answer === 'yes' ? 'deleted' : 'renamed') . ': its number '
+            . ($answer === 'yes' ? 'stays with it, and the copy is reported' : 'moves to record 2') . ' (got ' . json_encode([$e2 === null ? null : $e2['seq'], $f]) . ')',
+            $answer === 'yes'
+                ? ($e2 === null || $e2['seq'] === null) && count($f) === 1 && $f[0]['reason'] === 'differs'
+                : $e2 !== null && (int) $e2['seq'] === 1 && $f === []);
+    }
+    $GLOBALS['__LOG']->answer = 'no';
 
     echo "counter_module_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);

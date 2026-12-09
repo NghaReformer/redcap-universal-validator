@@ -63,11 +63,22 @@ namespace {
             $m->columns[] = 'uv_unique_candidate.branch';
             $m->indexes[] = 'uv_unique_candidate.ix_record';
         }
-        if ($from <= 11) $m->columns[] = 'uv_unique_candidate.cap';
+        if ($from <= 11) {
+            $m->columns[] = 'uv_unique_candidate.cap';
+            $m->indexes[] = 'uv_counter_entry.ix_unit';
+        }
     }
 
     /** Version 11's ALTER: uv_unique_candidate.cap (@UVUNIQUE "max"). */
     const UV_V11_CAP = 'ALTER TABLE uv_unique_candidate ADD COLUMN cap SMALLINT UNSIGNED NOT NULL DEFAULT 1';
+    /** Version 11's index: the entries that name one person of a counter (CounterStore::dropUnit). */
+    const UV_V11_IX = 'ALTER TABLE uv_counter_entry ADD KEY ix_unit (project_id, counter_id, unit_key)';
+
+    /** How many statements of version 11 run every time (its CREATE TABLE IF NOT EXISTS). */
+    function uv_v11_creates()
+    {
+        return count(array_filter(\INSPIRE\UniversalValidator\Scan\Schema::statements(11), function ($i) { return $i['skipIf'] === null; }));
+    }
 
     /**
      * A framework stand-in whose query() can be told to fail, and which records
@@ -729,7 +740,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $have->columns = array_merge($have->columns, ['uv_unique_candidate.lookup', 'uv_finding.z_score', 'uv_finding.growth_reference']);
         $rh = Schema::migrate($have);
         check('v4: a column already there is not added again',
-            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && !array_filter($have->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         $inert = new \FakeModule();
         $inert->version = '3';
@@ -770,7 +781,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $have->columns = array_merge($have->columns, ['uv_finding.z_score', 'uv_finding.growth_reference']);
         $rh = Schema::migrate($have);
         check('v5: a column already there is not added again',
-            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && !array_filter($have->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         $half = new \FakeModule();
         $half->version = '4';
@@ -779,7 +790,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $rh = Schema::migrate($half);
         $alters = array_values(array_filter($half->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         check('v5: with z_score there, only growth_reference is added (got ' . json_encode($alters) . ')',
-            $rh['ok'] === true && $rh['applied'] === 1 + count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === 1 + count(Schema::statements(6)) + count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && $alters === ['ALTER TABLE uv_finding ADD COLUMN growth_reference VARCHAR(64) NULL']);
         $inert = new \FakeModule();
         $inert->version = '4';
@@ -868,7 +879,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $have->columns = array_merge($have->columns, ['uv_finding.justified', 'uv_scan_run.detail_justified']);
         $rh = Schema::migrate($have);
         check('v7: a column already there is not added again',
-            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && !array_filter($have->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         $half = new \FakeModule();
         $half->version = '6';
@@ -877,7 +888,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         $rh = Schema::migrate($half);
         $alters = array_values(array_filter($half->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         check('v7: with the finding column there, only the run column is added (got ' . json_encode($alters) . ')',
-            $rh['ok'] === true && $rh['applied'] === 1 + count(Schema::statements(9)) + count(Schema::statements(10))
+            $rh['ok'] === true && $rh['applied'] === 1 + count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && $alters === ['ALTER TABLE uv_scan_run ADD COLUMN detail_justified BIGINT UNSIGNED NOT NULL DEFAULT 0']);
         $inert = new \FakeModule();
         $inert->version = '6';
@@ -933,7 +944,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         check('v8: an installation at version 7 moves past version 8',
             $r['ok'] === true && $r['from'] === 7 && $r['to'] === Schema::VERSION && Schema::VERSION >= 8);
         check('v8: by adding each table\'s columns in one ALTER, then the index, then version 11\'s column (got '
-            . json_encode($alters) . ')', $alters === array_merge($v8, [UV_V11_CAP]));
+            . json_encode($alters) . ')', $alters === array_merge($v8, [UV_V11_CAP, UV_V11_IX]));
         check('rvc1-3: and no default is set on the run counts, so a run the previous build starts mid-migration stays NULL',
             !array_filter(Schema::plan(7), function ($q) { return stripos($q, 'DEFAULT 0') !== false
                 && stripos($q, 'open_') !== false; }));
@@ -945,7 +956,7 @@ namespace INSPIRE\UniversalValidator\Scan {
         // The fake keeps its version at 7 and no table list, so version 9's
         // CREATE TABLE IF NOT EXISTS is sent again; nothing of version 8 is.
         check('v8: run again, it issues no ALTER: the columns and the index are there',
-            $again['ok'] === true && $again['applied'] === count(Schema::statements(9)) + count(Schema::statements(10))
+            $again['ok'] === true && $again['applied'] === count(Schema::statements(9)) + count(Schema::statements(10)) + uv_v11_creates()
             && !array_filter(array_slice($m->sql, $before), function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
         $half = new \FakeModule();
         $half->version = '7';
@@ -953,9 +964,9 @@ namespace INSPIRE\UniversalValidator\Scan {
                           'uv_scan_record.stored_justified', 'uv_scan_record.unstored_justified'];
         $rh = Schema::migrate($half);
         check('v8: interrupted after the record columns, the resumed run adds the rest and nothing else',
-            $rh['ok'] === true && $rh['applied'] === 3 + count(Schema::statements(9)) + count(Schema::statements(10)) + 1
+            $rh['ok'] === true && $rh['applied'] === 3 + count(Schema::statements(9)) + count(Schema::statements(10)) + count(Schema::statements(11))
             && array_values(array_filter($half->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }))
-               === [$v8[1], $v8[2], $v8[3], UV_V11_CAP]);
+               === [$v8[1], $v8[2], $v8[3], UV_V11_CAP, UV_V11_IX]);
         $odd = new \FakeModule();
         $odd->version = '7';
         $odd->columns = ['uv_scan_record.unstored', 'uv_scan_record.stored_findings'];
@@ -1060,9 +1071,10 @@ namespace INSPIRE\UniversalValidator\Scan {
      * runs too, so an installation that never turns the scan on has it. It
      * is frozen as 2.5.0 shipped it: a change added to it later would never
      * reach an installation that recorded it (review of 2026-10-31).
-     * Version 11 is one ALTER, skipped when the column is there. No data
-     * step: DEFAULT 1 is what every candidate written before the column
-     * meant.
+     * Version 11 is an ALTER, skipped when the column is there, then
+     * uv_counter_group (CREATE TABLE IF NOT EXISTS) and the index ix_unit,
+     * skipped when it is there. No data step: DEFAULT 1 is what every
+     * candidate written before the column meant.
      * ===================================================================== */
     {
         $v9 = array_map(function ($i) { return $i['sql']; }, Schema::statements(9));
@@ -1074,9 +1086,17 @@ namespace INSPIRE\UniversalValidator\Scan {
             && strpos($v9[0], "build_cursor VARBINARY(401) NOT NULL DEFAULT ''") !== false
             && strpos($v9[0], 'build_gen INT UNSIGNED NOT NULL DEFAULT 0') !== false);
         $v11 = Schema::statements(11);
-        check('v11: one ALTER that adds uv_unique_candidate.cap, 1 for every existing row, skipped when it is there',
-            Schema::VERSION === 11 && count($v11) === 1 && $v11[0]['sql'] === UV_V11_CAP
+        check('v11: an ALTER that adds uv_unique_candidate.cap, 1 for every existing row, skipped when it is there',
+            Schema::VERSION === 11 && count($v11) === 3 && $v11[0]['sql'] === UV_V11_CAP
             && $v11[0]['skipIf'] === ['column', 'uv_unique_candidate', 'cap']);
+        check('v11: then uv_counter_group, keyed by project and group, one token per project, skipped by nothing',
+            strpos($v11[1]['sql'], 'CREATE TABLE IF NOT EXISTS uv_counter_group (') === 0 && $v11[1]['skipIf'] === null
+            && strpos($v11[1]['sql'], 'PRIMARY KEY (project_id, group_id)') !== false
+            && strpos($v11[1]['sql'], 'UNIQUE KEY uq_counter_group_token (project_id, token)') !== false
+            && strpos($v11[1]['sql'], 'token VARBINARY(120) NOT NULL') !== false
+            && in_array('uv_counter_group', Schema::tables(), true));
+        check('v11: then the index of the entries that name one person, skipped when it is there',
+            $v11[2]['sql'] === UV_V11_IX && $v11[2]['skipIf'] === ['index', 'uv_counter_entry', 'ix_unit']);
         $m = new \FakeModule();
         $m->version = '8';
         $r = Schema::migrate($m);
@@ -1085,20 +1105,21 @@ namespace INSPIRE\UniversalValidator\Scan {
             && $r['applied'] === 1 + count(Schema::statements(10)) + count(Schema::statements(11)) && in_array($v9[0], $m->sql, true)
             && (bool) array_filter($m->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; })
             && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0; })
-            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]);
+            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP, UV_V11_IX]);
         $ten = new \FakeModule();
         $ten->version = '10';
         $r10 = Schema::migrate($ten);
-        check('v11: an installation at version 10 (2.5.0) gets the ALTER and records version 11 (got ' . json_encode($r10) . ')',
-            $r10['ok'] === true && $r10['from'] === 10 && $r10['to'] === 11 && $r10['applied'] === 1
-            && array_values(array_filter($ten->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]
+        check('v11: an installation at version 10 (2.5.0) gets its three statements and records version 11 (got ' . json_encode($r10) . ')',
+            $r10['ok'] === true && $r10['from'] === 10 && $r10['to'] === 11 && $r10['applied'] === 3
+            && array_values(array_filter($ten->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP, UV_V11_IX]
             && (bool) array_filter($ten->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
         $have = new \FakeModule();
         $have->version = '10';
         $have->columns[] = 'uv_unique_candidate.cap';
+        $have->indexes[] = 'uv_counter_entry.ix_unit';
         $rh = Schema::migrate($have);
-        check('v11: one at version 10 with the column there (a test build of @UVUNIQUE "max") adds nothing and records version 11',
-            $rh['ok'] === true && $rh['applied'] === 0
+        check('v11: one at version 10 with the column and the index there (a test build) adds neither, and records version 11',
+            $rh['ok'] === true && $rh['applied'] === uv_v11_creates()
             && !array_filter($have->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })
             && (bool) array_filter($have->sql, function ($q) { return strpos($q, 'INSERT IGNORE INTO uv_schema_version') === 0; }));
         $inert = new \FakeModule();
@@ -1140,14 +1161,27 @@ namespace INSPIRE\UniversalValidator\Scan {
         $m = new \FakeModule();
         $m->version = '9';
         $r = Schema::migrate($m);
-        check('v10: an installation at version 9 takes those four statements, then the ALTER of version 11, and records the current version',
+        check('v10: an installation at version 9 takes those four statements, then version 11\'s, and records the current version',
             $r['ok'] === true && $r['from'] === 9 && $r['to'] === Schema::VERSION && $r['applied'] === 4 + count(Schema::statements(11))
             && !array_diff($v10, $m->sql)
             && !array_filter($m->sql, function ($q) { return strpos($q, 'DELETE FROM uv_') === 0; })
-            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP]);
+            && array_values(array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; })) === [UV_V11_CAP, UV_V11_IX]);
+        $v11Group = Schema::statements(11)[1]['sql'];
         $m = new \FakeModule();
-        check('v10: ensureCounterTables() runs the four statements and nothing else',
-            Schema::ensureCounterTables($m) === true && $m->sql === $v10);
+        $ok = Schema::ensureCounterTables($m);
+        $asked = array_values(array_filter($m->sql, function ($q) { return strpos($q, 'information_schema') !== false; }));
+        check('v10: ensureCounterTables() runs the four statements and uv_counter_group, asks for ix_unit, and adds it, nothing else (got '
+            . json_encode($m->sql) . ')',
+            $ok === true && array_slice($m->sql, 0, 5) === array_merge($v10, [$v11Group]) && count($asked) === 1
+            && array_slice($m->sql, 6) === [UV_V11_IX] && count($m->sql) === 7);
+        $m = new \FakeModule();
+        $m->indexes[] = 'uv_counter_entry.ix_unit';
+        check('v10: ensureCounterTables() adds no index that is there',
+            Schema::ensureCounterTables($m) === true && !array_filter($m->sql, function ($q) { return strpos($q, 'ALTER TABLE') === 0; }));
+        $m = new \FakeModule();
+        $m->failOn = 'ADD KEY ix_unit';
+        check('v10: a database user who cannot add the index still gets the tables, and counters number',
+            Schema::ensureCounterTables($m) === true);
         $e = new \FakeModule();
         $e->failOn = 'uv_counter_entry';
         check('v10: ensureCounterTables() is false when a table cannot be made', Schema::ensureCounterTables($e) === false);

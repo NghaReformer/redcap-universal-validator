@@ -443,6 +443,24 @@
       "survey": {"catalogue": "This number is not the one this answer was given.", "engine": null}
     },
     {
+      "key": "counter/key-changed",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "key-changed", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "The counter's key fields were changed after this entry was numbered, and they now name a person who holds another number. The module keeps both numbers; check which one this person should hold.", "engine": null},
+      "survey": {"catalogue": "This answer's number belongs to another entry.", "engine": null}
+    },
+    {
+      "key": "counter/holder-changed",
+      "rule": {"type": "counter", "fields": ["screen_seq"]},
+      "finding": {"type": "counter", "reason": "holder-changed", "field": "screen_seq"},
+      "form": null,
+      "formAbsent": "The form keeps a @UVCOUNTER field read-only and shows no verdict: the number is given on the server after the save, and the audit and the scan read the ledger.",
+      "staff":  {"catalogue": "This entry repeats the number of an earlier entry, but the key fields of that earlier entry were changed since, and they now name someone else. Check whether this entry is the same person as the one who holds the number.", "engine": null},
+      "survey": {"catalogue": "This answer's number may belong to someone else.", "engine": null}
+    },
+    {
       "key": "counter/no-longer-counted",
       "rule": {"type": "counter", "fields": ["screen_seq"]},
       "finding": {"type": "counter", "reason": "no-longer-counted", "field": "screen_seq"},

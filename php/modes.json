@@ -499,7 +499,7 @@
       "dialog": false,
       "js": {"factories": {"counter": "QRIDCounterInit"}},
       "lock": {"returnWhy": "@UVCOUNTER cannot number \"[{field}]\": the rule on \"{by}\" returns a value to it, which is written again on every save."},
-      "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "no-longer-counted": "Numbered, but no longer counted", "*": "Not the number the counter gave"}}
+      "scan": {"issueLabels": {"not-numbered": "Counted, but given no number", "unwritten": "Numbered, but the number is not in the field", "differs": "Not the number the counter gave", "no-longer-counted": "Numbered, but no longer counted", "key-changed": "Key changed: one person, two numbers", "holder-changed": "Repeats a number whose holder's key changed", "*": "Not the number the counter gave"}}
     },
     {
       "mode": "confirm",
