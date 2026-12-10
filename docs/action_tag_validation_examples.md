@@ -1618,7 +1618,9 @@ value and is refused when 40 do. `{max}` in the message shows the number.
 - **A very large field without its index answers *could not check*.** A field of more
   than 50,000 saved values whose value index cannot answer gets *could not check* at
   once, in place of a read of every value, and the post-save audit logs the field as not
-  checked, with the reason. The Validation scan still checks it.
+  checked, with the reason. The Validation scan still checks it. The cron builds the
+  index of every field a rule looks in before anyone types there, so this happens only
+  in the minutes after a field is added or its index is reset.
 - **Data Access Groups.** Under `project` and `event` scope a value is a duplicate
   whichever group holds it. A user in a group is told *already recorded* for a value
   another group holds, with no record named, and the post-save audit logs the duplicate.

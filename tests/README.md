@@ -114,7 +114,7 @@ php  tests/required_pages_php.php       # @UVREQUIRED: branching logic in the au
 php  tests/unique_scope_php.php         # @UVUNIQUE: "dag" scope, "with" placement, throttle answer, new records, the data-table read, a value another group holds, the bound on whole-field reads, the survey budget and throttle; runs again without the table and through a fake value index
 php  tests/unique_max_php.php           # @UVUNIQUE "max": parse, settings rows, branches and what the answer tells of them, the live count and its limits, the value index's pages, the stratum and chunks of the table read, records a group user's reads leave out, repeating entries, the save audit; runs again without the table and through a fake value index
 php  tests/unique_max_scan_php.php      # @UVUNIQUE "max" in the scan: groups over the cap, group shapes, a scan confined to one group, durable candidates, UniqueFinalizer, the store's cap column
-python tests/unique_max_mutations.py   # @UVUNIQUE "max": 121 mutations of the count, its limits and pages, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
+python tests/unique_max_mutations.py   # @UVUNIQUE "max": 132 mutations of the count, its limits and pages, the cron's ask-ahead of the fields rules look in, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4)
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
@@ -482,13 +482,14 @@ plain build past `BUILD_STALE` is kept current; a rebuild under another spec
 marks the field, then deletes keys while the field does not answer, clearing
 a key an older generation left; and a lookup that finds a new spec for a
 field too large for it raises the generation and ends the old build.
-`tests/lookup_index_mutations.py` applies 46 mutations of the value index
-and the cron and key code around it to a copy (the 40 of the SQL against the
-server UV_DB_HOST names, cases `lookup_index` and two short runs of
+`tests/lookup_index_mutations.py` applies 53 mutations of the value index,
+`want()`, and the cron and key code around them to a copy (the 47 of the SQL
+against the server UV_DB_HOST names, cases `lookup_index` and two short runs of
 `lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
 `--shard I/N` to split them over two), and every one must fail its suite.
 `tests/scan_cron_php.php` checks the cron's declaration, that its off switch
-stops it before any statement, its summary line, that
+stops it before any statement, that it reads each project's rules before it
+builds and only once a lap, its summary line, that
 a database failure comes back as its summary line, the statement
 `recordsAfter()` sends, and that a spec of another key version or secret is
 not read.

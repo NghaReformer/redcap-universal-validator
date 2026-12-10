@@ -3,6 +3,28 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**The value index of `@UVUNIQUE` and `@UVEXISTS` is built before anyone types in a field.** Reported on a production project (REDCap 17.0.6, module 2.6.0): a scanned code in a large project answered "Could not check whether this value is already recorded just now (the lookup for this field is still being prepared)". The cron built the index of a field of more than 20,000 saved values only after a lookup had asked for it, and the upgrade from 2.4.1 made every key unreadable (key version 2 came in 2.5.0), so the first lookups in each large field after the upgrade got no answer until the next cron runs had built it. Nothing in the database changes. Deploy `UniversalValidator.php`, `php/Scan/LookupIndex.php` and `config.json` together.
+
+### Changed
+
+- The `uv_lookup_index` cron asks ahead. Every 15 minutes it reads each project's rules and asks the value index for every entry they look in (`UniversalValidator::lookupIndexWants`, `LookupIndex::want`): each `@UVUNIQUE` field and its `also` fields under their number marks, the composite entries of a `max` with `with` or a group or event scope, each `@UVEXISTS` field, the record ID field of a `record` lookup, and those of another project whose agreement passes. The same run builds them. A lap reads projects for at most 30 seconds a run and goes on where it stopped; the summary line says how many projects it read.
+- The cron builds every entry that is not built and not being built, not only those a lookup marked: an entry asked for ahead, and one reset by a dictionary change or by the sync. A small field is still built by the first lookup that asks, as before.
+- A field a rule names is no longer dropped after 30 days without a lookup: each lap marks it asked. A field keyed under an older key version or another secret takes the current one when the cron asks for it, and is built again.
+- The cron still runs every 5 minutes. A field of 400,000 values took 61 seconds to build on MySQL 8.0, and 85 seconds on a busier MySQL 5.7, so a run every minute would outlast its interval (`tests/scan_cron_php.php`).
+- Timed on 400,000 records (MySQL 5.7, 128 MB buffer pool, `tools/` probe not shipped): asking ahead took 25 ms for a project and 1.5 ms when nothing had changed; a lookup from the index built that way took 4 to 6 ms.
+
+### Not done
+
+- A read of only the rows that hold the value as typed, while a field is not built, was built and tested, then left out. `redcap_data` has no index on `value`, so the server fetched every row of the field: 44 to 50 seconds at 400,000 records, no faster than reading the whole field (37 to 46 seconds). The post-save audit would have made every save wait that long. A field of more than 50,000 saved values with no index answer still answers "could not check" at once; asking ahead shortens that window to the minutes after a field is added or reset.
+
+### Tests
+
+- `tests/unique_max_php.php`, run through the fake index: the cron asks for exactly the entries the lookups ask for (the same fields, number marks and composite definitions) over a plain field, `also`, a number field, `with`, `max`, `max` with `with`, with a group and with `also`, and nothing for a `max` past the live limit; and the lap: each project once, the 15 minutes between laps, a run with no time left, a lap cut short, and a project list or a project that cannot be read. `tests/exists_table_php.php` checks the same for `@UVEXISTS`, and `tests/scan_cron_php.php` the cron's summary.
+- MySQL case `lookup_index`: `want()` on a new, built, building, reset, older-key-version and composite entry; the 30-day drop; a reset field built by the next cron run; a small field asked ahead still built by its lookup. Green on MySQL 5.7 and 8.0 and MariaDB 10.5 and 10.11.
+- 11 new mutations in `tests/unique_max_mutations.py` (132) and 7 in `tests/lookup_index_mutations.py` (53). `tests/call_resolution_php.php` lists the framework's `getProjectsWithModuleEnabled`.
+
 ## 2.6.0 — 2026-12-09
 
 **A test build of two new pieces, `@UVCONFIRM` and `@UVUNIQUE` `"max"`, for their live acceptance on a development project.** Their run sheets, `docs/testbed/CONFIRM_LIVE_ACCEPTANCE.md` and `docs/testbed/UNIQUE_MAX_LIVE_ACCEPTANCE.md`, have not run yet. The build also holds the fixes from the hostile and random tests of `@UVUNIQUE` and `@UVEXISTS` (LKE-1 to LKE-6), from the edge tests of `@UVCOUNTER`, and for `@CHARLIMIT` on REDCap 17. Upgrading applies schema version 11. `@UVROLLUP`, planned with `@UVCONFIRM`, comes in a later release.

@@ -63,7 +63,7 @@ namespace {
     function uv_cr_framework() {
         return ['AbstractExternalModule' => [
             'getJavascriptModuleObjectName', 'getProjectId', 'getProjectSetting',
-            'getProjectStatus', 'getSubSettings', 'getSystemSetting', 'getUrl', 'getUser',
+            'getProjectStatus', 'getProjectsWithModuleEnabled', 'getSubSettings', 'getSystemSetting', 'getUrl', 'getUser',
             'initializeJavascriptModuleObject', 'isModuleEnabled', 'log', 'queryLogs', 'removeLogs', 'setProjectSetting',
             'setSystemSetting',
         ]];

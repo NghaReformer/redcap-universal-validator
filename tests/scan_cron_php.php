@@ -48,6 +48,9 @@ namespace ExternalModules {
         public function getSystemSetting($k) {
             return isset($this->systemSettings[$k]) ? $this->systemSettings[$k] : null;
         }
+        /** The projects the module is on in (UniversalValidator::lookupPrebuild). */
+        public $enabledProjects = [];
+        public function getProjectsWithModuleEnabled() { return $this->enabledProjects; }
         /** Every system setting key written, in order. */
         public $systemWrites = [];
         public function setSystemSetting($k, $v) { $this->systemSettings[$k] = $v; $this->systemWrites[] = $k; }
@@ -442,6 +445,17 @@ $out = $m->uvLookupIndexCron();
 check('lookup cron: a lock the server refuses is said in the summary (got ' . json_encode($out) . ')',
     strpos($out, 'not done: 1 x the index was held by another request, or the server refused its lock') !== false);
 check('lookup cron: ...and in the module log', count($down($m)) === 1 && strpos($down($m)[0][1]['why'], 'refused its lock') !== false);
+// Before it builds, it asks for the fields the rules of each project look
+// in (lookupPrebuild), and says how many projects it read.
+$m = new UniversalValidator();
+$m->systemSettings = [];
+$m->enabledProjects = [5, 6];
+$out = $m->uvLookupIndexCron();
+check('lookup cron: it reads each project\'s rules before it builds, and says so (got ' . json_encode($out) . ')',
+    strpos($out, '2 project(s) read for the fields their rules look in') !== false
+    && (string) ($m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_CURSOR] ?? '') === '0');
+$out = $m->uvLookupIndexCron();
+check('lookup cron: ...and not again in the next run (got ' . json_encode($out) . ')', strpos($out, 'project(s) read') === false);
 
 // ---- 8a) FRM-11: an idle cron writes no log row, and old operational rows are removed ----
 // Both scan crons wrote a scan-cron row on every pass (120 a day with nothing

@@ -63,6 +63,12 @@ namespace ExternalModules {
         public function getSystemSetting($k) { return isset($this->systemSettings[$k]) ? $this->systemSettings[$k] : null; }
         public function setSystemSetting($k, $v) { $this->systemSettings[$k] = $v; }
         public function getProjectId() { return $this->projectIdReturn; }
+        /** The projects the module is on in (the lookup index cron's lap); throws when given 'throw'. */
+        public $enabledProjects = [];
+        public function getProjectsWithModuleEnabled() {
+            if ($this->enabledProjects === 'throw') throw new \RuntimeException('projects unreadable');
+            return $this->enabledProjects;
+        }
         public function getUrl($p) { return '/x/' . $p; }
         public function log($m, $p = []) { $this->logCalls[] = [$m, $p]; return count($this->logCalls); }
         public function initializeJavascriptModuleObject() { return '<script></script>'; }
@@ -1803,6 +1809,94 @@ namespace {
         $r === ['error' => 'not a checkable field']);
     \REDCap::$repeating = null;
     \REDCap::$events = [351 => 'enrolment_arm_1'];
+
+    // ---- 18) the cron asks ahead for what the lookups ask (lookupPrebuild) --------------
+    // A field is built before anyone types in it only when the cron asks for
+    // the very entry a lookup asks for: the same fields, number marks and
+    // composite definitions. Another spec would be built for nothing, and
+    // built again at the first lookup (LookupIndex::want).
+    if ($INDEX) {
+        \REDCap::$groups = [11 => 'site_a'];
+        \REDCap::$dictionary = ['record_id' => uvf('reg'), 'site' => uvf('reg'),
+            'p1' => uvf('reg', '@UVUNIQUE'),
+            'p2' => ['text_validation_type_or_show_slider_number' => 'number'] + uvf('reg', '@UVUNIQUE={"also":["p3"]}'),
+            'p3' => ['text_validation_type_or_show_slider_number' => 'number'] + uvf('reg'),
+            'p4' => uvf('reg', '@UVUNIQUE={"with":["site"]}'),
+            'm1' => uvf('reg', '@UVUNIQUE={"max":3}'),
+            'm2' => uvf('reg', '@UVUNIQUE={"with":["site"],"max":2}'),
+            'm3' => uvf('reg', '@UVUNIQUE={"scope":"dag","max":2}'),
+            'm4' => uvf('reg', '@UVUNIQUE={"also":["p5"],"max":2}'), 'p5' => uvf('reg'),
+            'm5' => uvf('reg', '@UVUNIQUE={"max":600}')];
+        $PB = rows('p1', ['1' => 'A', '2' => 'B'], ['1' => ['site' => 'S1'], '2' => ['site' => 'S2']]);
+        $m = mk($PB);
+        foreach (['p1', 'p2', 'p4', 'm1', 'm2', 'm3', 'm4'] as $f) {
+            $r = ask($m, $f, [$f => $f === 'p2' ? '7' : 'V', 'site' => 'S1'], '1');
+            check('prebuild: the lookup of ' . $f . ' answers (got ' . json_encode($r) . ')', isset($r['used']));
+        }
+        // A "max" past the live limit answers before any read: nothing to ask ahead.
+        ask($m, 'm5', ['m5' => 'V'], '1');
+        $norm = function (array $d) {
+            $rm = new \ReflectionMethod(\INSPIRE\UniversalValidator\Scan\LookupIndex::class, 'compositeDef');
+            $rm->setAccessible(true);
+            return json_encode($rm->invoke(null, $d));
+        };
+        $asked = [];
+        foreach ($FAKE->asked as $a) foreach ($a[1] as $f => $mk) $asked[(int) $a[0] . '|' . $f . '|' . json_encode($mk)] = true;
+        foreach ($FAKE->callsOf('field') as $c) $asked[$c['pid'] . '|' . $c['field'] . '|' . json_encode($c['mark'])] = true;
+        foreach ($FAKE->callsOf('composite') as $c) $asked[$c['pid'] . '|' . $norm($c['def'])] = true;
+        $wants = (function () { return $this->lookupIndexWants(149); })->call($m);
+        $ahead = [];
+        foreach ($wants as $p => $w) {
+            foreach (isset($w['fields']) ? $w['fields'] : [] as $f => $mk) $ahead[$p . '|' . $f . '|' . json_encode($mk)] = true;
+            foreach (isset($w['defs']) ? $w['defs'] : [] as $d) $ahead[$p . '|' . $norm($d)] = true;
+        }
+        check('prebuild: every entry the lookups asked for is asked ahead (missing ' . json_encode(array_keys(array_diff_key($asked, $ahead))) . ')',
+            $asked && array_diff_key($asked, $ahead) === []);
+        check('prebuild: ...and nothing the lookups do not ask for (extra ' . json_encode(array_keys(array_diff_key($ahead, $asked))) . ')',
+            array_diff_key($ahead, $asked) === []);
+        check('prebuild: ...a number field under its mark, a "max" key with "with" or a group as a composite entry',
+            isset($ahead['149|p2|"point"']) && isset($ahead['149|p3|"point"']) && isset($ahead['149|p5|null'])
+            && count(array_filter(array_keys($ahead), function ($k) { return strpos($k, '149|{') === 0; })) === 2);
+        // The lap: every project the module is on in, once per LOOKUP_PREBUILD_EVERY.
+        $FAKE->wants = [];
+        $m->systemSettings = [];
+        $m->enabledProjects = [149, '7', 'x', 149];
+        $lap = function () use ($m, $FAKE) {
+            return (function () use ($FAKE) { return $this->lookupPrebuild($FAKE, time() + 60); })->call($m);
+        };
+        $o = $lap();
+        check('prebuild lap: each project once (got ' . json_encode($o) . ')',
+            $o['projects'] === 2 && $o['entries'] > 0 && in_array(149, array_column($FAKE->wants, 0), true));
+        check('prebuild lap: ...the lap is over, and when it ended is kept',
+            (string) ($m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_CURSOR] ?? '') === '0'
+            && abs((int) ($m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_AT] ?? 0) - time()) < 5);
+        $n0 = count($FAKE->wants);
+        $o = $lap();
+        check('prebuild lap: no project again before LOOKUP_PREBUILD_EVERY (got ' . json_encode($o) . ')',
+            $o['projects'] === 0 && count($FAKE->wants) === $n0);
+        $m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_AT] = (string) (time() - UniversalValidator::LOOKUP_PREBUILD_EVERY - 1);
+        $o = $lap();
+        check('prebuild lap: ...and a new lap after it (got ' . json_encode($o) . ')', $o['projects'] === 2);
+        $m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_AT] = '100';
+        $o = (function () use ($FAKE) { return $this->lookupPrebuild($FAKE, time() - 1); })->call($m);
+        check('prebuild lap: a run with no time left reads no project, and the lap is not over (got ' . json_encode($o) . ')',
+            $o['projects'] === 0 && (string) $m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_AT] === '100');
+        $m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_CURSOR] = '7';
+        $o = $lap();
+        check('prebuild lap: a lap cut short goes on after its last project, however recent the last lap (got ' . json_encode($o) . ')',
+            $o['projects'] === 1);
+        $m->enabledProjects = 'throw';
+        $m->systemSettings[UniversalValidator::LOOKUP_PREBUILD_AT] = '0';
+        $threw = false;
+        try { $o = $lap(); } catch (\Throwable $e) { $threw = true; }
+        check('prebuild lap: a project list that cannot be read stops nothing', !$threw && $o['projects'] === 0);
+        $m->enabledProjects = [7, 149];
+        $FAKE->wantThrows = true;
+        try { $o = $lap(); } catch (\Throwable $e) { $threw = true; }
+        $FAKE->wantThrows = false;
+        check('prebuild lap: a project whose entries cannot be written is passed over, and the lap goes on (got ' . json_encode($o) . ')',
+            !$threw && $o['projects'] === 2);
+    }
 
     echo "unique_max_php: $n checks, $fail failure(s)" . ($TABLE ? ($INDEX ? ' through the lookup index' : '') : ' without the data table') . "\n";
     if ($TABLE && !$INDEX) {

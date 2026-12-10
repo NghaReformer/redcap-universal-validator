@@ -2891,8 +2891,11 @@ and a table made by the first lookup would be made inside a person's request.
   different key in another project. Without the secret the index answers
   nothing and the lookups read the data table. A field of up to 20,000
   saved values is built by its first lookup (one field a request). A larger
-  one is built by the module's cron *uv_lookup_index*, which runs every 5 minutes:
-  the first lookup marks the field, and until the cron has built it a field
+  one is built by the module's cron *uv_lookup_index*, which runs every 5 minutes.
+  Every 15 minutes the cron reads each project's rules and asks for every
+  field they look in, so a field is built before anyone types a value there,
+  and again after a change that made its keys unreadable (an upgrade to a new
+  key version, a new module secret). Until the cron has built a field, one
   of up to 50,000 saved values is read from the data table and a larger one
   answers *could not check*. While the cron reads a field,
   the project's other fields keep answering. A lookup never builds a larger
@@ -2922,7 +2925,8 @@ and a table made by the first lookup would be made inside a person's request.
   the field's validation that changes how its numbers are read, a new module
   secret, and every 7 days. After a burst of changes the rebuild
   waits 7.5 minutes. While a field is not built, its lookups read the data
-  table when the field has at most 50,000 saved values. The cron rebuilds each
+  table when the field has at most 50,000 saved values. The next cron run
+  builds it again without waiting for a lookup to ask. The cron rebuilds each
   field a day before its 7 days are up, and the
   field answers throughout: from its old keys and the new ones until the new
   build is complete.
@@ -2946,7 +2950,8 @@ and a table made by the first lookup would be made inside a person's request.
   agreement passes.
 - **Size.** One row of `uv_lookup_key` per saved value of a searched field,
   about 100 bytes with its indexes. The cron drops the keys of a field no
-  lookup has asked for in 30 days.
+  rule names and no lookup has asked for in 30 days; a field a rule names is
+  kept.
 - **When the index cannot work** (its tables cannot be read, or the database
   refuses its lock), the cron's summary line says so and the module log gets
   one `uv-lookup-index-unavailable` row a day.
