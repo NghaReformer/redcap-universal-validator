@@ -872,6 +872,39 @@ namespace {
     $m = mod('nurse', $DR, $DATA_R, $FULL);
     check('EXI-12 a page for a saved record does not', !array_key_exists('newRecord', pageConfig($m, '25', 'result') ?: ['newRecord' => 1]));
 
+    // ---- the cron asks ahead for what the lookups ask (lookupPrebuild) --------------------
+    // The same entries, under the same number marks: a field looked in, one
+    // that holds numbers, and the record ID field for a value that is not a
+    // record's exact name (which getData finds first).
+    if ($INDEX) {
+        $DP = [
+            'record_id'  => f('enrol'),
+            'spec_id'    => f('lab_reg'),
+            'lab_num'    => f('lab_reg', '', 'number'),
+            'e_plain'    => f('result', '@UVEXISTS=[spec_id]'),
+            'e_num'      => f('result', '@UVEXISTS=[lab_num]', 'number'),
+            'e_rec'      => f('result', '@UVEXISTS=record'),
+        ];
+        $m = mod('nurse', $DP, ['1' => [351 => ['record_id' => '1', 'spec_id' => 'A', 'lab_num' => '5']]], $FULL);
+        foreach (['e_plain' => 'NOPE', 'e_num' => '7', 'e_rec' => 'nope'] as $f => $v) {
+            $r = ask($m, $f, [$f => $v], '1', 'result');
+            check('prebuild: the lookup of ' . $f . ' answers (got ' . json_encode($r) . ')', ($r['state'] ?? null) === 'not-found');
+        }
+        $fake = (function () { return $this->lookupIndexer; })->call($m);
+        $asked = [];
+        foreach ($fake->asked as $a) foreach ($a[1] as $fl => $mk) $asked[(int) $a[0] . '|' . $fl . '|' . json_encode($mk)] = true;
+        $ahead = [];
+        foreach ((function () { return $this->lookupIndexWants(149); })->call($m) as $p => $w) {
+            foreach (isset($w['fields']) ? $w['fields'] : [] as $fl => $mk) $ahead[$p . '|' . $fl . '|' . json_encode($mk)] = true;
+            foreach (isset($w['defs']) ? $w['defs'] : [] as $d) $ahead[$p . '|' . json_encode($d)] = true;
+        }
+        ksort($asked);
+        ksort($ahead);
+        check('prebuild: the cron asks ahead for exactly the entries the lookups asked for (asked ' . json_encode(array_keys($asked))
+            . ', ahead ' . json_encode(array_keys($ahead)) . ')',
+            $asked === $ahead && isset($ahead['149|lab_num|"point"']) && isset($ahead['149|record_id|null']));
+    }
+
     fwrite(STDOUT, "exists_table_php: $n checks, $fail failure(s)" . ($INDEX ? ' through the lookup index' : '') . "\n");
     if (!$INDEX) {
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --index', $rc);

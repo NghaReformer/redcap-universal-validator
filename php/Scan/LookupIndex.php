@@ -302,6 +302,84 @@ final class LookupIndex
     }
 
     /**
+     * Ask now for the entries a project's rules will look in, before any
+     * lookup does (UniversalValidator::lookupIndexWants): $fieldMarks is
+     * field => number mark for plain entries, $defs composite definitions
+     * as compositeCandidates() takes them. Returns how many entries were
+     * asked for, or null when the index cannot work (no secret, no module).
+     *
+     * A field was built only once a lookup had asked for it, so the first
+     * person to type a value in a large field after an upgrade, a dictionary
+     * change or a month without lookups was told "could not check", and so
+     * was everyone after until the cron built it. A rule's fields are now
+     * known to the cron first:
+     * - an entry not kept yet is written unbuilt, and the next maintain()
+     *   builds it, whatever its size, as it builds every entry that is not
+     *   built and not being built;
+     * - an entry that does not answer and is not being built (reset by the
+     *   sync) takes this spec, as a lookup would set it, and so does one
+     *   keyed under another key version or secret, which answers nothing;
+     * - every entry is marked asked now, so a field a rule still names is
+     *   never dropped as unused (UNUSED_AFTER).
+     * It is NOT marked wanted: a wanted field is the cron's alone
+     * (mayBuildNow()), and a small field is still built by the first lookup
+     * that asks, as before, if the cron has not reached it.
+     * An entry that answers, or is being built, under this key version keeps
+     * its spec: a lookup changes that, as before. So the two never undo each
+     * other's spec, and a rule this pass reads wrong costs a build, never a
+     * lookup's answer. Nothing is read or built here.
+     *
+     * @param int      $pid
+     * @param array    $fieldMarks field => 'point', 'comma' or null
+     * @param array    $defs       composite definitions (compositeDef())
+     * @param int|null $now
+     * @return int|null
+     */
+    public function want($pid, array $fieldMarks, array $defs = [], $now = null)
+    {
+        $pid = (int) $pid;
+        if ($pid <= 0 || !$this->usable()) return null;
+        $now = $now === null ? time() : (int) $now;
+        $entries = [];
+        foreach ($fieldMarks as $f => $mark) {
+            $f = (string) $f;
+            // A REDCap field name; never a composite entry's "#" name.
+            if (!preg_match('/^[a-z][a-z0-9_]{0,99}\z/', $f)) continue;
+            $entries[$f] = $this->plainEntry($mark);
+        }
+        foreach ($defs as $d) {
+            $def = is_array($d) ? self::compositeDef($d) : null;
+            if ($def === null) continue;
+            $entries[self::compositeName($def)] = $this->compositeEntry($def);
+        }
+        if (!$entries) return 0;
+        $head = $this->specHead() . '|';
+        // Replaceable: no answer and no build to end, or keys of another key
+        // version or secret, which answer nothing. MySQL applies the
+        // assignments in order and each test reads the row as written so
+        // far: building_at and ready only ever fall to 0 here, which keeps a
+        // true test true and a false one false, and spec is written last.
+        $swap = '((ready = 0 AND building_at = 0) OR LEFT(spec, ' . strlen($head) . ') <> ?)';
+        $sql = 'INSERT INTO ' . Schema::table('lookup_field') . '
+            (project_id, field_name, spec, ready, built_at, gen, building_at, wanted_at, asked_at, wipe)
+            VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?, 0)
+            ON DUPLICATE KEY UPDATE
+                wipe = IF(' . $swap . ' AND spec <> VALUES(spec), 1, wipe),
+                gen = IF(' . $swap . ' AND spec <> VALUES(spec), gen + 1, gen),
+                building_at = IF(' . $swap . ' AND spec <> VALUES(spec), 0, building_at),
+                ready = IF(' . $swap . ' AND spec <> VALUES(spec), 0, ready),
+                spec = IF(' . $swap . ', VALUES(spec), spec),
+                asked_at = GREATEST(asked_at, VALUES(asked_at))';
+        foreach ($entries as $name => $entry) {
+            // The cron builds a composite entry from its stored definition.
+            if ($entry['kind'] !== 'plain') $this->saveDef($pid, $name, self::defJson($entry['def']), null, null);
+            $this->db->execNoCount($sql, [$pid, $name, $entry['spec'], $now,
+                $head, $head, $head, $head, $head]);
+        }
+        return count($entries);
+    }
+
+    /**
      * The records of $pid whose entry of $def holds the key of $parts, in byte
      * order, those after $after only, at most $limit of them (0: all). A
      * superset the caller confirms, as candidates() returns. Null when the
@@ -417,7 +495,9 @@ final class LookupIndex
 
     /**
      * The cron's work, until the Unix time $until: build the fields lookups
-     * wanted and could not build, rebuild a field REFRESH_BEFORE short of
+     * wanted and could not build, then every other field that is not built
+     * and not being built (asked for ahead by want(), or reset by the sync),
+     * rebuild a field REFRESH_BEFORE short of
      * REBUILD_AFTER, start again a build that died, and drop the keys of a
      * field no lookup asked for in UNUSED_AFTER (or whose project is gone).
      * One field at a time, each under its project's lock, which a build lets
@@ -452,7 +532,7 @@ final class LookupIndex
         // next pass (FRM-7). LEFT() compares bytes, so no value is a pattern.
         $head = $this->specHead() . '|';
         $todo = $this->db->select('SELECT project_id, field_name, spec, asked_at FROM ' . Schema::table('lookup_field') . '
-            WHERE wanted_at > 0 OR asked_at < ? OR (ready = 1 AND building_at = 0 AND built_at < ?)
+            WHERE wanted_at > 0 OR (ready = 0 AND building_at = 0) OR asked_at < ? OR (ready = 1 AND building_at = 0 AND built_at < ?)
                OR (building_at > 0 AND building_at < ?) OR LEFT(spec, ?) <> ?
             ORDER BY wanted_at = 0, wanted_at, built_at LIMIT 500',
             [$now - self::UNUSED_AFTER, $now - (self::REBUILD_AFTER - self::REFRESH_BEFORE), $now - self::BUILD_STALE,
@@ -1627,7 +1707,9 @@ final class LookupIndex
 
     /**
      * Every field of the project, or those of $fields, stops answering until
-     * built again, and a build running now will not count.
+     * built again, and a build running now will not count. The next cron
+     * pass builds them again (maintain() takes every entry not built and not
+     * being built); a lookup may first, as before, when the field is small.
      */
     private function resetFields($pid, ?array $fields = null)
     {

@@ -138,6 +138,28 @@ MUTATIONS = [
     ('the key is not read again under the lock', UV,
      "                try {\n                    $key = $this->getSystemSetting('log-hmac-key');",
      "                try {\n                    $key = null;", HOOK),
+    # ---- want(), and the cron building every field not built (2026-12-10) ----
+    ("want marks a field the cron's alone", LI,
+     '            VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?, 0)\n            ON DUPLICATE KEY UPDATE\n                wipe = IF(',
+     '            VALUES (?, ?, ?, 0, 0, 0, 0, 1, ?, 0)\n            ON DUPLICATE KEY UPDATE\n                wipe = IF(', MYSQL),
+    ('the cron leaves a field not built to a lookup', LI,
+     'WHERE wanted_at > 0 OR (ready = 0 AND building_at = 0) OR asked_at < ?',
+     'WHERE wanted_at > 0 OR asked_at < ?', MYSQL),
+    ('want replaces the spec of a field that answers', LI,
+     "$swap = '((ready = 0 AND building_at = 0) OR LEFT(spec, '",
+     "$swap = '(1 OR LEFT(spec, '", MYSQL),
+    ('want keeps the spec of an older key version', LI,
+     "OR LEFT(spec, ' . strlen($head) . ') <> ?)';",
+     "OR (LEFT(spec, ' . strlen($head) . ') <> ? AND 0))';", MYSQL),
+    ('asked moves back', LI,
+     "asked_at = GREATEST(asked_at, VALUES(asked_at))';",
+     "asked_at = VALUES(asked_at)';", MYSQL),
+    ('want saves no composite definition', LI,
+     "            if ($entry['kind'] !== 'plain') $this->saveDef($pid, $name, self::defJson($entry['def']), null, null);\n",
+     '', MYSQL),
+    ('want writes a name that is no field', LI,
+     "            if (!preg_match('/^[a-z][a-z0-9_]{0,99}\\z/', $f)) continue;\n",
+     '', MYSQL),
 ]
 
 

@@ -38,6 +38,8 @@ ALSO = 'tests/unique_also_scan_php.php'
 DOM = 'tests/unique_dom_js.cjs'
 TEMPORAL = 'tests/temporal_integration_php.php'
 SCOPE = 'tests/unique_scope_php.php'
+EXT = 'tests/exists_table_php.php'
+CRON = 'tests/scan_cron_php.php'
 MODES = 'php/modes.json'
 SCHEMA = 'tests/scan_schema_php.php'
 EXISTS = 'tests/exists_php.php'
@@ -352,6 +354,40 @@ MUTATIONS = [
      'array_diff($missing, array_keys(self::tablesMadeAfter($from))) !== []', 'false', SCHEMA),
     ('a table a later version makes read as lost', SC,
      'array_diff($missing, array_keys(self::tablesMadeAfter($from)))', '$missing', SCHEMA),
+    # ---- the cron asks ahead for the fields rules look in (2026-12-10) ----
+    ('the cron asks ahead once and never again', UV,
+     'if ($cursor <= 0 && $now - (int) $this->getSystemSetting(self::LOOKUP_PREBUILD_AT) < self::LOOKUP_PREBUILD_EVERY) return $out;',
+     'if ($cursor <= 0 && (int) $this->getSystemSetting(self::LOOKUP_PREBUILD_AT) > 0) return $out;', MAXP),
+    ('a lap cut short starts again from the first project', UV,
+     'if (is_numeric($p) && (int) $p > $cursor) $pids[(int) $p] = true;',
+     'if (is_numeric($p)) $pids[(int) $p] = true;', MAXP),
+    ('a lap cut short counts as ended', UV,
+     '                    $ended = false;\n                    break;',
+     '                    break;', MAXP),
+    ('a project whose entries cannot be written ends the lap', UV,
+     "                } catch (\\Throwable $e) {\n                    Faults::swallow($e, 'UniversalValidator::lookupPrebuild');\n                }\n                $out['projects']++;",
+     "                } finally {\n                }\n                $out['projects']++;", MAXP),
+    ('the also fields are not asked ahead', UV,
+     '                            $plain($pid, $slots);\n',
+     '                            $plain($pid, [$field]);\n', MAXP),
+    ('a max key with a group is asked ahead as a plain field', UV,
+     "$composite = $max > 1 && ($with || $scope !== 'project');",
+     '$composite = $max > 1 && $with;', MAXP),
+    ('number marks are not asked ahead', UV,
+     "foreach ($fields as $f) $out[(int) $p]['fields'][(string) $f] = $marks[$f];",
+     "foreach ($fields as $f) $out[(int) $p]['fields'][(string) $f] = null;", MAXP),
+    ('a max past the live limit is asked ahead', UV,
+     "                    if ($max > 1 && $max > $this->uniqueMaxLimit('unique-max-live-limit', self::UNIQUE_MAX_LIVE_LIMIT)) continue;\n",
+     '', MAXP),
+    ('a record id lookup is not asked ahead', UV,
+     "if ($pk !== '') $plain($p, [$pk]);",
+     '', EXT),
+    ('an exists field is not asked ahead', UV,
+     '                        $plain($p, [$in]);\n                        continue;',
+     '                        continue;', EXT),
+    ('the cron does not ask ahead', UV,
+     '$pre = $this->lookupPrebuild($idx, $until);',
+     "$pre = ['projects' => 0, 'entries' => 0];", CRON),
 ]
 
 

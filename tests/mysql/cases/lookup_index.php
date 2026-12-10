@@ -390,6 +390,13 @@ $KEY = uv_lix_secret();
     // ---- a project no lookup asked about for a long time (UNQ-3 of 2026-11-13) ---------
     // The log has moved further than a request reads: no answer and no read
     // of the stretch, until the cron has brought the project up to date.
+    // The fields reset above and not asked for since: the next cron run
+    // builds them with no lookup asking (maintain() takes every entry not
+    // built and not being built). Built here first, so the run below has
+    // only the sync to do.
+    $r = (new LookupIndex($mod, uv_lix_opts()))->maintain(time() + 60);
+    check('lookup index: the cron builds the fields left reset, with no lookup asking (got ' . json_encode($r) . ')',
+        $r['built'] === 2 && $r['waiting'] === 0 && $r['left'] === 0);
     $far = (int) $A->query('SELECT MAX(log_event_id) FROM redcap_log_event4')->fetch_row()[0] + LookupIndex::MAX_SYNC_IDS + 10;
     $set($PID, 'R12', 'tok', 'FAR-12');
     $A->query("INSERT INTO redcap_log_event4 (log_event_id, project_id, pk, event, ts, object_type)
@@ -655,6 +662,121 @@ $KEY = uv_lix_secret();
         (new LookupIndex($mod))->forgetProject($P3) === true && $count($P3) === 0);
     check('FRM-7: ...and leaves every other project as it was', $count($PID) === $beforeOther);
     check('FRM-7: forgetProject() of no project does nothing', (new LookupIndex($mod))->forgetProject(0) === false);
+
+    // ---- want(): the cron asks for a rule's fields before any lookup does ---------------
+    // The project's index is empty again (forgetProject above); its data rows
+    // and its log are as they were. Every field here is larger than a lookup
+    // may build (liveBuildRows 50), so only the cron builds.
+    $row = function ($f) use ($A, $P3) {
+        $r = $A->query('SELECT spec, ready, wanted_at, gen, building_at, asked_at, wipe FROM ' . Schema::table('lookup_field')
+            . " WHERE project_id = $P3 AND field_name = '" . $A->real_escape_string($f) . "'")->fetch_row();
+        return $r ? array('spec' => $r[0], 'ready' => (int) $r[1], 'wanted' => (int) $r[2], 'gen' => (int) $r[3],
+            'building' => (int) $r[4], 'asked' => (int) $r[5], 'wipe' => (int) $r[6]) : null;
+    };
+    $t0 = time();
+    $mod->log = array();
+    $n = $small()->want($P3, array('big' => null, 'big2' => 'point', 'Bad Name' => null, '#' . md5('x') => null), array(), $t0);
+    $b = $row('big');
+    check('want: a field not kept yet is written unbuilt under its spec, asked now, not wanted (got ' . json_encode(array($n, $b)) . ')',
+        $n === 2 && $b !== null && $b['ready'] === 0 && $b['wanted'] === 0 && $b['asked'] === $t0 && $b['building'] === 0
+        && $b['spec'] === LookupIndex::specOf(uv_lix_secret(), null) && $row('big2')['spec'] === LookupIndex::specOf(uv_lix_secret(), 'point'));
+    check('want: ...a name that is no REDCap field is not written', $row('Bad Name') === null && $row('#' . md5('x')) === null);
+    check('want: ...and nothing is read or built: no key and no data row read (got '
+        . json_encode(array_column($mod->log, 0)) . ')',
+        $statements('redcap_data') === array() && $statements(Schema::table('lookup_key')) === array());
+    check('want: with no secret, nothing', (new LookupIndex($mod))->want($P3, array('big' => null)) === null
+        && $small()->want(0, array('big' => null)) === null && $small()->want($P3, array()) === 0);
+    $r = $small()->maintain(time() + 60);
+    check('want: the next cron run builds what was asked for, with no lookup asking first (got ' . json_encode($r) . ')',
+        $r['built'] === 2 && $row('big')['ready'] === 1 && $row('big2')['ready'] === 1 && $askB('big', 'big-7') === array('B7'));
+
+    // A field that answers under this key version keeps its spec and its keys.
+    $b = $row('big');
+    $small()->want($P3, array('big' => 'comma'), array(), $t0 + 100);
+    $b2 = $row('big');
+    check('want: a field that answers keeps its spec, keys and build; only asked moves on (got ' . json_encode(array($b, $b2)) . ')',
+        $b2['spec'] === $b['spec'] && $b2['ready'] === 1 && $b2['gen'] === $b['gen'] && $b2['wipe'] === 0
+        && $b2['wanted'] === $b['wanted'] && $b2['asked'] === $t0 + 100 && $keysB('big') === 60);
+    $small()->want($P3, array('big' => null), array(), $t0 - 999);
+    check('want: ...and asked never moves back', $row('big')['asked'] === $t0 + 100);
+
+    // One being built keeps its spec too: the build in progress is the cron's.
+    $A->query('UPDATE ' . Schema::table('lookup_field') . " SET ready = 0, building_at = $t0 WHERE project_id = $P3 AND field_name = 'big2'");
+    $c = $row('big2');
+    $small()->want($P3, array('big2' => null), array(), $t0 + 100);
+    $c2 = $row('big2');
+    check('want: a field being built keeps its spec and its build (got ' . json_encode(array($c, $c2)) . ')',
+        $c2['spec'] === $c['spec'] && $c2['building'] === $t0 && $c2['gen'] === $c['gen'] && $c2['wipe'] === $c['wipe']);
+    $A->query('UPDATE ' . Schema::table('lookup_field') . " SET ready = 1, building_at = 0 WHERE project_id = $P3 AND field_name = 'big2'");
+
+    // One that does not answer and is not being built takes the spec asked
+    // for, as a lookup would set it: its old keys go (wipe), its generation moves.
+    $A->query('UPDATE ' . Schema::table('lookup_field') . " SET ready = 0, wanted_at = 0 WHERE project_id = $P3 AND field_name = 'big2'");
+    $c = $row('big2');
+    $small()->want($P3, array('big2' => null), array(), $t0 + 200);
+    $c2 = $row('big2');
+    check('want: a field reset and idle takes the spec asked for (got ' . json_encode(array($c, $c2)) . ')',
+        $c2['spec'] === LookupIndex::specOf(uv_lix_secret(), null) && $c2['ready'] === 0 && $c2['wanted'] === 0
+        && $c2['gen'] === $c['gen'] + 1 && $c2['wipe'] === 1 && $c2['asked'] === $t0 + 200);
+    $small()->want($P3, array('big2' => null), array(), $t0 + 300);
+    check('want: ...asked again with the same spec: no new generation',
+        $row('big2')['gen'] === $c2['gen'] && $row('big2')['spec'] === $c2['spec']);
+
+    // Keys of another key version (the upgrade that left pid 87 unbuilt): ready
+    // or not, they answer nothing, so the spec is replaced and the field wanted.
+    $A->query('UPDATE ' . Schema::table('lookup_field') . " SET spec = '1|text', wanted_at = 0, wipe = 0 WHERE project_id = $P3 AND field_name = 'big'");
+    $b = $row('big');
+    $small()->want($P3, array('big' => null), array(), $t0 + 400);
+    $b2 = $row('big');
+    check('want: a field keyed under an older key version takes this one, to be built again (got ' . json_encode(array($b, $b2)) . ')',
+        $b['ready'] === 1 && $b2['ready'] === 0 && $b2['spec'] === LookupIndex::specOf(uv_lix_secret(), null)
+        && $b2['wipe'] === 1 && $b2['gen'] === $b['gen'] + 1);
+    $r = $small()->maintain(time() + 60);
+    check('want: ...the cron builds both again (got ' . json_encode($r) . ')',
+        $r['built'] === 2 && $askB('big', 'big-7') === array('B7') && $askB('big2', 'big2-7') === array('B7') && $keysB('big') === 60);
+
+    // A field a rule names is never dropped as unused: each lap marks it asked.
+    $A->query('UPDATE ' . Schema::table('lookup_field') . ' SET asked_at = ' . (time() - LookupIndex::UNUSED_AFTER - 60)
+        . " WHERE project_id = $P3 AND field_name IN ('big', 'big2')");
+    $small()->want($P3, array('big' => null));
+    $r = $small()->maintain(time() + 60);
+    check('want: a field the cron asked for is kept, one no rule names and no lookup used for 30 days goes (got '
+        . json_encode($r) . ')', $r['dropped'] === 1 && $row('big') !== null && $row('big2') === null && $keysB('big') === 60);
+
+    // A composite entry: its definition is saved for the cron to build from.
+    $defW = array('slot' => 'big', 'with' => array('big3'), 'scope' => 'project');
+    $n = $small()->want($P3, array(), array($defW, array('slot' => 'Bad')), $t0);
+    $names = array();
+    $res = $A->query('SELECT field_name, ready, wanted_at FROM ' . Schema::table('lookup_field') . " WHERE project_id = $P3 AND field_name LIKE '#%'");
+    while ($res && ($x = $res->fetch_row())) $names[] = $x;
+    check('want: a composite entry is written unbuilt under its "#" name, a bad definition is not (got ' . json_encode(array($n, $names)) . ')',
+        $n === 1 && count($names) === 1 && (int) $names[0][1] === 0 && (int) $names[0][2] === 0);
+    $r = $small()->maintain(time() + 60);
+    $got = $small()->compositeCandidates($P3, $defW, array('value' => 'big-7', 'with' => array('big3' => 'big3-7')));
+    check('want: ...and the cron builds it from the saved definition, before any lookup asks (got ' . json_encode(array($r, $got)) . ')',
+        $r['built'] === 1 && $got === array('B7'));
+
+    // A change of the dictionary resets every field of the project. The
+    // next cron run builds them again, with no lookup of theirs asking: here
+    // a lookup of another field reads the change.
+    $log($P3, 'big', 'redcap_metadata');
+    $askB('big2', 'x');
+    $b = $row('big');
+    check('want: a reset field does not answer, and waits for no lookup (got ' . json_encode($b) . ')',
+        $b['ready'] === 0 && $b['building'] === 0 && $b['wanted'] === 0);
+    $r = $small()->maintain(time() + 60);
+    check('want: ...the next cron run builds it, and the rest of the project (got ' . json_encode($r) . ')',
+        $r['built'] === 3 && $row('big')['ready'] === 1 && $askB('big', 'big-7') === array('B7'));
+    check('want: a cron run after that has nothing to build', $small()->maintain(time() + 60)['built'] === 0);
+
+    // Asked for ahead, a field small enough is still built by the first
+    // lookup that asks, before the cron reaches it: asking ahead marks no
+    // field as the cron's alone.
+    $small()->want($P3, array('big3' => null));
+    $live = new LookupIndex($mod, uv_lix_opts(array('liveBuildRows' => 100)));
+    $got = $sorted($live->candidates($P3, array('big3' => null), 'big3-4'));
+    check('want: a field asked for ahead and small enough is built by the first lookup (got ' . json_encode(array($got, $live->lastProblem(), $row('big3'))) . ')',
+        $got === array('B4') && $row('big3')['ready'] === 1);
     $A->query('DROP TABLE IF EXISTS redcap_metadata');
 }
 

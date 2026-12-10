@@ -14592,15 +14592,99 @@ class UniversalValidator extends AbstractExternalModule
      * further field. config.json gives a run 240 s of every 300; a field
      * started at 150 s has 90 s left, and a field of 400,000 values took 61 s
      * to build on the test server. At 60 a run built one such field, and a
-     * project whose fields were all reset waited a run for each (UNQ-3).
+     * project whose fields were all reset waited a run for each (UNQ-3). A
+     * run every minute would outlast its interval with one such build
+     * (tests/scan_cron_php.php), so the fields a rule names are asked for
+     * ahead instead (lookupPrebuild).
      */
     const LOOKUP_CRON_SECONDS = 150;
 
     /**
-     * Build the value index of the live lookups (Scan\LookupIndex) for the
-     * fields too large to build during a lookup, rebuild each field a day
-     * before its weekly rebuild falls due, and drop the keys of fields no
-     * lookup asked for in 30 days (LookupIndex::maintain()).
+     * Seconds of a lookup index cron run that read projects' rules for the
+     * fields to build before anyone asks (lookupPrebuild); the rest builds.
+     */
+    const LOOKUP_PREBUILD_SECONDS = 30;
+    /**
+     * Seconds between two laps of lookupPrebuild over every project the
+     * module is on in. A lap that does not fit in one run goes on in the
+     * next, from LOOKUP_PREBUILD_CURSOR.
+     */
+    const LOOKUP_PREBUILD_EVERY = 900;
+    /** System setting, not in config.json: when the last lap of lookupPrebuild ended. */
+    const LOOKUP_PREBUILD_AT = 'lookup-prebuild-at';
+    /** System setting, not in config.json: the last project a lap not yet ended read, 0 between laps. */
+    const LOOKUP_PREBUILD_CURSOR = 'lookup-prebuild-cursor';
+
+    /**
+     * Ask the value index for every entry the rules of each project the
+     * module is on in will look in (lookupIndexWants, LookupIndex::want), so
+     * the cron builds a large field before anyone types a value in it, and
+     * keeps it while a rule names it. Before, a field was built only once a
+     * lookup had asked: after an upgrade that changed the keys (2.5.0), a
+     * dictionary change, or a month without lookups, every lookup in a field
+     * of more than LIVE_WHOLE_READ_ROWS values said "could not check" until
+     * the next cron run had built it.
+     *
+     * One lap reads every project in id order, at most LOOKUP_PREBUILD_SECONDS
+     * a run, and a lap starts at most every LOOKUP_PREBUILD_EVERY seconds. A
+     * project that cannot be read is passed over until the next lap. Each
+     * project's dictionary and rules are let go once read, so a lap over a
+     * thousand projects holds one at a time. Never throws.
+     *
+     * @return array ['projects' => read this run, 'entries' => entries asked for]
+     */
+    private function lookupPrebuild($idx, $until)
+    {
+        $out = ['projects' => 0, 'entries' => 0];
+        try {
+            if (!is_callable([$this, 'getProjectsWithModuleEnabled'])) return $out;
+            $now = time();
+            $cursor = (int) $this->getSystemSetting(self::LOOKUP_PREBUILD_CURSOR);
+            if ($cursor <= 0 && $now - (int) $this->getSystemSetting(self::LOOKUP_PREBUILD_AT) < self::LOOKUP_PREBUILD_EVERY) return $out;
+            $pids = [];
+            foreach ((array) $this->getProjectsWithModuleEnabled() as $p) {
+                if (is_numeric($p) && (int) $p > $cursor) $pids[(int) $p] = true;
+            }
+            $pids = array_keys($pids);
+            sort($pids);
+            $stop = min((int) $until, $now + self::LOOKUP_PREBUILD_SECONDS);
+            $ended = true;
+            foreach ($pids as $pid) {
+                if (time() >= $stop) {
+                    $ended = false;
+                    break;
+                }
+                try {
+                    foreach ($this->lookupIndexWants($pid) as $p => $w) {
+                        $n = $idx->want($p, isset($w['fields']) ? $w['fields'] : [], isset($w['defs']) ? $w['defs'] : [], $now);
+                        if ($n) $out['entries'] += $n;
+                    }
+                } catch (\Throwable $e) {
+                    Faults::swallow($e, 'UniversalValidator::lookupPrebuild');
+                }
+                $out['projects']++;
+                $cursor = $pid;
+                // One project's dictionary and rules at a time (SCAN_MEMOS).
+                $this->resetScanMemos();
+            }
+            if ($ended) {
+                $this->setSystemSetting(self::LOOKUP_PREBUILD_CURSOR, '0');
+                $this->setSystemSetting(self::LOOKUP_PREBUILD_AT, (string) time());
+            } else {
+                $this->setSystemSetting(self::LOOKUP_PREBUILD_CURSOR, (string) $cursor);
+            }
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::lookupPrebuild');
+        }
+        return $out;
+    }
+
+    /**
+     * Build the value index of the live lookups (Scan\LookupIndex): first ask
+     * for the fields every project's rules look in (lookupPrebuild), then
+     * build the fields a lookup or that pass asked for, rebuild each field a
+     * day before its weekly rebuild falls due, and drop the keys of fields no
+     * rule names and no lookup asked for in 30 days (LookupIndex::maintain()).
      *
      * It runs whether or not the Validation scan is on, as the lookups do, and
      * does nothing when the system setting turns the index off. NEVER THROWS,
@@ -14623,6 +14707,7 @@ class UniversalValidator extends AbstractExternalModule
             $until = time() + self::LOOKUP_CRON_SECONDS;
             $idx = $this->lookupIndex();
             if ($idx === null) return 'the lookup index is turned off here; nothing to do';
+            $pre = $this->lookupPrebuild($idx, $until);
             $r = $idx->maintain($until);
             // A lookup that waits for the cron says so when none has run
             // (LookupIndex::CRON_GRACE). Written on every pass on purpose: it
@@ -14637,6 +14722,7 @@ class UniversalValidator extends AbstractExternalModule
             foreach ($why as $k => $n) $said[] = (int) $n . ' x ' . self::lookupIndexProblem($k);
             return sprintf('lookup index: %d field(s) built, %d dropped, %d waiting, %d left for the next run, %d project(s) brought up to date',
                 $r['built'], $r['dropped'], $r['waiting'], $r['left'], isset($r['synced']) ? $r['synced'] : 0)
+                . ($pre['projects'] ? sprintf('; %d project(s) read for the fields their rules look in (%d entries)', $pre['projects'], $pre['entries']) : '')
                 . ($said ? '; not done: ' . implode(', ', $said) : '');
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::uvLookupIndexCron');
@@ -16044,6 +16130,86 @@ class UniversalValidator extends AbstractExternalModule
         $cand = $idx->candidates($pid, $fm, $value);
         if ($cand === null) return null;
         return $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $cand, $accept);
+    }
+
+    /**
+     * The value index entries the live lookups of project $pid look in, by
+     * the project each is in, for the cron to build before any lookup asks
+     * (lookupPrebuild, Scan\LookupIndex::want): pid => ['fields' => field =>
+     * number mark, 'defs' => composite definitions]. Made as the lookups
+     * make them, from the same rules (getRules) and the same marks
+     * (lookupMarks):
+     * - @UVUNIQUE: the field and its "also" fields, each under its own mark
+     *   (findCollision, collisionCandidates, and countHolders for a "max"
+     *   rule); for a "max" rule keyed with other fields, its event or its
+     *   group, one composite entry per searched field (countHolders);
+     * - @UVEXISTS: the field it looks in, or the record ID field, in this
+     *   project, or in the project it names when that project answers it
+     *   (existsSpec, crossLookup, crossGate).
+     * A rule with a configuration error asks nothing, as on the page. An
+     * entry made here that a lookup would make otherwise costs a build, and
+     * the lookup's spec wins (LookupIndex::want).
+     *
+     * @return array
+     */
+    private function lookupIndexWants($pid)
+    {
+        $pid = (int) $pid;
+        $out = [];
+        $plain = function ($p, array $fields) use (&$out) {
+            $marks = $this->lookupMarks($p, $fields);
+            foreach ($fields as $f) $out[(int) $p]['fields'][(string) $f] = $marks[$f];
+        };
+        foreach ($this->getRules($pid) as $r) {
+            if (!is_array($r) || !empty($r['configError'])) continue;
+            $fields = (isset($r['fields']) && is_array($r['fields'])) ? array_map('strval', $r['fields']) : [];
+            foreach (self::uniqueVariants($r) as $v) {
+                if (!is_array($v)) continue;
+                $mode = ModeRegistry::modeOfType(isset($v['type']) ? $v['type'] : (isset($r['type']) ? $r['type'] : ''));
+                if ($mode === 'unique') {
+                    $with = (isset($v['uniqueWith']) && is_array($v['uniqueWith'])) ? $v['uniqueWith'] : [];
+                    $alsoAll = (isset($v['uniqueAlso']) && is_array($v['uniqueAlso'])) ? $v['uniqueAlso'] : [];
+                    $scope = isset($v['uniqueScope']) ? $v['uniqueScope'] : (isset($r['uniqueScope']) ? $r['uniqueScope'] : 'project');
+                    $max = isset($v['uniqueMax']) ? (int) $v['uniqueMax'] : (isset($r['uniqueMax']) ? (int) $r['uniqueMax'] : 1);
+                    $composite = $max > 1 && ($with || $scope !== 'project');
+                    // Past the live limit a "max" lookup answers before any read.
+                    if ($max > 1 && $max > $this->uniqueMaxLimit('unique-max-live-limit', self::UNIQUE_MAX_LIVE_LIMIT)) continue;
+                    foreach ($fields as $field) {
+                        // As countHolders and findCollision make them.
+                        $need = array_merge([$field], $with);
+                        $also = array_values(array_diff(array_unique($alsoAll), $need));
+                        $slots = array_merge([$field], $also);
+                        if (!$composite) {
+                            $plain($pid, $slots);
+                            continue;
+                        }
+                        $marks = $this->lookupMarks($pid, array_merge($need, $also));
+                        $rep = $this->compositeRepOf($pid, array_merge($slots, $with));
+                        if ($rep === null) continue;
+                        foreach ($slots as $s) {
+                            $parts = array_flip(array_merge([$s], $with));
+                            $out[$pid]['defs'][] = ['slot' => $s, 'with' => $with, 'scope' => $scope,
+                                'marks' => array_intersect_key($marks, $parts), 'rep' => array_intersect_key($rep, $parts)];
+                        }
+                    }
+                } elseif ($mode === 'exists') {
+                    $in = isset($v['existsIn']) ? (string) $v['existsIn'] : '';
+                    if ($in === '') continue;
+                    $p = $pid;
+                    if (!empty($v['existsPid'])) {
+                        $p = (int) $v['existsPid'];
+                        if ($p <= 0 || $this->crossGate($pid, $v) === null) continue;
+                    }
+                    if ($in !== 'record') {
+                        $plain($p, [$in]);
+                        continue;
+                    }
+                    $pk = $this->recordIdFieldOf($p);
+                    if ($pk !== '') $plain($p, [$pk]);
+                }
+            }
+        }
+        return $out;
     }
 
     /** @var Scan\LookupIndex|false|null false when turned off */

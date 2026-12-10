@@ -206,6 +206,20 @@ final class FakeLookupIndex
         return $out;
     }
 
+    /** @var array each [pid, fieldMarks, defs] the cron asked for ahead (want) */
+    public $wants = [];
+
+    /** @var bool want() throws, as a table that cannot be written does */
+    public $wantThrows = false;
+
+    /** LookupIndex::want(): records what was asked for; returns how many entries. */
+    public function want($pid, array $fieldMarks, array $defs = [], $now = null)
+    {
+        if ($this->wantThrows) throw new \RuntimeException('want failed');
+        $this->wants[] = [(int) $pid, $fieldMarks, $defs];
+        return count($fieldMarks) + count($defs);
+    }
+
     public function candidates($pid, array $fieldMarks, $value)
     {
         $this->asked[] = [(int) $pid, $fieldMarks, (string) $value];
