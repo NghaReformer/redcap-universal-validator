@@ -3,7 +3,7 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.6.1 — 2026-12-10
 
 **The value index of `@UVUNIQUE` and `@UVEXISTS` is built before anyone types in a field.** Reported on a production project (REDCap 17.0.6, module 2.6.0): a scanned code in a large project answered "Could not check whether this value is already recorded just now (the lookup for this field is still being prepared)". The cron built the index of a field of more than 20,000 saved values only after a lookup had asked for it, and the upgrade from 2.4.1 made every key unreadable (key version 2 came in 2.5.0), so the first lookups in each large field after the upgrade got no answer until the next cron runs had built it. Nothing in the database changes. Deploy `UniversalValidator.php`, `php/Scan/LookupIndex.php` and `config.json` together.
 
