@@ -410,7 +410,7 @@ trait ScanRuns
                     return ['ok' => false, 'data' => [],
                             'why' => 'this installation does not expose a record read'];
                 }
-                $data = \REDCap::getData(self::scanReadParams($plan, $pid, $recordIds, $pk));
+                $data = $this->dataWithGroups(self::scanReadParams($plan, $pid, $recordIds, $pk), true);
                 if (!is_array($data)) {
                     return ['ok' => false, 'data' => [], 'why' => 'the records could not be read'];
                 }

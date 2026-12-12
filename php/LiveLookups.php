@@ -152,6 +152,13 @@ trait LiveLookups
 
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
+            if ($isAuthenticated) {
+                list($group_id, $record, $why) = $this->signedInCaller($project_id, $user_id, $group_id, $record, $payload);
+                if ($why !== null) {
+                    return ['error' => $why === self::RIGHTS_UNREAD_WHY ? 'not a checkable field' : 'record not available']
+                        + ($isSurvey ? [] : ['why' => $why]);
+                }
+            }
             $limitedBranch = false;
             $rule = $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, $isAuthenticated && !$isSurvey, $live, $limitedBranch,
                 ($isAuthenticated && !$isSurvey) ? 'form' : 'survey');
@@ -224,13 +231,13 @@ trait LiveLookups
                 // to open its form as well.
                 $withFields = (isset($rule['uniqueWith']) && is_array($rule['uniqueWith'])) ? $rule['uniqueWith'] : [];
                 $alsoFields = (isset($rule['uniqueAlso']) && is_array($rule['uniqueAlso'])) ? $rule['uniqueAlso'] : [];
-                if ($this->firstUnreadableField($project_id, $user_id, array_merge([$field], $withFields, $alsoFields)) !== null) {
-                    return ['error' => 'not a checkable field'];
-                }
-                // The record's saved values are read below; one of another
-                // Data Access Group is not this caller's to read.
-                if ($this->recordBeyondCallerGroup($project_id, $record, $group_id)) {
-                    return ['error' => 'record not available'];
+                // Both refusals say why on a staff form: without it the page
+                // showed "could not check" and nothing else, and nobody could
+                // tell that the module had misread every person's rights.
+                $unread = $this->firstUnreadableField($project_id, $user_id, array_merge([$field], $withFields, $alsoFields));
+                if ($unread !== null) {
+                    return ['error' => 'not a checkable field']
+                        + ($isSurvey ? [] : ['why' => $this->unreadableWhy($project_id, $user_id, $unread)]);
                 }
             }
 
@@ -298,8 +305,7 @@ trait LiveLookups
             // A record the page drew as new is not left out (UNQ-6): its id is
             // REDCap's guess, and another user may have saved a record under
             // it since. A forged flag only widens the comparison.
-            $nr = isset($payload['newRecord']) ? $payload['newRecord'] : null;
-            $exclude = ($nr === true || $nr === 1 || $nr === '1' || $nr === 'true') ? null : $record;
+            $exclude = self::drawnAsNew($payload) ? null : $record;
             // "max": the other holders are counted up to max. The answer is
             // full or not, never a record or a count. It carries no max
             // either: the page has every branch's max already.
@@ -408,6 +414,11 @@ trait LiveLookups
             if (!$isAuthenticated && $this->surveyRateLimited($project_id)) return ['error' => 'too many checks — slow down'];
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
+            $isNew = self::drawnAsNew($payload);
+            if ($isAuthenticated) {
+                list($group_id, $record, $why) = $this->signedInCaller($project_id, $user_id, $group_id, $record, $payload);
+                if ($why !== null) return $unknown($why);
+            }
             $limitedBranch = false;
             $rule = $this->activeRuleFor($this->getRules($project_id, [$field]), 'exists', $field, $project_id, $record,
                 $event_id, $instrument, $repeat_instance, false, $live, $limitedBranch, ($isAuthenticated && !$isSurvey) ? 'form' : 'survey');
@@ -446,12 +457,8 @@ trait LiveLookups
                 // Generic on purpose: naming the field would tell the page where
                 // the rule looks. The fields a rule copies ("return") are read
                 // too; another project's are checked there (crossCaller).
-                if ($this->firstUnreadableField($project_id, $user_id, self::existsReadFields($rule, $field)) !== null) {
-                    return $unknown('you do not have access to every form this lookup reads');
-                }
-                if ($this->recordBeyondCallerGroup($project_id, $record, $group_id)) {
-                    return $unknown('this record is not in your Data Access Group');
-                }
+                $unread = $this->firstUnreadableField($project_id, $user_id, self::existsReadFields($rule, $field));
+                if ($unread !== null) return $unknown($this->unreadableWhy($project_id, $user_id, $unread));
             }
             $value = isset($values[$field]) ? Logic::lookupTrim($values[$field]) : '';
             if ($value === '') return ['error' => 'nothing to look up'];
@@ -509,8 +516,6 @@ trait LiveLookups
             // may have saved a record under it since, which this lookup must
             // find. A forged flag only widens the search to the caller's own
             // record, whose values they hold already.
-            $nr = isset($payload['newRecord']) ? $payload['newRecord'] : null;
-            $isNew = ($nr === true || $nr === 1 || $nr === '1' || $nr === 'true');
             $opts = ['self' => $isNew ? null : $record];
             if (!$isAuthenticated) {
                 // Anyone can produce misses, and a miss is confirmed by a read of
@@ -661,20 +666,108 @@ trait LiveLookups
     }
 
     /**
-     * Whether a signed-in caller in a Data Access Group names a record of
-     * another group, or one whose group cannot be read. The live lookups read
-     * that record's saved values ("match" and "with" fields, "scope":"dag"), so
-     * such a request is refused. A record not saved yet is fine: REDCap creates
-     * it in the caller's group.
+     * What a signed-in caller may ask about, settled before a saved value is
+     * read: [the caller's Data Access Group or null, the record to answer
+     * about or null, why they are refused or null].
+     *
+     * FIRST OF ALL READS. The branch of a branched rule is chosen by its
+     * "when" on the record's saved values, so a refusal that came after it
+     * told, by which refusal it was, whether a condition held in a record of
+     * another group: its year of birth, in seven requests.
      */
-    private function recordBeyondCallerGroup($pid, $record, $group_id)
+    private function signedInCaller($pid, $user_id, $group_id, $record, $payload)
     {
-        if ($group_id === null || $group_id === '' || $record === null || $record === '') return false;
-        $userDag = ScanPageView::dagNameOf($group_id);
-        if ($userDag === null) return true;
+        $group = $this->callerGroup($pid, $user_id, $group_id);
+        if ($group === false) return [null, null, self::RIGHTS_UNREAD_WHY];
+        $why = $this->recordGroupRefusal($pid, $record, $group);
+        // A new record whose id a person of another group took since.
+        return ($why !== null && self::drawnAsNew($payload)) ? [$group, null, null] : [$group, $record, $why];
+    }
+
+    /**
+     * The Data Access Group (its id, or null) the signed-in caller is in, or
+     * false when nothing says: the one their own rights give, none included.
+     * $group_id is the one the framework passed with the request; whether
+     * that is the group of the person or of the record open is not
+     * documented, so it counts only where the rights do not say. Taken for
+     * the person's on a new record, which has no group yet, it would lift
+     * every limit of theirs; taken for a person in no group, it would keep
+     * from them the records of every other.
+     */
+    private function callerGroup($pid, $user_id, $group_id)
+    {
+        $p = $this->groupOfPerson($pid, $user_id);
+        if ($p !== null && ($p['told'] || $p['group'] !== null)) return $p['group'];
+        if ($group_id !== null && $group_id !== '') return (string) $group_id;
+        return $p === null ? false : null;
+    }
+
+    /**
+     * Whether the page was drawn for a record not saved yet. Its id is
+     * REDCap's guess, so a record saved under it since is another person's:
+     * one the lookup must find (UNQ-6, EXI-12), and where it is in another
+     * Data Access Group, one whose saved values are not this caller's.
+     */
+    private static function drawnAsNew($payload)
+    {
+        $nr = isset($payload['newRecord']) ? $payload['newRecord'] : null;
+        return $nr === true || $nr === 1 || $nr === '1' || $nr === 'true';
+    }
+
+    /** @var array "pid\0group\0record" => why, '' for none: one read a record for a page's batch of lookups (recordGroupRefusal) */
+    private $groupRefusals = [];
+
+    /**
+     * Why a signed-in caller in Data Access Group $group_id is not answered
+     * about $record, or null when they are: it is in another group, in none,
+     * or its group cannot be read. The live lookups read that record's saved
+     * values ("match" and "with" fields, "scope":"dag"). A record not saved
+     * yet is fine: REDCap creates it in the caller's group.
+     */
+    private function recordGroupRefusal($pid, $record, $group_id)
+    {
+        if ($group_id === null || $group_id === '' || $record === null || $record === '') return null;
+        $k = (int) $pid . "\0" . $group_id . "\0" . $record;
+        if (!isset($this->groupRefusals[$k])) $this->groupRefusals[$k] = $this->readGroupRefusal($pid, $record, $group_id);
+        return $this->groupRefusals[$k] === '' ? null : $this->groupRefusals[$k];
+    }
+
+    /**
+     * recordGroupRefusal() without its memo, '' for none. The record's own
+     * rows in the data table decide: they need no export, which may leave a
+     * record of another group or of none out for a person in a group (it then
+     * looks not saved), and no group's name.
+     */
+    private function readGroupRefusal($pid, $record, $group_id)
+    {
+        $other = 'this record is not in your Data Access Group';
+        $saved = $this->savedRecordGroups($pid, $record);
+        if ($saved !== null) return !$saved['found'] || in_array((string) $group_id, $saved['groups'], true) ? '' : $other;
         $rd = $this->recordDagOf($pid, $record);
-        if ($rd === false) return true;
-        return $rd['found'] && $rd['dag'] !== $userDag;
+        if (is_array($rd) && !$rd['found']) return '';
+        $mine = ScanPageView::dagNameOf($group_id);
+        if ($rd === false || $mine === null) return 'the Data Access Group of this record could not be read just now';
+        return $rd['dag'] === $mine ? '' : $other;
+    }
+
+    /**
+     * Why the live lookups refuse the field firstUnreadableField() named: the
+     * person may not open its form; their rights, or which form it is on,
+     * could not be read; or REDCap wrote their rights to it in a way this
+     * module does not know (ScanPageView::formLevelKnown), which bars
+     * everyone until the module is updated and is nobody's rights to mend.
+     * Names no field: that would tell where the rule looks.
+     */
+    private function unreadableWhy($pid, $user_id, $field)
+    {
+        $rights = $this->callerFormRights($pid, $user_id);
+        $dd = $this->dataDictionary($pid);
+        $form = (is_array($dd) && isset($dd[$field]['form_name'])) ? (string) $dd[$field]['form_name'] : '';
+        if ($form === '' || !is_array($rights)) return self::RIGHTS_UNREAD_WHY;
+        if (array_key_exists($form, $rights) && !ScanPageView::formLevelKnown($rights[$form])) {
+            return 'this module cannot read form rights as this version of REDCap writes them; please tell your REDCap administrator';
+        }
+        return 'you do not have access to every form this lookup reads';
     }
 
     /**
@@ -767,9 +860,9 @@ trait LiveLookups
      * rights that cannot be read, count as not readable (fail closed).
      */
     /**
-     * Whether this person may change $form: REDCap's levels 1 (view and edit)
-     * and 3 (edit survey responses); 2 (read only) and 0 may not. True is an
-     * administrator (userFormRights). Fails closed, as mayReadForm does.
+     * Whether this person may change $form: their level there is view and
+     * edit or more (ScanPageView::FORM_LEVELS). True is an administrator
+     * (userFormRights). Fails closed, as mayReadForm does.
      */
     private static function mayEditForm($rights, $form)
     {
@@ -796,6 +889,7 @@ trait LiveLookups
         return $out;
     }
 
+    /** The first of $fields on a form this person may not open, or null. A field whose form is unknown is one. */
     private function firstUnreadableField($pid, $user_id, array $fields)
     {
         $rights = $this->callerFormRights($pid, $user_id);
@@ -820,10 +914,8 @@ trait LiveLookups
         if ($r !== null || $this->currentUsername() !== null || $user_id === null || $user_id === '') return $r;
         try {
             if (is_callable(['\REDCap', 'getUserRights'])) {
-                $all = \REDCap::getUserRights((string) $user_id);
-                if (is_array($all) && isset($all[$user_id]['forms']) && is_array($all[$user_id]['forms'])) {
-                    return $all[$user_id]['forms'];
-                }
+                $row = self::rightsRowOf(\REDCap::getUserRights((string) $user_id), $user_id);
+                if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'LiveLookups::callerFormRights');

@@ -118,6 +118,8 @@ python tests/unique_max_mutations.py   # @UVUNIQUE "max": 132 mutations of the c
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4)
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
+php  tests/form_rights_php.php         # REDCap's two ways of writing a form level, and the suites that stub form rights run again with the one of 15.6
+python tests/rights_mutations.py       # form levels, export level per instrument, the group of the record, the person and an export's records, the order of the refusals, the reason given: 63 mutations
 ```
 
 ## `check_fixture.json` — the algorithm + runtime-path contract
@@ -511,7 +513,8 @@ the trim and four keys the server gives each, and `lookup_edge_js.cjs` holds
 random walk: records saved, deleted, renamed and moved between two Data
 Access Groups, with letter-case twins, padded values, numbers and codes;
 after every step a few unique-check and exists-check lookups, from staff and
-from a user in a group, are asked through the data table, the fake value
+from a user in a group (for whom the export holds every record or their
+group's, with the group column or without), are asked through the data table, the fake value
 index, a fake index that also names stale and padded records, one that
 answers nothing, one that pages strangers, and without the data table, and
 each answer must be the one an oracle gives that reads the records one by
@@ -549,7 +552,11 @@ touched; the request that opens a bucket deletes the old ones; a counter that
 cannot be kept refuses. It also EXPLAINs the key read of two fields (an
 "also" rule) among 40,000 keys: ranges of the primary key.
 
-`exists_table_php.php` covers the @UVEXISTS reads of the data table. A lookup
+`exists_table_php.php` covers the @UVEXISTS reads of the data table, and holds
+the table of every kind of person (administrator, designer, role, group, each
+form level, no rights) with what each is told, shown and written. The suite runs
+four times: with and without a value index, and with and without the group
+column in what a person in a group gets. A lookup
 asks the table which records hold the value and reads only those through
 getData; its mock answers the table from `REDCap::$data` and can confine
 getData to one Data Access Group, as REDCap does for a user in one. Each
@@ -1569,7 +1576,7 @@ php  tests/scan_moduledb_php.php      # the ScanDb that runs in REDCap
 php  tests/scan_worker_php.php        # phases, stable reads, catch-up, promotion
 php  tests/scan_service_php.php       # the gate in front of the scan: switches, rights, refusals, reason codes
 php  tests/scan_entitlement_php.php   # rights asked about what the run reads
-php  tests/scan_security_php.php      # permission matrix, terminal states, HMAC purposes, policy floor
+php  tests/scan_security_php.php      # permission matrix, export level per instrument, terminal states, HMAC purposes, policy floor
 php  tests/scan_identity_php.php      # which rule a finding is filed against
 php  tests/scan_reason_bits_php.php   # what a finding keeps of its reason and of its branch
 php  tests/scan_capabilities_php.php  # what an installation supports, and what a run may claim on it
@@ -1627,8 +1634,9 @@ matching). On each PHP version it also runs the mutation runners,
 `tests/arith_mutations.py`, `tests/delta_mutations.py`,
 `tests/writeonce_mutations.py`, `tests/justify_mutations.py`,
 `tests/confirm_mutations.py`, `tests/counter_mutations.py`,
-`tests/lookup_index_mutations.py`, `tests/unique_max_mutations.py` and
-`tests/lookup_edge_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/lookup_index_mutations.py`, `tests/unique_max_mutations.py`,
+`tests/lookup_edge_mutations.py` and `tests/rights_mutations.py`.
+`tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

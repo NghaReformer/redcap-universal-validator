@@ -68,6 +68,13 @@ namespace ExternalModules {
             if (strpos($sql, 'SELECT data_table FROM redcap_projects') !== false) {
                 return empty($GLOBALS['__NO_TABLE']) ? [['redcap_data']] : [];
             }
+            // The rows of the named records (FieldValues::rowsOf): the group of
+            // the record open, and of those an export gives no group.
+            if (strpos($sql, 'SELECT record, event_id, field_name, `value`, instance FROM redcap_data') !== false) {
+                if (!empty($GLOBALS['__NO_TABLE'])) return false;
+                if (in_array('__GROUPID__', $params, true)) $GLOBALS['__GROUP_READS'][] = $sql;
+                return \REDCap::rowsOfRecords($sql, $params);
+            }
             // The named records' rows (FieldValues::recordsAmong, after the
             // lookup index named them in the --index run).
             if (strpos($sql, 'FROM redcap_data WHERE project_id = ? AND record IN (') !== false) {
@@ -84,6 +91,7 @@ namespace ExternalModules {
             }
             if (strpos($sql, 'FROM redcap_data WHERE project_id = ? AND field_name = ?') !== false) {
                 $GLOBALS['__TABLE_READS'][] = [$sql, $params];
+                if (in_array('__GROUPID__', $params, true)) $GLOBALS['__GROUP_READS'][] = $sql;
                 return \REDCap::tableRows($sql, $params);
             }
             if (strpos($sql, 'FROM redcap_locking_data') !== false) {
@@ -121,8 +129,8 @@ namespace ExternalModules {
         private $n;
         public function __construct($n) { $this->n = $n; }
         public function getUsername() { return $this->n; }
-        public function hasDesignRights() { return true; }
-        public function isSuperUser() { return false; }
+        public function hasDesignRights() { return $this->isSuperUser() || !in_array($this->n, \REDCap::$notDesigners, true); }
+        public function isSuperUser() { return in_array($this->n, \REDCap::$administrators, true); }
         public function getRights($pid = null) {
             return isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null;
         }
@@ -139,6 +147,8 @@ namespace {
         public static $data = [];
         public static $dictionaries = [];
         public static $rightsBy = [];
+        public static $administrators = [];  // usernames
+        public static $notDesigners = [];    // usernames with no design rights; everyone else here has them
         public static $calls = [];
         public static $saves = [];
         public static $rowsOut = 0;          // records handed back over all reads
@@ -156,6 +166,19 @@ namespace {
                 if ($k !== 'repeat_instances' && is_array($v) && isset($v['redcap_data_access_group'])) return $v['redcap_data_access_group'];
             }
             return '';
+        }
+        /** The rows of the records and fields named: [record, event_id, field_name, value, instance]. */
+        public static function rowsOfRecords($sql, array $params) {
+            preg_match('/record IN \(([?, ]*)\) AND field_name IN \(([?, ]*)\)/', $sql, $m);
+            $nr = substr_count($m[1], '?');
+            $want = array_flip(array_map('strval', array_slice($params, 1, $nr)));
+            $out = [];
+            foreach (array_slice($params, 1 + $nr, substr_count($m[2], '?')) as $field) {
+                foreach (self::tableRows('SELECT record, event_id', [$params[0], $field]) as $r) {
+                    if (isset($want[$r[0]])) $out[] = [$r[0], $r[1], $field, $r[2], null];
+                }
+            }
+            return $out;
         }
         /** The data table's rows: (record, field, value), or (record, event, value), non-blank values only. */
         public static function tableRows($sql, array $params) {
@@ -196,6 +219,10 @@ namespace {
             foreach (self::$data[$pid] as $rec => $node) {
                 if ($want !== null && !isset($want[(string) $rec])) continue;
                 if (self::$confineTo !== null && self::dagOf($node) !== self::$confineTo) continue;
+                // --no-column: a person in a group gets no group column.
+                if ($GLOBALS['NO_COLUMN'] && !empty(self::$rightsBy[$pid][$GLOBALS['__TEST_USER']]['group_id'])) {
+                    foreach ($node as $k => $row) if ($k !== 'repeat_instances') unset($node[$k]['redcap_data_access_group']);
+                }
                 if (!empty($p['events'])) {
                     $keep = array_map('strval', $p['events']);
                     $n2 = [];
@@ -268,12 +295,15 @@ namespace {
     // records holding the value plus one that does not: every answer must
     // stay the same (tests/support/fake_lookup_index.php).
     $INDEX = in_array('--index', isset($argv) ? $argv : [], true);
+    // What REDCap::getData gives a person in a Data Access Group is not
+    // documented: every answer must hold without the group column too.
+    $NO_COLUMN = in_array('--no-column', isset($argv) ? $argv : [], true);
     $fail = 0;
     $n = 0;
     function check($label, $cond) {
         global $fail, $n, $INDEX;
         $n++;
-        if (!$cond) { $fail++; fwrite(STDERR, 'FAIL' . ($INDEX ? ' (lookup index)' : '') . ": $label\n"); }
+        if (!$cond) { $fail++; fwrite(STDERR, 'FAIL' . ($INDEX ? ' (lookup index)' : '') . ($GLOBALS['NO_COLUMN'] ? ' (no group column)' : '') . ": $label\n"); }
     }
     function f($form, $ann = '', $validation = '', $type = 'text') {
         return ['field_name' => '', 'field_type' => $type, 'form_name' => $form, 'field_annotation' => $ann,
@@ -759,34 +789,37 @@ namespace {
         'record ID, another group, passes' => ['g_rec', ['g_rec' => '2']],
         'record ID, another group, fails'  => ['g_rec', ['g_rec' => '3']],
     ];
+    // Without the data table and the group column nothing tells the group of
+    // the record open: could not check.
+    $untold = function ($a) { return $GLOBALS['NO_COLUMN'] ? ['state' => 'unknown', 'record' => null] : $a; };
     foreach ($asks as $label => list($fld, $vals)) {
         list($a, $b) = both(function () use ($DG, $DATA_G, $GN, $fld, $vals) {
             return core(ask(mod('north', $DG, $DATA_G, $GN), $fld, $vals, '5', 'result', 7));
         });
         check("EXI-3 $label: unknown, with nothing of what the entry holds (got " . json_encode($a) . ' / ' . json_encode($b) . ')',
-            $a === ['state' => 'unknown', 'record' => null] && $b === $a);
+            $a === ['state' => 'unknown', 'record' => null] && $b === $untold($a));
     }
     list($a, $b) = both(function () use ($DG, $DATA_G, $GN) {
         return core(ask(mod('north', $DG, $DATA_G, $GN), 'g_where', ['g_where' => 'N-POS'], '5', 'result', 7));
     });
-    check('EXI-3 the caller\'s own group is judged as before: found, named', $a === ['state' => 'found', 'record' => '1'] && $b === $a);
+    check('EXI-3 the caller\'s own group is judged as before: found, named', $a === ['state' => 'found', 'record' => '1'] && $b === $untold($a));
     list($a, $b) = both(function () use ($DG, $DATA_G, $GN) {
         return core(ask(mod('north', $DG, $DATA_G, $GN), 'g_where', ['g_where' => 'N-NEG'], '5', 'result', 7));
     });
     check('EXI-3 ...and "saved, but filtered" is said of their own group\'s entry (got ' . json_encode($a) . ')',
-        $a === ['state' => 'not-found', 'record' => null, 'filtered' => true] && $b === $a);
+        $a === ['state' => 'not-found', 'record' => null, 'filtered' => true] && $b === $untold($a));
     list($a, $b) = both(function () use ($DG, $DATA_G, $GN) {
         return core(ask(mod('north', $DG, $DATA_G, $GN), 'g_where', ['g_where' => 'NOWHERE'], '5', 'result', 7));
     });
-    check('EXI-3 a value saved nowhere is still not found', $a === ['state' => 'not-found', 'record' => null] && $b === $a);
+    check('EXI-3 a value saved nowhere is still not found', $a === ['state' => 'not-found', 'record' => null] && $b === $untold($a));
     list($a, $b) = both(function () use ($DG, $DATA_G, $GN) {
         return core(ask(mod('north', $DG, $DATA_G, $GN), 'g_plain', ['g_plain' => 'S-NEG'], '5', 'result', 7));
     });
-    check('EXI-3 a rule that tests only the value still finds it in another group, unnamed', $a === ['state' => 'found', 'record' => null] && $b === $a);
+    check('EXI-3 a rule that tests only the value still finds it in another group, unnamed', $a === ['state' => 'found', 'record' => null] && $b === $untold($a));
     list($a, $b) = both(function () use ($DG, $DATA_G, $GN) {
         return core(ask(mod('north', $DG, $DATA_G, $GN), 'g_rec', ['g_rec' => '1'], '5', 'result', 7));
     });
-    check('EXI-3 a record ID of their own group that passes "where" is found', $a['state'] === 'found' && $b['state'] === 'found');
+    check('EXI-3 a record ID of their own group that passes "where" is found', $a['state'] === 'found' && $b['state'] === $untold($a)['state']);
     // The save audit of the same person judges the same way.
     $DATA_G['5'][351]['g_where'] = 'S-NEG';
     $m = mod('north', $DG, $DATA_G, $GN);
@@ -876,6 +909,159 @@ namespace {
     // The same entries, under the same number marks: a field looked in, one
     // that holds numbers, and the record ID field for a value that is not a
     // record's exact name (which getData finds first).
+    // ---- every kind of person ------------------------------------------------------------------
+    // What each kind is told, shown and written, on one form with a lookup of
+    // its own form (u_spec), one of another (x_spec), a value returned from
+    // there (y_dob) and a comparison with it (visit). An administrator skips
+    // every rights check, so a pass as one says nothing of anybody else: from
+    // 2.3.0-rc.3 to 2.6.1 only the first line of this table held on REDCap
+    // 15.6 and later. tests/form_rights_php.php runs it with those levels too.
+    // REDCap itself turns away a person whose rights have expired.
+    $DW = ['record_id' => f('enrol'), 'spec' => f('enrol'), 'code' => f('enrol'), 'dob' => f('enrol', '', 'date_ymd'),
+           'home' => f('lab_reg'),
+           'u_spec' => f('result', '@UVUNIQUE'),
+           'x_spec' => f('result', '@UVEXISTS={"in":"[spec]","return":{"dob":"[x_dob]"}}'),
+           'x_dob'  => f('result', '@READONLY', 'date_ymd'),
+           'y_spec' => f('result', '@UVEXISTS={"in":"[spec]","match":{"code":"[home]"},"return":{"dob":"[y_dob]"}}'),
+           'y_dob'  => f('result', '@READONLY', 'date_ymd'),
+           'visit'  => f('result', '@UVASSERT={"assert":"[visit]>=[dob]"}', 'date_ymd')];
+    $row = function ($id, $dob, $group) {
+        return [351 => ['record_id' => $id, 'spec' => 'S-' . $id, 'code' => 'C', 'dob' => $dob, 'u_spec' => 'U-' . $id,
+                        'redcap_data_access_group' => $group]];
+    };
+    $DATA_P = ['1' => $row('1', '1991-01-01', 'north'), '2' => $row('2', '1992-02-02', 'south'),
+               '3' => $row('3', '1993-03-03', 'north'), '4' => $row('4', '1994-04-04', '')];
+    $person = function (array $forms = [], $group = null, array $more = []) {
+        return ['forms' => $forms + ['enrol' => '1', 'lab_reg' => '1', 'result' => '1'], 'group_id' => $group, 'expiration' => ''] + $more;
+    };
+    // A person whose rights come from a role: the role's levels, with the role beside them.
+    $role = ['role_id' => 5, 'role_name' => 'Data entry', 'unique_role_name' => 'U-527D39JXAC'];
+    $full = ['u' => ['used by 3', 'used by 2', 'free'], 'x' => ['found 3 1993-03-03', 'found 2 1992-02-02', 'not-found'],
+             'compares' => true, 'read only' => false, 'written' => '1993-03-03'];
+    $north = ['u' => ['used by 3', 'used by one not named', 'free'], 'x' => ['found 3 1993-03-03', 'found', 'not-found']] + $full;
+    $barred = array_fill(0, 3, 'unknown: you do not have access to every form this lookup reads');
+    $unread = 'your rights to the forms this lookup reads could not be read just now';
+    $elsewhere = 'this record is not in your Data Access Group';
+    // kind => [username, rights, the record open, what they get]
+    $PEOPLE = [
+        'an administrator' => ['admin', null, '1', $full],
+        'a designer who is no administrator' => ['designer', $person(), '1', $full],
+        'a person without design rights' => ['clerk', $person(), '1', $full],
+        'a person with a role' => ['clerk', $person([], null, $role), '1', $full],
+        'a person in a group' => ['clerk', $person([], 7), '1', $north],
+        'a person with a role, in a group' => ['clerk', $person([], 7, $role), '1', $north],
+        'a designer in a group' => ['designer', $person([], 7), '1', $north],
+        // REDCap writes the group switched to into the person's rights. U-2 is
+        // the value of the record open, which is no duplicate of itself.
+        'a person of two groups, switched to the other' => ['clerk', $person([], 8), '2',
+            ['u' => ['used by one not named', 'free', 'free'], 'x' => ['found', 'found 2 1992-02-02', 'not-found'], 'written' => ''] + $full],
+        '...who still has a page of the first one open' => ['clerk', $person([], 8), '1',
+            ['u' => array_fill(0, 3, 'refused: ' . $elsewhere), 'x' => array_fill(0, 3, 'unknown: ' . $elsewhere), 'written' => ''] + $full],
+        'a person who may not open the form read' => ['clerk', $person(['enrol' => '0']), '1',
+            ['x' => $barred, 'compares' => false, 'written' => ''] + $full],
+        'a person in a group who may not open the form read' => ['clerk', $person(['enrol' => '0'], 7), '1',
+            ['x' => $barred, 'compares' => false, 'written' => ''] + $north],
+        'a person who may only read the form read' => ['clerk', $person(['enrol' => '2']), '1', $full],
+        'a person who may only read this form' => ['clerk', $person(['result' => '2']), '1', ['read only' => true, 'written' => ''] + $full],
+        'a person who may edit survey responses' => ['clerk', $person(['result' => '3']), '1', $full],
+        'a person whose rights are not there' => ['clerk', null, '1',
+            ['u' => array_fill(0, 3, 'refused: ' . $unread), 'x' => array_fill(0, 3, 'unknown: ' . $unread), 'compares' => false, 'written' => ''] + $full],
+    ];
+    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) {
+        $new = function () use ($DW, $DATA_P, $user, $r) {
+            $m = mod($user, $DW, $DATA_P, $r === null ? [] : [$user => $r]);
+            \REDCap::$administrators = ['admin'];
+            \REDCap::$notDesigners = ['clerk'];
+            return $m;
+        };
+        $g = $r['group_id'] ?? null;
+        $unique = function ($v) use ($new, $g, $record) {
+            $a = $new()->redcap_module_ajax('unique-check', ['field' => 'u_spec', 'values' => ['u_spec' => $v]],
+                149, $record, 'result', 351, 1, null, null, null, '', '', $GLOBALS['__TEST_USER'], $g);
+            if (isset($a['error'])) return 'refused: ' . ($a['why'] ?? '-');
+            return $a['used'] ? 'used by ' . ($a['record'] ?? 'one not named') : 'free';
+        };
+        $exists = function ($v) use ($new, $g, $record) {
+            $a = ask($new(), 'x_spec', ['x_spec' => $v], $record, 'result', $g);
+            return $a['state'] . ($a['state'] === 'unknown' ? ': ' . ($a['why'] ?? '-') : '')
+                . (isset($a['record']) ? ' ' . $a['record'] : '') . (isset($a['values']) ? ' ' . implode(',', $a['values']) : '');
+        };
+        // The values another form holds, as the page hands them to the browser.
+        $cfg = pageConfig($new(), $record, 'result');
+        // A save of a form the returned value depends on writes it.
+        $m = $new();
+        \REDCap::$data[149][$record][351] = ['y_spec' => 'S-3', 'home' => 'C', 'result_complete' => '2'] + \REDCap::$data[149][$record][351];
+        $m->redcap_save_record(149, $record, 'lab_reg', 351, $g, null, null, 1);
+        $written = \REDCap::$data[149][$record][351]['y_dob'] ?? '';
+        $got = ['u' => [$unique('U-3'), $unique('U-2'), $unique('U-9')], 'x' => [$exists('S-3'), $exists('S-2'), $exists('S-9')],
+                'compares' => strpos(json_encode(ruleOf($cfg, 'visit')), $DATA_P[$record][351]['dob']) !== false,
+                'read only' => !empty($cfg['formReadOnly']),
+                'written' => $written];
+        foreach ($got as $what => $is) {
+            check("people: $kind, on record $record: \"$what\" is " . json_encode($want[$what]) . ' (got ' . json_encode($is) . ')', $is === $want[$what]);
+        }
+    }
+    // The refusal comes before anything saved in the record is read: which
+    // branch of a rule holds there told a person of another group its values.
+    $DO = ['record_id' => f('enrol'), 'x_spec' => f('result', '@UVEXISTS={"in":"[spec]","when":"[visit] >= [dob]","message":"a"} '
+        . '@UVEXISTS={"in":"[spec]","when":"[visit] = \'\'","message":"b"}')] + $DW;
+    $told = function ($rec, $visit) use ($DO, $DATA_P, $person) {
+        return mod('clerk', $DO, $DATA_P, ['clerk' => $person([], 7)])->redcap_module_ajax('exists-check',
+            ['field' => 'x_spec', 'values' => ['x_spec' => 'S-9'], 'cond' => ['visit' => $visit]],
+            149, $rec, 'result', 351, 1, null, null, null, '', '', 'clerk', 7);
+    };
+    check('people: a branched lookup tells a person in a group nothing of a record of another (got ' . json_encode([$told('2', '1980-01-01'), $told('2', '2000-01-01')]) . ')',
+        $told('2', '1980-01-01') === $told('2', '2000-01-01') && ($told('2', '2000-01-01')['why'] ?? null) === $elsewhere);
+    check('people: ...and is answered about a record of theirs', ($told('1', '2000-01-01')['state'] ?? null) === 'not-found'
+        && !isset($told('1', '1980-01-01')['state']));
+
+    // Two rules read the same fields in full, the first whatever the group:
+    // the second must not take records whose groups were not read for records
+    // in no group.
+    $keep = $GLOBALS['NO_COLUMN'];
+    $GLOBALS['NO_COLUMN'] = $GLOBALS['__NO_TABLE'] = true;
+    $DB2 = ['record_id' => f('enrol'), 'a_spec' => f('result', '@UVEXISTS={"in":"[spec]","return":{"dob":"[x_dob]"}}'),
+            'b_spec' => f('result', '@UVEXISTS={"in":"[spec]","scope":"dag","return":{"dob":"[y_dob]"}}')]
+        + array_diff_key($DW, ['x_spec' => 1, 'y_spec' => 1]);
+    $item = function ($f) { return ['action' => 'exists-check', 'payload' => ['field' => $f, 'values' => [$f => 'S-3'], 'newRecord' => true]]; };
+    $a = mod('clerk', $DB2, $DATA_P, ['clerk' => $person([], 7)])->redcap_module_ajax('lookup-batch', ['items' => [$item('a_spec'), $item('b_spec')]],
+        149, 'NEW', 'result', 351, 1, null, null, null, '', '', 'clerk', 7);
+    check('a read kept for one rule does not answer "not found" for another that needs its groups (got ' . json_encode($a) . ')',
+        ($a['answers'][0]['state'] ?? null) === 'found' && ($a['answers'][1]['state'] ?? null) === 'unknown');
+    // The read of every record ID, for an ID in another letter case.
+    $DR2 = $DW + ['r_spec' => f('result', '@UVEXISTS={"in":"record","scope":"dag"}')];
+    $r = ask(mod('clerk', $DR2, ['R3' => $row('R3', '1993-03-03', 'north')] + $DATA_P, ['clerk' => $person([], 7)]),
+        'r_spec', ['r_spec' => 'r3'], 'NEW', 'result', 7);
+    check('a record ID of the group is not "not found" where no group could be read (got ' . json_encode($r) . ')', $r['state'] === 'unknown');
+    $GLOBALS['NO_COLUMN'] = $keep;
+    $GLOBALS['__NO_TABLE'] = false;
+
+    // The scan's index of a rule with "where" reads every record in chunks;
+    // the groups are read once, not with every chunk again.
+    $chunk = new \ReflectionProperty(\INSPIRE\UniversalValidator\UniversalValidator::class, 'existsIndexChunk');
+    $chunk->setAccessible(true);
+    $was = $chunk->getValue();
+    $chunk->setValue(null, 4);      // two records a read: the rule reads two fields
+    $DI = $DW + ['w_spec' => f('result', '@UVEXISTS={"in":"[spec]","where":"[code] = \'C\'"}')];
+    $m = mod('clerk', $DI, $DATA_P, ['clerk' => $person([], 7)]);
+    $GLOBALS['__GROUP_READS'] = [];
+    $out = $scan($m, 'w_spec', 'S-3', '1', ['dag' => 'north']);
+    $chunks = count(array_filter(\REDCap::$calls, function ($c) { return !empty($c['records']) && count($c['records']) === 2; }));
+    check('the scan index with "where": the value is found, over ' . $chunks . ' chunks', !$out['invalid'] && $chunks === 2);
+    check('...and the groups are read ' . ($GLOBALS['NO_COLUMN'] ? 'once' : 'not at all, the export has them') . ' (got ' . count($GLOBALS['__GROUP_READS']) . ')',
+        count($GLOBALS['__GROUP_READS']) === ($GLOBALS['NO_COLUMN'] ? 1 : 0));
+    $chunk->setValue(null, $was);
+
+    // Survey respondents have no rights: their lookups are the rule's "surveys".
+    $m = mod('clerk', $DW, $DATA_P, ['clerk' => $person()]);
+    $a = $m->redcap_module_ajax('unique-check', ['field' => 'u_spec', 'values' => ['u_spec' => 'U-3']],
+        149, '1', 'result', 351, 1, 'hash', null, null, '', '', null, null);
+    check('people: a survey respondent, a rule without "surveys": refused, with no reason (got ' . json_encode($a) . ')',
+        $a === ['error' => 'not enabled on surveys']);
+    $a = askSurvey(mod(null, $DW, $DATA_P, []), 'x_spec', ['x_spec' => 'S-3'], '1', 'result');
+    check('people: ...and no word of a lookup either (got ' . json_encode($a) . ')', !isset($a['record']) && empty($a['values']) && empty($a['why']));
+    \REDCap::$administrators = \REDCap::$notDesigners = [];
+
     if ($INDEX) {
         $DP = [
             'record_id'  => f('enrol'),
@@ -905,10 +1091,12 @@ namespace {
             $asked === $ahead && isset($ahead['149|lab_num|"point"']) && isset($ahead['149|record_id|null']));
     }
 
-    fwrite(STDOUT, "exists_table_php: $n checks, $fail failure(s)" . ($INDEX ? ' through the lookup index' : '') . "\n");
-    if (!$INDEX) {
-        passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --index', $rc);
-        if ($rc !== 0) $fail++;
+    fwrite(STDOUT, "exists_table_php: $n checks, $fail failure(s)" . ($INDEX ? ' through the lookup index' : '') . ($NO_COLUMN ? ' with no group column' : '') . "\n");
+    if (!$INDEX && !$NO_COLUMN) {
+        foreach (['--index', '--no-column', '--index --no-column'] as $mode) {
+            passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' ' . $mode, $rc);
+            if ($rc !== 0) $fail++;
+        }
     }
     exit($fail ? 1 : 0);
 }

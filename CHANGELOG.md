@@ -3,6 +3,44 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**On REDCap 15.6 and later the module barred everyone but administrators from every form.** Reported on a production project (REDCap 17.0.6, module 2.6.0): people in a Data Access Group got "Could not check whether this value is already recorded just now" on every `@UVUNIQUE` field, an administrator did not. The group had nothing to do with it. REDCap 15.6 changed how it writes a person's level for a form: 128 no access, 129 read only, 130 view and edit, with 8 (edit survey responses) and 16 (delete) added to 130, where it had been 0, 2, 1 and 3. Since 2.3.0-rc.3 (SEC-1) the module let only 1, 2 and 3 through, so 129 and 130 read as no access. Before that it let anything but 0 through, so on REDCap 15.6 and later 128, no access, read as access. Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together.
+
+What did not work for a person who is not an administrator, on 2.3.0-rc.3 to 2.6.1 with REDCap 15.6 or later:
+
+- `@UVUNIQUE` and `@UVEXISTS` answered "could not check" while typing. The audit after the save does not ask for form rights, so a duplicate saved meanwhile is in the module log and in a Validation scan.
+- A rule whose condition reads another form (`@UVASSERT`, `@UVWINDOW`, `@UVDELTA`, `when`) was not checked on the page, with no message, or said that the date is on a form the person cannot open.
+- The values a rule returns into other fields were not written by a save.
+- A designer could not start or read a Validation scan.
+
+**Run a Validation scan after upgrading** on each project that used these rules meanwhile: it lists the duplicates and the failed comparisons that were saved without a warning.
+
+### Fixed
+
+- Both ways of writing a form level are read, in one place (`ScanPageView::FORM_LEVELS`, `formAccess`). A value that is neither (a blank, 4, 131, " 130") grants nothing, as before. An addition REDCap has not defined yet (32, 64) leaves the level under it standing.
+- A form the person may only read is drawn as one on REDCap 15.6 and later, so a lookup fills none of its fields there; and a completed survey response opened for editing is editable for a person with 8 in their level.
+- REDCap 12.2 and later keep the export level per instrument. The module read the one for the project only, so a designer with Full Data Set on every instrument was refused a Validation scan where that one is empty ("no export level was present"). The lowest level over the project's instruments now counts, an instrument with none counts as no access (a list with no level at all included), and the refusal names the instrument. Administrators are bound by neither.
+- People in a Data Access Group had never been answered by this code on REDCap 15.6 and later, so what lies behind the first gate was reviewed too. REDCap does not document whether `REDCap::getData` gives a person in a group the group column, or records of other groups. Every live lookup, the audit and the scan now give the same answer whichever it is (`UniversalValidator::dataWithGroups`): a missing group is read from the record's own rows, in another project from that project's. Without that, `"scope":"dag"` would have called a value the group holds unused on a new record, and `@UVEXISTS` with `match` or `where` would have answered "could not check" for entries of the person's own group.
+- Whether the record open is in the person's group is told by the group's id in the record's rows, not by names out of an export (`recordGroupRefusal`), read once for all the lookups of a page. A record in no group is refused even where the export leaves it out, and a record named in another letter case is recognised.
+- The person's group is the one their own rights give, "none" included, from `REDCap::getUserRights` too where the framework's read failed. The group REDCap passes with the request counts only where the rights do not say: it is not documented whose group that is. A failed rights read had lifted every limit of the group, and named records of other groups.
+- **A lookup is refused before anything saved in the record is read.** The branch of a rule with several `when` conditions was chosen first, so which of two refusals came back told a person in a Data Access Group whether a condition held in a record of another group. Repeated with other values on the page, that read the value. Older versions do the same.
+- A record with rows of two groups (a move that stopped half way) counts as one of the person's own group on both sides of a comparison. Taken from whichever row came last, a value the group holds could be called unused.
+- A read kept for several rules remembers whether its groups are known, so one made for a rule on the whole project no longer answers "not found" for a rule on the group, in a batch of lookups or in the audit after a save.
+- A page drawn for a new record, whose id a person of another group has taken since, is checked like any new record. It was refused.
+- A refused uniqueness check says why on a data-entry form: "you do not have access to every form this lookup reads", "this record is not in your Data Access Group", that the rights or the record's group could not be read, or, for a level the module does not know, that the module cannot read the rights as this version of REDCap writes them. It showed "could not check" alone. A survey page still gets no reason.
+- A username with capitals finds its rights where the framework's user object gives none and `REDCap::getUserRights` is asked, which keys them in lower case.
+
+### Tests
+
+- `tests/form_rights_php.php`: each level one by one, then the 47 suites that stub form rights run again with their levels written the new way. 29 of them fail that way on 2.6.1. No suite had used the new levels, and every live acceptance had been run by an administrator, whom no form right binds.
+- The random walk of `tests/lookup_edge_php.php` asks as a person in a group over four exports (every record or their group's, with the group column or without), in each way the module can answer, against the same oracle. `tests/unique_scope_php.php` does the same with fixed questions, `"max"` and the save audit included.
+- `tests/exists_table_php.php` has a table of 15 kinds of person (administrator, designer, no design rights, with a role, in a group, switched to another group, each level on each form, no rights) and what each is told, shown and written. On 2.6.1 with the levels of REDCap 15.6 only the administrator's line holds. The suite also runs whole without the group column.
+- `tests/exists_cross_php.php`: a person in a group of the other project, with and without the group column and the data table there.
+- `tests/scan_security_php.php`: the export level per instrument. `tests/rights_mutations.py`: 63 mutations, every one killed.
+- One check of `tests/unique_dom_js.cjs` passed on a message already on the page; it asks the server now.
+- Five checks in `tests/scan_cron_php.php` and `tests/scan_service_php.php` compared a stop or start marker with the clock a few seconds later, and one failed once on a slow disk. They now ask that the marker lies between the start and the end of the call.
+
 ## 2.6.1 — 2026-12-10
 
 **The value index of `@UVUNIQUE` and `@UVEXISTS` is built before anyone types in a field.** Reported on a production project (REDCap 17.0.6, module 2.6.0): a scanned code in a large project answered "Could not check whether this value is already recorded just now (the lookup for this field is still being prepared)". The cron built the index of a field of more than 20,000 saved values only after a lookup had asked for it, and the upgrade from 2.4.1 made every key unreadable (key version 2 came in 2.5.0), so the first lookups in each large field after the upgrade got no answer until the next cron runs had built it. Nothing in the database changes. Deploy `UniversalValidator.php`, `php/Scan/LookupIndex.php` and `config.json` together.

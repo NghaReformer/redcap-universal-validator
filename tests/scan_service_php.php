@@ -1053,9 +1053,10 @@ namespace INSPIRE\UniversalValidator\Scan {
         check('rvfix-N4 (' . $pair . '): a marker that is no time is none',
             $at('soon', null) === false && $at($sec . '.5x', null) === false && $at($sec . '.5', null) === true);
     }
+    $from = time();
     $mk = ScanService::markerNow();
     check('rvfix-N4: a marker is the time now to the microsecond',
-        preg_match('/^\d+\.\d{6}$/D', $mk) === 1 && abs((int) $mk - time()) <= 2);
+        preg_match('/^\d+\.\d{6}$/D', $mk) === 1 && (int) $mk >= $from && (int) $mk <= time());
 
     // -- the flag answer discloses nothing about the installation ------------
     //

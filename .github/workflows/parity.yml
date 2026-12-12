@@ -416,6 +416,10 @@ jobs:
         run: php tests/condition_kinds_php.php
       - name: PHP live lookups build only their field's rules; one read of the event/instance setting per build
         run: php tests/rule_scope_php.php
+      - name: PHP form rights as REDCap 15.6 and later write them (the levels, and every suite that stubs rights run again with them)
+        run: php tests/form_rights_php.php
+      - name: Form and export rights mutations (the levels, the group of the record asked about, the reason of a refusal)
+        run: PHP_BIN=php python3 tests/rights_mutations.py
       - name: PHP cross-form @UVASSERT (entitled bake, deferred fallback, fail-closed)
         run: php tests/crossform_php.php
       - name: PHP cross-form red-team (checkboxes, branches, nesting, repeats)

@@ -770,11 +770,12 @@ $check9 = function ($label, array $sys, $throws = false) use ($tables, $RUN) {
     };
     $m->queryThrows = $throws;
     $threw = false;
+    $from = time();
     try { $m->redcap_module_system_disable('9.9.9'); } catch (\Throwable $e) { $threw = true; }
     check($label . ': the disable hook never throws', !$threw);
     $at = $m->getSystemSetting(UniversalValidator::SCAN_DISABLED_AT);
     check($label . ': the stop marker is written, whatever else happens',
-        is_numeric($at) && abs((int) $at - time()) <= 5);
+        is_numeric($at) && (int) $at >= $from && (int) $at <= time());   // however slow the machine
     return $m;
 };
 $on = ['scan-system-enable-durable' => '1'];
@@ -857,6 +858,7 @@ $checkP = function ($label, array $sys, $throws = false) use ($tables, $RUN) {
     };
     $m->queryThrows = $throws;
     $threw = false;
+    $from = time();
     try { $m->redcap_module_project_disable('9.9.9', 42); } catch (\Throwable $e) { $threw = true; }
     check($label . ': the project disable hook never throws', !$threw);
     check($label . ': and writes no stop marker, since the module is still on elsewhere',
@@ -864,7 +866,7 @@ $checkP = function ($label, array $sys, $throws = false) use ($tables, $RUN) {
     // rvf2-1: the project's own marker, on that project, whatever else happens.
     $at = $m->getProjectSetting(ScanService::PROJECT_DISABLED_AT, 42);
     check($label . ': rvf2-1: the project\'s stop marker is written, on that project alone',
-        is_numeric($at) && abs((int) $at - time()) <= 5 && $m->getProjectSetting(ScanService::PROJECT_DISABLED_AT, 43) === null
+        is_numeric($at) && (int) $at >= $from && (int) $at <= time() && $m->getProjectSetting(ScanService::PROJECT_DISABLED_AT, 43) === null
         && $m->getProjectSetting(ScanService::PROJECT_ENABLED_AT, 42) === null);
     check($label . ': rvf2-1: and before the hook sends any statement',
         isset($m->projectSettingAt[ScanService::PROJECT_DISABLED_AT])
@@ -904,22 +906,24 @@ $m = new UniversalValidator();
 $m->systemSettings = [UniversalValidator::SCAN_DISABLED_AT => (string) (time() - 30)];
 $m->tables = $tables;
 $threw = false;
+$from = time();
 try { $m->redcap_module_system_enable('9.9.9'); } catch (\Throwable $e) { $threw = true; }
 $en = $m->getSystemSetting(UniversalValidator::SCAN_ENABLED_AT);
 check('enable: the enable marker is written, after the disable before it',
     !$threw && is_numeric($en) && (int) $en >= (int) $m->getSystemSetting(UniversalValidator::SCAN_DISABLED_AT)
-    && abs((int) $en - time()) <= 5);
+    && (int) $en >= $from && (int) $en <= time());
 
 // rvf2-1: enabling for one project writes that project's enable marker, which
 // ends the refusal its disable marker started.
 $m = new UniversalValidator();
 $m->projectSettings = [42 => [ScanService::PROJECT_DISABLED_AT => (string) (time() - 30)]];
 $threw = false;
+$from = time();
 try { $m->redcap_module_project_enable('9.9.9', 42); } catch (\Throwable $e) { $threw = true; }
 $en = $m->getProjectSetting(ScanService::PROJECT_ENABLED_AT, 42);
 check('project enable rvf2-1: the project\'s enable marker is written, after its disable, on that project alone',
     !$threw && is_numeric($en) && (int) $en >= (int) $m->getProjectSetting(ScanService::PROJECT_DISABLED_AT, 42)
-    && abs((int) $en - time()) <= 5 && $m->getSystemSetting(UniversalValidator::SCAN_ENABLED_AT) === null
+    && (int) $en >= $from && (int) $en <= time() && $m->getSystemSetting(UniversalValidator::SCAN_ENABLED_AT) === null
     && array_keys($m->projectSettings) === [42] && $m->sql === []);
 
 // rvfix-N4: every hook writes its marker to the microsecond, so a disable
@@ -1041,9 +1045,12 @@ $m = new UniversalValidator();
 $m->systemSettings = $on;
 $m->tables = $tables;
 $m->user = new MemoUser(['demographics' => '1']);
+// What REDCap says now, in the levels of whichever version the stub speaks.
+$now = function () use (&$m) { return $m->user->getRights(42)[42]['forms']; };
+$before = $now();
 check('memos: the rights read really is remembered within a request',
-    $rightsIn->invoke($m, 42)['forms'] === ['demographics' => '1']
-    && ($m->user->forms = ['demographics' => '0']) && $rightsIn->invoke($m, 42)['forms'] === ['demographics' => '1']);
+    $rightsIn->invoke($m, 42)['forms'] === $before
+    && ($m->user->forms = ['demographics' => '0']) && $now() !== $before && $rightsIn->invoke($m, 42)['forms'] === $before);
 // Project 42's work reads the rights in 42; what 43's work finds remembered is recorded.
 $at43 = 'not reached';
 $inner = $census([[42, 1, 0, null, ''], [43, 1, 0, null, '']]);
@@ -1060,7 +1067,7 @@ $m->user->forms = ['demographics' => '1', 'visits' => '1'];
 $m->responder = $census([[42, 1, 0, null, '']]);
 $m->uvScanReapCron();
 check('memos: a second pass in the same process reads the rights as they are now',
-    $rightsIn->invoke($m, 42)['forms'] === ['demographics' => '1', 'visits' => '1']);
+    $rightsIn->invoke($m, 42)['forms'] === $now() && array_keys($now()) === ['demographics', 'visits']);
 // The retention pass: a revocation carried on for 43, then 42 purged in the lap.
 $m = new UniversalValidator();
 $m->systemSettings = $on;

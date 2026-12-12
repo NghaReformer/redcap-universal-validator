@@ -476,11 +476,29 @@ const JSMO = 'EMStub.UV';
       /Could not count the other records holding this combination \(/.test(uMsg(e3, 'kw').innerHTML));
   }
 
+}
+{
+  // A page of its own: the pages booted above replaced this one's transport,
+  // so a check here went unasked and passed on the message already shown.
+  const stub = makeTransportStub();
+  const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'X1';
+  const env = boot([pid], {
+    singleFields: [], pooledFields: [], jsmoName: JSMO,
+    rules: [{ type: 'unique', fields: ['pid'], blockSave: 'hard' }],
+  }, stub);
+  const msg = uMsg(env, 'pid');
+  let ev;
   stub.next = { error: 'not a checkable field' };
   pid.value = 'X2';
   pid.fire('change');
+  check('error response: the server was asked', stub.calls.some((c) => c.payload.values.pid === 'X2'));
   check('error response: says it could not check, without the server error text',
     /Could not check/.test(msg.innerHTML) && !/checkable/.test(msg.innerHTML));
+  stub.next = { error: 'not a checkable field', why: 'you do not have access to every form this lookup reads' };
+  pid.value = 'X3';
+  pid.fire('change');
+  check('error response with a reason: the reason is shown (got ' + msg.innerHTML + ')',
+    /just now \(you do not have access to every form this lookup reads\)\.$/.test(msg.innerHTML) && !/checkable/.test(msg.innerHTML));
   ev = submitEv(); env.doc.fire('submit', ev);
   check('error response: save never trapped', ev._prevented === false);
 }

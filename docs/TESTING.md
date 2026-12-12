@@ -448,6 +448,8 @@ afford to have read repeatedly.
 - [ ] As a user confined to a Data Access Group, start a scan. Only that group's
       records are counted. Confirm no other group's record id appears anywhere,
       on the page or in the file.
+- [ ] As a designer who is not an administrator, with Full Data Set on every
+      instrument, the scan starts.
 - [ ] As a user without Full Data Set export rights, the scan refuses to
       start and says which export level it read. The same user cannot read an
       earlier run's findings or download them.

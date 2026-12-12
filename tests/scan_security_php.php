@@ -249,6 +249,58 @@ namespace INSPIRE\UniversalValidator\Scan {
             && $PVr::mayExportFor(['data_export_tool' => '0']) === false
             && $PVr::mayExportFor(['data_export_tool' => '2']) === true && $PVr::mayExportFor(['data_export_tool' => '3']) === true);
 
+        // REDCap 12.2 and later keep the export level per instrument
+        // (forms_export) and leave the project's empty, so a designer with
+        // Full Data Set on every instrument was refused a scan there.
+        $perForm = function (array $x, array $over = []) {
+            return rights($over + ['data_export_tool' => null, 'forms_export' => $x]);
+        };
+        $full = ['fa' => '1', 'fb' => '1', 'fc' => '1'];
+        check('per-instrument export: Full Data Set on every instrument may start',
+            ScanAuthorization::mayStart($perForm($full), $ENT)['ok'] === true && $PVr::valueCeilingFor($perForm($full)) === 'raw');
+        foreach ([['2', '2', 'identifier-redacted', true], ['3', '3', 'identifier-redacted', true], ['0', '0', 'locations', false],
+                  ['', '0', 'locations', false], ['9', '0', 'locations', false], [null, '0', 'locations', false], [true, '0', 'locations', false]] as $l) {
+            foreach (['fa', 'fb', 'fc'] as $at) {
+                $r = $perForm([$at => $l[0]] + $full);
+                check('per-instrument export: ' . json_encode($l[0]) . ' on ' . $at . ' alone sets the level of the run',
+                    $PVr::exportLevel($r) === $l[1] && $PVr::valueCeilingFor($r) === $l[2] && $PVr::mayExportFor($r) === $l[3]
+                    && ScanAuthorization::mayStart($r, $ENT)['ok'] === false);
+            }
+        }
+        foreach ([['1', '2', '3'], ['3', '2', '1'], ['2', '1', '3']] as $mix) {
+            check('per-instrument export: the lowest of ' . implode(', ', $mix) . ' is de-identified',
+                $PVr::exportLevel($perForm(array_combine(['fa', 'fb', 'fc'], $mix))) === '2');
+        }
+        check('per-instrument export: a level written as a whole number',
+            $PVr::exportLevel($perForm(['fa' => 1, 'fb' => 3, 'fc' => 1])) === '3');
+        check('per-instrument export: an instrument with no entry is one the person may not export',
+            $PVr::exportLevel($perForm(['fa' => '1', 'fb' => '1'])) === '0');
+        check('per-instrument export: it decides over an older key left beside it, both ways',
+            ScanAuthorization::mayStart($perForm(['fb' => '0'] + $full, ['data_export_tool' => '1']), $ENT)['ok'] === false
+            && ScanAuthorization::mayStart($perForm($full, ['data_export_tool' => '0']), $ENT)['ok'] === true);
+        check('per-instrument export: a list with no level at all is no access, whatever an older key says',
+            $PVr::exportLevel($perForm([], ['data_export_tool' => '1'])) === '0' && $PVr::exportLevel($perForm([])) === '0'
+            && $PVr::exportLevel(rights(['data_export_tool' => null, 'forms_export' => 'fa:1'])) === null);
+        check('per-instrument export: a level left for an instrument that is gone counts for nothing',
+            $PVr::exportLevel($perForm(['gone' => '0'] + $full)) === '1');
+        check('per-instrument export: with no list of instruments every level counts',
+            $PVr::exportLevel(['forms_export' => ['fa' => '1', 'fb' => '3']]) === '3');
+        foreach ([['fb' => '2'], ['fc' => '2', 'fb' => '2']] as $x) {
+            $why = ScanAuthorization::mayStart($perForm($x + $full), $ENT)['why'];
+            check('per-instrument export: the refusal says the level is per instrument, and names the first at the lowest (got ' . $why . ')',
+                strpos($why, 'per instrument') !== false && strpos($why, 'De-Identified (fb)') !== false);
+        }
+        $adm = $PVr::normalizeRights(['design' => true, 'forms' => ['fa' => '128'], 'forms_export' => ['fa' => '0']], new \ExternalModules\SuperUser(true));
+        check('per-instrument export: an administrator is bound by none of it, as in REDCap',
+            $PVr::exportLevel($adm) === '1' && ScanAuthorization::mayStart($adm, $ENT)['ok'] === true);
+        foreach (['data_export_tool', 'data_export'] as $k) {
+            $adm = $PVr::normalizeRights(['design' => true, 'forms_export' => $full, $k => '0'], new \ExternalModules\SuperUser(true));
+            check('per-instrument export: nor by the older ' . $k . ' left beside it', $PVr::exportLevel($adm) === '1');
+        }
+        $des = $PVr::normalizeRights(['design' => true, 'forms' => ['fa' => '130', 'fb' => '129', 'fc' => '138'],
+                                      'forms_export' => $full, 'group_id' => ''], new \ExternalModules\SuperUser(false));
+        check('a designer as REDCap 17 describes one may start a scan', ScanAuthorization::mayStart($des, $ENT)['ok'] === true);
+
         // A dependency whose owning form is unknown cannot be checked, so it is
         // refused rather than omitted from the entitlement set.
         check('start: unknown field ownership refuses the run',
