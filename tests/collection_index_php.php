@@ -36,7 +36,10 @@ function rnd($max) { global $seed; $seed = ($seed * 1103515245 + 12345) & 0x7fff
 
 $pool = ['', ' ', "\t", '0', '-0', '0.0', '5', '05', '5.0', ' 5 ', '+5', '-3', '-3.50', '.5', '0.5', '7.50', '12',
     '1000000000000000000000', '999999999999999999999', 'abc', 'ABC', 'Abc', 'abd', 'b', 'B', 'a b', '1e1', '1.2.3',
-    '10', '9', 'x', 'X', '-', '+', '.', 'z9', '9z', "a\r\nb", "a\nb", "a\rb", "a\n\nb", "5\r\n"];
+    '10', '9', 'x', 'X', '-', '+', '.', 'z9', '9z', "a\r\nb", "a\nb", "a\rb", "a\n\nb", "5\r\n",
+    // times to the minute, which meet times to the second at the minute, and a date
+    '14:21', ' 14:21 ', '14:21:00', '14:21:30', '14:20:59', '2026-12-09 14:21', '2026-12-09 14:21:00',
+    '2026-12-09 14:21:59', '2026-12-09 14:22', '2026-12-09', '2026-12-09 14:21:', '9:30'];
 $ops = CollectionIndex::OPS;
 $modes = [false, true, Logic::EXACT];
 $cases = 0;
@@ -65,6 +68,21 @@ check($cases === 800 * 288, "the index and the loop agree on $cases comparisons"
 $index = new CollectionIndex(["line 1\r\nline 2", 'x']);
 check(TemporalLogic::compare('=', ['set'=>'any', 'index'=>$index, 'skip'=>null], "line 1\nline 2", true, Logic::EXACT) === true, 'CR LF member equals the LF value (exact)');
 check(TemporalLogic::compare('=', ['set'=>'any', 'index'=>$index, 'skip'=>null], "line 1\nline 2", true, false) === true, 'CR LF member equals the LF value');
+// A time to the minute meets one to the second at the minute, from the index as from the loop.
+$index = new CollectionIndex(['2026-12-09 14:21:00', '2026-12-09 14:21:30', '2026-12-09 14:22']);
+$asked = ['set'=>'any', 'index'=>$index, 'skip'=>null];
+check(TemporalLogic::compare('=', $asked, '2026-12-09 14:21', true, false) === true, 'a member to the second equals its minute');
+check(TemporalLogic::compare('=', $asked, '2026-12-09 14:21', true, Logic::EXACT) === true, 'the same under "exact"');
+check(TemporalLogic::compare('<=', ['set'=>'all', 'index'=>$index, 'skip'=>null], '2026-12-09 14:21', true, false) === false,
+    'not every member is at or before 14:21: one is at 14:22');
+check($index->count('=', '2026-12-09 14:21', true, false) === 2 && $index->count('>', '2026-12-09 14:21', true, false) === 1
+    && $index->count('=', '2026-12-09 14:22:40', true, Logic::EXACT) === 1 && $index->count('<>', '2026-12-09 14:21:30', true, false) === 2,
+    'the members in 14:21, after it, in the minute of 14:22:40, and other than 14:21:30');
+check(TemporalLogic::compare('>=', ['set'=>'all', 'index'=>$index, 'skip'=>null], '2026-12-09 14:21', true, false) === true,
+    'every member is at or after 14:21');
+check(TemporalLogic::compare('<', ['set'=>'any', 'index'=>new CollectionIndex(['14:21']), 'skip'=>null], '14:21:01', true, false) === false
+    && TemporalLogic::compare('<', ['set'=>'any', 'index'=>new CollectionIndex(['14:21']), 'skip'=>null], '14:22:00', true, false) === true,
+    'a member at 14:21 is not before 14:21:01 and is before 14:22:00');
 // AST-7: text against a number has no order, and a "not" around it does not turn that into a pass.
 check(TemporalLogic::evaluate(['not', ['cmp', '>', ['lit', '12O'], ['lit', '120']]], function () { return ''; }) === false, 'not("12O" > 120) is false, as "12O" <= 120 is');
 check(TemporalLogic::evaluate(['cmp', '<=', ['lit', '12O'], ['lit', '120']], function () { return ''; }) === false, '"12O" <= 120 is false');

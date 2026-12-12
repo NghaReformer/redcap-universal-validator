@@ -339,7 +339,7 @@ logic**:
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` prefixes, unless extended references are on |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`), and `==` (write `=`) |
-| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text (`[n]>='abc'`), and two compared fields of different kinds (a date and a datetime) |
+| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text (`[n]>='abc'`), and two compared fields of different kinds (a date and a datetime; a datetime to the minute and one to the second compare, at the minute) |
 | unquoted numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | `.5`, `5.`, `+5` and `1e5` unquoted |
 | | a field compared with itself (`[a]=[a]`), whose answer never depends on the value |
 | `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off |

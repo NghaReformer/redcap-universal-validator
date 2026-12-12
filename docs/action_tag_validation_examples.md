@@ -2683,7 +2683,10 @@ this record.
   format the field shows. A time is written `'08:30'`. A number field with a
   decimal comma is read by value (a saved `3,5` is 3.5); write the number in
   `where` with a point. A field compared with a field must hold the same kind
-  of value: two dates, two numbers with the same decimal mark, and so on.
+  of value: two dates, two numbers with the same decimal mark, and so on. A
+  datetime to the minute may be compared with one to the second, and a time to
+  the minute with one to the second: the two are compared at the minute, the
+  part both hold.
 - **What it can test.** Up to 10 fields of the entry found, each as `[field]`
   or, for a checkbox, `[field(code)]` with one of its codes. No event or
   instance references, no `[record]`, no `{alias}`. A field on a repeating form
@@ -6925,6 +6928,20 @@ it looks: the tag validates the field it sits on, and that is where the message 
 > and a datetime). A date that is still being typed is compared as typed
 > until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
 > D-M-Y comparison could order by day on the page.
+>
+> **A time to the minute and one to the second are compared at the minute.** A
+> datetime field to the minute may be compared with one to the second, and a time to
+> the minute with one to the second, in a field or in a literal. Only the part both
+> hold is compared, so `14:21` and `14:21:18` are the same time:
+> `[result_time]>=[start_time]`, `[result_time]<=[start_time]` and
+> `[result_time]=[start_time]` hold for a result at `14:21:18` and a start at
+> `14:21`, and `[result_time]>[start_time]` does not. A result at `14:20:59` is
+> before that start. Two times to the second are compared by the second. Where the
+> order within a minute matters, record both fields to the second. A date alone is not
+> read as midnight, and a date still compares only with a date. Lookups match the
+> value as stored, so the fields of an `@UVEXISTS` or `@UVUNIQUE` lookup, and of an
+> `@UVEXISTS` `return`, still need the same kind. Up to 2.6.2 a rule that compared
+> the two kinds was refused when it was saved.
 
 ```text
 # on: discharge_date

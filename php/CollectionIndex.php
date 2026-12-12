@@ -11,6 +11,8 @@ require_once __DIR__.'/Logic.php';
  * count() answers how many members satisfy "member OP value" exactly as
  * Logic::compare() would for each one: blank, number and text members are
  * kept apart, numbers in decCmp order and text in byte order, folded or not.
+ * Times to the minute and to the second are kept apart from other text, since a
+ * pair of the two is read at the minute (Logic::commonMinute).
  * tests/collection_index_php.php checks it against the member-by-member loop.
  */
 final class CollectionIndex
@@ -19,11 +21,18 @@ final class CollectionIndex
     private $values;
     /** Trimmed member => how many: equality for the "exact" text mode. */
     private $exact = [];
+    /** A member to the second without its seconds => how many. */
+    private $exactMinute = [];
     private $blanks = 0;
     /** Number members, sorted by Logic::numCompare. */
     private $numbers = [];
     /** Text members, trimmed; sorted per case mode on first use. */
     private $text = [];
+    /** Times to the minute, times to the second, and the latter without their
+     *  seconds, each sorted (digits: no case to fold). */
+    private $minutes = [];
+    private $seconds = [];
+    private $secondsCut = [];
     private $sorted = [];
 
     public function __construct(array $values)
@@ -34,8 +43,14 @@ final class CollectionIndex
             $this->exact[$t] = ($this->exact[$t] ?? 0) + 1;
             if ($t === '') $this->blanks++;
             elseif (preg_match(Logic::NUM_RE, $t)) $this->numbers[] = $t;
-            else $this->text[] = $t;
+            elseif (Logic::isMinute($t)) $this->minutes[] = $t;
+            elseif (($m = Logic::minuteOf($t)) !== null) {
+                $this->seconds[] = $t;
+                $this->secondsCut[] = $m;
+                $this->exactMinute[$m] = ($this->exactMinute[$m] ?? 0) + 1;
+            } else $this->text[] = $t;
         }
+        foreach (['minutes', 'seconds', 'secondsCut'] as $list) sort($this->{$list}, SORT_STRING);
         usort($this->numbers, [Logic::class, 'numCompare']);
     }
 
@@ -66,6 +81,8 @@ final class CollectionIndex
         $n = count($this->values);
         if ($case === Logic::EXACT && ($op === '=' || $op === '<>')) {
             $same = $this->exact[$t] ?? 0;
+            if (Logic::isMinute($t)) $same += $this->exactMinute[$t] ?? 0;
+            elseif (($m = Logic::minuteOf($t)) !== null) $same += $this->exact[$m] ?? 0;
             return $op === '=' ? $same : $n - $same;
         }
         $kind = $t === '' ? 'blank' : (preg_match(Logic::NUM_RE, $t) ? 'number' : 'text');
@@ -91,6 +108,16 @@ final class CollectionIndex
                 $fold = !$case;
                 $count += self::within($this->sortedText($fold), $fold ? Logic::foldAscii($t) : $t, $op, 'strcmp');
             } else $count += $apart(count($this->text), $kind === 'blank');
+        }
+        if ($this->minutes || $this->seconds) {
+            if ($kind === 'text') {
+                // A time alone and one after a date differ before the minute, so
+                // reading the other form at the minute changes no answer.
+                $x = $case ? $t : Logic::foldAscii($t);
+                $m = Logic::minuteOf($t);
+                $count += self::within($this->minutes, $m === null ? $x : $m, $op, 'strcmp');
+                $count += self::within(Logic::isMinute($t) ? $this->secondsCut : $this->seconds, $x, $op, 'strcmp');
+            } else $count += $apart(count($this->minutes) + count($this->seconds), $kind === 'blank');
         }
         return $count;
     }

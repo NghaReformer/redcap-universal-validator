@@ -1630,6 +1630,23 @@ class UniversalValidator extends AbstractExternalModule
         return 'no date or time';
     }
 
+    /** A kind to the minute (storedKindOf) => the same kind to the second. */
+    const MINUTE_KIND_TO_SECOND = ['dates with a time to the minute' => 'dates with a time to the second',
+                                   'times to the minute' => 'times to the second'];
+
+    /**
+     * Whether a condition compares two fields REDCap stores as kinds $a and
+     * $b (storedKindOf) as meant: the same kind, or a time to the minute and
+     * one to the second, alone or after a date, since a condition compares the
+     * two at the minute (Logic::commonMinute). A lookup or a copied value
+     * matches the value as stored, so it still needs the same kind.
+     */
+    private static function conditionKindsMeet($a, $b)
+    {
+        $s = self::MINUTE_KIND_TO_SECOND;
+        return $a === $b || (isset($s[$a]) && $s[$a] === $b) || (isset($s[$b]) && $s[$b] === $a);
+    }
+
     /**
      * How @UVEXISTS and @UVUNIQUE compare the values of one field
      * (Logic::lookupKey): 'point' or 'comma' (the decimal mark) when the field
@@ -11720,7 +11737,8 @@ class UniversalValidator extends AbstractExternalModule
      * The first comparison of a parsed condition that cannot answer as meant
      * against the fields of $dd, or null. $key names the condition in the
      * message ("where", "assert", "when"). Values are compared as REDCap
-     * stores them, so two fields must hold the same kind of date or time, and
+     * stores them, so two fields must hold the same kind of date or time (a
+     * time to the minute may meet one to the second: conditionKindsMeet), and
      * a literal compared with a date, a time or a number must be written the
      * stored way (AST-4: '01-01-2000' against a D-M-Y field compared as text
      * and passed every date before 2000). $sameMark also asks two number
@@ -11754,7 +11772,7 @@ class UniversalValidator extends AbstractExternalModule
         $a = $field($n[2]);
         $b = $field($n[3]);
         if ($a !== null && $b !== null) {
-            if ($kind($a) !== $kind($b)) {
+            if (!self::conditionKindsMeet($kind($a), $kind($b))) {
                 return $label . ' compares "[' . $a . ']", which holds ' . $kind($a) . ', with "[' . $b . ']", which holds '
                     . $kind($b) . ' — values are compared as REDCap stores them, so both must be the same kind.';
             }

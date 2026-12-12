@@ -972,6 +972,32 @@ function submitEv() {
   check('AST-8: another day fails', /Dates differ/.test(cMsg(envE, 'd2').innerHTML));
 }
 
+// A datetime field to the second and one to the minute meet at the minute,
+// shown D-M-Y or Y-M-D, as the server compares the stored values
+// (Logic::commonMinute).
+{
+  const started = makeEl('input'); started.name = 'started'; started.value = '09-12-2026 14:21';
+  const result = makeEl('input'); result.name = 'result'; result.value = '09-12-2026 14:21:18';
+  const t0 = makeEl('input'); t0.name = 't0'; t0.value = '2026-12-09 14:21';
+  const t1 = makeEl('input'); t1.name = 't1'; t1.value = '2026-12-09 14:21:00';
+  const env = boot([started, result, t0, t1], { singleFields: [], pooledFields: [],
+    dateFormats: { started: ['datetime', 'dmy'], result: ['datetime_seconds', 'dmy'] },
+    rules: [{ type: 'constraint', fields: ['result'], assert: '[result]>=[started]', message: 'Result before start', blockSave: 'hard' },
+            { type: 'constraint', fields: ['t1'], assert: '[t1]=[t0]', message: 'Not the same time', blockSave: 'hard' }] });
+  check('minute: a result 18 seconds into the start minute passes', !/Result before start/.test(cMsg(env, 'result').innerHTML));
+  check('minute: 14:21:00 equals 14:21', !/Not the same time/.test(cMsg(env, 't1').innerHTML));
+  result.value = '09-12-2026 14:20:59'; result.fire('change');
+  check('minute: a result in the minute before the start fails', /Result before start/.test(cMsg(env, 'result').innerHTML));
+  const ev = submitEv(); env.doc.fire('submit', ev);
+  check('minute: the save is held', ev._prevented === true);
+  result.value = '09-12-2026 14:21:00'; result.fire('change');
+  check('minute: a result at 14:21:00 passes', !/Result before start/.test(cMsg(env, 'result').innerHTML));
+  t1.value = '2026-12-09 14:21:59'; t1.fire('change');
+  check('minute: 14:21:59 is in 14:21', !/Not the same time/.test(cMsg(env, 't1').innerHTML));
+  t1.value = '2026-12-09 14:22:00'; t1.fire('change');
+  check('minute: 14:22:00 is not', /Not the same time/.test(cMsg(env, 't1').innerHTML));
+}
+
 // ---- survey page shape (AST-5): placeholder texts, names kept as present only ----
 // A survey page's config carries no condition text next to a settled answer,
 // and a snapshot without its field names (ModeRegistry::clientShape). The

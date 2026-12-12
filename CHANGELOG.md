@@ -3,6 +3,20 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**A condition compares a datetime to the minute with one to the second, at the minute both hold.** Nothing in the database changes.
+
+### Fixed
+
+- Reported on a project after the deploy of 2.6.0: an `@UVASSERT` comparing a datetime field to the second with one to the minute showed a configuration error, "values are compared as REDCap stores them, so both must be the same kind". The check has refused such pairs since 2.3.0-rc.3 (AST-4), because a condition compared the stored text, and `2026-12-09 14:21` never equalled `2026-12-09 14:21:00`. A condition now compares a time to the minute, alone (`HH:MM`) or after a date (`YYYY-MM-DD HH:MM`), with one to the second at the minute, the part both hold, in a field or in a literal, on the page, in the post-save audit and in the scan (`Logic::commonMinute`, `QRID_whenCommonMinute`, `CollectionIndex`). The check lets a datetime to the minute meet one to the second, and a time to the minute one to the second, in `assert`, `when` and an `@UVEXISTS` `where` (`UniversalValidator::conditionKindsMeet`).
+- Inside one minute the two are the same time: with a result at 14:21:18 and a start at 14:21, `[result_time]>=[start_time]`, `<=` and `=` hold, and `>`, `<` and `<>` do not. Two times to the second still compare by the second. Record both fields to the second where the order within a minute matters. A date alone is not read as midnight, and a date still meets only a date. Lookups (`@UVEXISTS`, `@UVUNIQUE` and its `also`, `@UVEXISTS` `return`) match the value as stored and still need both fields stored the same way.
+- Deploy `UniversalValidator.php`, `php/Logic.php`, `php/CollectionIndex.php`, `js/engine.js` and `js/engine.min.js` together.
+
+### Tests
+
+- The common minute: cases in `tests/when_fixture.json` that both runtimes answer, which values count as such times in `tests/when_php.php`, the collection index against the member-by-member loop in `tests/collection_index_php.php`, D-M-Y fields on a page in `tests/constraint_dom_js.cjs`, and the pairs of kinds in `tests/condition_kinds_php.php`. `tests/minute_read_mutations.py` applies 41 mutations, every one killed, and runs in CI.
+
 ## 2.6.2 — 2026-12-12
 
 **On REDCap 15.6 and later the module barred everyone but administrators from every form.** Reported on a production project (REDCap 17.0.6, module 2.6.0): people in a Data Access Group got "Could not check whether this value is already recorded just now" on every `@UVUNIQUE` field, an administrator did not. The group had nothing to do with it. REDCap 15.6 changed how it writes a person's level for a form: 128 no access, 129 read only, 130 view and edit, with 8 (edit survey responses) and 16 (delete) added to 130, where it had been 0, 2, 1 and 3. Since 2.3.0-rc.3 (SEC-1) the module let only 1, 2 and 3 through, so 129 and 130 read as no access. Before that it let anything but 0 through, so on REDCap 15.6 and later 128, no access, read as access. Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together.

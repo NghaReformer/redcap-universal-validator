@@ -14,7 +14,8 @@
  *      stored way is refused;
  *   2) a literal with a decimal comma compared with a number field is refused;
  *   3) two fields that hold different kinds (a date and a datetime, a date and
- *      plain text) are refused;
+ *      plain text) are refused; a time to the minute meets one to the second,
+ *      alone or after a date, since a condition compares the two at the minute;
  *   4) two number fields with different decimal marks are fine here, because
  *      a condition reads each by its own mark (AST-1), unlike "where".
  *
@@ -107,7 +108,9 @@ namespace {
         'dob'       => f('', 'date_dmy'),
         'enrol'     => f('', 'date_ymd'),
         'seen_at'   => f('', 'datetime_dmy'),
+        'seen_s'    => f('', 'datetime_seconds_ymd'),
         'dose_time' => f('', 'time'),
+        'dose_s'    => f('', 'time_hh_mm_ss'),
         'lap'       => f('', 'time_mm_ss'),
         'hb'        => f('', 'number_1dp_comma_decimal'),
         'wt'        => f('', 'number'),
@@ -149,6 +152,17 @@ namespace {
         'k_ok_dt_s'  => [a("[seen_at]<='2026-03-01 23:59'"), null],
         'k_ok_num_eq' => [a("[wt]<>'abc' and [wt]>='.5' and [wt]<=' +12.50 '"), null],
         'k_ok_txt_ord' => [a("[note]>='abc'"), null],
+        // A time to the minute meets one to the second at the minute both hold;
+        // a date, a time and minutes:seconds still meet only their own kind.
+        'k_ok_min_sec' => [a("[seen_s]>=[seen_at]"), null],
+        'k_ok_sec_min' => [a("[seen_at]<=[seen_s]"), null],
+        'k_ok_time_s'  => [a("[dose_s]>=[dose_time]"), null],
+        'k_ok_when_s'  => [a("[wt]>0", ',"when":"not([seen_s]<[seen_at])"'), null],
+        'k_date_sec'   => [a("[enrol]<=[seen_s]"), 'with "[seen_s]", which holds dates with a time to the second'],
+        'k_lap_sec'    => [a("[lap]<[dose_s]"), 'which holds minutes and seconds, with "[dose_s]", which holds times to the second'],
+        'k_lap_min'    => [a("[dose_time]>[lap]"), 'which holds times to the minute, with "[lap]", which holds minutes and seconds'],
+        'k_time_dt'    => [a("[dose_s]<[seen_s]"), 'so both must be the same kind'],
+        'k_time_dtm'   => [a("[seen_at]>[dose_time]"), 'so both must be the same kind'],
     ];
     $DICT = $BASE;
     foreach ($CASES as $fname => $c) $DICT[$fname] = f($c[0]);
@@ -218,11 +232,26 @@ namespace {
     check('dialog: saving a D-M-Y literal is refused (got ' . json_encode($msg) . ')',
         is_string($msg) && strpos($msg, 'Rule 1') !== false && strpos($msg, 'write it as Y-M-D') !== false);
     check('dialog: the Y-M-D literal saves', $m->validateSettings($flat("[dob]>='2000-01-01'")) === null);
+    check('dialog: a datetime to the second against one to the minute saves',
+        $m->validateSettings($flat('[seen_s]>=[seen_at]')) === null);
+    $msg = $m->validateSettings($flat('[enrol]<=[seen_s]'));
+    check('dialog: a date against a datetime to the second is still refused (got ' . json_encode($msg) . ')',
+        is_string($msg) && strpos($msg, 'so both must be the same kind') !== false);
 
     // ---- 4) "where" keeps asking for the same decimal mark --------------------------
     $rules = pageRules(mod($BASE + ['spec' => f('@UVEXISTS={"in":"[note]","where":"[hb]=[wt]"}')]));
     check('"where" still refuses two number fields with different decimal marks',
         strpos((string) ($rules['spec']['configError'] ?? ''), 'decimal') !== false);
+    $rules = pageRules(mod($BASE + ['spec' => f('@UVEXISTS={"in":"[note]","where":"[seen_s]>=[seen_at]"}'),
+                                    'spec2' => f('@UVEXISTS={"in":"[note]","where":"[enrol]<=[seen_s]"}')]));
+    // This harness cannot say which forms repeat, so "where" stops at that later
+    // check; the kind check before it must pass.
+    check('"where" compares a datetime to the second with one to the minute (got '
+        . json_encode($rules['spec']['configError'] ?? null) . ')', isset($rules['spec'])
+        && strpos((string) ($rules['spec']['configError'] ?? ''), 'same kind') === false
+        && strpos((string) ($rules['spec']['configError'] ?? ''), 'forms repeat') !== false);
+    check('"where" still refuses a date against a datetime to the second',
+        strpos((string) ($rules['spec2']['configError'] ?? ''), 'so both must be the same kind') !== false);
 
     echo "condition_kinds_php: $n checks, $fail failure(s)\n";
     exit($fail ? 1 : 0);

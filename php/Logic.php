@@ -127,6 +127,13 @@ class Logic
     // "0x" — PHP and JavaScript disagree about those, printable digits do not.
     const NUM_RE = '/^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$/D';
 
+    // A time to the minute and one to the second as REDCap stores them, alone
+    // (HH:MM, HH:MM:SS) or after a date (YYYY-MM-DD HH:MM, with :SS). compare()
+    // reads a pair of the two at the minute both have (commonMinute). Twins:
+    // QRID_WHEN_MINUTE_RE, QRID_WHEN_SECOND_RE.
+    const MINUTE_RE = '/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}$/D';
+    const SECOND_RE = '/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}:[0-9]{2}$/D';
+
     // Case folding for a case-insensitive comparison. An explicit strtr map,
     // not strtolower(): on the PHP 7.4 floor strtolower follows setlocale(),
     // and the JavaScript twin folds exactly these 26 letters.
@@ -2186,11 +2193,49 @@ class Logic
         return strpos($v, "\r") === false ? $v : str_replace(["\r\n", "\r"], "\n", $v);
     }
 
-    /** ASCII-whitespace trim + the numeric-or-string comparison from the spec. */
+    /** Whether $v (comparable()) is a time to the minute, alone or after a date. */
+    public static function isMinute($v)
+    {
+        $l = strlen($v);
+        return ($l === 5 || $l === 16) && preg_match(self::MINUTE_RE, $v) === 1;
+    }
+
+    /**
+     * $v (comparable()) without its seconds when it is a time to the second,
+     * alone or after a date; null for anything else.
+     */
+    public static function minuteOf($v)
+    {
+        $l = strlen($v);
+        return ($l === 8 || $l === 19) && preg_match(self::SECOND_RE, $v) === 1 ? substr($v, 0, -3) : null;
+    }
+
+    /**
+     * A time to the minute meets one to the second at the minute, the part
+     * both hold: 14:21 and 14:21:18 are the same time, and 14:20:59 is before
+     * both. The one with seconds loses them for this comparison only, so two
+     * times to the second still compare by the second. Any other pair is left
+     * as it is. Twin: QRID_whenCommonMinute.
+     */
+    private static function commonMinute(&$a, &$b)
+    {
+        $d = strlen($a) - strlen($b);
+        if ($d === 3) {
+            if (self::isMinute($b) && ($m = self::minuteOf($a)) !== null) $a = $m;
+        } elseif ($d === -3) {
+            if (self::isMinute($a) && ($m = self::minuteOf($b)) !== null) $b = $m;
+        }
+    }
+
+    /**
+     * ASCII-whitespace trim + the numeric-or-string comparison from the spec.
+     * CollectionIndex::count() answers the same for a whole collection.
+     */
     private static function compare($op, $a, $b, $blank = self::BLANK_PASSES, $caseSensitive = false, $mixed = false)
     {
         $a = self::comparable($a);
         $b = self::comparable($b);
+        self::commonMinute($a, $b);
         // "exact": identity of the two strings, before any reading as numbers
         // or folding of case (AST-2).
         if ($caseSensitive === self::EXACT && ($op === '=' || $op === '<>')) {

@@ -2089,6 +2089,12 @@ var QRID_WHEN_MAX_LEN = 500, QRID_WHEN_MAX_REFS = 20, QRID_WHEN_MAX_DEPTH = 10;
 var QRID_WHEN_MAX_ARITH_OPS = 32;
 var QRID_WHEN_DATE_FUNCTIONS = ["datediff", "year", "month", "day", "today", "now", "adddays", "addhours", "addminutes"];
 var QRID_WHEN_NUM_RE = /^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$/;
+/* A time to the minute and one to the second as REDCap stores them, alone
+   (HH:MM, HH:MM:SS) or after a date (YYYY-MM-DD HH:MM, with :SS):
+   QRID_whenCompare reads a pair of the two at the minute both have. Twins of
+   Logic::MINUTE_RE and Logic::SECOND_RE. */
+var QRID_WHEN_MINUTE_RE = /^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}$/;
+var QRID_WHEN_SECOND_RE = /^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}:[0-9]{2}$/;
 /* s without its trailing zeros. An index scan: /0+$/ is retried from every
    zero of a long run inside a typed number, which is quadratic. */
 function QRID_trimZerosRight(s){
@@ -4360,10 +4366,20 @@ function QRID_whenComparable(v){
   v = QRID_whenTrim(v);
   return v.indexOf("\r") < 0 ? v : v.replace(/\r\n?/g, "\n");
 }
+/* The longer of two compared values as the pair is read: a time to the second
+   loses its seconds when the other is a time to the minute, so the two meet at
+   the minute both hold: 14:21 and 14:21:18 are the same time, and 14:20:59 is
+   before both. Any other pair is left as it is. Twin of Logic::commonMinute. */
+function QRID_whenCommonMinute(longer, shorter){
+  return (shorter.length === 5 || shorter.length === 16) && QRID_WHEN_MINUTE_RE.test(shorter) && QRID_WHEN_SECOND_RE.test(longer)
+    ? longer.slice(0, -3) : longer;
+}
 function QRID_whenCompare(op, a, b, blank, caseSensitive, mixed){
   if(blank === undefined) blank = QRID_BLANK_PASSES;
   if(caseSensitive === undefined) caseSensitive = false;
   a = QRID_whenComparable(a); b = QRID_whenComparable(b);
+  if(a.length - b.length === 3) a = QRID_whenCommonMinute(a, b);
+  else if(b.length - a.length === 3) b = QRID_whenCommonMinute(b, a);
   /* "exact": identity of the two strings, before any reading as numbers or
      folding of case (AST-2). Twin of Logic::compare. */
   if(caseSensitive === QRID_WHEN_EXACT && (op === "=" || op === "<>")) return (a === b) === (op === "=");

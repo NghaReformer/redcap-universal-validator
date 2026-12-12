@@ -210,6 +210,17 @@ check('AST-8 fold: without exact it is baked as the number it holds',
 // AST-5: comparable() is what both sides of a comparison are read as.
 check('AST-5 comparable: CR LF, CR and LF are one line break', Logic::comparable(" a\r\nb\rc\nd \r\n") === "a\nb\nc\nd");
 
+// A time to the minute and one to the second are told from everything else, so only such a
+// pair is compared at the minute.
+foreach (['14:21' => [true, null], '2026-12-09 14:21' => [true, null], '14:21:18' => [false, '14:21'],
+          '2026-12-09 14:21:18' => [false, '2026-12-09 14:21'], '2026-12-09' => [false, null], '9:30' => [false, null],
+          '9:30:00' => [false, null], '2026-12-09T14:21' => [false, null], '2026-12-09T14:21:18' => [false, null],
+          '2026/12/09 14:21' => [false, null], '2026/12/09 14:21:18' => [false, null], 'ab:cd' => [false, null],
+          'ab:cd:ef' => [false, null], "14:21\n" => [false, null], "14:21:18\n" => [false, null], '14:21:1' => [false, null],
+          '14.21.18' => [false, null], '12345678' => [false, null], '' => [false, null]] as $in => $out) {
+    check('minute form of ' . json_encode((string) $in), [Logic::isMinute((string) $in), Logic::minuteOf((string) $in)] === $out);
+}
+
 // ---- checkRefs (dictionary-dependent; PHP-only, used by config channels) ----
 $types = [
     'age'  => 'text',
