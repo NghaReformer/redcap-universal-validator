@@ -70,6 +70,8 @@ namespace ExternalModules {
             // The rows of records REDCap did not hand back (FieldValues::rowsOf).
             if (strpos($sql, 'SELECT record, event_id, field_name, `value`, instance FROM redcap_data') !== false) {
                 if (!empty($GLOBALS['__NO_TABLE'])) return false;
+                // __ONE_RECORD_READS: only a read of one record works.
+                if (!empty($GLOBALS['__ONE_RECORD_READS']) && substr_count($sql, '?') > 3) return false;
                 $GLOBALS['__RAW_READS'][] = $sql;
                 return \REDCap::rawRows($sql, $params);
             }
@@ -88,6 +90,7 @@ namespace ExternalModules {
                 return [[isset($GLOBALS['__FIELD_ROWS']) ? (int) $GLOBALS['__FIELD_ROWS'] : 0]];
             }
             if (strpos($sql, 'FROM redcap_data WHERE project_id = ? AND field_name = ?') !== false) {
+                if (!empty($GLOBALS['__ONE_RECORD_READS'])) return false;
                 $GLOBALS['__TABLE_READS'][] = $sql;
                 return \REDCap::tableRows($sql, $params);
             }
@@ -111,6 +114,7 @@ namespace ExternalModules {
         public function getUsername() { return $this->n; }
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
+            if (!empty($GLOBALS['__RIGHTS_THROW'])) throw new \RuntimeException('rights table unreadable just now');
             $all = \REDCap::$rights;
             return isset($all[$this->n]) ? $all[$this->n] : null;
         }
@@ -156,6 +160,9 @@ namespace {
                         foreach ((array) $byInstr as $byInst) foreach ((array) $byInst as $irow) $put($rec, $irow);
                     }
                 }
+                // A record's group is its "__GROUPID__" row: the group's id.
+                $gid = array_search(self::groupOf($node), self::$groups, true);
+                if ($gid !== false && isset($fields['__GROUPID__']) && $event === null) $out[] = [(string) $rec, '__GROUPID__', (string) $gid];
             }
             return $out;
         }
@@ -185,10 +192,14 @@ namespace {
                     if (isset($fields[$f]) && !is_array($v) && (string) $v !== '') $out[] = [(string) $rec, (string) $evt, $f, (string) $v, $inst];
                 }
             };
+            $want = array_change_key_case($want);      // as the table's collation compares
             foreach (self::$data as $rec => $node) {
-                if (!isset($want[(string) $rec])) continue;
-                $gid = array_search(self::groupOf($node), self::$groups, true);
-                if ($gid !== false && isset($fields['__GROUPID__']) && $event === null) $out[] = [(string) $rec, '351', '__GROUPID__', (string) $gid, null];
+                if (!isset($want[strtolower((string) $rec)])) continue;
+                $gid = isset($GLOBALS['__GID_OF'][(string) $rec]) ? $GLOBALS['__GID_OF'][(string) $rec]
+                    : array_search(self::groupOf($node), self::$groups, true);
+                if ($gid !== false && isset($fields['__GROUPID__']) && $event === null) {
+                    foreach ((array) $gid as $one) $out[] = [(string) $rec, '351', '__GROUPID__', (string) $one, null];
+                }
                 foreach ($node as $ek => $row) {
                     if ($ek !== 'repeat_instances') { $put($rec, $ek, $row, null); continue; }
                     foreach ((array) $row as $evt => $byInstr) {
@@ -247,6 +258,10 @@ namespace {
                 // __CONFINE: REDCap hands a user in a Data Access Group that
                 // group's records only (UNQ-2 of 2026-11-13).
                 if (!empty($GLOBALS['__CONFINE']) && self::groupOf($node) !== $GLOBALS['__CONFINE']) continue;
+                // __NO_DAG_COLUMN: the export leaves the group column out.
+                if (!empty($GLOBALS['__NO_DAG_COLUMN'])) {
+                    foreach ($node as $ek => $row) if ($ek !== 'repeat_instances') unset($node[$ek]['redcap_data_access_group']);
+                }
                 $out[$rec] = $node;
             }
             return $out;
@@ -740,7 +755,8 @@ namespace {
         check('other group: a value site_b holds is "already used" for a user of site_a (got ' . json_encode($r) . ')',
             ($r['used'] ?? null) === true);
         check('other group: ...and the record is not named', array_key_exists('record', $r) && $r['record'] === null && !isset($r['field']));
-        check('other group: ...read from the rows of that one record', count($GLOBALS['__RAW_READS']) === 2);
+        check('other group: ...read from the group of the record open, then the rows and the group of that one record',
+            count($GLOBALS['__RAW_READS']) === 3);
     } else {
         check('other group, no data table: a miss on a confined export is "could not check" (got ' . json_encode($r) . ')',
             ($r['unknown'] ?? null) === true && !array_key_exists('used', $r));
@@ -820,6 +836,249 @@ namespace {
     }
     \REDCap::$repeating = null;
     $GLOBALS['__CONFINE'] = null;
+
+    // ---- 6b) a person in a group, with the form rights REDCap 15.6 and later writes -----
+    // A production project, 2026-12-12 (REDCap 17.0.6): view and edit is 130 there, the
+    // module read 1, 2 and 3 only, and everyone but an administrator got
+    // "could not check" with no reason. These are a data clerk's questions,
+    // whatever REDCap::getData hands a user who is in a group: every record,
+    // their group's only, or records without the group column.
+    \REDCap::$rights = ['alice' => ['forms' => ['reg' => '130', 'lab' => '128'], 'group_id' => 11],
+                        'reader' => ['forms' => ['reg' => '129', 'lab' => '128'], 'group_id' => 11],
+                        'barred' => ['forms' => ['reg' => '128', 'lab' => '130'], 'group_id' => 11],
+                        'later' => ['forms' => ['reg' => '999', 'lab' => '130'], 'group_id' => 11],
+                        'nogroup' => ['forms' => ['reg' => '130', 'lab' => '128'], 'group_id' => null]];
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE={"blockSave":"hard"}')];
+    $G = $X + ['9' => [351 => ['record_id' => '9', 'spec' => 'N9', 'redcap_data_access_group' => '']]];      // record 9 is in no group
+    foreach (['every record' => [null, false], 'their group\'s records only' => ['site_a', false],
+              'no group column' => [null, true], 'their group only, and no group column' => ['site_a', true]] as $how => $mode) {
+        $GLOBALS['__CONFINE'] = $mode[0];
+        $GLOBALS['__NO_DAG_COLUMN'] = $mode[1];
+        $at = 'group clerk, getData hands over ' . $how . ': ';
+        // With neither the table nor the column nothing says which group a saved record is in.
+        $blind = !$TABLE && $mode[1];
+        foreach (['alice', 'reader'] as $who) {
+            $r = ask(mk($G, $who), 'spec', ['spec' => 'C3'], '1', 'reg', 351, $who, 11);
+            check($at . $who . ' is told a value of their own group is used (got ' . json_encode($r) . ')',
+                $blind ? ($r['error'] ?? null) === 'record not available' : ($r['used'] ?? null) === true);
+            $r = ask(mk($G, $who), 'spec', ['spec' => 'A1'], '1', 'reg', 351, $who, 11);
+            check($at . $who . ' is told the value of the record open is free (got ' . json_encode($r) . ')',
+                $TABLE ? ($r['used'] ?? null) === false : !isset($r['used']));
+            $r = ask(mk($G, $who), 'spec', ['spec' => 'B7'], 'NEW-1', 'reg', 351, $who, 11);
+            check($at . $who . ' on a new record is told another group holds the value, and not which record (got ' . json_encode($r) . ')',
+                $TABLE || $mode[0] === null ? ($r['used'] ?? null) === true && $r['record'] === null : ($r['unknown'] ?? null) === true);
+            $r = ask(mk($G, $who), 'spec', ['spec' => 'Z9'], 'NEW-1', 'reg', 351, $who, 11);
+            check($at . $who . ' on a new record is told a new value is free (got ' . json_encode($r) . ')',
+                $TABLE ? ($r['used'] ?? null) === false : ($r['unknown'] ?? null) === true);
+        }
+        if ($TABLE || $mode[0] === null) {
+            foreach (['2' => 'another group', '9' => 'no group'] as $rec => $where) {
+                $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'Z9'], (string) $rec, 'reg', 351, 'alice', 11);
+                check($at . 'a record of ' . $where . ' is refused, and the page can say why (got ' . json_encode($r) . ')',
+                    $r === ['error' => 'record not available', 'why' => $blind
+                        ? 'the Data Access Group of this record could not be read just now' : 'this record is not in your Data Access Group']);
+            }
+        }
+        if ($TABLE) {
+            // "scope":"dag" takes the group of the record open, and for one
+            // not saved yet the person's own. A new record was told a value
+            // its group holds is free where the export has no group column.
+            foreach (['{"scope":"dag"}' => ['used' => true, 'record' => '3'], '{"scope":"dag","max":2}' => ['used' => true, 'record' => null]] as $tag => $want) {
+                \REDCap::$dictionary['spec'] = uvf('reg', '@UVUNIQUE=' . $tag);
+                $D = $G;
+                if (strpos($tag, 'max')) $D['4'] = [351 => ['record_id' => '4', 'spec' => 'C3', 'redcap_data_access_group' => 'site_a']];
+                // other groups hold the value twice too, which must not count
+                foreach (['5', '6'] as $x) $D[$x] = [351 => ['record_id' => $x, 'spec' => 'B7', 'redcap_data_access_group' => 'site_b']];
+                foreach (['1' => 'a saved record', 'NEW-1' => 'a new record'] as $rec => $what) {
+                    $r = ask(mk($D, 'alice'), 'spec', ['spec' => 'C3'], (string) $rec, 'reg', 351, 'alice', 11);
+                    check($at . $tag . ' on ' . $what . ': a value of the group is used, its record named (got ' . json_encode($r) . ')', $r === $want);
+                    $r = ask(mk($D, 'alice'), 'spec', ['spec' => 'B7'], (string) $rec, 'reg', 351, 'alice', 11);
+                    check($at . $tag . ' on ' . $what . ': a value of another group is free (got ' . json_encode($r) . ')', $r === ['used' => false] + $r && ($r['used'] ?? null) === false);
+                }
+            }
+            \REDCap::$dictionary['spec'] = uvf('reg', '@UVUNIQUE={"scope":"dag"}');
+            $m = mk($G, 'alice');
+            $m->redcap_save_record(149, '1', 'reg', 351, 11, null, null, 1);
+            check($at . '"scope":"dag": the save of a value nobody else in the group holds logs nothing', logged($m, 'invalid-id-saved') === []);
+            $D = $G;
+            $D['1'][351]['spec'] = 'C3';
+            $m = mk($D, 'alice');
+            $m->redcap_save_record(149, '1', 'reg', 351, 11, null, null, 1);
+            check($at . '"scope":"dag": the save of a value the group holds is logged', count(logged($m, 'invalid-id-saved')) === 1);
+            $D['1'][351]['spec'] = 'B7';
+            $m = mk($D, 'alice');
+            $m->redcap_save_record(149, '1', 'reg', 351, 11, null, null, 1);
+            check($at . '"scope":"dag": the save of a value another group holds is not', logged($m, 'invalid-id-saved') === []);
+            \REDCap::$dictionary['spec'] = uvf('reg', '@UVUNIQUE={"blockSave":"hard"}');
+            // The page was drawn for a new record and another group's person
+            // saved one under that id: this record is still the clerk's own.
+            $GLOBALS['__TEST_USER'] = 'alice';
+            $new = function ($rec, $value) use ($G) {
+                return mk($G, 'alice')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => $value], 'newRecord' => true],
+                    149, $rec, 'reg', 351, 1, null, null, null, '', '', 'alice', 11);
+            };
+            check($at . 'a new record whose id another group took is checked like any new record',
+                ($new('2', 'Z9')['used'] ?? null) === false && $new('2', 'B7') === ['used' => true, 'record' => null]);
+            check($at . 'a new record whose id the own group took finds that record', $new('3', 'C3') === ['used' => true, 'record' => '3']);
+            // The group named with the request is not taken for the person's
+            // where their rights name another, or the request names none.
+            foreach ([null, 12] as $named) {
+                $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'B7'], 'NEW-1', 'reg', 351, 'alice', $named);
+                check($at . 'the request names ' . json_encode($named) . ' as the group: the record of another group is still not named (got ' . json_encode($r) . ')',
+                    $r === ['used' => true, 'record' => null]);
+            }
+            // One read of the group for a page's batch of lookups.
+            $GLOBALS['__RAW_READS'] = [];
+            $m = mk($G, 'alice');
+            $item = ['action' => 'unique-check', 'payload' => ['field' => 'spec', 'values' => ['spec' => 'Z9']]];
+            $r = $m->redcap_module_ajax('lookup-batch', ['items' => [$item, $item, $item]], 149, '1', 'reg', 351, 1, null, null, null, '', '', 'alice', 11);
+            check($at . 'three lookups of one page read the record\'s group once (got ' . json_encode([count($GLOBALS['__RAW_READS']), $r]) . ')',
+                count($GLOBALS['__RAW_READS']) === 1 && count($r['answers'] ?? []) === 3 && ($r['answers'][2]['used'] ?? null) === false);
+        }
+    }
+    $GLOBALS['__CONFINE'] = null;
+    $GLOBALS['__NO_DAG_COLUMN'] = false;
+    if ($TABLE) {
+        // The id of the group decides, so its name need not be readable.
+        \REDCap::$groups = [12 => 'site_b', 11 => ''];
+        $GLOBALS['__GID_OF'] = ['1' => '11'];
+        $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'alice', 11);
+        check('group clerk, the group\'s name cannot be read: still answered (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
+        $GLOBALS['__GID_OF'] = null;
+        \REDCap::$groups = [11 => 'site_a', 12 => 'site_b'];
+    }
+    $r = ask(mk($G, 'nogroup'), 'spec', ['spec' => 'B7'], '1', 'reg', 351, 'nogroup', null);
+    check('a clerk in no group is told which record holds the value', ($r['used'] ?? null) === true && ($r['record'] ?? null) === '2');
+    // The refusals say why, and which of the two it is.
+    $r = ask(mk($G, 'barred'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'barred', 11);
+    check('level 128, no access: refused, with the reason (got ' . json_encode($r) . ')',
+        $r === ['error' => 'not a checkable field', 'why' => 'you do not have access to every form this lookup reads']);
+    $r = ask(mk($G, 'later'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'later', 11);
+    check('a level no REDCap known here writes: refused, and the module is named as the cause (got ' . json_encode($r) . ')',
+        ($r['error'] ?? null) === 'not a checkable field' && strpos((string) ($r['why'] ?? ''), 'cannot read form rights as this version of REDCap writes them') !== false);
+    \REDCap::$rights['unread'] = ['forms' => 'broken', 'group_id' => 11];
+    $r = ask(mk($G, 'unread'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'unread', 11);
+    check('rights that cannot be read: refused, and not called a right the person lacks (got ' . json_encode($r) . ')',
+        $r === ['error' => 'not a checkable field', 'why' => 'your rights to the forms this lookup reads could not be read just now']);
+    if ($TABLE) {
+        // The table matches a record's name by its collation, as REDCap does:
+        // a page opened on "r2" shows record R2, which is in another group.
+        $R = $G + ['R2' => [351 => ['record_id' => 'R2', 'spec' => 'S9', 'redcap_data_access_group' => 'site_b']],
+                   'R3' => [351 => ['record_id' => 'R3', 'spec' => 'S8', 'redcap_data_access_group' => 'site_a']]];
+        $r = ask(mk($R, 'alice'), 'spec', ['spec' => 'Z9'], 'r2', 'reg', 351, 'alice', 11);
+        check('the record of another group, named in another letter case: refused (got ' . json_encode($r) . ')', ($r['error'] ?? null) === 'record not available');
+        $r = ask(mk($R, 'alice'), 'spec', ['spec' => 'Z9'], 'r3', 'reg', 351, 'alice', 11);
+        check('the record of the own group, named in another letter case: answered (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
+        // A record whose group rows of one event were left behind when it moved.
+        $GLOBALS['__GID_OF'] = ['1' => ['12', '11']];
+        $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'alice', 11);
+        check('a record with rows of two groups, the own one among them: answered (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
+        $GLOBALS['__GID_OF'] = ['1' => ['11', '12']];
+        $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'Z9'], '1', 'reg', 351, 'alice', 11);
+        check('...in either order (got ' . json_encode($r) . ')', ($r['used'] ?? null) === false);
+        $GLOBALS['__GID_OF'] = null;
+    }
+    // ---- 6c) what the second review of the group code found (2026-12-12) ----
+    // The record of another group is refused before anything saved in it is
+    // read: the branch of the rule was chosen first, on its saved values, so
+    // the two refusals told whether [born] of that record is on or after the
+    // year typed, and seven requests read it.
+    \REDCap::$rights['both'] = ['forms' => ['reg' => '130', 'lab' => '130'], 'group_id' => 11];
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'yr' => uvf('reg'), 'born' => uvf('lab'),
+        'spec' => uvf('reg', '@UVUNIQUE={"when":"[yr] <= [born]","message":"a"} @UVUNIQUE={"when":"[yr] = \'0\'","message":"b"}')];
+    $Y = $G;
+    $Y['2'][351]['born'] = '1987';
+    $Y['1'][351]['born'] = '1987';
+    foreach ([false, true] as $noColumn) {
+        $GLOBALS['__NO_DAG_COLUMN'] = $noColumn;
+        $yr = function ($rec, $yr) use ($Y) {
+            return mk($Y, 'both')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => 'Z9'], 'cond' => ['yr' => $yr]],
+                149, $rec, 'reg', 351, 1, null, null, null, '', '', 'both', 11);
+        };
+        $a = $yr('2', '1980');
+        $b = $yr('2', '1990');
+        check('a branched rule: the refusal does not tell whether a condition holds in a record of another group (got '
+            . json_encode([$a, $b]) . ')', $a === $b && ($a['error'] ?? null) === 'record not available');
+        if ($TABLE) {
+            check('...while the own group\'s record is read for its branch', ($yr('1', '1980')['used'] ?? null) === false && isset($yr('1', '1990')['error']));
+        }
+        $ghost = function ($yr) use ($Y) {
+            return mk($Y, 'ghost')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => 'Z9'], 'cond' => ['yr' => $yr]],
+                149, '2', 'reg', 351, 1, null, null, null, '', '', 'ghost', null);
+        };
+        \REDCap::$dictionary['born']['form_name'] = 'reg';      // on the page, which did not send it
+        check('...nor does it to a person whose rights cannot be read (got ' . json_encode([$ghost('1980'), $ghost('1990')]) . ')',
+            $ghost('1980') === $ghost('1990') && isset($ghost('1980')['error']));
+        \REDCap::$dictionary['born']['form_name'] = 'lab';
+    }
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE={"blockSave":"hard"}')];
+    // The framework's rights read fails and REDCap's own answers: the group
+    // comes from there with the form rights. Read as "in no group", it
+    // answered about every record, by name.
+    $GLOBALS['__RIGHTS_THROW'] = true;
+    $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'Z9'], '2', 'reg', 351, 'alice', null);
+    check('rights from the fallback: the record of another group is refused (got ' . json_encode($r) . ')', !isset($r['used']) && isset($r['why']));
+    $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'B7'], 'NEW-1', 'reg', 351, 'alice', null);
+    check('rights from the fallback: no record of another group is named (got ' . json_encode($r) . ')', ($r['record'] ?? null) === null);
+    $GLOBALS['__NO_DAG_COLUMN'] = false;
+    $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'C3'], '1', 'reg', 351, 'alice', null);
+    check('rights from the fallback: a record of the own group is answered (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true);
+    $r = ask(mk($G, 'ghost'), 'spec', ['spec' => 'B7'], '2', 'reg', 351, 'ghost', null);
+    check('no rights of any kind: refused, with the reason (got ' . json_encode($r) . ')',
+        $r === ['error' => 'not a checkable field', 'why' => 'your rights to the forms this lookup reads could not be read just now']);
+    $GLOBALS['__RIGHTS_THROW'] = false;
+    // Rights that do not say which group: the one the request names.
+    \REDCap::$rights['untold'] = ['forms' => ['reg' => '130', 'lab' => '128']];
+    $r = ask(mk($G, 'untold'), 'spec', ['spec' => 'Z9'], '2', 'reg', 351, 'untold', 11);
+    check('rights that do not say the group: the request does (got ' . json_encode($r) . ')', ($r['error'] ?? null) === 'record not available');
+    // Rights that say "in no group" hold, whatever group the request names:
+    // it may be the group of the record open.
+    foreach ([null, 11, 12] as $named) {
+        $r = ask(mk($G, 'nogroup'), 'spec', ['spec' => 'C3'], '2', 'reg', 351, 'nogroup', $named);
+        check('a person in no group, the request naming ' . json_encode($named) . ': answered, the record named (got ' . json_encode($r) . ')',
+            $r === ['used' => true, 'record' => '3'] || (!$TABLE && !$INDEX && ($r['used'] ?? null) === true));
+    }
+    if ($TABLE) {
+        // A record with rows of two groups counts as one of the caller's own
+        // group on both sides of the comparison, whichever row comes first.
+        \REDCap::$dictionary['spec'] = uvf('reg', '@UVUNIQUE={"scope":"dag"}');
+        foreach ([false, true] as $noColumn) {
+            $GLOBALS['__NO_DAG_COLUMN'] = $noColumn;
+            foreach ([['11', '12'], ['12', '11']] as $two) {
+                foreach (['1' => 'the record open', '3' => 'the holder'] as $rec => $what) {
+                    $GLOBALS['__GID_OF'] = [$rec => $two];
+                    $r = ask(mk($G, 'alice'), 'spec', ['spec' => 'C3'], '1', 'reg', 351, 'alice', 11);
+                    check('"scope":"dag", ' . $what . ' with rows of groups ' . implode(', ', $two) . ($noColumn ? ', no group column' : '')
+                        . ': a value the group holds is used (got ' . json_encode($r) . ')', $r === ['used' => true, 'record' => '3']);
+                }
+            }
+        }
+        $GLOBALS['__GID_OF'] = null;
+        // The audit's read is shared by its rules: one that looks in the
+        // group must not take records whose groups were not read for records
+        // in no group, and log nothing.
+        $GLOBALS['__NO_DAG_COLUMN'] = true;
+        if (!$INDEX) {
+            $GLOBALS['__ONE_RECORD_READS'] = true;
+            $D = $G;
+            $D['1'][351]['spec'] = 'C3';
+            $m = mk($D, 'alice');
+            $m->redcap_save_record(149, '1', 'reg', 351, 11, null, null, 1);
+            check('the audit with the groups unread says the value was not checked (got ' . json_encode(array_column($m->logCalls, 0)) . ')',
+                count($m->logCalls) > 0);
+            $GLOBALS['__ONE_RECORD_READS'] = false;
+        }
+        \REDCap::$dictionary['spec'] = uvf('reg', '@UVUNIQUE={"blockSave":"hard"}');
+    }
+    $GLOBALS['__NO_DAG_COLUMN'] = false;
+    $GLOBALS['__TEST_USER'] = 'barred';
+    $r = mk($G, 'barred')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => 'Z9']],
+        149, '1', 'reg', 351, 1, 'hash', null, null, '', '', 'barred', 11);
+    check('a signed-in person on a survey page gets no reason (got ' . json_encode($r) . ')', isset($r['error']) && !isset($r['why']));
+    $GLOBALS['__TEST_USER'] = 'alice';
+    $r = mk($G, 'alice')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => 'Z9']],
+        149, '2', 'reg', 351, 1, 'hash', null, null, '', '', 'alice', 11);
+    check('...nor why the record of another group is refused (got ' . json_encode($r) . ')', $r === ['error' => 'record not available']);
     \REDCap::$groups = [];
 
     // ---- 7) a survey lookup asks its read budget before any read (UNQ-5 of 2026-11-13) -

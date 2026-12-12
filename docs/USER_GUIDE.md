@@ -1039,7 +1039,8 @@ every rule over every saved record. It works only after an administrator has
 turned on `scan-system-enable-durable` and the project has turned on
 `scan-enable-durable`; until then it shows a notice and reads nothing. To start
 a scan, follow one, read its findings or download them you need design rights,
-Full Data Set export rights, and access to every instrument the scan reads.
+Full Data Set export rights (on every instrument, where REDCap sets them per
+instrument), and access to every instrument the scan reads.
 
 Press "Start a scan" and keep the page open. The page drives the scan in
 batches of a few seconds and names each phase as it goes. Closing the page

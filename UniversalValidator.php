@@ -1750,7 +1750,7 @@ class UniversalValidator extends AbstractExternalModule
     private $existsLookupMemo = [];
 
     /**
-     * @var array serialize([getData parameters, user]) => ['params' => them, 'data' => the read]:
+     * @var array serialize([getData parameters, user]) => ['params' => them, 'data' => the read, 'told' => dataWithGroups]:
      * the full reads of rules that copy values ("return"), kept for the request
      * (existsFullRead)
      */
@@ -1763,17 +1763,19 @@ class UniversalValidator extends AbstractExternalModule
      * parameters and signed-in user (REDCap may confine a user's reads to
      * their group) instead, and each save of a record of that project
      * re-reads that record into it (refreshExistsReads), so a later lookup
-     * sees what was saved since. A read that fails is not kept.
+     * sees what was saved since. A read that fails is not kept. $must and
+     * $told are dataWithGroups's, also for a read another rule asked for.
      */
-    private function existsFullRead(array $params)
+    private function existsFullRead(array $params, $must = false, &$told = null)
     {
         $k = serialize([$params, $this->currentUsername()]);
         if (!isset($this->existsReads[$k])) {
-            $data = \REDCap::getData($params);
+            $data = $this->dataWithGroups($params, false, $told);
             if (!is_array($data)) return $data;
-            $this->existsReads[$k] = ['params' => $params, 'data' => $data];
+            $this->existsReads[$k] = ['params' => $params, 'data' => $data, 'told' => $told];
         }
-        return $this->existsReads[$k]['data'];
+        $told = $this->existsReads[$k]['told'];
+        return ($must && !$told) ? false : $this->existsReads[$k]['data'];
     }
 
     /**
@@ -1795,7 +1797,7 @@ class UniversalValidator extends AbstractExternalModule
             $params = $this->existsReads[$k]['params'];
             if ((int) $params['project_id'] !== (int) $pid) continue;
             try {
-                $fresh = \REDCap::getData(['records' => [(string) $record]] + $params);
+                $fresh = $this->dataWithGroups(['records' => [(string) $record]] + $params, $this->existsReads[$k]['told']);
             } catch (\Throwable $e) {
                 $fresh = null;
             }
@@ -1916,6 +1918,8 @@ class UniversalValidator extends AbstractExternalModule
             || count($spec['target']) > ($spec['in'] === 'record' ? 0 : 1))) ? $prefer : null;
         $beyond = false;
         $beyondWhy = $unknown + ['why' => self::EXISTS_BEYOND_GROUP_WHY];
+        // Whether the answer turns on the group of each entry (dataWithGroups).
+        $byGroup = $scope === 'dag' || $spec['judgeIn'] !== null;
         try {
             if ($spec['in'] === 'record') {
                 $pk = $this->recordIdFieldOf($pid);
@@ -1926,8 +1930,8 @@ class UniversalValidator extends AbstractExternalModule
                 // a survey cannot tell "saved, but filtered" from "absent" by
                 // how many reads its answer took.
                 $read = $spec['where'] === null ? [$pk] : array_values(array_unique(array_merge([$pk], $spec['where']['fields'])));
-                $data = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => [$value],
-                                          'fields' => $read, 'exportDataAccessGroups' => true]);
+                $data = $this->dataWithGroups(['project_id' => $pid, 'return_format' => 'array', 'records' => [$value],
+                                               'fields' => $read, 'exportDataAccessGroups' => true], $byGroup);
                 if (!is_array($data)) return $unknown;
                 $ids = [];
                 foreach ($data as $rec => $node) {
@@ -1965,8 +1969,8 @@ class UniversalValidator extends AbstractExternalModule
                     // With "where", one read of every record's ID and "where"
                     // values, whatever it finds (recordRowsOf).
                     $rows = $spec['where'] === null ? null
-                        : $this->recordRowsOf($pid, $spec['where']['fields'], $this->fullReadGate($pid, $opts));
-                    $all = $spec['where'] === null ? $this->recordIdsOf($pid, $this->fullReadGate($pid, $opts))
+                        : $this->recordRowsOf($pid, $spec['where']['fields'], $this->fullReadGate($pid, $opts), $byGroup);
+                    $all = $spec['where'] === null ? $this->recordIdsOf($pid, $this->fullReadGate($pid, $opts), $byGroup)
                         : ($rows === null ? null : self::recordIdsIn($rows));
                     if ($all === null) return $unknown + ['why' => 'the record IDs could not be read just now'];
                     if ($spec['where'] === null) {
@@ -2034,13 +2038,13 @@ class UniversalValidator extends AbstractExternalModule
                 $fl = self::collisionFilterLogic(array_keys($spec['target']), $spec['target'], $spec['fold'], $spec['marks']);
                 if ($fl !== null) {
                     try {
-                        $n = \REDCap::getData($params + ['filterLogic' => $fl]);
+                        $n = $this->dataWithGroups($params + ['filterLogic' => $fl], $byGroup);
                         if (is_array($n) && $spec['where'] !== null && $n) {
                             // A filtered read may leave out the rows "where" needs
                             // (the event row beside a matching repeat instance), so
                             // it only names the candidate records: they are read
                             // again whole, and that read decides.
-                            $n = \REDCap::getData($params + ['records' => array_map('strval', array_keys($n))]);
+                            $n = $this->dataWithGroups($params + ['records' => array_map('strval', array_keys($n))], $byGroup);
                         }
                         $hit = is_array($n) ? self::existsMatchIn($n, $spec, $scope, $dag, $prefer) : null;
                         if ($hit !== null) return ['state' => 'found'] + $hit;
@@ -2050,7 +2054,7 @@ class UniversalValidator extends AbstractExternalModule
                     }
                 }
             }
-            $data = $spec['returns'] ? $this->existsFullRead($params) : \REDCap::getData($params);
+            $data = $spec['returns'] ? $this->existsFullRead($params, $byGroup, $told) : $this->dataWithGroups($params, $byGroup, $told);
             if (!is_array($data)) return $unknown;
             $filtered = false;
             if ($spec['returns']) {
@@ -2067,7 +2071,7 @@ class UniversalValidator extends AbstractExternalModule
             if ($beyond) return $beyondWhy;
             // The read just made is the evidence of what this request can see
             // there; it spares existsMiss a second read of that project.
-            if (!empty($opts['foreign'])) $this->noteGroupsSeen($pid, $data, false);
+            if (!empty($opts['foreign'])) $this->noteGroupsSeen($pid, $data, false, $told);
             return self::existsFilteredMiss($this->existsMiss($pid, $scope, $opts, $dag), $filtered);
         } catch (\Throwable $e) {
             return $unknown;
@@ -2164,8 +2168,8 @@ class UniversalValidator extends AbstractExternalModule
         $beyondWhy = ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => self::EXISTS_BEYOND_GROUP_WHY];
         $more = array_values(array_filter($cands, function ($r) use ($ids) { return !array_key_exists($r, $ids); }));
         if (!$more) return $beyond ? $beyondWhy : self::existsFilteredMiss($notFound, $filtered);
-        $data = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => $more,
-                                  'fields' => $read, 'exportDataAccessGroups' => true]);
+        $data = $this->dataWithGroups(['project_id' => $pid, 'return_format' => 'array', 'records' => $more,
+                                       'fields' => $read, 'exportDataAccessGroups' => true], $scope === 'dag' || $spec['judgeIn'] !== null);
         if (!is_array($data)) return ['state' => 'unknown', 'record' => null, 'dag' => null];
         $got = self::recordIdsIn($data);
         $mark = $spec['recordMark'];
@@ -2268,7 +2272,7 @@ class UniversalValidator extends AbstractExternalModule
         }
         if ($callerDag === null && !$foreign) return $notFound;
         $seen = $this->readShows($pid, function ($g) use ($callerDag, $foreign) {
-            return ($foreign && $callerDag === null) || $g !== $callerDag;
+            return ($foreign && $callerDag === null) || ($g !== false && $g !== $callerDag);
         }, $gate);
         if ($seen) return $notFound;
         return ['state' => 'unknown', 'record' => null, 'dag' => null,
@@ -2278,7 +2282,7 @@ class UniversalValidator extends AbstractExternalModule
 
     /**
      * Whether a read made by this request shows a record whose Data Access
-     * Group (null = none) passes $want. Reads already made count
+     * Group (null = none, false = not known) passes $want. Reads already made count
      * (noteGroupsSeen); when none of them answers, the record-ID field of the
      * project is read once per request, but only when $gate (if given)
      * allows it. A failed or refused read answers false: there is then no
@@ -2291,7 +2295,7 @@ class UniversalValidator extends AbstractExternalModule
         }
         if (!empty($this->groupVisibilityRead[$pid])) return false;   // every record ID is already in hand
         if ($this->recordIdsOf($pid, $gate) === null) return false;
-        foreach ($this->groupVisibility[$pid] as $g) {
+        foreach (isset($this->groupVisibility[$pid]) ? $this->groupVisibility[$pid] : [] as $g) {
             if ($want($g)) return true;
         }
         return false;
@@ -2300,30 +2304,36 @@ class UniversalValidator extends AbstractExternalModule
     /**
      * Every record ID of project $pid => its Data Access Group (null = none),
      * read once per request (a failed read is not repeated); null when $gate
-     * refuses the read or it fails. The read also counts as evidence for
-     * readShows.
+     * refuses the read or it fails, or with $must when the groups could not
+     * be read. The read also counts as evidence for readShows.
      */
-    private function recordIdsOf($pid, ?callable $gate = null)
+    private function recordIdsOf($pid, ?callable $gate = null, $must = false)
     {
-        if (array_key_exists((int) $pid, $this->recordIds)) return $this->recordIds[(int) $pid];
+        if (array_key_exists((int) $pid, $this->recordIds)) return self::keptRead($this->recordIds[(int) $pid], $must);
         if ($gate !== null && !call_user_func($gate)) return null;
         $this->recordIds[(int) $pid] = null;
         $this->groupVisibilityRead[$pid] = true;
         try {
             $pk = $this->recordIdFieldOf($pid);
             if ($pk === '') return null;
-            $data = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'fields' => [$pk],
-                                      'exportDataAccessGroups' => true]);
+            $data = $this->dataWithGroups(['project_id' => $pid, 'return_format' => 'array', 'fields' => [$pk],
+                                           'exportDataAccessGroups' => true], false, $told);
             if (!is_array($data)) return null;
-            $this->noteGroupsSeen($pid, $data, true);
+            $this->noteGroupsSeen($pid, $data, true, $told);
             $ids = [];
             foreach ($data as $rec => $node) {
                 if (is_array($node)) $ids[(string) $rec] = self::dagOfRecordNode($node);
             }
-            return $this->recordIds[(int) $pid] = $ids;
+            return self::keptRead($this->recordIds[(int) $pid] = [$ids, $told], $must);
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /** A read of recordIdsOf or recordRowsOf as kept ([read, $told of dataWithGroups], null for one that failed); null with $must and groups not read. */
+    private static function keptRead($kept, $must)
+    {
+        return ($kept === null || ($must && !$kept[1])) ? null : $kept[0];
     }
 
     /** @var array pid => record ID => DAG, or null for a read that failed (recordIdsOf) */
@@ -2334,30 +2344,30 @@ class UniversalValidator extends AbstractExternalModule
      * record-ID lookup's "where" fields), in one read under $gate, as
      * recordIdsOf reads the IDs alone: it notes the groups the read shows,
      * and is kept for the request per field list. Null when the gate refuses
-     * or the read fails.
+     * or the read fails, or with $must when the groups could not be read.
      */
-    private function recordRowsOf($pid, array $fields, ?callable $gate = null)
+    private function recordRowsOf($pid, array $fields, ?callable $gate = null, $must = false)
     {
         $k = (int) $pid . "\0" . implode(',', $fields);
-        if (array_key_exists($k, $this->recordRows)) return $this->recordRows[$k];
+        if (array_key_exists($k, $this->recordRows)) return self::keptRead($this->recordRows[$k], $must);
         if ($gate !== null && !call_user_func($gate)) return null;
         $this->recordRows[$k] = null;
         $this->groupVisibilityRead[$pid] = true;
         try {
             $pk = $this->recordIdFieldOf($pid);
             if ($pk === '') return null;
-            $data = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array',
-                                      'fields' => array_values(array_unique(array_merge([$pk], $fields))),
-                                      'exportDataAccessGroups' => true]);
+            $data = $this->dataWithGroups(['project_id' => $pid, 'return_format' => 'array',
+                                           'fields' => array_values(array_unique(array_merge([$pk], $fields))),
+                                           'exportDataAccessGroups' => true], false, $told);
             if (!is_array($data)) return null;
-            $this->noteGroupsSeen($pid, $data, true);
-            return $this->recordRows[$k] = $data;
+            $this->noteGroupsSeen($pid, $data, true, $told);
+            return self::keptRead($this->recordRows[$k] = [$data, $told], $must);
         } catch (\Throwable $e) {
             return null;
         }
     }
 
-    /** @var array "pid\0fields" => a getData read, or null for one that failed (recordRowsOf) */
+    /** @var array "pid\0fields" => [a getData read, whether its groups are known], or null for one that failed (recordRowsOf) */
     private $recordRows = [];
 
     /** Record ID => DAG of the records in a getData read. */
@@ -2431,15 +2441,18 @@ class UniversalValidator extends AbstractExternalModule
     /**
      * Remember the Data Access Groups (null = none) of the records one read of
      * project $pid returned. $all: the read was every record ID, so readShows
-     * has nothing more to read.
+     * has nothing more to read. $told false (dataWithGroups): a record with no
+     * group may be in any, and is no sign of a record outside the caller's
+     * (false).
      */
-    private function noteGroupsSeen($pid, array $data, $all)
+    private function noteGroupsSeen($pid, array $data, $all, $told = true)
     {
         if (!isset($this->groupVisibility[$pid])) $this->groupVisibility[$pid] = [];
         foreach ($data as $node) {
             if (!is_array($node)) continue;
             $g = self::dagOfRecordNode($node);
-            $this->groupVisibility[$pid][$g === null ? '' : 'g' . $g] = $g;
+            if ($g === null && !$told) $g = false;
+            $this->groupVisibility[$pid][$g === false ? '?' : ($g === null ? '' : 'g' . $g)] = $g;
         }
         if ($all) $this->groupVisibilityRead[$pid] = true;
     }
@@ -2868,7 +2881,8 @@ class UniversalValidator extends AbstractExternalModule
             if ($t !== null) return $t;
         }
         try {
-            $ids = $this->recordIdsOf($pid);
+            // Every record with its group, so the chunks below need not ask again.
+            $ids = $this->recordIdsOf($pid, null, true);
             if ($ids === null) return false;
             $idx = [];
             if ($in === 'record' && $where === null) {
@@ -2891,7 +2905,6 @@ class UniversalValidator extends AbstractExternalModule
             foreach (array_chunk(array_map('strval', array_keys($ids)), $chunkSize) as $chunk) {
                 $data = \REDCap::getData($params + ['records' => $chunk]);
                 if (!is_array($data)) return false;
-                if ($foreign) $this->noteGroupsSeen($pid, $data, false);
                 if ($in === 'record') {
                     // Every record ID is in the index; a record whose rows all
                     // fail (or that has no row in "event") is kept as failing.
@@ -2911,7 +2924,7 @@ class UniversalValidator extends AbstractExternalModule
                 } else {
                     foreach ($data as $rec => $node) {
                         if (!is_array($node)) continue;
-                        $rdag = self::dagOfRecordNode($node);
+                        $rdag = isset($ids[$rec]) ? $ids[$rec] : null;
                         foreach (self::recordContexts($node) as $ctx) {
                             if ($event !== null && (string) $ctx['event_id'] !== (string) $event) continue;
                             $parts = [];
@@ -2998,20 +3011,8 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function tableGroupsOf($pid)
     {
-        $ids = [];
-        $ok = $this->fieldValues()->eachRow($pid, '__GROUPID__', null, function ($rec, $evt, $v) use (&$ids) {
-            if ($v !== '') $ids[$rec] = $v;
-        });
-        if (!$ok) return null;
-        $names = [];
-        foreach (array_unique(array_values($ids)) as $gid) {
-            $nm = ScanPageView::dagNameOf($gid);
-            if ($nm === null) return null;
-            $names[$gid] = $nm;
-        }
-        $out = [];
-        foreach ($ids as $rec => $gid) $out[$rec] = $names[$gid];
-        return $out;
+        $groups = $this->groupNamesOf($pid);
+        return ($groups === null || in_array(null, $groups, true)) ? null : $groups;
     }
 
     /**
@@ -3074,6 +3075,9 @@ class UniversalValidator extends AbstractExternalModule
     const CROSS_UNAVAILABLE = 'project %d cannot be searched from this project. It must have this module enabled and '
         . 'list this project, with every field this lookup searches or filters on, under "Projects that may look up '
         . 'values here" in its module settings, and an "event" must be one of its unique event names.';
+
+    /** Why a caller is refused when what they may do could not be read (LiveLookups::signedInCaller). */
+    const RIGHTS_UNREAD_WHY = 'your rights to the forms this lookup reads could not be read just now';
 
     /**
      * What a live lookup answers staff when a "when" of the field's rule was
@@ -3419,8 +3423,9 @@ class UniversalValidator extends AbstractExternalModule
     /**
      * The signed-in user's rights in project $pid from the framework's
      * project-scoped read ONLY: ['forms' => form => level, or true for every
-     * form (an administrator), 'group' => group id or null], or null when
-     * there is no user, no rights row, or the row has expired.
+     * form (an administrator), 'group' => group id or null, 'groupTold' =>
+     * whether the rights say which group], or null when there is no user, no
+     * rights row, or the row has expired.
      *
      * Never \REDCap::getUserRights(): it answers for the project of the
      * request whatever project is meant, so a fallback to it would grant this
@@ -3434,7 +3439,7 @@ class UniversalValidator extends AbstractExternalModule
         try {
             $u = is_callable([$this, 'getUser']) ? $this->getUser() : null;
             if ($u && ScanPageView::isAdministrator($u)) {
-                $out = ['forms' => true, 'group' => null];
+                $out = ['forms' => true, 'group' => null, 'groupTold' => true];
             } elseif ($u && is_callable([$u, 'getRights'])) {
                 $r = $u->getRights($pid);
                 if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
@@ -3443,7 +3448,7 @@ class UniversalValidator extends AbstractExternalModule
                     // REDCap ends access ON the expiration date.
                     if ($exp === '' || $exp > date('Y-m-d')) {
                         $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
-                        $out = ['forms' => $r['forms'], 'group' => $g];
+                        $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
                     }
                 }
             }
@@ -3454,6 +3459,33 @@ class UniversalValidator extends AbstractExternalModule
             $this->crossReadFailed[$pid] = true;
         }
         return $this->rightsIn[$pid] = $out;
+    }
+
+    /**
+     * The Data Access Group a person's own rights in $pid name: ['told' =>
+     * whether they say, 'group' => its id or null], or null when no rights of
+     * theirs can be read. $user stands in where the request has no framework
+     * user. For this project \REDCap::getUserRights is asked too, as
+     * userFormRights does: form rights read there and a group that is not
+     * would lift every limit of the group.
+     */
+    private function groupOfPerson($pid, $user = null)
+    {
+        $r = $this->userRightsIn($pid);
+        if ($r !== null) return ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        $name = $this->currentUsername();
+        if ($name === null) $name = $user;
+        if ($name === null || $name === '' || $this->isOtherProject($pid)) return null;
+        try {
+            if (!is_callable(['\REDCap', 'getUserRights'])) return null;
+            $row = self::rightsRowOf(\REDCap::getUserRights((string) $name), $name);
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::groupOfPerson');
+            return null;
+        }
+        if ($row === null) return null;
+        $g = (isset($row['group_id']) && is_scalar($row['group_id'])) ? (string) $row['group_id'] : '';
+        return ['told' => array_key_exists('group_id', $row), 'group' => $g === '' ? null : $g];
     }
 
     /** REDCap's \Project for $pid, once per request, or null. */
@@ -3908,8 +3940,146 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * What the data table says of one record: 'found', whether it is saved,
+     * and 'groups', the ids of its Data Access Group ("__GROUPID__" rows, one
+     * per event, the same id as a rule; [] for a record in no group). Null
+     * when the table cannot be read. The table matches a record's name by its
+     * collation, as REDCap does: "r2" is the saved record R2.
+     *
+     * @return array|null
+     */
+    private function savedRecordGroups($pid, $record)
+    {
+        $pk = $this->recordIdFieldOf($pid);
+        if ($pk === '') return null;
+        $rows = $this->fieldValues()->rowsOf($pid, ['__GROUPID__', $pk], [(string) $record]);
+        if ($rows === null) return null;
+        $groups = [];
+        foreach ($rows as $r) {
+            if ($r[2] === '__GROUPID__' && $r[3] !== '') $groups[$r[3]] = true;
+        }
+        return ['found' => (bool) $rows, 'groups' => array_map('strval', array_keys($groups))];
+    }
+
+    /**
+     * \REDCap::getData($params), asked for with exportDataAccessGroups, with
+     * the group on each record.
+     *
+     * Whether REDCap gives the group column to a person who is in a group
+     * themselves is not documented. Where no record of the answer has it, the
+     * groups are read from the records' "__GROUPID__" rows in the data table
+     * (beyondReachNodes does the same). Without them every record looked to be
+     * in no group: "scope":"dag" called a value the group holds unused, and
+     * an entry of the person's own group was taken for another's.
+     *
+     * $must: the answer turns on the groups, so false where they cannot be
+     * read. Otherwise the records come back without them, and a record whose
+     * group is not known is named to nobody. $told is then false: for a read
+     * that is kept, or that counts as evidence of which groups it showed.
+     *
+     * @return array|mixed what getData gave, false when $must and unread
+     */
+    private function dataWithGroups(array $params, $must = false, &$told = null)
+    {
+        $told = true;
+        $data = \REDCap::getData($params);
+        $pid = (int) $params['project_id'];
+        if (!is_array($data) || !$data || !$this->callerInGroup($pid)) return $data;
+        foreach ($data as $node) {
+            if (!is_array($node)) continue;
+            foreach (self::rowNodes($node) as $row) {
+                if (array_key_exists('redcap_data_access_group', $row)) return $data;
+            }
+        }
+        $groups = $this->groupNamesOf($pid, (isset($params['records']) || count($data) <= self::GROUPS_BY_RECORD) ? array_keys($data) : null);
+        foreach ($groups === null ? [] : $groups as $rec => $name) {
+            if (!isset($data[$rec]) || !is_array($data[$rec])) continue;
+            if ($name === null) $told = false;
+            else $data[$rec] = self::nodeInGroup($data[$rec], $name);
+        }
+        if ($groups === null) $told = false;
+        return ($must && !$told) ? false : $data;
+    }
+
+    /** Records up to which the groups of a whole-project read are read by record, not in one pass over the project. */
+    const GROUPS_BY_RECORD = 500;
+
+    /**
+     * Record => unique name of its Data Access Group, from the data table's
+     * "__GROUPID__" rows (one per event, the group's id): null for a name
+     * that cannot be read, and a record in no group is not listed. Of the
+     * records named, or with null of the whole project, in one statement
+     * that is read row by row. Null when the table cannot be read.
+     *
+     * REDCap writes one group into every row of a record. Where the rows
+     * disagree (a move that stopped half way), a record of the caller's own
+     * group is theirs, on both sides of every comparison: taken from
+     * whichever row came last, a value the group holds was called unused.
+     */
+    private function groupNamesOf($pid, ?array $records = null)
+    {
+        $p = $this->currentUsername() === null ? null : $this->groupOfPerson($pid);
+        $mine = $p === null ? null : $p['group'];
+        $ids = [];
+        $take = function ($rec, $gid) use (&$ids, $mine) {
+            if ($gid !== '' && !($mine !== null && isset($ids[$rec]) && $ids[$rec] === $mine)) $ids[$rec] = $gid;
+        };
+        if ($records !== null) {
+            $rows = $this->fieldValues()->rowsOf($pid, ['__GROUPID__'], $records);
+            if ($rows === null) return null;
+            foreach ($rows as $r) $take($r[0], $r[3]);
+        } elseif (!$this->fieldValues()->eachRow($pid, '__GROUPID__', null, function ($rec, $evt, $v) use ($take) { $take($rec, $v); })) {
+            return null;
+        }
+        // Group names are read for the project of the request; another
+        // project's from its own list.
+        $other = $this->isOtherProject($pid);
+        $names = [];
+        foreach ($ids as $rec => $gid) {
+            if (!array_key_exists($gid, $names)) $names[$gid] = $other ? $this->groupNameIn($pid, $gid) : ScanPageView::dagNameOf($gid);
+            $ids[$rec] = $names[$gid];
+        }
+        return $ids;
+    }
+
+    /** A record node of getData with $group in its first row, where dagOfRecordNode reads it. */
+    private static function nodeInGroup(array $node, $group)
+    {
+        foreach ($node as $k => $row) {
+            if ($k === 'repeat_instances' || !is_array($row)) continue;
+            $node[$k]['redcap_data_access_group'] = $group;
+            return $node;
+        }
+        foreach ((isset($node['repeat_instances']) && is_array($node['repeat_instances'])) ? $node['repeat_instances'] : [] as $evt => $byInstr) {
+            foreach (is_array($byInstr) ? $byInstr : [] as $instr => $byInst) {
+                foreach (is_array($byInst) ? $byInst : [] as $inst => $row) {
+                    if (!is_array($row)) continue;
+                    $node['repeat_instances'][$evt][$instr][$inst]['redcap_data_access_group'] = $group;
+                    return $node;
+                }
+            }
+        }
+        return $node;
+    }
+
+    /** Whether $pid is known to be another project than the one this request is for. */
+    private function isOtherProject($pid)
+    {
+        $current = null;
+        try {
+            $current = $this->getProjectId();
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::isOtherProject');
+        }
+        return $current !== null && $current !== '' && (int) $current !== (int) $pid;
+    }
+
+    /**
      * The saved record's DAG: ['found' => bool, 'dag' => ?string], or false
      * when it could not be read. 'found' false is a record not saved yet.
+     * The group is told as that of the records it is compared with is
+     * (dataWithGroups): told another way for one side only, it would match no
+     * record, and a value held in the group would be called unused.
      */
     private function recordDagOf($pid, $record)
     {
@@ -3917,8 +4087,8 @@ class UniversalValidator extends AbstractExternalModule
         $pk = $this->recordIdFieldOf($pid);
         if ($pk === '') return false;
         try {
-            $data = \REDCap::getData(['project_id' => $pid, 'return_format' => 'array', 'records' => [(string) $record],
-                                      'fields' => [$pk], 'exportDataAccessGroups' => true]);
+            $data = $this->dataWithGroups(['project_id' => $pid, 'return_format' => 'array', 'records' => [(string) $record],
+                                           'fields' => [$pk], 'exportDataAccessGroups' => true], true);
             if (!is_array($data)) return false;
             foreach ($data as $rec => $node) {
                 if ((string) $rec === (string) $record && is_array($node)) {
@@ -8425,7 +8595,8 @@ class UniversalValidator extends AbstractExternalModule
     {
         if (!is_string($instrument) || $instrument === '') return false;
         $rights = $this->userFormRights($pid);
-        if (is_array($rights) && isset($rights[$instrument]) && (string) $rights[$instrument] === '2') return true;
+        $right = (is_array($rights) && isset($rights[$instrument])) ? $rights[$instrument] : null;
+        if (ScanPageView::formLevelReads($right) && !ScanPageView::formLevelEdits($right)) return true;
         $db = new Scan\ModuleDb($this);
         try {
             $r = $db->select('SELECT 1 FROM redcap_locking_data WHERE project_id = ? AND record = ? AND event_id = ?'
@@ -8466,8 +8637,7 @@ class UniversalValidator extends AbstractExternalModule
         // responses" right opens it for editing, which reloads the page with
         // editresp in its address. Wrongly taken as read only, the page
         // fills nothing and the save still writes the values.
-        $right = (is_array($rights) && isset($rights[$instrument])) ? (string) $rights[$instrument] : null;
-        $editing = !empty($_GET['editresp']) && ($right === null || $right === '3');
+        $editing = !empty($_GET['editresp']) && ($right === null || ScanPageView::formLevelEditsResponses($right));
         if (!$editing) {
             try {
                 $r = $db->select('SELECT 1 FROM redcap_surveys s'
@@ -9457,9 +9627,8 @@ class UniversalValidator extends AbstractExternalModule
                 // An administrator reads every instrument, so there is no map
                 // to consult and nothing to bar.
                 if (!$allForms && !array_key_exists($form, $forms)) continue;   // no entry -> no
-                // REDCap form rights: 1 view/edit, 2 read-only and 3 edit survey
-                // responses imply the user can read the form; any other value
-                // does not (ScanPageView::FORM_READ_LEVELS).
+                // A level that lets the user read the form, in either of the
+                // ways REDCap writes one (ScanPageView::FORM_LEVELS).
                 if (!$allForms && !ScanPageView::formLevelReads($forms[$form])) continue;
                 $out[$f] = true;
             }
@@ -9540,20 +9709,28 @@ class UniversalValidator extends AbstractExternalModule
         //    the project of the REQUEST whatever $pid is, so it is not asked
         //    about any other project (rights elsewhere: userRightsIn()).
         try {
-            $current = null;
-            try { $current = $this->getProjectId(); } catch (\Throwable $e) { Faults::swallow($e, 'UniversalValidator::userFormRights'); }
-            if ($current !== null && $current !== '' && (int) $current !== (int) $pid) return null;
+            if ($this->isOtherProject($pid)) return null;
             if (is_callable(['\REDCap', 'getUserRights'])) {
-                $all = \REDCap::getUserRights();
-                if (is_array($all) && isset($all[$user]) && is_array($all[$user])
-                    && isset($all[$user]['forms']) && is_array($all[$user]['forms'])) {
-                    return $all[$user]['forms'];
-                }
+                $row = self::rightsRowOf(\REDCap::getUserRights(), $user);
+                if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
         }
         return null;   // fail closed
+    }
+
+    /**
+     * One person's row of \REDCap::getUserRights(), or null. REDCap keys it
+     * by the username in lower case, however the person signed in.
+     */
+    private static function rightsRowOf($all, $user)
+    {
+        if (!is_array($all)) return null;
+        foreach ([(string) $user, strtolower((string) $user)] as $name) {
+            if (isset($all[$name]) && is_array($all[$name])) return $all[$name];
+        }
+        return null;
     }
 
     /**
@@ -9615,8 +9792,7 @@ class UniversalValidator extends AbstractExternalModule
      * Whether this reader may read $form, from REDCap's own per-instrument
      * rights. Fails CLOSED at every step.
      *
-     * REDCap's levels: 0 no access; 1 view/edit, 2 read-only and 3 edit survey
-     * responses all imply the form can be read. A form with NO entry is not an
+     * What a level gives is ScanPageView::FORM_LEVELS. A form with NO entry is not an
      * unrestricted form - it is a form the rights row says nothing about, and
      * saying nothing is not granting.
      */
@@ -9629,7 +9805,7 @@ class UniversalValidator extends AbstractExternalModule
         if ($rights === true) return true;
         if (!is_array($rights)) return false;                  // unestablished -> clears nothing
         if (!array_key_exists($form, $rights)) return false;   // no entry -> no
-        return ScanPageView::formLevelReads($rights[$form]);   // 1, 2 or 3 only (SEC-1)
+        return ScanPageView::formLevelReads($rights[$form]);   // read only or more, nothing unknown (SEC-1)
     }
 
     /**
@@ -14829,7 +15005,7 @@ class UniversalValidator extends AbstractExternalModule
      */
     const SCAN_MEMOS = [
         'ddCache', 'hmacKey', 'existsIndexes', 'groupVisibility', 'groupVisibilityRead', 'existsLookupMemo',
-        'existsReads', 'recordIds', 'recordRows', 'crossConsents', 'projectObjects', 'rightsIn',
+        'existsReads', 'recordIds', 'recordRows', 'crossConsents', 'projectObjects', 'rightsIn', 'groupRefusals',
         'crossReadFailed', 'configUnread', 'missingCodesMemo', 'crossIds', 'crossBudgetFailSaid',
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
@@ -15361,7 +15537,7 @@ class UniversalValidator extends AbstractExternalModule
                                                $excludeRecord, $eventOnly, $via, $codes);
             if ($cand === null) return [false];
             if (!$cand) return [true, null];
-            $data = \REDCap::getData($params + ['records' => $cand]);
+            $data = $this->dataWithGroups($params + ['records' => $cand], $scope === 'dag');
             if (!is_array($data)) return [true, false];
             $hit = self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also);
             if ($hit !== null) return [true, $hit];
@@ -15419,7 +15595,7 @@ class UniversalValidator extends AbstractExternalModule
             $fl = self::collisionFilterLogic($need, $target, $fold, $marks, $also);
             if ($fl !== null) {
                 try {
-                    $n = \REDCap::getData($params + ['filterLogic' => $fl]);
+                    $n = $this->dataWithGroups($params + ['filterLogic' => $fl], $scope === 'dag');
                     if (is_array($n)) {
                         $hit = self::collisionIn($n, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also);
                         if ($hit !== null) return $hit;
@@ -15430,12 +15606,12 @@ class UniversalValidator extends AbstractExternalModule
                 }
             }
         }
-        $shared = $this->sharedCollisionRead($params);
+        $shared = $this->sharedCollisionRead($params, $scope === 'dag');
         if ($shared !== null) {
             if ($shared === false) return false;
             return $settle($this->collisionInShared($shared, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also));
         }
-        $data = \REDCap::getData($params);
+        $data = $this->dataWithGroups($params, $scope === 'dag');
         if (!is_array($data)) return false;
         return $settle(self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also));
     }
@@ -15500,16 +15676,12 @@ class UniversalValidator extends AbstractExternalModule
         if ($rows === null) return false;
         // A record with no row of the fields holds nothing: no group to read.
         if (!$rows) return [];
-        $groups = $fv->rowsOf($pid, ['__GROUPID__'], $records);
-        if ($groups === null) return false;
+        $dagOf = $this->groupNamesOf($pid, $records);
+        if ($dagOf === null) return false;
         // "record IN (...)" goes by the table's collation: only the records named count.
         $want = array_flip(array_map('strval', $records));
-        $dagOf = [];
-        foreach ($groups as $g) {
-            if (!isset($want[$g[0]]) || $g[3] === '') continue;
-            $name = ScanPageView::dagNameOf($g[3]);
-            if ($name !== null) $dagOf[$g[0]] = $name;
-            elseif ($currentDag !== null) return false;
+        foreach ($dagOf as $rec => $name) {
+            if (isset($want[$rec]) && $name === null && $currentDag !== null) return false;
         }
         $composite = count($need) > 1;
         $rep = $composite ? $this->repeatingMap($pid) : null;
@@ -15681,7 +15853,7 @@ class UniversalValidator extends AbstractExternalModule
                 if ($r !== $skip && !isset($held[$r])) $ask[] = $r;
             }
             if (!$ask) return null;
-            $data = \REDCap::getData($params + ['records' => $ask]);
+            $data = $this->dataWithGroups($params + ['records' => $ask], $currentDag !== null);
             if (!is_array($data)) return 'unread';
             $seen = [];
             foreach ($data as $rec => $node) {
@@ -16048,7 +16220,7 @@ class UniversalValidator extends AbstractExternalModule
         $read = 0;
         $plain = count($spec['target']) === 1 && $spec['where'] === null && !$spec['returns'];
         foreach (array_chunk($cands, self::EXISTS_CANDIDATE_CHUNK) as $chunk) {
-            $data = \REDCap::getData($params + ['records' => $chunk]);
+            $data = $this->dataWithGroups($params + ['records' => $chunk], $scope === 'dag' || $spec['judgeIn'] !== null);
             if (!is_array($data)) return ['state' => 'unknown', 'record' => null, 'dag' => null];
             $read += count($chunk);
             foreach ($chunk as $rec) {
@@ -16292,7 +16464,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /**
      * The save audit's shared read for $params (PRF-1): the event filter it
-     * belongs to, or false when that read failed. Null outside the audit, or
+     * belongs to, or false when that read failed, or with $must when the
+     * records' groups could not be read (dataWithGroups). Null outside the audit, or
      * for fields the audit did not plan, and the caller reads on its own.
      *
      * In the save audit (beginUniqueAudit) every unique rule of the save
@@ -16301,7 +16474,7 @@ class UniversalValidator extends AbstractExternalModule
      * Before, every unique field of a save exported the whole project again
      * and built every record's contexts.
      */
-    private function sharedCollisionRead(array $params)
+    private function sharedCollisionRead(array $params, $must = false)
     {
         $plan = $this->uniqueAuditPlan;
         if ($plan === null || (int) $plan['pid'] !== (int) $params['project_id']) return null;
@@ -16309,7 +16482,7 @@ class UniversalValidator extends AbstractExternalModule
         $union = isset($plan['fields'][$ek]) ? $plan['fields'][$ek] : [];
         if (array_diff($params['fields'], $union)) return null;
         if (!array_key_exists($ek, $this->uniqueAuditReads)) {
-            $data = \REDCap::getData(['fields' => $union] + $params);
+            $data = $this->dataWithGroups(['fields' => $union] + $params, false, $told);
             if (!is_array($data)) {
                 $this->uniqueAuditReads[$ek] = false;
             } else {
@@ -16317,10 +16490,11 @@ class UniversalValidator extends AbstractExternalModule
                 foreach ($data as $rec => $node) {
                     if (is_array($node)) $recs[] = [(string) $rec, $node];
                 }
-                $this->uniqueAuditReads[$ek] = ['records' => $recs];
+                $this->uniqueAuditReads[$ek] = ['records' => $recs, 'told' => $told];
             }
         }
-        return $this->uniqueAuditReads[$ek] === false ? false : $ek;
+        $read = $this->uniqueAuditReads[$ek];
+        return ($read === false || ($must && !$read['told'])) ? false : $ek;
     }
 
     /**

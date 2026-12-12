@@ -264,6 +264,7 @@ answer.
 | What is read | Used by | Why not a method |
 |---|---|---|
 | `redcap_metadata` (`misc`, counted for one project) | Every form and survey page | One indexed count says whether any field carries a module tag, so a project with no rule skips the dictionary read. |
+| The numbers in a person's rights: `forms` (view level per form), `forms_export` and `data_export_tool` (export level) | Every check that reads another form, the live lookups, returned values, Validation scan | `getUserRights` hands over the numbers and no method says what they mean. Two formats are known for `forms`: 0 to 3, and from REDCap 15.6 128 plus a level. Another number counts as no access, and a lookup then says that the module cannot read the rights. |
 | `redcap_projects` (`data_table`, `log_event_table`) | Validation scan, value index, live lookups, `@UVWRITEONCE`, `@UVWINDOW` | `REDCap::getDataTable()` and `REDCap::getLogEventTable()` are asked first where the REDCap has them. The column is read only when they give no usable answer. The name is checked against `redcap_data[0-9]*` or `redcap_log_event[0-9]*` before it is used. |
 | `redcap_data` and its numbered siblings | Validation scan, `@UVUNIQUE`, `@UVEXISTS`, value index | `REDCap::getData` loads whole records. A duplicate check over 400,000 records needs one indexed read of one field. |
 | `redcap_record_list`, `redcap_record_counts` | Validation scan | The list and count of records, a page at a time. |

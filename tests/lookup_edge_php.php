@@ -227,6 +227,8 @@ namespace {
         }
         /** Confine getData to group $id's records, as REDCap does for a user in that group; null: every record. */
         public static $confineTo = null;
+        /** True: no record getData hands over has the group column. */
+        public static $noColumn = false;
         /** Records getData leaves out whoever asks, as if they went between the table read and getData. */
         public static $hide = [];
         /** Records getData leaves out while their rows stay: another group's that joined the caller's group after getData read, or records REDCap does not hand back for another reason. */
@@ -260,6 +262,9 @@ namespace {
                         $node['repeat_instances'] = array_intersect_key((array) $node['repeat_instances'], $evs);
                         if (!$node['repeat_instances']) unset($node['repeat_instances']);
                     }
+                }
+                if (self::$noColumn) {
+                    foreach ($node as $ek => $row) if ($ek !== 'repeat_instances') unset($node[$ek]['redcap_data_access_group']);
                 }
                 $out[$rec] = $node;
             }
@@ -606,14 +611,20 @@ namespace {
         }
         return $m;
     };
-    $askOf = function ($m, $kind, $field, array $values, $record, $user, $new) {
+    // $export: what REDCap::getData hands a person who is in a group. It is
+    // not documented, so every answer must be right whichever it is: their
+    // group's records or all of them, with the group column or without.
+    $EXPORTS = ['own' => [true, false], 'own, no column' => [true, true], 'all' => [false, false], 'all, no column' => [false, true]];
+    $askOf = function ($m, $kind, $field, array $values, $record, $user, $new, $export = 'own') use ($EXPORTS) {
         $GLOBALS['__TEST_USER'] = $user;
         $group = $user === 'alice' ? 11 : null;
-        \REDCap::$confineTo = $group;
+        \REDCap::$confineTo = $EXPORTS[$export][0] ? $group : null;
+        \REDCap::$noColumn = $group !== null && $EXPORTS[$export][1];
         $payload = ['field' => $field, 'values' => $values] + ($new ? ['newRecord' => true] : []);
         $r = $m->redcap_module_ajax($kind === 'u' ? 'unique-check' : 'exists-check', $payload, 149, $record,
             $kind === 'u' ? 'reg' : 'look', 351, 1, null, null, null, '', '', $user, $group);
         \REDCap::$confineTo = null;
+        \REDCap::$noColumn = false;
         return $r;
     };
     $keyOf = function ($v, $fold, $f) use ($MARK) { return Logic::lookupKey($v, $fold, isset($MARK[$f]) ? $MARK[$f] : null); };
@@ -696,7 +707,7 @@ namespace {
 
     $problems = [];
     $tally = [];
-    $walk = function ($seed, $steps) use (&$DB, &$problems, &$tally, $toData, $mod, $askOf, $truthU, $truthX, $POOL, $SITES, $IDS,
+    $walk = function ($seed, $steps) use ($EXPORTS, &$refusals, &$DB, &$problems, &$tally, $toData, $mod, $askOf, $truthU, $truthX, $POOL, $SITES, $IDS,
                                           $vary, $pick, $UF, $XF, $URULE, $groupOf) {
         mt_srand($seed);
         $DB = [];
@@ -751,6 +762,9 @@ namespace {
                 $new = !$mine || mt_rand(0, 9) < 3;
                 $record = $new ? ($recs && mt_rand(0, 4) === 0 ? $pick($recs) : 'new-' . mt_rand(1, 99)) : $pick($mine);
                 if ($user === 'alice' && !$new && $groupOf($record) !== 11) continue;
+                // A page drawn as new whose id a person of another group took:
+                // for alice it is a new record, whatever is saved under the id.
+                $asked = $record;
                 if ($user === 'alice' && $new && isset($DB[$record]) && $DB[$record]['group'] !== 11) $record = 'new-' . mt_rand(100, 199);
                 $field = $kind === 'u' ? $pick($UF) : $pick($XF);
                 $src = $kind === 'u' ? $field : ['xa' => 'ua', 'xd' => 'ua', 'xn' => 'un', 'xr' => null][$field];
@@ -773,11 +787,25 @@ namespace {
                 $stale[] = 'ghost-' . mt_rand(1, 9);
                 $modes = ['table', 'index', 'stale index', 'null index', 'no table'];
                 if ($kind === 'u' && $URULE[$field]['max'] > 1) $modes[] = 'strangers';
+                $runs = [];
                 foreach ($modes as $mode) {
-                    $got = $askOf($mod($mode, $stale), $kind, $field, $values, $record, $user, $new);
+                    foreach ($user === 'alice' ? array_keys($EXPORTS) : ['own'] as $export) $runs[] = [$mode, $export];
+                }
+                foreach ($runs as list($mode, $export)) {
+                    $got = $askOf($mod($mode, $stale), $kind, $field, $values, $asked, $user, $new, $export);
                     $GLOBALS['__NO_TABLE'] = false;
-                    $say = $kind . ' ' . $field . ' ' . json_encode($values) . ' record ' . json_encode($record) . ($new ? ' (new)' : '')
-                        . ' by ' . $user . ' [' . $mode . ']: got ' . json_encode($got);
+                    $say = $kind . ' ' . $field . ' ' . json_encode($values) . ' record ' . json_encode($asked) . ($new ? ' (new)' : '')
+                        . ' by ' . $user . ' [' . $mode . ($user === 'alice' ? '; export ' . $export : '') . ']: got ' . json_encode($got);
+                    // Neither the table nor the export says which group the
+                    // saved record is in: alice is refused, and told that.
+                    if ($user === 'alice' && !$new && $mode === 'no table' && $EXPORTS[$export][1] && $truth !== null) {
+                        $refusals++;
+                        if (strpos((string) ($got['why'] ?? ''), 'the Data Access Group of this record could not be read') !== 0
+                                || isset($got['used']) || ($got['state'] ?? 'unknown') !== 'unknown') {
+                            $note($say . ', want a refusal that says the group could not be read');
+                        }
+                        continue;
+                    }
                     if ($kind === 'u') {
                         $word = !is_array($got) ? 'none' : (isset($got['error']) ? 'error' : (!empty($got['unknown']) ? 'unknown'
                             : (array_key_exists('used', $got) ? ($got['used'] ? 'used' : 'free') : 'none')));
@@ -823,6 +851,7 @@ namespace {
         }
     };
     $W0 = microtime(true);
+    $refusals = 0;
     for ($s = 0; $s < $SEEDS; $s++) $walk(9100 + $s, $STEPS);
     check('the walk: ' . $SEEDS . ' seeds of ' . $STEPS . ' steps, every live answer in every mode is the oracle\'s ('
         . count($problems) . ' problems; ' . json_encode($tally) . ")\n  " . implode("\n  ", $problems), !$problems);
@@ -832,6 +861,7 @@ namespace {
     }
     check('the walk asked enough: at least 300 settled answers a seed in the four modes with the data table (' . $answered . ')',
         $answered >= 300 * $SEEDS * min(1, $STEPS / 120));
+    check('the walk met records whose group nothing tells (' . $refusals . ')', $refusals > 0);
     foreach (['used', 'free', 'found', 'not-found'] as $w) {
         check('the walk reached "' . $w . '" answers through the index', !empty($tally['index'][$w]));
     }

@@ -104,6 +104,18 @@ namespace ExternalModules {
             if (!empty($GLOBALS['__X_TABLE'])) {
                 if (strpos($sql, 'SELECT data_table FROM redcap_projects') !== false) return [['redcap_data']];
                 if (strpos($sql, 'SELECT COUNT(*) FROM (SELECT 1 FROM redcap_data') !== false) return [[0]];
+                // The group of each record named, its "__GROUPID__" row (FieldValues::rowsOf).
+                if (strpos($sql, 'SELECT record, event_id, field_name, `value`, instance FROM redcap_data') !== false) {
+                    $rows = [];
+                    foreach (isset(\REDCap::$data[(int) $params[0]]) ? \REDCap::$data[(int) $params[0]] : [] as $rec => $node) {
+                        if (!in_array('__GROUPID__', $params, true) || !in_array((string) $rec, $params, true)) continue;
+                        foreach ($node as $evt => $row) {
+                            $gid = array_search($row['redcap_data_access_group'] ?? '', \Project::$groups[(int) $params[0]] ?? [], true);
+                            if ($gid !== false) $rows[] = [(string) $rec, (string) $evt, '__GROUPID__', (string) $gid, null];
+                        }
+                    }
+                    return $rows;
+                }
                 if (strpos($sql, 'FROM redcap_data WHERE project_id = ? AND field_name = ?') !== false) {
                     $GLOBALS['__X_TABLE_READS'][] = $params;
                     $rows = [];
@@ -206,10 +218,12 @@ namespace {
                     }
                     if (!$hit) continue;
                 }
+                if (in_array($pid, self::$noColumn, true)) foreach ($node as $k => $row) unset($node[$k]['redcap_data_access_group']);
                 $out[$rec] = $node;
             }
             return $out;
         }
+        public static $noColumn = [];      // pids whose reads have no group column
         public static function getDataDictionary($pid, $f = 'array') {
             self::$ddCalls[] = (int) $pid;
             if (!isset(self::$dictionaries[(int) $pid])) throw new \RuntimeException('no such project');
@@ -501,7 +515,7 @@ namespace {
     $m = mod(); \REDCap::$failFor = [300];
     check('a failed read there is unknown', (ask($m, 'x_spec', ['x_spec' => 'SP-1'])['state'] ?? null) === 'unknown');
     $r = ask(mod('stranger'), 'x_spec', ['x_spec' => 'SP-1']);
-    check('rights here are still needed', ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'every form this lookup reads') !== false);
+    check('rights here are still needed', ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'your rights to the forms this lookup reads could not be read') !== false);
 
     // ---- 3b) the other project's data table (EXI-5) -------------------------------------
     // The module reads the table itself, so a miss there exports no record,
@@ -562,6 +576,30 @@ namespace {
     check('answer: an Identifier there is refused at run time too', $r['state'] === 'unknown' && strpos($r['why'], 'Identifier') !== false);
 
     // ---- 5) surveys -----------------------------------------------------------------------
+    // Whether the read there has the group column is not documented: with
+    // none, the groups come from that project's data table; with neither, the
+    // answer is "could not check", never "not found" for a value that is there.
+    \REDCap::$noColumn = [300];
+    foreach ([true, false] as $table) {
+        $GLOBALS['__X_TABLE'] = $table;
+        $say = 'no group column there, ' . ($table ? 'its data table read' : 'and no data table') . ': ';
+        foreach (['x_spec' => ['SP-1', 'SP-2', 'SP-404'], 'x_rec' => ['L1', 'L2', 'L9']] as $fld => list($own, $theirs, $none)) {
+            $is = function ($v) use ($fld) { return ask(mod('grouped'), $fld, [$fld => $v])['state'] ?? null; };
+            $got = [$is($own), $is($theirs), $is($none)];
+            check($say . $fld . ' of a person confined to a group there (got ' . json_encode($got) . ')',
+                $got === ($table ? ['found', 'not-found', 'not-found'] : ['unknown', 'unknown', 'unknown']));
+        }
+        $got = [ask(mod('grouped'), 'x_m', ['x_m' => 'SP-1'])['state'] ?? null, ask(mod('nurse'), 'x_spec', ['x_spec' => 'SP-404'])['state'] ?? null];
+        check($say . '"match", and a person in no group there (got ' . json_encode($got) . ')', $got === [$table ? 'found' : 'unknown', 'not-found']);
+        $m = mod('grouped', $ANS);
+        \REDCap::$confineTo = [300 => 'lab_north'];
+        $r = ask($m, 'x_spec', ['x_spec' => 'SP-2']);
+        check($say . 'a read confined to their group is no sign that a value of another is not there (got ' . json_encode($r['state'] ?? null) . ')',
+            ($r['state'] ?? null) === ($table ? 'found' : 'unknown'));
+    }
+    $GLOBALS['__X_TABLE'] = false;
+    \REDCap::$noColumn = [];
+
     $SV = [consent('answer', 'specimen_id', true)];
     $m = mod(null, $SV);
     $r = askSurvey($m, 'x_s', ['x_s' => 'SP-1']);

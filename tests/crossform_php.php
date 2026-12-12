@@ -349,6 +349,12 @@ namespace {
                 strpos($p2['html'], SECRET) === false);
             check("10: and IS deferred ($label)", $r2 && !empty($r2['deferred']));
         }
+        // REDCap keys getUserRights() by the username in lower case, however
+        // the person signed in.
+        $GLOBALS['__TEST_NO_USER_OBJ_RIGHTS'] = true;
+        $r = ruleFor(page(mod($DICT, $DATA, $FULL, 'Nurse'), 'form', '2', 'visit_form'), 'offref');
+        check('10: a username with capitals finds its row in the fallback',
+            $r && empty($r['deferred']) && strpos(json_encode($r['assertAst']), '["lit","' . SECRET . '"]') !== false);
         $GLOBALS['__TEST_NO_USER_OBJ_RIGHTS'] = false;
     }
 

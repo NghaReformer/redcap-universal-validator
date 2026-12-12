@@ -1587,7 +1587,9 @@ namespace {
     $twoMore['a0'] = ['site' => '1', 'redcap_data_access_group' => 'site_a'];
     $m = mk(rows('hwith', $two, $twoMore), 'alice');
     $GLOBALS['__FAIL_AMONG'] = '__GROUPID__';
-    $GLOBALS['__FAIL_LEFT'] = 1;
+    // The first such read asks which group a0 is in (recordGroupRefusal): it
+    // fails too, and the export answers instead.
+    $GLOBALS['__FAIL_LEFT'] = 2;
     \REDCap::$confineTo = 11;
     $r = ask($m, 'hwith', ['hwith' => 'V', 'site' => '1'], 'a0', 'alice', 11);
     \REDCap::$confineTo = null;
@@ -1611,7 +1613,7 @@ namespace {
         }
         $m = mk(rows('hcs', $cs, $more), 'alice');
         $GLOBALS['__FAIL_AMONG'] = '__GROUPID__';
-        $GLOBALS['__FAIL_LEFT'] = 1;
+        $GLOBALS['__FAIL_LEFT'] = 2;
         \REDCap::$confineTo = 11;
         $r = ask($m, 'hcs', ['hcs' => 'V'], 'a1', 'alice', 11);
         \REDCap::$confineTo = null;

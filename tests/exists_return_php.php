@@ -816,7 +816,7 @@ namespace {
     check('EXI-4 the live answer lists what the entries hold, keyed by the field here (got ' . json_encode($r['options'] ?? null) . ')',
         ($r['options'] ?? null) === [['r_site' => '1', 'r_date' => '', 'r_dose' => '', 'r_from' => '3'],
                                      ['r_site' => '2', 'r_date' => '', 'r_dose' => '', 'r_from' => '4']]);
-    $m = mod();
+    $m = mod('north');
     $r = ask($m, 'r_spec', 'SP-DUP', 7);
     check('EXI-4 ...and never an entry outside the caller\'s group (got ' . json_encode($r) . ')', !isset($r['options']));
     $m = mod(null);

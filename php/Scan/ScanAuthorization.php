@@ -409,21 +409,24 @@ final class ScanAuthorization
         $lvl = self::exportLevel($rights);
         if ($lvl === null) {
             return 'no export level was present in your rights for this project (this build '
-                 . 'supplied neither data_export_tool nor data_export), so the scan was refused '
+                 . 'supplied none of data_export_tool, data_export and forms_export), so the scan was refused '
                  . 'rather than assumed';
         }
         $names = ['0' => 'No Access', '1' => 'Full Data Set', '2' => 'De-Identified',
                   '3' => 'Remove Identifier Fields'];
         $s = (string) $lvl;
-        return 'your export level for this project reads as '
-             . (isset($names[$s]) ? $names[$s] : ('an unrecognised value (' . $s . ')'));
+        $as = isset($names[$s]) ? $names[$s] : ('an unrecognised value (' . $s . ')');
+        $low = \INSPIRE\UniversalValidator\ScanPageView::lowestFormExport($rights);
+        if ($low === null) return 'your export level for this project reads as ' . $as;
+        // The reader's own rights: the form to have them changed on.
+        return 'REDCap sets your export level per instrument, and the lowest one reads as ' . $as
+             . ' (' . $low['form'] . ')';
     }
 
     /**
      * Forms in $entitlement this user may not read.
      *
-     * REDCap's levels: 0 no access; 1 view/edit, 2 read-only and 3 edit survey
-     * responses all imply the form can be read. A form with NO entry is barred:
+     * What a level gives is ScanPageView::FORM_LEVELS. A form with NO entry is barred:
      * a rights row that says nothing about an instrument is not a rights row
      * that grants it.
      */
@@ -470,7 +473,8 @@ final class ScanAuthorization
         $bad = [];
         foreach ($entitlement as $f) {
             $f = (string) $f;
-            // 1, 2 or 3 reads the form; any other value bars it (SEC-1)
+            // A level that reads the form, in either of REDCap's formats; any
+            // other value bars it (SEC-1).
             if (!array_key_exists($f, $forms) || !\INSPIRE\UniversalValidator\ScanPageView::formLevelReads($forms[$f])) $bad[] = $f;
         }
         return $bad;

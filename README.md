@@ -2504,7 +2504,8 @@ re-checks three things.
 - **Full Data Set export rights.** A run stores record values, so a user with
   a lower export level cannot start a scan, follow one, read its findings on
   screen or download them. The refusal names the export level it read. This
-  holds for the screen and the file alike.
+  holds for the screen and the file alike. Where REDCap sets the level per
+  instrument (12.2 and later), it must be Full Data Set on every one.
 - **Every instrument the scan reads.** A rule that reads an instrument the
   user cannot open refuses the whole report rather than narrowing it, so no
   finding, count or label from that instrument is shown. Stop asks only for

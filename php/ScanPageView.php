@@ -1093,29 +1093,83 @@ class ScanPageView
     }
 
     /**
-     * REDCap's per-instrument levels that let a person read a form: 1 view and
-     * edit, 2 read only, 3 edit survey responses (0 is no access). The levels
-     * that let a person change it: 1 and 3. The export levels that allow a
-     * download: 1 full data set, 2 de-identified, 3 remove identifiers.
+     * What each of REDCap's per-instrument levels gives up to 15.5: 0 no
+     * access, 1 view and edit, 2 read only, 3 edit survey responses.
      *
-     * ALLOW-LISTS, NOT "ANYTHING BUT 0" (SEC-1). A value REDCap does not
-     * define (a blank, "4", "01", " 1", true) grants nothing, so a rights
-     * shape this module was not written for fails closed.
+     * FROM 15.6 THE LEVEL IS WRITTEN ANOTHER WAY: 128 no access, 129 read
+     * only, 130 view and edit, and 8 (edit survey responses) and 16 (delete)
+     * added to 130 (REDCap's API page, "Export Users"). A level is then 128
+     * plus FORM_READ_ONLY or FORM_VIEW_EDIT plus what is added to it. This
+     * module read 1, 2 and 3 only, so on those versions every person who is
+     * not an administrator was barred from every form: no uniqueness or
+     * existence answer, no value of another form in a condition, no scan
+     * (REDCap 17.0.6, 2026-12-12).
+     *
+     * A VALUE THAT IS NEITHER GRANTS NOTHING (SEC-1): a blank, "4", "01",
+     * " 1", true, or 131, which is neither read only nor view and edit. An
+     * addition this module does not know (32, 64) leaves the level under it
+     * as it is, as REDCap describes additions: they grant more.
      */
-    const FORM_READ_LEVELS = ['1', '2', '3'];
-    const FORM_EDIT_LEVELS = ['1', '3'];
+    const FORM_LEVELS = ['0' => 'none', '1' => 'edit', '2' => 'read', '3' => 'edit'];
+    /** On every level written by REDCap 15.6 and later; the levels end at 255. */
+    const FORM_LEVEL_BITS = 128;
+    const FORM_READ_ONLY = 1;
+    const FORM_VIEW_EDIT = 2;
+    /** Added to "view and edit": the person may edit survey responses (3 up to 15.5). */
+    const FORM_EDIT_RESPONSES = 8;
+
+    /** The export levels that allow a download: 1 full data set, 2 de-identified, 3 remove identifiers. */
     const EXPORT_LEVELS = ['1', '2', '3'];
 
     /** Whether one per-instrument rights value lets a person read the form. */
     public static function formLevelReads($level)
     {
-        return self::levelIn($level, self::FORM_READ_LEVELS);
+        $a = self::formAccess($level);
+        return $a === 'read' || $a === 'edit';
     }
 
     /** Whether one per-instrument rights value lets a person change the form. */
     public static function formLevelEdits($level)
     {
-        return self::levelIn($level, self::FORM_EDIT_LEVELS);
+        return self::formAccess($level) === 'edit';
+    }
+
+    /** Whether one per-instrument rights value lets a person edit the responses of a survey. */
+    public static function formLevelEditsResponses($level)
+    {
+        if (self::formAccess($level) !== 'edit') return false;
+        $n = (int) $level;
+        return $n === 3 || ($n >= self::FORM_LEVEL_BITS && ($n & self::FORM_EDIT_RESPONSES) !== 0);
+    }
+
+    /**
+     * Whether a per-instrument rights value is one REDCap writes, "no access"
+     * included. False means this module cannot tell what the person may do,
+     * which is not the same as a person who may not open the form.
+     */
+    public static function formLevelKnown($level)
+    {
+        return self::formAccess($level) !== null;
+    }
+
+    /**
+     * 'none', 'read' or 'edit' for one per-instrument rights value, or null
+     * for a value REDCap writes in neither format (FORM_LEVELS).
+     */
+    private static function formAccess($level)
+    {
+        if (is_int($level)) $level = (string) $level;
+        if (!is_string($level)) return null;
+        if (isset(self::FORM_LEVELS[$level])) return self::FORM_LEVELS[$level];
+        if (!preg_match('/^[12][0-9][0-9]\z/', $level)) return null;
+        $n = (int) $level;
+        if ($n < self::FORM_LEVEL_BITS || $n > 255) return null;
+        switch ($n & (self::FORM_READ_ONLY | self::FORM_VIEW_EDIT)) {
+            case 0: return 'none';
+            case self::FORM_READ_ONLY: return 'read';
+            case self::FORM_VIEW_EDIT: return 'edit';
+        }
+        return null;
     }
 
     /** A rights value REDCap writes as text (or a whole number) found in $levels, exactly. */
@@ -1142,12 +1196,55 @@ class ScanPageView
      * first live pilot got refused by an account REDCap's own User Rights page
      * showed as Full Data Set.
      *
-     * Null when neither key is present, and every caller treats null as the
+     * REDCap 12.2 and later keep the level per instrument ("forms_export",
+     * the same four values), so a designer with Full Data Set everywhere was
+     * refused where the one for the project is empty. The level is then the
+     * lowest one over the instruments (lowestFormExport). Where REDCap gives
+     * levels per instrument they decide, whatever an older key beside them
+     * still says.
+     *
+     * Null when no key is present, and every caller treats null as the
      * restrictive answer: guessing a level from an absent one fails open.
      */
     public static function exportLevel($rights)
     {
         if (!is_array($rights)) return null;
+        $low = self::lowestFormExport($rights);
+        return $low !== null ? $low['level'] : self::projectExportLevel($rights);
+    }
+
+    /**
+     * The lowest export level per instrument in these rights, and the first
+     * instrument that has it: no access, then de-identified, then no
+     * identifiers, then full. Null where they hold no such levels (REDCap up
+     * to 12.1). A scan and its report cover every instrument, so the lowest
+     * one counts.
+     *
+     * The instruments are those of "forms", which REDCap lists from the
+     * project: a level left for one that is gone counts for nothing, and one
+     * with no level, or a level REDCap does not define, counts as no access.
+     * Such gaps exist (a production project, 2026-12-12); not exporting
+     * is the safe reading of one, and of a list with no level at all.
+     *
+     * @return array|null ['level' => string, 'form' => string]
+     */
+    public static function lowestFormExport($rights)
+    {
+        if (!is_array($rights) || !isset($rights['forms_export']) || !is_array($rights['forms_export'])) return null;
+        $levels = $rights['forms_export'];
+        $forms = (!empty($rights['forms']) && is_array($rights['forms'])) ? $rights['forms'] : $levels;
+        $order = ['0' => 0, '2' => 1, '3' => 2, '1' => 3];
+        $low = null;
+        foreach ($forms as $form => $_) {
+            $level = (isset($levels[$form]) && self::levelIn($levels[$form], self::EXPORT_LEVELS)) ? (string) $levels[$form] : '0';
+            if ($low === null || $order[$level] < $order[$low['level']]) $low = ['level' => $level, 'form' => (string) $form];
+        }
+        return $low;
+    }
+
+    /** The one export level of the project, as REDCap gave it up to 12.1, or null. */
+    private static function projectExportLevel(array $rights)
+    {
         foreach (['data_export_tool', 'data_export'] as $k) {
             if (array_key_exists($k, $rights) && $rights[$k] !== null && $rights[$k] !== '') {
                 return $rights[$k];
@@ -1219,6 +1316,13 @@ class ScanPageView
         $rights['superUser'] = $admin;
         if ($admin) {
             $rights['design'] = true;
+            // Where REDCap keeps the level per instrument, the one for the
+            // project is a leftover and no restriction someone typed, and an
+            // administrator exports every instrument whatever their row holds.
+            if (self::lowestFormExport($rights) !== null) {
+                unset($rights['forms_export'], $rights['data_export']);
+                $rights['data_export_tool'] = '1';
+            }
             if (self::exportLevel($rights) === null) $rights['data_export_tool'] = '1';
         }
         return $rights;
