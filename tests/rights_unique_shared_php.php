@@ -46,3 +46,4 @@ $h = fopen(__DIR__ . '/out_unique/matrix_shared.csv', 'w');
 fputcsv($h, ['case', 'person', 'surface', 'expected', 'actual', 'result', 'evidence'], ',', '"', '');
 foreach ($rows as $r) fputcsv($h, $r, ',', '"', '');
 echo "rights_unique_shared_php: $n checks, $fail failure(s)\n";
+exit($fail ? 1 : 0);

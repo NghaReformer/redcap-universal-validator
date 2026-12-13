@@ -270,7 +270,7 @@ $CASES['forged'] = function () {
 
 /* ---- P18: double data entry ---- */
 $CASES['dde'] = function () {
-    basic(); W::$user = 'entry1';
+    basic(); W::$user = 'entry1'; W::$doubleEntry = true;
     W::$rights = ['entry1' => person(null, [], ['double_data' => '1']), 'entry2' => person(null, [], ['double_data' => '2']), 'lead' => person(null, [], ['double_data' => '0'])];
     W::put('100--1', ['tok' => 'P-100', 'site' => 'A']);
     row('P18', 'ajax', 'person 1 enters a new ID', 'free', say(ask(module(), 'tok', ['tok' => 'P-100'], '100--1', 'result')));

@@ -72,6 +72,7 @@ namespace {
         public static $eventForms = null;      // event => [forms]; null: every form in every event
         public static $repeating = [];         // as Project::getRepeatingFormsEvents
         public static $longitudinal = false;
+        public static $doubleEntry = false;   // the project setting "double data entry"
         public static $codes = '';
         public static $surveys = [];           // form => ['question_by_section' => 0|1]
         public static $confine = false;        // getData gives a person in a group that group's records only
@@ -154,7 +155,7 @@ namespace {
             self::$user = null; self::$noUsername = false; self::$rights = []; self::$rightsThrow = false;
             self::$system = ['log-hmac-key' => str_repeat('5d', 32)];
             self::$groups = [7 => 'north', 8 => 'south'];
-            self::$events = [351 => 'enrolment_arm_1']; self::$eventForms = null; self::$repeating = []; self::$longitudinal = false;
+            self::$events = [351 => 'enrolment_arm_1']; self::$eventForms = null; self::$repeating = []; self::$longitudinal = false; self::$doubleEntry = false;
             self::$codes = ''; self::$surveys = []; self::$confine = false; self::$groupColumn = true; self::$tableDown = false;
             self::$queries = []; self::$getData = []; self::$count = false;
             // a log older than the index's hour, as any project in use has
@@ -342,7 +343,7 @@ namespace {
     class Project {
         public $project; public $longitudinal; public $eventsForms; public $forms = []; public $surveys = []; public $eventInfo = [];
         public function __construct($pid = null) {
-            $this->project = ['missing_data_codes' => W::$codes];
+            $this->project = ['missing_data_codes' => W::$codes, 'double_data_entry' => W::$doubleEntry ? '1' : '0'];
             $this->longitudinal = W::$longitudinal;
             $all = array_values(array_unique(array_map(function ($m) { return $m['form_name']; }, W::$dict)));
             $this->eventsForms = [];

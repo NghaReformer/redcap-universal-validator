@@ -5,6 +5,32 @@ are in the worktree `test-tag-unique-3de7c1`: `tests/rights_unique_db.php <case>
 database behind a stand-in for REDCap) and `tests/rights_unique_js.cjs` (the page). Each finding was seen
 twice, the second time on another database engine in an empty schema.
 
+## Status on branch `fix/unique-findings` (2026-12-13)
+
+Every finding has a fix. Each fix has a check that fails without it; the server ones were run on the
+code of c51abdb, where they fail, and on the branch, where they pass.
+
+| Finding | Fixed by | Held by |
+|---|---|---|
+| UNIQUE-1 | `fix/validate-findings` (c6194d1): a message line does not move the page while a button is down | `lookup_answer_dom_js.cjs`, the part that runs once that commit is in |
+| UNIQUE-2 (EXISTS-1, COUNTER-2) | the note after a save asks for the rights on the field and all fields compared | `unique_scope_php.php` |
+| UNIQUE-3 (EXISTS-3) | an answer of 30 seconds or more is asked again behind the old line | `lookup_answer_dom_js.cjs` |
+| UNIQUE-4 | the entries of a participant are one holder (user's decision of 2026-12-13) | `unique_scope_php.php`, `mysql/cases/uniqueness.php` |
+| UNIQUE-5, UNIQUE-17 | `fix/choices-findings` (merged as c51abdb) | `rights_choices_findings_php.php`, `rights_unique_shared_php.php` |
+| UNIQUE-6 | one value may be up to 65,535 bytes | `unique_scope_php.php`, `lookup_edge_php.php` |
+| UNIQUE-7 | CR LF and CR count as LF; no new key version, old entries answer by both keys | `unique_scope_php.php`, `lookup_js.cjs`, `mysql/cases/lookup_index.php` |
+| UNIQUE-8 | combined key for every rule with `with`, `dag` or `event`; holders read in pages and told apart before they are built | `unique_scope_php.php`, `unique_max_php.php` |
+| UNIQUE-9 | a page drawn as new sends no record | `unique_scope_php.php` |
+| UNIQUE-10 | the holder in the person's own group is named | `unique_scope_php.php` |
+| UNIQUE-11 | "No other record holds this value.", "combination", the event or the group named | `lookup_answer_dom_js.cjs`, `unique_dom_js.cjs` |
+| UNIQUE-12 | a configuration error, for the tag and for a settings row | `unique_scope_php.php`, `unique_max_php.php` |
+| UNIQUE-13 | the record's own saved values are not counted | `unique_scope_php.php` |
+| UNIQUE-14 | `overflow-wrap:anywhere` on the line | `lookup_answer_dom_js.cjs` |
+| UNIQUE-15 | the cron compares the index with the data once a day | `mysql/cases/lookup_index.php` |
+| UNIQUE-16 | the reason says the field holds too many values | `unique_scope_php.php` |
+
+What follows is the report on 2.6.2 as it was written, before the fixes.
+
 ### UNIQUE-1 [High] [PROVEN live] The click after a typed value is lost: the next answer is not picked, Save does nothing
 
 - Who: everybody, P1 to P16, with a mouse. People who leave the field with Tab are not affected. A touch screen was not tried.

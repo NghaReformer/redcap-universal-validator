@@ -1698,9 +1698,6 @@ $KEY = uv_lix_secret();
     // its next rebuild, and has to answer meanwhile.
     $P14 = 914;
     uv_redcap_project($A, $P14);
-    foreach (array('record_id', 'addr', 'site') as $o => $f) {
-        $A->query("INSERT INTO redcap_metadata (project_id, field_name, field_order) VALUES ($P14, '$f', " . ($o + 1) . ')');
-    }
     for ($i = 1; $i <= 60; $i++) {
         $put($P14, 'L' . $i, 'addr', "Street $i\r\nFlat 3");
         $put($P14, 'L' . $i, 'site', 'S');

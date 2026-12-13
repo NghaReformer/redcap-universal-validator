@@ -578,7 +578,10 @@ namespace {
     check('a misconfigured rule is never asked', isset(ask(mod(), 'bad_self', ['bad_self' => 'x'])['error']));
     check('a bad field name: error', isset(ask(mod(), 'Res-Spec', ['x' => 'y'])['error']));
     check('too many values: error', isset(ask(mod(), 'res_spec', array_fill_keys(['a','b','c','d','e','f','g','h','res_spec'], 'x'))['error']));
-    check('an over-long value: error', isset(ask(mod(), 'res_spec', ['res_spec' => str_repeat('x', 1025)])['error']));
+    $long = ask(mod(), 'res_spec', ['res_spec' => str_repeat('x', 65536)]);
+    check('a value longer than a REDCap field holds is not looked up, and the line says why (got ' . json_encode($long) . ')',
+        $long === ['state' => 'unknown', 'record' => null, 'why' => 'the text is too long to look up']);
+    check('...one of 65,535 bytes is', (ask(mod(), 'res_spec', ['res_spec' => str_repeat('x', 65535)])['state'] ?? null) === 'not-found');
     check('a blank value: error, nothing read', isset(ask($m = mod(), 'res_spec', ['res_spec' => '  '])['error']) && \REDCap::$calls === []);
 
     // Surveys
@@ -847,7 +850,7 @@ namespace {
     check('cond: a field of another form than the one open is not answered (got ' . json_encode($r) . ')',
         $r === ['error' => 'not a checkable field']);
     foreach ([['cond' => 'x'], ['cond' => array_fill_keys(array_map(function ($i) { return 'f' . $i; }, range(1, 41)), 'x')],
-              ['cond' => ['Bad-Key' => 'x']], ['cond' => ['res_site' => ['1' => ['deep']]]], ['cond' => ['res_site' => str_repeat('x', 1025)]]] as $i => $bad) {
+              ['cond' => ['Bad-Key' => 'x']], ['cond' => ['res_site' => ['1' => ['deep']]]], ['cond' => ['res_site' => str_repeat('x', 65536)]]] as $i => $bad) {
         check('cond: malformed part ' . $i . ' refused', ($call(mod(), 'exists-check', 'res_spec', ['res_spec' => 'SP-2'], $bad)['error'] ?? null) === 'malformed request');
     }
     $lc = new \ReflectionMethod(mod(), 'liveCondValues'); $lc->setAccessible(true);

@@ -163,6 +163,13 @@ const MODES = {
     [Object.assign({ uniqueSurveys: true }, W), { used: true }, survey, 'This combination is already recorded.'],
   ]) check(`words: ${JSON.stringify(extra)} ${JSON.stringify(reply)}${ctx ? ' on a survey' : ''}`, says(extra, reply, ctx) === words, says(extra, reply, ctx));
 
+  /* ---- 5) a long record name wraps on a narrow screen (UNIQUE-14) -------- */
+  for (const [mode, M] of Object.entries(MODES)) {
+    const stub = makeTransportStub(); stub.next = M.taken;
+    const css = line(page([inp('pid', 'A1')], M.rule, stub), 'pid').style.cssText;
+    check(mode + ': the line breaks inside a long word', /overflow-wrap:\s*anywhere/.test(css), css);
+  }
+
   console.log(`lookup_answer_dom_js: ${n} checks, ${fail} failure(s)`);
   process.exit(fail ? 1 : 0);
 })();
