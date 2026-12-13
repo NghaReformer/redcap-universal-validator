@@ -772,7 +772,8 @@ final class ModeRegistry
      * UniversalValidator method that works the values out, "targets" => the
      * rule key holding value name => field name, optionally "noSave" => the
      * project setting that turns the write on save off, "noSurveySave" =>
-     * true when a survey respondent's save writes nothing, "sameNumber"], or
+     * true when a survey respondent's save writes nothing, "startedForm" =>
+     * true when the values go only into a form that has data, "sameNumber"], or
      * null for a mode that writes nothing (php/modes.json "returns").
      */
     public static function returns($mode)

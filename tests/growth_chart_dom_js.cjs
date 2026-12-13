@@ -326,6 +326,8 @@ const ROWS = FX.pages.form.growthCurveTables[W.growthTableKey];
     titleOf(svg) === 'Weight for age' && htmlText(b, 'Weight for age').length === 1
     && htmlText(b, 'WHO Child Growth Standards (2006)').length === 1
     && all(b, (e) => e.getAttribute && e.getAttribute('aria-hidden') === 'true').length === 1);
+  check('the heading has the drawing\'s white under it, so a dark survey theme leaves it readable (RANGE-9)',
+    legend(b)[0].parentNode.parentNode.style.background === '#ffffff');
   check('the legend: this visit; the band only once it is drawn', legend(b).length === 2 && legend(b)[0].textContent === '●This visit'
     && legend(b)[1].textContent === '■Usual range' && legend(b)[1].hidden === true);
   check('no sex yet: no curves, and the chart says why', paths(svg).length === 0
@@ -413,6 +415,8 @@ const ROWS = FX.pages.form.growthCurveTables[W.growthTableKey];
   const rows = () => tagged(tagged(tbl, 'tbody')[0], 'tr').map((tr) => tagged(tr, 'td').map((td) => td.textContent));
   check('the table of reference values shows the girl\'s rows (got ' + JSON.stringify(rows()[0]) + ')',
     JSON.stringify(rows()) === JSON.stringify(ROWS.female));
+  check('it scrolls in a box of its own, which never widens the field\'s cell (RANGE-8)', tbl.parentNode.style.overflowX === 'auto'
+    && tbl.parentNode.style.width === '0' && tbl.parentNode.style.minWidth === '100%');
   check('its caption is text, never markup', tagged(tbl, 'caption')[0].textContent === '<b>WHO</b> values');
   check('... and sits over the rows (REDCap 17\'s Bootstrap puts a caption under them)', tagged(tbl, 'caption')[0].style.captionSide === 'top'
     && tbl.children[0] === tagged(tbl, 'caption')[0]);

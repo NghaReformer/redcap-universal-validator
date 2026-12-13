@@ -4608,7 +4608,7 @@ class AnnotationRules
             if (!array_key_exists($k, $frag)) continue;
             if (ModeRegistry::operandRef($frag[$k], $opts) !== null) continue;
             $errors[] = (empty($opts['qualified']) && ModeRegistry::operandRef($frag[$k], ['qualified' => true]) !== null)
-                ? 'a ' . $label . ' field in another event or instance needs event and instance references — enable them in project settings first.'
+                ? $label . ' names a field in another event or instance, which needs event and instance references — enable them in project settings first.'
                 : $label . ' must be exactly one field reference, e.g. "[' . self::growthExample($k) . ']" or "[baseline_arm_1]['
                   . self::growthExample($k) . ']" (not a checkbox code, a {binding} or a list of instances).';
         }
