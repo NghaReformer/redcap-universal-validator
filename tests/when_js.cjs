@@ -120,6 +120,12 @@ for (const weird of [null, undefined, 7, 1.5, true, ['x'], {}, "[a]='1'"]) {
 }
 
 // ---- a long run of spaces is trimmed in linear time ----
+// Arithmetic does not work with dates, so a unit after it is refused, as Logic::parseCmp refuses it.
+for (const t of ['[a]+1>[b] by day', '[a]>[b]-1 by hour']) {
+  check('unit: refused after arithmetic: ' + t, /after arithmetic/.test(W.parse(t, { arith: true }).error || ''));
+}
+check('unit: read with arithmetic on', JSON.stringify(W.parse('[a]>[b] by day', { arith: true })) === JSON.stringify(W.parse('[a]>[b] by day')));
+
 // /^ +| +$/ retried " +$" from every space of a run inside the condition:
 // 100,000 spaces there took 4.5 seconds.
 {

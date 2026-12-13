@@ -1631,6 +1631,73 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * What each kind of date or time (storedKindOf) holds, for a condition:
+     * its family and the finest unit of it. Two of one family compare at the
+     * part both hold (Logic::sharedWhenLength). Minutes and seconds (MM:SS)
+     * are not here: they are written as a time to the minute is, and are none.
+     */
+    const WHEN_KINDS = [
+        'dates' => ['date', 'day'],
+        'dates with a time to the minute' => ['date', 'minute'],
+        'dates with a time to the second' => ['date', 'second'],
+        'times to the minute' => ['time', 'minute'],
+        'times to the second' => ['time', 'second'],
+    ];
+
+    /**
+     * Whether a condition compares two fields REDCap stores as kinds $a and
+     * $b (storedKindOf) as meant: the same kind, or two dates, with or
+     * without a time, or two times, since a condition compares such a pair at
+     * the part both hold (Logic::sharedWhenLength). A lookup or a copied value
+     * matches the value as stored, so it still needs the same kind.
+     */
+    private static function conditionKindsMeet($a, $b)
+    {
+        $k = self::WHEN_KINDS;
+        return $a === $b || (isset($k[$a], $k[$b]) && $k[$a][0] === $k[$b][0]);
+    }
+
+    /**
+     * Why a comparison cannot be made by the unit it names ("by day"), or
+     * null. $sides holds the name and the kind (storedKindOf) of each of its
+     * two operands. Both must be dates or both times, and both must hold the
+     * unit: a date has no hour, a time no day. A unit finer than a side holds
+     * would be read as the part both hold, so it is refused, not ignored.
+     */
+    private static function conditionUnitProblem($unit, array $sides, $label)
+    {
+        $units = array_keys(Logic::WHEN_UNITS);   // coarsest first
+        $both = $units;
+        $lacks = null;
+        foreach ($sides as $side) {
+            list($name, $kind) = $side;
+            if (!isset(self::WHEN_KINDS[$kind])) {
+                return $label . ' compares ' . $name . ' "by ' . $unit . '", but ' . $name . ' holds ' . $kind
+                    . ' — "by" names the part of two dates or two times to compare. Leave it out here.';
+            }
+            list($family, $finest) = self::WHEN_KINDS[$kind];
+            $has = array_filter(array_slice($units, 0, array_search($finest, $units, true) + 1),
+                function ($u) use ($family) { return isset(Logic::WHEN_UNITS[$u][$family]); });
+            $both = array_intersect($both, $has);
+            if ($lacks === null && !in_array($unit, $has, true)) $lacks = $name . ' holds ' . $kind . ', which have no ' . $unit;
+        }
+        if ($lacks === null) return null;
+        return $label . ' compares ' . $sides[0][0] . ' with ' . $sides[1][0] . ' "by ' . $unit . '", but ' . $lacks . '. '
+            . ($both ? 'Write by ' . implode(' or by ', array_reverse($both)) . ', or leave "by" out to compare the part both hold.'
+                     : 'A date and a time have no part in common.');
+    }
+
+    /** The kind (storedKindOf) of a date or time written in a condition, from its form. */
+    private static function literalKindOf($text)
+    {
+        $t = Logic::comparable($text);
+        if (Logic::whenFamily($t) === null) return 'no date or time';
+        $kinds = [10 => 'dates', 16 => 'dates with a time to the minute', 19 => 'dates with a time to the second',
+                  5 => 'times to the minute', 8 => 'times to the second'];
+        return $kinds[strlen($t)];
+    }
+
+    /**
      * How @UVEXISTS and @UVUNIQUE compare the values of one field
      * (Logic::lookupKey): 'point' or 'comma' (the decimal mark) when the field
      * holds numbers - a calc, a slider, or a Text field validated as an integer
@@ -11720,8 +11787,9 @@ class UniversalValidator extends AbstractExternalModule
      * The first comparison of a parsed condition that cannot answer as meant
      * against the fields of $dd, or null. $key names the condition in the
      * message ("where", "assert", "when"). Values are compared as REDCap
-     * stores them, so two fields must hold the same kind of date or time, and
-     * a literal compared with a date, a time or a number must be written the
+     * stores them, so two fields must hold the same kind of value (two dates
+     * may differ in their time, two times in their seconds:
+     * conditionKindsMeet), and a literal compared with a date, a time or a number must be written the
      * stored way (AST-4: '01-01-2000' against a D-M-Y field compared as text
      * and passed every date before 2000). $sameMark also asks two number
      * fields for the same decimal mark: a "where" compares stored text, while
@@ -11731,6 +11799,17 @@ class UniversalValidator extends AbstractExternalModule
      */
     private static function conditionKindProblem(array $n, array $dd, $key, $sameMark, array $codes = [], array $references = [])
     {
+        if ($n[0] === 'cmp' && isset($n[4])) {
+            // First as a comparison without a unit: a misspelled literal or a
+            // field of another kind is the plainer mistake.
+            $unit = $n[4];
+            unset($n[4]);
+            $why = self::conditionKindProblem($n, $dd, $key, $sameMark, $codes, $references);
+            if ($why !== null) return $why;
+            $sides = [];
+            foreach ([$n[2], $n[3]] as $op) $sides[] = self::operandKind($op, $dd, $references);
+            return self::conditionUnitProblem($unit, $sides, '"' . $key . '"');
+        }
         if ($n[0] === 'and' || $n[0] === 'or') {
             foreach ($n[1] as $c) {
                 $why = self::conditionKindProblem($c, $dd, $key, $sameMark, $codes, $references);
@@ -11754,9 +11833,15 @@ class UniversalValidator extends AbstractExternalModule
         $a = $field($n[2]);
         $b = $field($n[3]);
         if ($a !== null && $b !== null) {
-            if ($kind($a) !== $kind($b)) {
+            if (!self::conditionKindsMeet($kind($a), $kind($b))) {
+                // A Text field that copies a date is the usual case: name the repair.
+                $bare = '';
+                foreach ([$a, $b] as $f) {
+                    if ($kind($f) !== self::storedKindOf('') || ($dd[$f]['field_type'] ?? '') !== 'text' || $mark($f) !== null) continue;
+                    $bare = ' If "[' . $f . ']" holds a date or a time, give it that validation.';
+                }
                 return $label . ' compares "[' . $a . ']", which holds ' . $kind($a) . ', with "[' . $b . ']", which holds '
-                    . $kind($b) . ' — values are compared as REDCap stores them, so both must be the same kind.';
+                    . $kind($b) . ' — values are compared as REDCap stores them, so both must be the same kind.' . $bare;
             }
             return $sameMark ? self::markMismatch($a, $mark($a), $b, $mark($b), '') : null;
         }
@@ -11798,6 +11883,28 @@ class UniversalValidator extends AbstractExternalModule
                 . 'so ' . $n[1] . ' could never hold. Write a number, such as 5 or 12.5.';
         }
         return null;
+    }
+
+    /**
+     * One operand of a comparison as [its name, the kind it holds], for
+     * conditionUnitProblem(). A checkbox box reads 1 or 0, and a binding that
+     * counts, works out a number or measures an elapsed time holds no date; any
+     * other holds what its field holds.
+     */
+    private static function operandKind(array $op, array $dd, array $references)
+    {
+        if ($op[0] === 'lit') return ["'" . $op[1] . "'", self::literalKindOf($op[1])];
+        $none = self::storedKindOf('');
+        if ($op[0] === 'binding') {
+            $b = isset($references[$op[1]]) && is_array($references[$op[1]]) ? $references[$op[1]] : [];
+            $name = '"{' . $op[1] . '}"';
+            if (isset($b['elapsedFrom']) || !in_array($b['aggregate'] ?? 'any', ['any', 'all'], true)) return [$name, $none];
+            $f = isset($b['field']) && is_string($b['field']) ? $b['field'] : '';
+            return [$name, self::storedKindOf(isset($dd[$f]) ? self::validationOf($dd[$f]) : '')];
+        }
+        $f = $op[1];
+        if ($op[2] !== null) return ['"[' . $f . '(' . $op[2] . ')]"', $none];
+        return ['"[' . $f . ']"', self::storedKindOf(isset($dd[$f]) ? self::validationOf($dd[$f]) : '')];
     }
 
     /**
