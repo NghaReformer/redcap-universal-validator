@@ -713,7 +713,7 @@
     "values": {}
   },
   {
-    "name": "date mixed type invalid",
+    "name": "date against a datetime of a later day",
     "ast": [
       "temporal",
       [
@@ -739,7 +739,7 @@
         ]
       ]
     ],
-    "expected": null,
+    "expected": true,
     "values": {}
   },
   {
@@ -2680,6 +2680,305 @@
       ]
     ],
     "expected": null,
+    "values": {}
+  },
+  {
+    "name": "typed date equals a datetime of its day",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "date",
+          "date",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29"
+          ]
+        ],
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 23:59"
+          ]
+        ]
+      ]
+    ],
+    "expected": true,
+    "values": {}
+  },
+  {
+    "name": "typed date not before a datetime of its day",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "<",
+        [
+          "date",
+          "date",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29"
+          ]
+        ],
+        [
+          "date",
+          "datetime_seconds",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 00:00:01"
+          ]
+        ]
+      ]
+    ],
+    "expected": false,
+    "values": {}
+  },
+  {
+    "name": "typed minute equals a second of it",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 14:21"
+          ]
+        ],
+        [
+          "date",
+          "datetime_seconds",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 14:21:18"
+          ]
+        ]
+      ]
+    ],
+    "expected": true,
+    "values": {}
+  },
+  {
+    "name": "typed seconds compare whole",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "date",
+          "datetime_seconds",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 14:21:00"
+          ]
+        ],
+        [
+          "date",
+          "datetime_seconds",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 14:21:18"
+          ]
+        ]
+      ]
+    ],
+    "expected": false,
+    "values": {}
+  },
+  {
+    "name": "typed unit month",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "date",
+          "date",
+          "dmy",
+          [
+            "lit",
+            "29-02-2024"
+          ]
+        ],
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            "2024-02-01 08:00"
+          ]
+        ],
+        "month"
+      ]
+    ],
+    "expected": true,
+    "values": {}
+  },
+  {
+    "name": "typed unit day on two datetimes",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "<",
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 08:00"
+          ]
+        ],
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29 09:00"
+          ]
+        ],
+        "day"
+      ]
+    ],
+    "expected": false,
+    "values": {}
+  },
+  {
+    "name": "typed date against text unknown",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "date",
+          "date",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29"
+          ]
+        ],
+        [
+          "lit",
+          "2024-02-29 14:21"
+        ]
+      ]
+    ],
+    "expected": null,
+    "values": {}
+  },
+  {
+    "name": "typed blank with a unit passes",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        ">=",
+        [
+          "date",
+          "date",
+          "ymd",
+          [
+            "lit",
+            "2024-02-29"
+          ]
+        ],
+        [
+          "date",
+          "datetime",
+          "ymd",
+          [
+            "lit",
+            ""
+          ]
+        ],
+        "day"
+      ]
+    ],
+    "expected": true,
+    "values": {}
+  },
+  {
+    "name": "a set member by member at the day",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "set",
+          "all",
+          [
+            [
+              "lit",
+              "2024-02-29 08:00"
+            ],
+            [
+              "lit",
+              "2024-02-29"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "2024-02-29"
+        ]
+      ]
+    ],
+    "expected": true,
+    "values": {}
+  },
+  {
+    "name": "a set by month",
+    "ast": [
+      "temporal",
+      [
+        "cmp",
+        "=",
+        [
+          "set",
+          "any",
+          [
+            [
+              "lit",
+              "2024-01-29"
+            ],
+            [
+              "lit",
+              "2024-02-01 08:00"
+            ]
+          ]
+        ],
+        [
+          "lit",
+          "2024-02-29"
+        ],
+        "month"
+      ]
+    ],
+    "expected": true,
     "values": {}
   }
 ]

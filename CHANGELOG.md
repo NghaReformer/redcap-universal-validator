@@ -3,41 +3,30 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.7.0 — 2026-12-13
 
-**`@UVALIDATE`: the 16 findings of the 2026-12-12 test.** Four of the fixes are in code that other tags share, and are marked "all tags". Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together.
+**A condition compares two dates at the part both hold, and you can name the unit: `[a]>=[b] by day`.** Nothing in the database changes. One thing to check after the upgrade: a saved rule that compares a datetime field with a date written without a time (see "Changed").
 
-### Changed: check these before you update
+### Added
 
-- **A separator typed in a pooled box keeps two IDs apart.** See the first entry under Fixed. A wrong ID that stands by itself is now a red ✗ "check-character mismatch"; it was red leftover text. The saved finding says `check-character` where it said `junk`.
-- **A tag with punctuation beside it starts to work.** A field whose annotation is `@UVALIDATE, @READONLY` was never checked and is checked from now on (all tags).
-- **A few slow patterns are refused now**: a pattern whose slow part stands in a group. The field shows a configuration error, and each save of its form logs `uvalidate-unconfigurable`.
-- `"algorithm":""`, and in an `alternates` entry a setting written as `null` or written twice, are refused. A setting written twice in an object inside a tag's JSON is refused for all tags.
+- `by` and a unit after a comparison of two dates or two times names the part to compare: `by year`, `by month`, `by day`, `by hour`, `by minute` or `by second`. `[discharge_time]>=[admission_time] by day` accepts any time on the day of admission. The unit belongs to one comparison, so a condition may hold several. It works in `assert`, in every `when` and in the `where` of `@UVEXISTS`, on the page, in the post-save audit and in the scan (`Logic::WHEN_UNITS`, `QRID_WHEN_UNITS`). A unit one side does not hold (`by hour` on a date), and `by` on text, a number or arithmetic, is refused when the rule is saved, and the message says which units fit (`UniversalValidator::conditionUnitProblem`).
 
 ### Fixed
 
-- **A mistyped ID in a pooled box could pass as other, valid IDs (VALIDATE-1).** With the default lengths (8 to 14) the reader joined a wrong ID with its neighbours, across the commas, and cut the text into other IDs that passed their check: about 3 in 1,000 boxes of two IDs and 11 in 1,000 boxes of twelve, with one wrong character each, read "all verified", on the page and in the save audit. Commas, semicolons, tabs, line breaks, spaces and `|` now keep IDs apart, and none of 6,000 such boxes passes. An ID written in groups (`FC1 0589 C`) is still read as one. IDs that run together with nothing between them still need their exact length (`idLengths`).
-- **The same tag on two forms is re-checked on both when the field its condition reads is saved (VALIDATE-2, all tags).** Identical tags are one rule, and a rule with a field on the saved form was passed over for its fields on other forms.
-- **`@UVALIDATE,`, `@UVALIDATE;`, `(@UVALIDATE)` and `<b>@UVALIDATE</b>` hold the tag (VALIDATE-3, all tags).** They made no rule and no error. A no-break space beside a tag counts as a space, and a value written without `=` is a configuration error.
-- **The first click on Save is no longer lost when a message appears at that moment (VALIDATE-4, all tags).** Leaving the box made the message appear, the button moved down between the press and the release, and the browser made no click: the form was neither saved nor held. The press now counts. Dragging the pointer off the button still cancels it.
-- "FORMAT error at character N" names the first character that no reading of the pattern takes. With a part of variable length, such as `[A-Z]{2,3}T[0-9]{4}`, it named a correct one (VALIDATE-5).
-- Patterns such as `[\d\s]{3}` and `A[0-9]\$` were refused as an empty class and as a missing end (VALIDATE-6).
-- A survey respondent sees plain words: no position, no pattern, no check character (VALIDATE-7). The guide said so already.
-- When the condition of a rule reads another form, a failed check says which field it read, when, and that it does not hold the save, as `@UVASSERT` does (VALIDATE-8).
-- `"algorithm":""` was an error on the page and a Mod 37,36 check on the server (VALIDATE-9).
-- `null` and doubled settings inside an `alternates` entry were accepted without a word, in the tag and in the Configure dialog (VALIDATE-10).
-- The guard against slow patterns could be passed by putting the pattern in a group: `(?:…)-` hid a pattern that took 3.2 seconds for one check of 511 letters (VALIDATE-11).
-- `@CHARLIMIT` was not read in an annotation with two apostrophes, as in "Patient's ID @CHARLIMIT=6 isn't long" (VALIDATE-12).
-- A pattern over 512 characters is refused for its length, not for "catastrophic backtracking" (VALIDATE-13).
-- The message of an emptied box is emptied too. A screen reader could still read the old verdict (VALIDATE-14).
-- More than 24 chips scroll in a box of their own, with the ones to check above it: 100 IDs made a message 915 pixels high (VALIDATE-15).
-- Wording: "1 ID read but 2 expected"; a value that is too long no longer says "validation skipped" while it holds the save; a length written `8.0` is quoted as `8.0`. The guide names the limits of `iso7064_letters1` and `aba_mod10` (VALIDATE-16).
+- Reported on two projects: an `@UVASSERT` comparing a datetime with a date, or a datetime to the second with one to the minute, showed a configuration error, "values are compared as REDCap stores them, so both must be the same kind", and the rule was off for everyone. The check has refused such pairs since 2.3.0-rc.3 (AST-4), because a condition compared the stored text. A condition now compares two dates, with a time or without, at the part both hold, and two times alone likewise: a date and a datetime by the day, 14:21 and 14:21:18 by the minute (`Logic::sharedWhenLength`, `QRID_whenSharedLength`, `CollectionIndex`, and typed references in `TemporalLogic`). Two values of one kind still compare whole. A date still does not meet a time alone, a number or plain text. Lookups (`@UVEXISTS`, `@UVUNIQUE` and its `also`, `@UVEXISTS` `return`) match the value as stored and still need both fields stored the same way.
+- The refusal of a date compared with a Text field that has no validation now names the repair: give that field a date or time validation. A hidden helper that copies a date with `@CALCTEXT` is the usual case.
+
+### Changed
+
+- A date written without a time stands for the whole day when it is compared with a datetime field: `[result_time]<='2026-03-01'` now accepts 08:30 on that day, `>` no longer does, and `=` is true on that day. Up to 2.6.2 the two were compared as text, so a time on that day counted as after it. For midnight, write `'2026-03-01 00:00'`.
+
+### Deploy
+
+- `UniversalValidator.php`, `php/Logic.php`, `php/TemporalLogic.php`, `php/CollectionIndex.php`, `js/engine.js` and `js/engine.min.js` together.
 
 ### Tests
 
-- `tests/rights_validate_php.php`: `@UVALIDATE` for every kind of person (administrator, roles, Data Access Groups, every form level in both ways REDCap writes it, no rights, survey, import): what the page is told, what a save logs, what the scan finds.
-- `tests/rights_validate_algorithms.py` checks the 14 methods in both languages against formulas written from the standards. `tests/rights_validate_fuzz.py` compares the page with the save audit on random rules and values.
-- `tests/validate_messages_dom_js.cjs` holds the messages, the chip list and the lost click. New cases in `pooled_fixture.json`, `risky_patterns.json`, `annotation_php.php` and `code_scanner_php.php` hold the rest.
+- Cases in `tests/when_fixture.json` and a batch of random dates and units in `tests/when_fuzz.json` that both runtimes answer, the forms and the shared part in `tests/when_php.php`, typed references in `tests/temporal_fixture.json`, the collection index against the member-by-member loop for every unit in `tests/collection_index_php.php`, D-M-Y fields on a page in `tests/constraint_dom_js.cjs`, and the pairs of kinds and units in `tests/condition_kinds_php.php`. `tests/date_unit_mutations.py` applies 96 mutations, every one killed, and runs in CI.
 
 ## 2.6.2 — 2026-12-12
 

@@ -612,6 +612,7 @@ One condition may mix `and`, `or` and `not` with parentheses:
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` and instance selectors, unless extended references are on for the project |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (the error says which word to write) |
+| two dates, with a time or without, at the part both hold (a date and a datetime by the day), or by the unit you name: `[a]>=[b] by day`, with `year`, `month`, `day`, `hour`, `minute` or `second` | a unit one side does not hold (`by hour` on a date), and a date compared with a time alone, a number or plain text |
 | `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on (see Arithmetic below) | arithmetic while that setting is off, and piping |
 | | a character outside printable ASCII, such as `'Yaoundé'` (compare the code a choice stores) |
 | | a field compared with itself, such as `[dose]>[dose]` |
@@ -1490,7 +1491,8 @@ Yes. Add `where`, a condition on the entry found:
 It takes the language of `when`. A condition is one comparison, or several joined
 with `and`, `or` and `not`, with parentheses, keywords in any letter case. Its fields are
 fields of the entry found, compared with fixed values or with each other; to
-compare with a field of this record, use `match`. A checkbox box is tested as
+compare with a field of this record, use `match`. Two dates may be compared by a
+unit, `[received_at]=[collected_at] by day`. A checkbox box is tested as
 `[field(code)]`. Dates are written Y-M-D (`'2026-03-01'`) and numbers with a
 decimal point. A comparison with a blank side of `<`, `>`, `<=` or `>=` is
 never true, and `not(...)` around it does not make it true. In a project with
