@@ -13,7 +13,7 @@ time from a clean start. "examples.md" is `docs/action_tag_validation_examples.m
 | RANGE-3 Medium | Fixed in a commit of its own, as the user decided. Seen live on pid 174 with 2.6.2. |
 | RANGE-4 Medium | Fixed by the `@UVCHOICES` fixes this branch starts from |
 | RANGE-5, 6, 8, 9, 10 | Fixed |
-| RANGE-7 Low | Open. EXISTS-5 changes the same loop, so this comes after it. |
+| RANGE-7 Low | Fixed by the `@UVEXISTS` session together with EXISTS-5 (5bda054 on `fix/exists-findings`): one save for all entries |
 | RANGE-11 Info | Left: about 0.1 s of server time for a page view with charts |
 
 ### RANGE-1 [High] [PROVEN, also live] A survey save does not write the returned values

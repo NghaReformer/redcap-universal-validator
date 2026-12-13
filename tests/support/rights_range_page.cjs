@@ -30,7 +30,7 @@ function open({ html, fields, confirm = false, min = false }) {
   global.Event = class { constructor(t, o) { this.type = t; Object.assign(this, o); } preventDefault() {} stopPropagation() {} stopImmediatePropagation() {} };
   global.navigator_ = w.navigator;
   for (const m of html.matchAll(/<script[^>]* src="\/mod\/js\/(growth\/[^"?]+)/g)) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js', m[1]), 'utf8'));
-  const eng = path.join(ROOT, 'js', min ? 'engine.min.js' : 'engine.js'); delete require.cache[eng];
+  const eng = path.join(ROOT, 'js', min ? 'engine.min.js' : 'engine.js'); delete require.cache[require.resolve(eng)];
   const t0 = process.hrtime.bigint(); require(eng); const boot = Number(process.hrtime.bigint() - t0) / 1e6;
   const el = n => (byName.get(n) || [])[0];
   return { w, boot, el, ids: byId, body, val: n => el(n).value,
