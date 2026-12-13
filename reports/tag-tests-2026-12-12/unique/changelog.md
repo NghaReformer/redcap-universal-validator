@@ -66,7 +66,7 @@ are in those branches.
 ### Tests
 
 - `tests/unique_scope_php.php` grew from 471 to 689 checks over its three runs,
-  `tests/lookup_answer_dom_js.cjs` (45) and `tests/rights_unique_shared_php.php` (6) are new, and
+  `tests/lookup_answer_dom_js.cjs` (51) and `tests/rights_unique_shared_php.php` (6) are new, and
   `tests/rights_unique_js.cjs` (46) plays the kinds of person on the page.
 - `tests/mysql/cases/lookup_index.php` and `uniqueness.php` hold the SQL: texts of several lines in
   entries of 2.6 and later, the daily look, and the scan of a double data entry project.

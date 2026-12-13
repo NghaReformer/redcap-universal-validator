@@ -427,7 +427,9 @@ class CodeScanner
      * Enter separator would go past it (live test 2026-12-08, check 13).
      *
      * Text inside quotes is skipped, so a @CHARLIMIT named in a note or in a
-     * JSON value is not read. A limit inside @IF(...) counts, the smallest
+     * JSON value is not read. A mark after a letter or a digit opens no quote:
+     * in "Patient's ID @CHARLIMIT=6 isn't long" the limit between the two
+     * apostrophes was skipped (VALIDATE-12). A limit inside @IF(...) counts, the smallest
      * of all: refusing a long code costs a retype, a code cut short costs a
      * wrong ID. A piped or non-numeric value ([limit_field]) gives no limit.
      *
@@ -442,7 +444,7 @@ class CodeScanner
         $i = 0;
         while ($i < $n) {
             $c = $annotation[$i];
-            if ($c === '"' || $c === "'") {
+            if (($c === '"' || $c === "'") && !($i > 0 && preg_match('/[A-Za-z0-9\x80-\xFF]/', $annotation[$i - 1]))) {
                 $end = strpos($annotation, $c, $i + 1);
                 // a quote that never closes is a stray apostrophe ("Don't"), not a value
                 $i = $end === false ? $i + 1 : $end + 1;

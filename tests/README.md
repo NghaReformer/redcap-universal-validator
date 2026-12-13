@@ -13,6 +13,13 @@ php  tests/pooled_php.php        # PHP pooled parser vs pooled_fixture.json
 node tests/risky_js.cjs         # JS risky-pattern heuristic vs risky_patterns.json
 php  tests/risky_php.php         # PHP risky-pattern heuristic + server behavior
 php  tests/annotation_php.php    # @UVALIDATE parser + shared rule validator (checkFragment)
+node tests/validate_messages_dom_js.cjs  # what @UVALIDATE says: survey words, an emptied box, a condition on another form, the named character, a long rack; and the press on Save whose button moves away (all tags)
+node tests/snapshot_note_dom_js.cjs      # every tag: what a failing rule says when its "when" was read from another form, that its save is not held, and what a respondent or a person who may not open that form reads
+php  tests/snapshot_note_php.php         # the field names the page gets for that sentence, for every tag and every kind of person
+php  tests/rights_validate_php.php       # @UVALIDATE for every kind of person: what the page is told, what a save logs, what a scan finds, with both ways REDCap writes a form level
+php  tests/rights_validate_algorithms_php.php  # the 14 check methods against IDs worked out from the standards (rights_validate_ids.tsv)
+node tests/rights_validate_algorithms_js.cjs   # the same IDs on the page; both take another file made by: python tests/rights_validate_algorithms.py 400 ids.tsv
+python tests/rights_validate_fuzz.py 200 1              # random @UVALIDATE rules and values (pages, seed): the page (rights_validate_engine.cjs) and the save audit (rights_validate_page.php) must agree
 php  tests/hook_php.php          # redcap_save_record audit path against a strict framework mock
 php  tests/faults_php.php        # caught exceptions are counted (Faults); no empty catch block in the shipped PHP
 php  tests/registry_php.php      # mode registry (php/modes.json): frozen maps, coverage, bad file
@@ -160,8 +167,9 @@ The pooled-field splitter is subtle (an optimal segmentation into verified
 members + junk), so its behavior is frozen: `gen_pooled_fixture.cjs` drives the
 **verified browser parser** over representative configs/inputs and records the
 output. `pooled_js.cjs` and `pooled_php.php` recompute those cases; the PHP port
-must reproduce the browser output byte-for-byte. Regenerate after a legitimate
-parser change:
+must reproduce the browser output byte-for-byte. The `separator:` cases hold that a
+comma, semicolon, tab, line break, space or `|` keeps two IDs apart (VALIDATE-1).
+Regenerate after a legitimate parser change:
 
 ```bash
 node tests/gen_pooled_fixture.cjs   # rewrites pooled_fixture.json; commit the diff

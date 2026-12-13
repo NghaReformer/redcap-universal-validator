@@ -64,9 +64,6 @@ const leave = (el) => { el.fire('change'); el.fire('blur'); };
 const saves = (env) => { const ev = submitEv(); env.doc.fire('submit', ev); return !ev._prevented; };
 const soon = (ms) => new Promise((r) => setTimeout(r, ms || 5));
 
-/* The shared click fix is the @UVALIDATE session's and comes with its branch. */
-const PRESS = fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8').includes('function QRID_pressable(');
-if (!PRESS) console.error('lookup_answer_dom_js: UNIQUE-1 not checked, QRID_pressable is not in this engine');
 const MODES = {
   unique: { rule: { type: 'unique', fields: ['pid'], blockSave: 'hard' }, free: { used: false, record: null }, taken: { used: true, record: '7' },
     asking: /checking whether this value/, good: /No other record holds this value/, bad: /already recorded/ },
@@ -77,7 +74,7 @@ const MODES = {
 (async () => {
   for (const [mode, M] of Object.entries(MODES)) {
     /* ---- 1) the press that ends the typing ------------------------------ */
-    if (PRESS) {
+    {
       const stub = makeDeferredStub(), pid = inp('pid', ''), save = makeEl('button');
       const env = page([pid], M.rule, stub);
       let clicks = 0;

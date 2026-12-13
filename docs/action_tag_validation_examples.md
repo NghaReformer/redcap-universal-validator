@@ -116,14 +116,25 @@ Not every tag has all three:
 | `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`, `@UVDELTA`, `@UVJUSTIFY` | refused | none | JSON only |
 | `@UVCONFIRM` | refused | the first entry's `[field]` | yes |
 
+**What may stand beside a tag.** Put a space, a line break or punctuation between a tag
+and its neighbours: `@UVALIDATE @READONLY`, `@UVALIDATE, @READONLY` and `(@UVALIDATE)`
+all hold the bare tag. A letter, a digit, `_`, or `-` with one of them behind it makes
+another name (`@UVALIDATED`, `@UVALIDATE-2`), which the module does not read. A value
+needs `=`: `@UVALIDATE:verhoeff` and `@UVALIDATE{...}` show a configuration error. A tag
+name inside quotes (`"@UVALIDATE"`) is text about the tag. After a short value put a space
+or a line break: in `@UVALIDATE=verhoeff, @READONLY` the comma is read as part of the
+value, and the field shows an error.
+
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
 the field, never a silently skipped rule. Note that REDCap logic literals use single
 quotes *inside* a JSON string, which is exactly why the outer quoting must be double:
-`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON is refused too
+`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON, or in one of the
+objects inside it, is refused too
 (`names "when" twice`), since only the last one would be read. A setting written as
 `null` is refused on every tag, with the message of its type (`"when" must be a
-string.`): leave a setting out to mean none. `"scan"` and `"enter"` in `@UVALIDATE`
+string.`), inside an `alternates` entry as well: leave a setting out to mean none.
+`"algorithm":""` is refused for the same reason. `"scan"` and `"enter"` in `@UVALIDATE`
 give a warning instead, as any wrong value of theirs does.
 
 **A malformed tag is always visible.** An unknown option name, a bad algorithm, a
@@ -154,6 +165,15 @@ notice but never block a save.
 `return` are the exception: the rule owns them, and a false `when` empties them. In
 `@UVCOUNTER`, `when` says who is counted; an entry that does not meet it gets no
 number. See [The `when` condition language](#the-when-condition-language).
+
+**A `when` that reads another form makes the rule advisory.** The other form's value was
+read when the page opened and may have changed since, so the save is not held, whatever
+`blockSave` says. While the value fails, the message says so and names the field the rule
+depended on, as in "(checked because of `arm`, read when this page was opened — reload if
+it has changed since. This check does not block saving; it is re-checked after the
+save.)". A person who may not open the other form reads "a value on another form" in
+place of the name, and a survey respondent gets no such sentence. The post-save audit
+checks the saved values.
 
 **Arithmetic is opt-in.** With *Enable arithmetic in conditions* ticked in the
 project settings, a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
@@ -295,13 +315,15 @@ Pattern rules worth knowing:
   spells one (`fc[0-9]{4}`, `[a-z]`) is refused: write `FC[0-9]{4}`.
 - **Printable ASCII only.** The browser and server regex engines are only proven to
   agree on that subset.
+- **At most 512 characters.** Shorten a long list of codes with classes and groups
+  (`AB(?:0[0-9]|1[0-2])`), or use `@UVEXISTS` for a list of allowed values.
 - **Python-only constructs are rejected** with a specific message: `\A`, `\Z`,
   `(?P<name>…)`. Use `^`/`$` and plain groups.
 - **Catastrophically backtracking patterns are rejected at save time** — nested
   quantifiers (`(a+)+`), a repeated ambiguous group (`(a|aa)+`), overlapping unbounded
   quantifiers (`.*.*`, `[0-9]*[0-9]*`). The fix: put a required, non-overlapping piece
   between quantifiers, or use bounded `{n}` counts. `.*x.*`, `[A-Z]+[0-9]+`, `FC[0-9]{4}`
-  all pass.
+  all pass. A group hides nothing: `(?:.*.*)X` is judged as `.*.*X` is.
 - **`{,n}` and quantifiers with spaces are rejected** (`FC[0-9]{,4}`, `[0-9]{2, 3}`).
   The browser reads them as literal text and PHP 8.4 reads them as counts, so the two
   would disagree. Write `{0,4}` or `{2,3}`, or escape the brace (`\{`) when you mean
@@ -410,6 +432,15 @@ rule these four keys are refused, and so is `keepChars` unless the rule has
 two real IDs, and the parser could not tell the difference. The same applies to exact
 lengths: `[4,5,9]` is rejected because 9 = 4 + 5. Narrow the range, set exact lengths,
 or split into separate fields. This is checked when you save, not discovered on a form.
+
+**Separators.** A comma, a semicolon, a tab, a line break, a space or `|` that a person
+types between two IDs keeps them apart, so a mistyped ID is marked as wrong whatever
+stands beside it. No ID runs past a comma, a semicolon, a tab or a line break. An ID
+written in groups (`FC1 0589 C`) is still one ID, as long as no word of it belongs to a
+neighbour. A character that the pattern or `keepChars` uses is part of the ID and
+separates nothing. IDs that run together can only be told apart by their length: set
+`idLengths` there, because with a range of lengths a wrong ID and its neighbours can
+now and then be cut into other IDs that pass.
 With `alternates`, the check runs over the lengths of every entry together; see
 [When IDs cannot share one pooled field](#when-ids-cannot-share-one-pooled-field).
 
@@ -6112,7 +6143,9 @@ already (below), so the module refuses `"digits"` there.
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
 - `when`: the two entries are compared only while the condition holds. It
-  may not read either entry. Paste stays refused while it is false.
+  may not read either entry. Paste stays refused while it is false. A
+  condition that reads another form never holds the save, and the note under
+  the second field says so.
 - `message`: replaces the line "The two entries differ. Check the source and
   type the second one again." It may be a map of language ids to texts
   ([Level 4](#level-4--a-dose-with-the-note-in-two-languages)).
@@ -8243,7 +8276,7 @@ the counter.
 | `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
 | `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
 | `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and suggested text in the second field while the first holds a value, and autocomplete in both fields; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
-| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
+| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ; with a `when` that reads another form the save is never held |
 | `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
 | `caseSensitive` | boolean       | `false`      | Letter case counts |
@@ -8312,6 +8345,7 @@ every tag.
 | ID length (`idLengths`, `idMinLen`, `idMaxLen`, alternate `lengths`) | 64 |
 | Exact lengths, or format-and-length pairs, in one pooled rule | 32 |
 | `expectedIds` | 9,999 |
+| ID `pattern` | 512 characters |
 | One-ID value checked | 512 characters |
 | Pooled value scanned | 4,096 characters |
 | `keepChars` length | 64 |

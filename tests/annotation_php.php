@@ -1558,10 +1558,69 @@ check('AST-6: an @IF that is never closed covers the rest of the annotation',
     $ifErr(AnnotationRules::parseAllTags('@IF([s]=1, @HIDDEN, @UVREQUIRED'), '@UVREQUIRED'));
 check('AST-6: the word @IF in a message, with no parenthesis, changes nothing',
     AnnotationRules::parseAllTags('@UVREQUIRED={"message":"answer @IF you can"}') === [['type' => 'required', 'message' => 'answer @IF you can']]);
-check('AST-6: outside @IF a comma after a tag still does not end it, as before',
-    AnnotationRules::parseAllTags('@UVREQUIRED, @HIDDEN') === null);
+check('outside @IF a comma ends a tag too (VALIDATE-3)',
+    AnnotationRules::parseAllTags('@UVREQUIRED, @HIDDEN') === [['type' => 'required']]);
 check('AST-6: the compatibility parser refuses it too',
     isset(AnnotationRules::parseFieldAll('@IF([s]=1, @UVALIDATE=luhn, @HIDDEN)')[0]['error']));
+
+// ---- VALIDATE-3: punctuation beside a tag is no part of its name ----
+// "@UVALIDATE, @READONLY" made no rule and no error: the field went unchecked
+// and nobody was told.
+foreach (['@UVALIDATE,', '@UVALIDATE, @READONLY', '@UVALIDATE; see the manual', '(@UVALIDATE)', '[@UVALIDATE]', '<b>@UVALIDATE</b>', '@READONLY,@UVALIDATE',
+          '@UVALIDATE.', '@UVALIDATE- see the manual', "@READONLY\xC2\xA0@UVALIDATE\xC2\xA0@HIDDEN"] as $text) {
+    check('VALIDATE-3: ' . $text . ' holds the bare tag', AnnotationRules::parseAllTags($text) === [[]]);
+}
+foreach (['@UVALIDATED', '@UVALIDATE2', '@UVALIDATE_2', '@UVALIDATE-ID', "@UVALIDATE\xC3\x89", 'a@UVALIDATE', 'me@UVALIDATE.org', '"@UVALIDATE"', "'@UVALIDATE'",
+          "@DEFAULT='(@UVALIDATE)'"] as $text) {
+    check('VALIDATE-3: ' . $text . ' holds no tag', AnnotationRules::parseAllTags($text) === null);
+}
+check('VALIDATE-3: a no-break space before "=" is a space',
+    AnnotationRules::parseAllTags("@UVALIDATE\xC2\xA0=verhoeff") === [['algorithm' => 'verhoeff']]);
+foreach (['@UVALIDATE:verhoeff', '@UVALIDATE{"algorithm":"verhoeff"}', '@UVALIDATE("verhoeff")', '@UVALIDATE"verhoeff"'] as $text) {
+    $r = AnnotationRules::parseAllTags($text);
+    check('VALIDATE-3: a value without "=" is an error: ' . $text,
+        is_array($r) && count($r) === 1 && isset($r[0]['error']) && strpos($r[0]['error'], 'Write "="') !== false);
+}
+
+// CONFIRM-13: the same for every tag. "@UVCONFIRM([phone])" and
+// "@UVCONFIRM:[phone]" made no rule and no error.
+foreach (array_keys(\INSPIRE\UniversalValidator\ModeRegistry::tagMap()) as $tag) {
+    foreach (['([phone])', ':[phone]', '[phone]', '{"of":"[phone]"}', '"[phone]"'] as $value) {
+        $r = AnnotationRules::parseAllTags($tag . $value);
+        check('CONFIRM-13: a value without "=" is an error: ' . $tag . $value,
+            is_array($r) && count($r) === 1 && isset($r[0]['error']) && strpos($r[0]['error'], $tag . '="..." or ' . $tag . '={...}') !== false);
+    }
+    $bare = AnnotationRules::parseAllTags($tag);
+    foreach ([$tag . ', see the manual', $tag . '; see the manual', $tag . '.', '(' . $tag . ')'] as $text) {
+        check('CONFIRM-13: ' . $text . ' is read as the bare tag', $bare !== null && AnnotationRules::parseAllTags($text) === $bare);
+    }
+    check('CONFIRM-13: ' . $tag . 'X and ' . $tag . '_2 are other tags',
+        AnnotationRules::parseAllTags($tag . 'X=1') === null && AnnotationRules::parseAllTags($tag . '_2') === null);
+}
+
+// ---- VALIDATE-9, 10: what "algorithm" and a format hold is read or refused ----
+foreach (['{"algorithm":""}', '{"algorithm":" "}', '{"alternates":[{"pattern":"[0-9]{4}","algorithm":""}]}'] as $json) {
+    $r = AnnotationRules::parseField('@UVALIDATE=' . $json);
+    check('VALIDATE-9: an empty algorithm is refused: ' . $json, isset($r['error']) && strpos($r['error'], '"algorithm" is empty') !== false);
+}
+foreach (['algorithm', 'source', 'strip', 'label', 'lengths'] as $k) {
+    $r = AnnotationRules::parseField('@UVALIDATE={"alternates":[{"pattern":"[0-9]{4}","' . $k . '":null}]}');
+    check('VALIDATE-10: null in a format is refused: ' . $k, isset($r['error']) && strpos($r['error'], '"' . $k . '" must be') !== false);
+}
+$r = AnnotationRules::parseAllTags('@UVALIDATE={"alternates":[{"pattern":"[0-9]{4}","algorithm":"none","algorithm":"verhoeff"}]}');
+check('VALIDATE-10: a setting written twice in one format is refused', isset($r[0]['error']) && strpos($r[0]['error'], 'names "algorithm" twice') !== false);
+$r = AnnotationRules::parseField('@UVALIDATE={"alternates":[{"pattern":"A[0-9]{4}","algorithm":"none"},{"pattern":"B[0-9]{4}","algorithm":"none"}]}');
+check('VALIDATE-10: the same setting in two formats is not', !isset($r['error']));
+$r = AnnotationRules::parseField('@UVALIDATE={"type":"pooled","idLengths":[8.0]}');
+check('VALIDATE-16: a length written 8.0 is quoted as 8.0', isset($r['error']) && strpos($r['error'], 'got 8.0') !== false);
+
+// ---- VALIDATE-6, 13: patterns refused for the wrong reason ----
+foreach (['[\\d\\s]{3}', '[\\w]{3}', 'A[0-9]\\$', 'A[0-9]\\\\$'] as $p) {
+    check('VALIDATE-6: the pattern ' . $p . ' is accepted', CheckCharacter::gatePattern($p, $why) !== null);
+}
+check('VALIDATE-13: a pattern over 512 characters is refused for its length',
+    CheckCharacter::gatePattern(str_repeat('A', 513), $why) === null && strpos((string) $why, '513') !== false && strpos((string) $why, 'backtrack') === false);
+check('VALIDATE-13: one of 512 characters is accepted', CheckCharacter::gatePattern(str_repeat('A', 512), $why) !== null);
 
 // ---- VAL-7, AST-9, REQ-11: a tag name inside another tag's value is text ----
 // A "message" that named @UVREQUIRED made a second rule, and

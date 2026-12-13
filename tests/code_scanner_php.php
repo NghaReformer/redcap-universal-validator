@@ -373,6 +373,8 @@ $cl = [
     ['@UVALIDATE={"note":"@CHARLIMIT=3"} @CHARLIMIT=20', 20], ["'@CHARLIMIT=3' @CHARLIMIT=20", 20], ['@CHARLIMIT=1234567890', null],
     ['@UVALIDATE={"note":"see @CHARLIMIT=3"}', null], ["@PLACEHOLDER='max @CHARLIMIT=2' @CHARLIMIT=8", 8],
     ["Don't scan @CHARLIMIT=6", 6], ["@CHARLIMIT=6 it's", 6],
+    // two apostrophes are no pair of quotes (VALIDATE-12)
+    ["Patient's ID @CHARLIMIT=6 isn't long", 6], ["the mothers' @CHARLIMIT=6 and fathers' IDs", 6], ["5' 6\" @CHARLIMIT=6 7' 8\"", 6],
 ];
 foreach ($cl as $c) {
     $got = CodeScanner::charLimit($c[0]);
