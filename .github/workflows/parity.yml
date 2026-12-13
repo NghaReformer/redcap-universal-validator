@@ -412,10 +412,10 @@ jobs:
         run: php tests/exists_table_php.php
       - name: PHP survey page config (no rule detail, only this page's configuration errors)
         run: php tests/survey_shape_php.php
-      - name: PHP condition kinds (an "assert" or "when" literal written as REDCap stores it, fields of one kind, a time to the minute compared with one to the second at the minute) and the minute reading's mutations, on the server and the page
+      - name: PHP condition kinds (an "assert" or "when" literal written as REDCap stores it, fields of one kind, two dates or times compared at the part both hold or by the unit named) and the mutations of that reading, on the server and the page
         run: |
           php tests/condition_kinds_php.php
-          PHP_BIN=php python3 tests/minute_read_mutations.py
+          PHP_BIN=php python3 tests/date_unit_mutations.py
       - name: PHP live lookups build only their field's rules; one read of the event/instance setting per build
         run: php tests/rule_scope_php.php
       - name: PHP form rights as REDCap 15.6 and later write them (the levels, and every suite that stubs rights run again with them)

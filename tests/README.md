@@ -116,8 +116,8 @@ php  tests/unique_max_php.php           # @UVUNIQUE "max": parse, settings rows,
 php  tests/unique_max_scan_php.php      # @UVUNIQUE "max" in the scan: groups over the cap, group shapes, a scan confined to one group, durable candidates, UniqueFinalizer, the store's cap column
 python tests/unique_max_mutations.py   # @UVUNIQUE "max": 132 mutations of the count, its limits and pages, the cron's ask-ahead of the fields rules look in, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
-php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4); a time to the minute meets one to the second
-python tests/minute_read_mutations.py  # a time to the minute compared with one to the second at the minute: 41 mutations of the reading on the server and the page, and of the check that lets the two kinds meet
+php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4); two dates or two times meet, and the unit a comparison names ("by day") fits both
+python tests/date_unit_mutations.py    # two dates or two times compared at the part both hold, or by the unit named ("by day"): 96 mutations of the reading on the server and the page, and of the configuration check
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
 php  tests/form_rights_php.php         # REDCap's two ways of writing a form level, and the suites that stub form rights run again with the one of 15.6
 python tests/rights_mutations.py       # form levels, export level per instrument, the group of the record, the person and an export's records, the order of the refusals, the reason given: 63 mutations
@@ -535,17 +535,19 @@ counted toward `max`, `max` full one holder late, a Missing Data Code typed
 looked up as a value, the 1,024-byte limit counted in characters or one byte
 over).
 
-A condition compares a time to the minute, alone (`HH:MM`) or after a date
-(`YYYY-MM-DD HH:MM`), with one to the second at the minute both hold
-(`Logic::commonMinute`, `QRID_whenCommonMinute`). `when_fixture.json` holds the cases
-both runtimes answer, `when_php.php` which values count as such times (not a date, a
-one-digit hour or other separators), `collection_index_php.php` the same answers from
-the collection index, `constraint_dom_js.cjs` D-M-Y fields on a page, and
-`condition_kinds_php.php` the pairs of kinds a condition may compare.
-`tests/minute_read_mutations.py` applies 41 mutations those suites must kill: the
-reading left out, one way round or for one shape only, on the server, in the
-collection index and on the page, and the check letting the two kinds meet one way
-only, never, or with any kind.
+A condition compares two dates, with a time or without, at the part both hold, and two
+times alone likewise: a date and a datetime by the day, `14:21` and `14:21:18` by the
+minute. `by` and a unit after the comparison names a coarser part
+(`Logic::sharedWhenLength`, `QRID_whenSharedLength`). `when_fixture.json` holds the cases
+both runtimes answer and `when_fuzz.json` random ones, `when_php.php` which values count
+as dates or times (not a one-digit hour or other separators), `temporal_fixture.json`
+typed references and sets, `collection_index_php.php` the same answers from the
+collection index, `constraint_dom_js.cjs` D-M-Y fields on a page, and
+`condition_kinds_php.php` the pairs of kinds and the units a condition may compare.
+`tests/date_unit_mutations.py` applies 96 mutations those suites must kill: the reading
+left out or done on one side only, a form or a unit read wrongly, the unit lost on the way
+through the parser, a rebuilt condition, a set or the index, on the server and on the
+page, and the check letting any two kinds meet or a unit pass that one side does not hold.
 
 `tests/mysql/cases/lookup_walk.php` runs the real index through seeded random
 walks on a real server: saves, new records, deletes, renames, moves between
@@ -1649,7 +1651,7 @@ matching). On each PHP version it also runs the mutation runners,
 `tests/confirm_mutations.py`, `tests/counter_mutations.py`,
 `tests/lookup_index_mutations.py`, `tests/unique_max_mutations.py`,
 `tests/lookup_edge_mutations.py`, `tests/rights_mutations.py` and
-`tests/minute_read_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/date_unit_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

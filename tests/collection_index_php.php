@@ -37,19 +37,22 @@ function rnd($max) { global $seed; $seed = ($seed * 1103515245 + 12345) & 0x7fff
 $pool = ['', ' ', "\t", '0', '-0', '0.0', '5', '05', '5.0', ' 5 ', '+5', '-3', '-3.50', '.5', '0.5', '7.50', '12',
     '1000000000000000000000', '999999999999999999999', 'abc', 'ABC', 'Abc', 'abd', 'b', 'B', 'a b', '1e1', '1.2.3',
     '10', '9', 'x', 'X', '-', '+', '.', 'z9', '9z', "a\r\nb", "a\nb", "a\rb", "a\n\nb", "5\r\n",
-    // times to the minute, which meet times to the second at the minute, and a date
+    // dates and times of every form, which meet at the part both hold
     '14:21', ' 14:21 ', '14:21:00', '14:21:30', '14:20:59', '2026-12-09 14:21', '2026-12-09 14:21:00',
-    '2026-12-09 14:21:59', '2026-12-09 14:22', '2026-12-09', '2026-12-09 14:21:', '9:30'];
+    '2026-12-09 14:21:59', '2026-12-09 14:22', '2026-12-09', '2026-12-09 14:21:', '9:30', '2026-12-08', '2026-12-10 00:00',
+    '2026-11-30 23:59:59', '2025-12-09', '2026', '2026-12', '15:00', '14'];
+$units = [null, null, null, 'year', 'month', 'day', 'hour', 'minute', 'second'];
 $ops = CollectionIndex::OPS;
 $modes = [false, true, Logic::EXACT];
 $cases = 0;
-for ($round = 0; $round < 800; $round++) {
+for ($round = 0; $round < 1600; $round++) {
     $size = 1 + rnd(9);
     $values = [];
     for ($i = 0; $i < $size; $i++) $values[] = $pool[rnd(count($pool))];
     $index = new CollectionIndex($values);
     $x = $pool[rnd(count($pool))];
     $skip = rnd(3) === 0 ? rnd($size) : null;
+    $unit = $units[rnd(count($units))];
     $plain = $values;
     if ($skip !== null) array_splice($plain, $skip, 1);
     // $mixed: what a number against a text yields in an ordered comparison,
@@ -57,13 +60,13 @@ for ($round = 0; $round < 800; $round++) {
     foreach (['any', 'all'] as $q) foreach ($ops as $op) foreach ($modes as $case) foreach ([true, false] as $blank) foreach ([true, false] as $left) foreach ([false, true] as $mixed) {
         $indexed = ['set'=>$q, 'index'=>$index, 'skip'=>$skip];
         $listed = ['set'=>$q, 'values'=>$plain];
-        $a = $left ? TemporalLogic::compare($op, $indexed, $x, $blank, $case, null, $mixed) : TemporalLogic::compare($op, $x, $indexed, $blank, $case, null, $mixed);
-        $b = $left ? TemporalLogic::compare($op, $listed, $x, $blank, $case, null, $mixed) : TemporalLogic::compare($op, $x, $listed, $blank, $case, null, $mixed);
+        $a = $left ? TemporalLogic::compare($op, $indexed, $x, $blank, $case, null, $mixed, $unit) : TemporalLogic::compare($op, $x, $indexed, $blank, $case, null, $mixed, $unit);
+        $b = $left ? TemporalLogic::compare($op, $listed, $x, $blank, $case, null, $mixed, $unit) : TemporalLogic::compare($op, $x, $listed, $blank, $case, null, $mixed, $unit);
         $cases++;
-        if ($a !== $b) check(false, json_encode(compact('values', 'skip', 'x', 'q', 'op', 'case', 'blank', 'left', 'mixed', 'a', 'b')));
+        if ($a !== $b) check(false, json_encode(compact('values', 'skip', 'x', 'q', 'op', 'case', 'blank', 'left', 'mixed', 'unit', 'a', 'b')));
     }
 }
-check($cases === 800 * 288, "the index and the loop agree on $cases comparisons");
+check($cases === 1600 * 288, "the index and the loop agree on $cases comparisons");
 // AST-5: a member saved with CR LF is the member typed with LF, from the index as from the loop.
 $index = new CollectionIndex(["line 1\r\nline 2", 'x']);
 check(TemporalLogic::compare('=', ['set'=>'any', 'index'=>$index, 'skip'=>null], "line 1\nline 2", true, Logic::EXACT) === true, 'CR LF member equals the LF value (exact)');
@@ -83,6 +86,13 @@ check(TemporalLogic::compare('>=', ['set'=>'all', 'index'=>$index, 'skip'=>null]
 check(TemporalLogic::compare('<', ['set'=>'any', 'index'=>new CollectionIndex(['14:21']), 'skip'=>null], '14:21:01', true, false) === false
     && TemporalLogic::compare('<', ['set'=>'any', 'index'=>new CollectionIndex(['14:21']), 'skip'=>null], '14:22:00', true, false) === true,
     'a member at 14:21 is not before 14:21:01 and is before 14:22:00');
+// A date and a datetime meet at the day, and a unit the comparison names counts by that unit.
+$index = new CollectionIndex(['2026-12-09', '2026-12-09 14:21', '2026-12-09 23:59:59', '2026-12-10', 'x', '5']);
+check($index->count('=', '2026-12-09', true, false) === 3 && $index->count('=', '2026-12-09', true, Logic::EXACT) === 3
+    && $index->count('<>', '2026-12-09', true, Logic::EXACT) === 3 && $index->count('=', '2026-12-09 08:00', true, false) === 1,
+    'three members are on the day, and only the date alone equals another time of it');
+check($index->count('=', '2026-12-09 08:00', true, false, false, 'day') === 3 && $index->count('=', '2026-12-31', true, false, false, 'month') === 4
+    && $index->count('>', '2026-12-09 08:00', true, false, false, 'day') === 2, 'by day, by month, and after the day (the text x sorts after a date)');
 // AST-7: text against a number has no order, and a "not" around it does not turn that into a pass.
 check(TemporalLogic::evaluate(['not', ['cmp', '>', ['lit', '12O'], ['lit', '120']]], function () { return ''; }) === false, 'not("12O" > 120) is false, as "12O" <= 120 is');
 check(TemporalLogic::evaluate(['cmp', '<=', ['lit', '12O'], ['lit', '120']], function () { return ''; }) === false, '"12O" <= 120 is false');

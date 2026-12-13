@@ -113,6 +113,7 @@ namespace {
         'UniversalValidator::lockReadsCalc' => 'operand',
         'UniversalValidator::conditionKindProblem' => 'tree',
         'UniversalValidator::arithKindProblem' => 'tree',
+        'UniversalValidator::operandKind' => 'operand',
         'UniversalValidator::deltaFieldHook' => 'operand',
         'UniversalValidator::deltaDictionaryHook' => 'operand',
         'UniversalValidator::deltaReferenceLayout' => 'operand',

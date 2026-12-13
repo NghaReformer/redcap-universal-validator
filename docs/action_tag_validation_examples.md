@@ -2683,10 +2683,10 @@ this record.
   format the field shows. A time is written `'08:30'`. A number field with a
   decimal comma is read by value (a saved `3,5` is 3.5); write the number in
   `where` with a point. A field compared with a field must hold the same kind
-  of value: two dates, two numbers with the same decimal mark, and so on. A
-  datetime to the minute may be compared with one to the second, and a time to
-  the minute with one to the second: the two are compared at the minute, the
-  part both hold.
+  of value: two dates, two numbers with the same decimal mark, and so on. Two
+  dates, with a time or without, are compared at the part both hold, a date and
+  a datetime by the day, and so are two times. `by` and a unit names a coarser
+  part, as in `when`: `[received_at]=[collected_at] by day`.
 - **What it can test.** Up to 10 fields of the entry found, each as `[field]`
   or, for a checkbox, `[field(code)]` with one of its codes. No event or
   instance references, no `[record]`, no `{alias}`. A field on a repeating form
@@ -6924,24 +6924,38 @@ it looks: the tag validates the field it sits on, and that is where the message 
 > as REDCap's own logic does. A rule that writes it otherwise (`[dob]>='01-01-2000'`
 > on a D-M-Y field) is refused when it is saved, with the same check `where` has: a
 > time literal is written `'08:30'`, a number compared with a number field takes a
-> decimal point, and two fields compared hold the same kind (two dates, not a date
-> and a datetime). A date that is still being typed is compared as typed
-> until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
+> decimal point, and two fields compared hold the same kind (two dates or two
+> times, not a date and a number). A date that is still being typed is compared as
+> typed until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
 > D-M-Y comparison could order by day on the page.
 >
-> **A time to the minute and one to the second are compared at the minute.** A
-> datetime field to the minute may be compared with one to the second, and a time to
-> the minute with one to the second, in a field or in a literal. Only the part both
-> hold is compared, so `14:21` and `14:21:18` are the same time:
-> `[result_time]>=[start_time]`, `[result_time]<=[start_time]` and
-> `[result_time]=[start_time]` hold for a result at `14:21:18` and a start at
-> `14:21`, and `[result_time]>[start_time]` does not. A result at `14:20:59` is
-> before that start. Two times to the second are compared by the second. Where the
-> order within a minute matters, record both fields to the second. A date alone is not
-> read as midnight, and a date still compares only with a date. Lookups match the
-> value as stored, so the fields of an `@UVEXISTS` or `@UVUNIQUE` lookup, and of an
-> `@UVEXISTS` `return`, still need the same kind. Up to 2.6.2 a rule that compared
-> the two kinds was refused when it was saved.
+> **Two dates are compared at the part both hold.** A date compared with a datetime is
+> compared by the day, and a datetime or a time to the minute with one to the second by
+> the minute, in a field or in a literal. With a visit on `2026-12-09`, an X-ray at
+> `2026-12-09 08:15` passes `[xray_time]>=[visit_date]`, and `<=` and `=` too, and fails
+> `>`. `14:21` and `14:21:18` are the same time, and `14:20:59` is before both. Two
+> values of one kind are compared whole. A date and a time alone share no part, so a rule
+> that compares them is refused.
+>
+> **`by` and a unit names the part to compare.** Write `by year`, `by month`, `by day`,
+> `by hour`, `by minute` or `by second` after a comparison. `[discharge_time]>=[admission_time] by day`
+> accepts any time on the day of admission, and `[sample_date]=[visit_date] by month`
+> any day of the same month of the same year. The unit belongs to that one comparison, so
+> a condition may hold several: `[a]>=[b] by day and [c]>=[d] by hour`. Both sides must be
+> dates, or both times, and both must hold the unit: `by hour` between a date and a
+> datetime is refused when the rule is saved, and the message says which units fit. `by`
+> works in `assert`, in every `when` and in the `where` of `@UVEXISTS`. It compares parts
+> of two dates; for the number of days between them, use `@UVWINDOW`.
+>
+> A date written without a time stands for the whole day: `[result_time]<='2026-03-01'`
+> accepts 23:59 on that day. Up to 2.6.2 it was compared as text, so that day failed `<=`
+> and passed `>`. For midnight, write `'2026-03-01 00:00'`.
+>
+> A Text field without a date validation holds no date for the module, even when it copies
+> one (a hidden helper filled by `@CALCTEXT`), so a date compared with it is refused. Give
+> it a date or datetime validation and fill it with `@CALCDATE`. Lookups match the value as
+> stored, so the fields of an `@UVEXISTS` or `@UVUNIQUE` lookup, and of an `@UVEXISTS`
+> `return`, still need the same kind.
 
 ```text
 # on: discharge_date
@@ -6976,6 +6990,20 @@ it looks: the tag validates the field it sits on, and that is where the message 
 
 # on: followup_date
 @UVASSERT={"assert":"[followup_date]>[enrollment_date]","when":"[visit_type]='3'","message":"A follow-up visit must be after enrollment"}
+```
+
+```text
+# on: xray_time — a datetime against a date: the day counts
+@UVASSERT={"assert":"[xray_time]>=[visit_date]","message":"The X-ray is dated before the visit"}
+
+# on: discharge_time — two datetimes compared by the day
+@UVASSERT={"assert":"[discharge_time]>=[admission_time] by day","message":"Discharge is before the day of admission"}
+
+# on: sample_date — the same month of the same year
+@UVASSERT={"assert":"[sample_date]=[visit_date] by month","message":"Take the sample in the month of the visit"}
+
+# on: result_time — each comparison names its own unit
+@UVASSERT="[result_time]>=[collection_date] by day and [result_time]>=[received_time] by hour"
 ```
 
 #### Numeric plausibility

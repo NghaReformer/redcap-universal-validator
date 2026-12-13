@@ -974,7 +974,7 @@ function submitEv() {
 
 // A datetime field to the second and one to the minute meet at the minute,
 // shown D-M-Y or Y-M-D, as the server compares the stored values
-// (Logic::commonMinute).
+// (Logic::sharedWhenLength).
 {
   const started = makeEl('input'); started.name = 'started'; started.value = '09-12-2026 14:21';
   const result = makeEl('input'); result.name = 'result'; result.value = '09-12-2026 14:21:18';
@@ -996,6 +996,34 @@ function submitEv() {
   check('minute: 14:21:59 is in 14:21', !/Not the same time/.test(cMsg(env, 't1').innerHTML));
   t1.value = '2026-12-09 14:22:00'; t1.fire('change');
   check('minute: 14:22:00 is not', /Not the same time/.test(cMsg(env, 't1').innerHTML));
+}
+
+// A date field and a datetime field meet at the day, in any display format, and "by"
+// with a unit compares two datetimes by it. Off-page dates arrive as literals.
+{
+  const visit = makeEl('input'); visit.name = 'visit'; visit.value = '09-12-2026';
+  const xray = makeEl('input'); xray.name = 'xray'; xray.value = '12-09-2026 08:15';
+  const d0 = makeEl('input'); d0.name = 'd0'; d0.value = '2026-12-09 08:00';
+  const d1 = makeEl('input'); d1.name = 'd1'; d1.value = '2026-12-09 17:30';
+  const env = boot([visit, xray, d0, d1], { singleFields: [], pooledFields: [],
+    dateFormats: { visit: ['date', 'dmy'], xray: ['datetime', 'mdy'] },
+    rules: [{ type: 'constraint', fields: ['xray'], assert: '[xray]<=[visit]', message: 'X-ray after the visit', blockSave: 'hard' },
+            { type: 'constraint', fields: ['d1'], assert: '[d1]=[d0] by day', message: 'Another day', blockSave: 'hard' },
+            { type: 'constraint', fields: ['d0'], assert: '[d0]>=[off]', message: 'Before the consent',
+              assertAst: ['cmp', '>=', ['ref', 'd0', null], ['lit', '2026-12-09'] ] }] });
+  check('day: an X-ray at 08:15 on the visit day passes', !/X-ray after/.test(cMsg(env, 'xray').innerHTML));
+  check('day: the same day by day', !/Another day/.test(cMsg(env, 'd1').innerHTML));
+  check('day: a datetime on the day of an off-page date passes', !/Before the consent/.test(cMsg(env, 'd0').innerHTML));
+  xray.value = '12-10-2026 00:00'; xray.fire('change');
+  check('day: the first minute of the next day fails', /X-ray after/.test(cMsg(env, 'xray').innerHTML));
+  const ev = submitEv(); env.doc.fire('submit', ev);
+  check('day: the save is held', ev._prevented === true);
+  visit.value = '10-12-2026'; visit.fire('change');
+  check('day: a visit moved to that day passes again', !/X-ray after/.test(cMsg(env, 'xray').innerHTML));
+  d1.value = '2026-12-10 00:00'; d1.fire('change');
+  check('day: by day tells the next day', /Another day/.test(cMsg(env, 'd1').innerHTML));
+  d0.value = '2026-12-08 23:59'; d0.fire('change');
+  check('day: the day before an off-page date fails', /Before the consent/.test(cMsg(env, 'd0').innerHTML));
 }
 
 // ---- survey page shape (AST-5): placeholder texts, names kept as present only ----

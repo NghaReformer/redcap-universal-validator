@@ -5,17 +5,28 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 
 ## Unreleased
 
-**A condition compares a datetime to the minute with one to the second, at the minute both hold.** Nothing in the database changes.
+**A condition compares two dates at the part both hold, and you can name the unit: `[a]>=[b] by day`.** Nothing in the database changes. One thing to check after the upgrade: a saved rule that compares a datetime field with a date written without a time (see "Changed").
+
+### Added
+
+- `by` and a unit after a comparison of two dates or two times names the part to compare: `by year`, `by month`, `by day`, `by hour`, `by minute` or `by second`. `[discharge_time]>=[admission_time] by day` accepts any time on the day of admission. The unit belongs to one comparison, so a condition may hold several. It works in `assert`, in every `when` and in the `where` of `@UVEXISTS`, on the page, in the post-save audit and in the scan (`Logic::WHEN_UNITS`, `QRID_WHEN_UNITS`). A unit one side does not hold (`by hour` on a date), and `by` on text, a number or arithmetic, is refused when the rule is saved, and the message says which units fit (`UniversalValidator::conditionUnitProblem`).
 
 ### Fixed
 
-- Reported on a project after the deploy of 2.6.0: an `@UVASSERT` comparing a datetime field to the second with one to the minute showed a configuration error, "values are compared as REDCap stores them, so both must be the same kind". The check has refused such pairs since 2.3.0-rc.3 (AST-4), because a condition compared the stored text, and `2026-12-09 14:21` never equalled `2026-12-09 14:21:00`. A condition now compares a time to the minute, alone (`HH:MM`) or after a date (`YYYY-MM-DD HH:MM`), with one to the second at the minute, the part both hold, in a field or in a literal, on the page, in the post-save audit and in the scan (`Logic::commonMinute`, `QRID_whenCommonMinute`, `CollectionIndex`). The check lets a datetime to the minute meet one to the second, and a time to the minute one to the second, in `assert`, `when` and an `@UVEXISTS` `where` (`UniversalValidator::conditionKindsMeet`).
-- Inside one minute the two are the same time: with a result at 14:21:18 and a start at 14:21, `[result_time]>=[start_time]`, `<=` and `=` hold, and `>`, `<` and `<>` do not. Two times to the second still compare by the second. Record both fields to the second where the order within a minute matters. A date alone is not read as midnight, and a date still meets only a date. Lookups (`@UVEXISTS`, `@UVUNIQUE` and its `also`, `@UVEXISTS` `return`) match the value as stored and still need both fields stored the same way.
-- Deploy `UniversalValidator.php`, `php/Logic.php`, `php/CollectionIndex.php`, `js/engine.js` and `js/engine.min.js` together.
+- Reported on two projects: an `@UVASSERT` comparing a datetime with a date, or a datetime to the second with one to the minute, showed a configuration error, "values are compared as REDCap stores them, so both must be the same kind", and the rule was off for everyone. The check has refused such pairs since 2.3.0-rc.3 (AST-4), because a condition compared the stored text. A condition now compares two dates, with a time or without, at the part both hold, and two times alone likewise: a date and a datetime by the day, 14:21 and 14:21:18 by the minute (`Logic::sharedWhenLength`, `QRID_whenSharedLength`, `CollectionIndex`, and typed references in `TemporalLogic`). Two values of one kind still compare whole. A date still does not meet a time alone, a number or plain text. Lookups (`@UVEXISTS`, `@UVUNIQUE` and its `also`, `@UVEXISTS` `return`) match the value as stored and still need both fields stored the same way.
+- The refusal of a date compared with a Text field that has no validation now names the repair: give that field a date or time validation. A hidden helper that copies a date with `@CALCTEXT` is the usual case.
+
+### Changed
+
+- A date written without a time stands for the whole day when it is compared with a datetime field: `[result_time]<='2026-03-01'` now accepts 08:30 on that day, `>` no longer does, and `=` is true on that day. Up to 2.6.2 the two were compared as text, so a time on that day counted as after it. For midnight, write `'2026-03-01 00:00'`.
+
+### Deploy
+
+- `UniversalValidator.php`, `php/Logic.php`, `php/TemporalLogic.php`, `php/CollectionIndex.php`, `js/engine.js` and `js/engine.min.js` together.
 
 ### Tests
 
-- The common minute: cases in `tests/when_fixture.json` that both runtimes answer, which values count as such times in `tests/when_php.php`, the collection index against the member-by-member loop in `tests/collection_index_php.php`, D-M-Y fields on a page in `tests/constraint_dom_js.cjs`, and the pairs of kinds in `tests/condition_kinds_php.php`. `tests/minute_read_mutations.py` applies 41 mutations, every one killed, and runs in CI.
+- Cases in `tests/when_fixture.json` and a batch of random dates and units in `tests/when_fuzz.json` that both runtimes answer, the forms and the shared part in `tests/when_php.php`, typed references in `tests/temporal_fixture.json`, the collection index against the member-by-member loop for every unit in `tests/collection_index_php.php`, D-M-Y fields on a page in `tests/constraint_dom_js.cjs`, and the pairs of kinds and units in `tests/condition_kinds_php.php`. `tests/date_unit_mutations.py` applies 96 mutations, every one killed, and runs in CI.
 
 ## 2.6.2 — 2026-12-12
 

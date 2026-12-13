@@ -210,15 +210,52 @@ check('AST-8 fold: without exact it is baked as the number it holds',
 // AST-5: comparable() is what both sides of a comparison are read as.
 check('AST-5 comparable: CR LF, CR and LF are one line break', Logic::comparable(" a\r\nb\rc\nd \r\n") === "a\nb\nc\nd");
 
-// A time to the minute and one to the second are told from everything else, so only such a
-// pair is compared at the minute.
-foreach (['14:21' => [true, null], '2026-12-09 14:21' => [true, null], '14:21:18' => [false, '14:21'],
-          '2026-12-09 14:21:18' => [false, '2026-12-09 14:21'], '2026-12-09' => [false, null], '9:30' => [false, null],
-          '9:30:00' => [false, null], '2026-12-09T14:21' => [false, null], '2026-12-09T14:21:18' => [false, null],
-          '2026/12/09 14:21' => [false, null], '2026/12/09 14:21:18' => [false, null], 'ab:cd' => [false, null],
-          'ab:cd:ef' => [false, null], "14:21\n" => [false, null], "14:21:18\n" => [false, null], '14:21:1' => [false, null],
-          '14.21.18' => [false, null], '12345678' => [false, null], '' => [false, null]] as $in => $out) {
-    check('minute form of ' . json_encode((string) $in), [Logic::isMinute((string) $in), Logic::minuteOf((string) $in)] === $out);
+// Dates and times as REDCap stores them are told from everything else, so only two of them are
+// compared at a shared part.
+foreach (['2026-12-09' => 'date', '2026-12-09 14:21' => 'date', '2026-12-09 14:21:18' => 'date', '14:21' => 'time', '14:21:18' => 'time',
+          '9:30' => null, '9:30:00' => null, '2026-12-09T14:21' => null, '2026-12-09T14:21:18' => null, '2026/12/09' => null,
+          '2026/12/09 14:21' => null, '2026/12/09 14:21:18' => null, '09-12-2026' => null, 'ab:cd' => null, 'ab:cd:ef' => null,
+          'abcd-ef-gh' => null, '2026-12-09 ab:cd' => null, '2026-12-09 14:21:ef' => null, "14:21\n" => null, "14:21:18\n" => null,
+          "2026-12-09\n" => null, '14:21:1' => null, '14.21.18' => null, '12345678' => null, '1234567890' => null, '' => null] as $in => $out) {
+    check('date or time form of ' . json_encode((string) $in), Logic::whenFamily((string) $in) === $out);
+}
+foreach ([['2026-12-09', '2026-12-09 14:21', null, 10], ['2026-12-09 14:21:18', '2026-12-09 14:21', null, 16], ['14:21:18', '14:21', null, 5],
+          ['2026-12-09 14:21', '2026-12-09 14:21', null, null], ['2026-12-09', '14:21', null, null], ['2026-12-09', 'x', 'day', null],
+          ['2026-12-09 14:21', '2026-12-09 14:21', 'day', 10], ['2026-12-09 14:21', '2026-12-09 14:21', 'year', 4], ['2026-12-09', '2026-12-09 14:21', 'hour', 10],
+          ['14:21:18', '14:21:18', 'hour', 2], ['14:21:18', '14:21:18', 'day', 8], ['14:21', '2026-12-09 14:21', 'minute', null]] as $c) {
+    check('shared part of ' . json_encode($c), Logic::sharedWhenLength($c[0], $c[1], $c[2]) === $c[3] && Logic::sharedWhenLength($c[1], $c[0], $c[2]) === $c[3]);
+}
+// Arithmetic does not work with dates, so a unit after it is refused.
+foreach (['[a]+1>[b] by day', '[a]>[b]-1 by hour'] as $t) {
+    check('unit: refused after arithmetic: ' . $t, strpos((string) (Logic::parse($t, ['arith' => true])['error'] ?? ''), 'after arithmetic') !== false);
+}
+check('unit: read with arithmetic on', Logic::parse('[a]>[b] by day', ['arith' => true]) === Logic::parse('[a]>[b] by day'));
+// The unit is part of what a condition says: two that name another unit are two conditions.
+$key = function ($t) { return Logic::canonicalKey($t); };
+check('unit: the key holds it', $key('[a]>=[b] by day') !== $key('[a]>=[b]') && $key('[a]>=[b] by day') !== $key('[a]>=[b] by month'));
+check('unit: the key ignores how it is written', $key('[a]>=[b] by day') === $key("[b] <= [a]  BY  Day"));
+check('unit: a comparison without one keys as before', $key("[a]>='1'") === 'ast:["cmp",">=",["lit","1"],["ref","a",null]]' || $key("[a]>='1'") === 'ast:["cmp","<=",["lit","1"],["ref","a",null]]');
+check('unit: mapOperands keeps it', Logic::mapOperands(Logic::parse('[a]>=[b] by day')['ast'], function ($o) { return $o; }) === Logic::parse('[a]>=[b] by day')['ast']);
+check('unit: "=" with one names no single value', Logic::requiredValues(Logic::parse("[a]='2026-12-09' by month")['ast']) === []
+    && Logic::requiredValues(Logic::parse("[a]='2026-12-09'")['ast']) === ['a()' => ['2026-12-09']]);
+// Two conditions can hold together when one value equals both at the part they share.
+foreach ([['2026-12-09', '2026-12-09 14:21', false], ['2026-12-09 08:00', '2026-12-09 14:21', false], ['2026-12-09', '2026-12-10 14:21', true],
+          ['14:21:05', '14:21:40', false], ['14:21', '14:22:00', true], ['14:21', '2026-12-09 14:21', true]] as $c) {
+    check('never both equal: ' . json_encode($c), Logic::neverBothEqual($c[0], $c[1], true) === $c[2] && Logic::neverBothEqual($c[1], $c[0], false) === $c[2]);
+}
+// fold: an off-page date is baked as a literal, and the comparison keeps the unit it names.
+$p = Logic::parse('[a]>=[off] by day');
+$vals = ['a' => '2026-12-09 08:00', 'off' => '2026-12-09 14:21'];
+$fr = false; $bl = []; $sn = [];
+check('unit fold: a baked comparison keeps it', Logic::fold($p['ast'], $vals, ['a' => true], ['off' => true], $fr, [], $bl, $sn)
+    === ['cmp', '>=', ['ref', 'a', null], ['lit', '2026-12-09 14:21'], 'day'] && !$fr);
+check('unit fold: one settled on the server uses it', Logic::fold($p['ast'], $vals, [], [], $fr, [], $bl, $sn) === ['const', true]);
+check('unit fold: one that may not be shown stays without an answer', Logic::fold($p['ast'], $vals, ['a' => true], [], $fr, [], $bl, $sn) === ['const', Logic::BLANK_PASSES] && $fr);
+// A bare annotation value reads the unit with the condition, and a note that starts with "by" stays a note.
+foreach (['[a]>=[b] by day' => 15, '[a]>=[b] by day and [c]=1' => 25, '[a]>=[b] by day @NEXT' => 15, '[a]>=[b] by hand' => 8,
+          '[a]>=[b] by the nurse' => 8, '[a]>=[b] by day checked twice' => 15] as $text => $len) {
+    $r = Logic::parsePrefix($text);
+    check('unit annotation: ' . $text, $r['length'] === $len && $r['continues'] === false && $r['extra'] === null);
 }
 
 // ---- checkRefs (dictionary-dependent; PHP-only, used by config channels) ----

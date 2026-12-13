@@ -2077,6 +2077,7 @@ function QRID_onBranching(fn, probe){
    tests/when_php.php drive both runtimes against the shared
    tests/when_fixture.json, so any drift fails CI.
    AST: ["or",[...]] | ["and",[...]] | ["not",x] | ["cmp",op,lhs,rhs]
+        (a comparison that names its unit holds it last: ["cmp",op,lhs,rhs,"day"])
         | ["const",bool];
    operands: ["ref",field,codeOrNull] | ["lit",string].
    A "const" node is never produced by the parser here — the server folds
@@ -2089,12 +2090,17 @@ var QRID_WHEN_MAX_LEN = 500, QRID_WHEN_MAX_REFS = 20, QRID_WHEN_MAX_DEPTH = 10;
 var QRID_WHEN_MAX_ARITH_OPS = 32;
 var QRID_WHEN_DATE_FUNCTIONS = ["datediff", "year", "month", "day", "today", "now", "adddays", "addhours", "addminutes"];
 var QRID_WHEN_NUM_RE = /^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$/;
-/* A time to the minute and one to the second as REDCap stores them, alone
-   (HH:MM, HH:MM:SS) or after a date (YYYY-MM-DD HH:MM, with :SS):
-   QRID_whenCompare reads a pair of the two at the minute both have. Twins of
-   Logic::MINUTE_RE and Logic::SECOND_RE. */
-var QRID_WHEN_MINUTE_RE = /^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}$/;
-var QRID_WHEN_SECOND_RE = /^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} )?[0-9]{2}:[0-9]{2}:[0-9]{2}$/;
+/* A date, a date with a time to the minute or to the second, and such a time
+   alone, as REDCap stores them: two of one family compare at the part both
+   hold (QRID_whenSharedLength). Twin of Logic::WHEN_RE. */
+var QRID_WHEN_DATE_RE = /^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}(?::[0-9]{2})?)?|[0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/;
+/* The length of each such form and its family. Twin of Logic::WHEN_LENGTHS. */
+var QRID_WHEN_DATE_LENGTHS = { 5: "time", 8: "time", 10: "date", 16: "date", 19: "date" };
+/* The units a comparison can name after "by", and how many characters of a
+   value of each family they keep. Twin of Logic::WHEN_UNITS. */
+var QRID_WHEN_UNITS = Object.create(null);   /* no inherited keys: "constructor" is not a unit */
+QRID_WHEN_UNITS.year = { date: 4 }; QRID_WHEN_UNITS.month = { date: 7 }; QRID_WHEN_UNITS.day = { date: 10 };
+QRID_WHEN_UNITS.hour = { date: 13, time: 2 }; QRID_WHEN_UNITS.minute = { date: 16, time: 5 }; QRID_WHEN_UNITS.second = { date: 19, time: 8 };
 /* s without its trailing zeros. An index scan: /0+$/ is retried from every
    zero of a long run inside a typed number, which is quadratic. */
 function QRID_trimZerosRight(s){
@@ -2291,7 +2297,8 @@ function QRID_temporalValue(op,read,raw){
        takes the caller's blank polarity, as a legacy comparison does. Twin of
        TemporalLogic::value. */
     if(QRID_temporalBlank(dv))return '';
-    return QRID_temporalDate(dv,op[1],op[2]);
+    /* a value to the minute is compared as one: the 00 seconds were never in it */
+    var dt=QRID_temporalDate(dv,op[1],op[2]);if(dt!==null&&op[1]==='datetime')dt.value=dt.value.slice(0,16);return dt;
   }
   if(op[0]==='elapsed'){
     var a=QRID_temporalValue(op[2],read,raw),b=QRID_temporalValue(op[3],read,raw),units=Object.create(null);
@@ -2329,16 +2336,18 @@ function QRID_sameFlags(op){
   if(p.length!==3||p[0]!=='same'||(p[1]!=='fold'&&p[1]!=='exact')||['text','point','comma'].indexOf(p[2])<0)return null;
   return [p[1]==='fold',p[2]==='text'?null:p[2]];
 }
-function QRID_temporalCompare(op,a,b,blank,cs,mixed){
+/* unit: the part the comparison names ("by day"), or nothing. Two typed dates compare at the
+   part both types hold, as two saved values do. Twin of TemporalLogic::compare. */
+function QRID_temporalCompare(op,a,b,blank,cs,mixed,unit){
   if(a===null||b===null)return null;
   if(op==='identical'||String(op).slice(0,5)==='same:'){var f=QRID_sameFlags(op);return f!==null&&typeof a!=='object'&&typeof b!=='object'?QRID_lookupKey(a,f[0],f[1])===QRID_lookupKey(b,f[0],f[1]):null;}
   if((a&&a.set)||(b&&b.set)){
     if(a.set&&b.set)return null;var left=!!a.set,set=left?a:b;if(!set.values.length)return null;var and=set.set==='all',unknown=false;
-    for(var i=0;i<set.values.length;i++){var r=QRID_temporalCompare(op,left?set.values[i]:a,left?b:set.values[i],blank,cs,mixed);if(r===null)unknown=true;else if(r!==and)return !and;}return unknown?null:and;
+    for(var i=0;i<set.values.length;i++){var r=QRID_temporalCompare(op,left?set.values[i]:a,left?b:set.values[i],blank,cs,mixed,unit);if(r===null)unknown=true;else if(r!==and)return !and;}return unknown?null:and;
   }
   if((a&&a.date)||(b&&b.date)){
     if(QRID_temporalBlank(a)||QRID_temporalBlank(b))return QRID_whenCompare(op,typeof a==='object'?a.value:'',typeof b==='object'?b.value:'',blank,cs,mixed);
-    if(!a.date||a.date!==b.date)return null;return QRID_whenCompare(op,a.value,b.value,blank,cs,mixed);
+    if(!a.date||!b.date)return null;return QRID_whenCompare(op,a.value,b.value,blank,cs,mixed,unit);
   }
   if(typeof a==='object'||typeof b==='object'){
     if(typeof a!=='object')a=QRID_whenTrim(a);if(typeof b!=='object')b=QRID_whenTrim(b);
@@ -2348,7 +2357,7 @@ function QRID_temporalCompare(op,a,b,blank,cs,mixed){
     if(a.numerator===undefined||b.numerator===undefined)return null;
     var x=QRID_temporalScaled(a.numerator,b.denominator),y=QRID_temporalScaled(b.numerator,a.denominator);if(x===null||y===null)return null;a=x;b=y;
   }
-  return QRID_whenCompare(op,String(a),String(b),blank,cs,mixed);
+  return QRID_whenCompare(op,String(a),String(b),blank,cs,mixed,unit);
 }
 /* mixed: what an ordered comparison of a number with a text yields, false at the
    top and flipped at each "not" (AST-7). Twin of TemporalLogic::evaluate. */
@@ -2362,7 +2371,7 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
   }
   if(ast[0]==='cmp'){
     if(ast[2][0]==='arith'||ast[3][0]==='arith')return QRID_temporalArithCompare(ast,read,blank,mixed);
-    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed);
+    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed,ast[4]);
   }
   return null;
 }
@@ -2959,6 +2968,9 @@ function QRID_whenLex(s, opts){
       var w = wm[0].toLowerCase();
       i += wm[0].length;
       if(w === "and" || w === "or" || w === "not"){ tokens.push(["kw", w]); continue; }
+      /* "by day" is one token (twin of Logic::lex) */
+      var um = w === "by" ? /^ +([A-Za-z]+)(?![A-Za-z0-9_])/.exec(s.slice(i)) : null;
+      if(um && QRID_WHEN_UNITS[um[1].toLowerCase()]){ tokens.push(["by", um[1].toLowerCase()]); i += um[0].length; continue; }
       var j = i;
       while(j < n && s.charAt(j) === " ") j++;
       if(j < n && s.charAt(j) === "("){
@@ -2969,6 +2981,7 @@ function QRID_whenLex(s, opts){
         if(arith) return { error: 'uses the function "' + wm[0] + '(...)", which is not supported — arithmetic in a condition takes + - * /, parentheses and abs() only.' };
         return { error: 'uses the function "' + wm[0] + '(...)", which is not supported — only [field] or [field(code)] comparisons combined with and/or/not and parentheses.' };
       }
+      if(w === "by") return { error: 'has "by" without a unit it knows — after a comparison of two dates or times, write by year, by month, by day, by hour, by minute or by second.' };
       return { error: 'contains the bare word "' + wm[0] + '" — field references are written in [brackets], text values in quotes.' };
     }
     /* REDCap logic spells these and/or/not; name the word to write instead */
@@ -3059,7 +3072,7 @@ function QRID_whenPrimary(st, depth){
   }
   return QRID_whenCmp(st, depth);
 }
-/* comparison := operand op operand; with arithmetic each operand is a sum (QRID_whenSum). */
+/* comparison := operand op operand ["by" unit]; with arithmetic each operand is a sum (QRID_whenSum). */
 function QRID_whenCmp(st, depth){
   depth = depth || 0;
   var arith = !!st.arith;
@@ -3089,7 +3102,13 @@ function QRID_whenCmp(st, depth){
     return { error: "compares " + name + " with itself, so the answer never depends on the value. " +
       "Compare it with another field or a value." };
   }
-  return { node: ["cmp", op, lhs.node, rhs.node] };
+  t = QRID_whenPeek(st);
+  if(t === null || t[0] !== "by") return { node: ["cmp", op, lhs.node, rhs.node] };
+  if(lhs.node[0] === "arith" || rhs.node[0] === "arith"){
+    return { error: 'has "by ' + t[1] + '" after arithmetic — "by" names the part of two dates or times to compare, and arithmetic does not work with dates.' };
+  }
+  st.p++;
+  return { node: ["cmp", op, lhs.node, rhs.node, t[1]] };
 }
 /* operand := ref | string | number */
 function QRID_whenOperandTok(st){
@@ -3286,7 +3305,7 @@ function QRID_whenEvaluateWith(ast, resolve, blank, caseSensitive, mixed){
       return QRID_whenCompare(ast[1],
         QRID_whenOperandVal(ast[2], resolve, exact),
         QRID_whenOperandVal(ast[3], resolve, exact),
-        blank, caseSensitive, mixed);
+        blank, caseSensitive, mixed, ast[4]);
   }
   /* A node of a kind this evaluator was not taught: false would switch a
      "when" gate's rule off, so it throws (QRID_whenChildren). */
@@ -4366,20 +4385,32 @@ function QRID_whenComparable(v){
   v = QRID_whenTrim(v);
   return v.indexOf("\r") < 0 ? v : v.replace(/\r\n?/g, "\n");
 }
-/* The longer of two compared values as the pair is read: a time to the second
-   loses its seconds when the other is a time to the minute, so the two meet at
-   the minute both hold: 14:21 and 14:21:18 are the same time, and 14:20:59 is
-   before both. Any other pair is left as it is. Twin of Logic::commonMinute. */
-function QRID_whenCommonMinute(longer, shorter){
-  return (shorter.length === 5 || shorter.length === 16) && QRID_WHEN_MINUTE_RE.test(shorter) && QRID_WHEN_SECOND_RE.test(longer)
-    ? longer.slice(0, -3) : longer;
+/* "date" for a date as REDCap stores it, with or without a time, "time" for a
+   time alone, null for anything else. Twin of Logic::whenFamily. */
+function QRID_whenFamily(v){
+  var family = QRID_WHEN_DATE_LENGTHS[v.length];
+  return family !== undefined && QRID_WHEN_DATE_RE.test(v) ? family : null;
 }
-function QRID_whenCompare(op, a, b, blank, caseSensitive, mixed){
+/* How many leading characters of two compared values a comparison reads when
+   both are dates, with or without a time, or both a time alone; null for any
+   other pair, which is compared whole. Without a unit it is the part both
+   hold: a date and a datetime meet at the day, 14:21 and 14:21:18 at the
+   minute. The unit the comparison names after "by" makes it coarser, never
+   finer. Twin of Logic::sharedWhenLength. */
+function QRID_whenSharedLength(a, b, unit){
+  if(!unit && a.length === b.length) return null;   /* nothing to cut */
+  var family = QRID_whenFamily(a);
+  if(family === null || family !== QRID_whenFamily(b)) return null;
+  var named = unit && QRID_WHEN_UNITS[unit] ? QRID_WHEN_UNITS[unit][family] : undefined;
+  return Math.min(a.length, b.length, named === undefined ? a.length : named);
+}
+/* unit: what the comparison names after "by" (QRID_WHEN_UNITS), or nothing. */
+function QRID_whenCompare(op, a, b, blank, caseSensitive, mixed, unit){
   if(blank === undefined) blank = QRID_BLANK_PASSES;
   if(caseSensitive === undefined) caseSensitive = false;
   a = QRID_whenComparable(a); b = QRID_whenComparable(b);
-  if(a.length - b.length === 3) a = QRID_whenCommonMinute(a, b);
-  else if(b.length - a.length === 3) b = QRID_whenCommonMinute(b, a);
+  var shared = QRID_whenSharedLength(a, b, unit);
+  if(shared !== null){ a = a.slice(0, shared); b = b.slice(0, shared); }
   /* "exact": identity of the two strings, before any reading as numbers or
      folding of case (AST-2). Twin of Logic::compare. */
   if(caseSensitive === QRID_WHEN_EXACT && (op === "=" || op === "<>")) return (a === b) === (op === "=");

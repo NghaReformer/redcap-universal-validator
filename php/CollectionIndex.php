@@ -11,8 +11,9 @@ require_once __DIR__.'/Logic.php';
  * count() answers how many members satisfy "member OP value" exactly as
  * Logic::compare() would for each one: blank, number and text members are
  * kept apart, numbers in decCmp order and text in byte order, folded or not.
- * Times to the minute and to the second are kept apart from other text, since a
- * pair of the two is read at the minute (Logic::commonMinute).
+ * Dates and times are kept apart from other text, one list for each form, since
+ * two of them are read at the part both hold (Logic::sharedWhenLength). A list
+ * sorted whole is sorted by any leading part too, so one list serves every unit.
  * tests/collection_index_php.php checks it against the member-by-member loop.
  */
 final class CollectionIndex
@@ -21,18 +22,14 @@ final class CollectionIndex
     private $values;
     /** Trimmed member => how many: equality for the "exact" text mode. */
     private $exact = [];
-    /** A member to the second without its seconds => how many. */
-    private $exactMinute = [];
     private $blanks = 0;
     /** Number members, sorted by Logic::numCompare. */
     private $numbers = [];
     /** Text members, trimmed; sorted per case mode on first use. */
     private $text = [];
-    /** Times to the minute, times to the second, and the latter without their
-     *  seconds, each sorted (digits: no case to fold). */
-    private $minutes = [];
-    private $seconds = [];
-    private $secondsCut = [];
+    /** Length of a date or time form (Logic::WHEN_LENGTHS) => the members of
+     *  that form, sorted (digits: no case to fold). */
+    private $whens = [];
     private $sorted = [];
 
     public function __construct(array $values)
@@ -43,14 +40,10 @@ final class CollectionIndex
             $this->exact[$t] = ($this->exact[$t] ?? 0) + 1;
             if ($t === '') $this->blanks++;
             elseif (preg_match(Logic::NUM_RE, $t)) $this->numbers[] = $t;
-            elseif (Logic::isMinute($t)) $this->minutes[] = $t;
-            elseif (($m = Logic::minuteOf($t)) !== null) {
-                $this->seconds[] = $t;
-                $this->secondsCut[] = $m;
-                $this->exactMinute[$m] = ($this->exactMinute[$m] ?? 0) + 1;
-            } else $this->text[] = $t;
+            elseif (Logic::whenFamily($t) !== null) $this->whens[strlen($t)][] = $t;
+            else $this->text[] = $t;
         }
-        foreach (['minutes', 'seconds', 'secondsCut'] as $list) sort($this->{$list}, SORT_STRING);
+        foreach (array_keys($this->whens) as $length) sort($this->whens[$length], SORT_STRING);
         usort($this->numbers, [Logic::class, 'numCompare']);
     }
 
@@ -72,17 +65,16 @@ final class CollectionIndex
      * How many members satisfy "member $op $x" with Logic::compare()'s blank
      * polarity and case mode, or null for an operator or value it does not
      * cover (the caller then compares member by member). $mixed is what an
-     * ordered comparison of a number with a text yields there (AST-7).
+     * ordered comparison of a number with a text yields there (AST-7), and
+     * $unit what the comparison names after "by" (Logic::WHEN_UNITS), or null.
      */
-    public function count($op, $x, $blank, $case, $mixed = false)
+    public function count($op, $x, $blank, $case, $mixed = false, $unit = null)
     {
         if (!in_array($op, self::OPS, true) || !is_scalar($x)) return null;
         $t = Logic::comparable($x);
         $n = count($this->values);
         if ($case === Logic::EXACT && ($op === '=' || $op === '<>')) {
-            $same = $this->exact[$t] ?? 0;
-            if (Logic::isMinute($t)) $same += $this->exactMinute[$t] ?? 0;
-            elseif (($m = Logic::minuteOf($t)) !== null) $same += $this->exact[$m] ?? 0;
+            $same = Logic::whenFamily($t) === null ? ($this->exact[$t] ?? 0) : $this->whenCount('=', $t, $unit);
             return $op === '=' ? $same : $n - $same;
         }
         $kind = $t === '' ? 'blank' : (preg_match(Logic::NUM_RE, $t) ? 'number' : 'text');
@@ -109,15 +101,23 @@ final class CollectionIndex
                 $count += self::within($this->sortedText($fold), $fold ? Logic::foldAscii($t) : $t, $op, 'strcmp');
             } else $count += $apart(count($this->text), $kind === 'blank');
         }
-        if ($this->minutes || $this->seconds) {
-            if ($kind === 'text') {
-                // A time alone and one after a date differ before the minute, so
-                // reading the other form at the minute changes no answer.
-                $x = $case ? $t : Logic::foldAscii($t);
-                $m = Logic::minuteOf($t);
-                $count += self::within($this->minutes, $m === null ? $x : $m, $op, 'strcmp');
-                $count += self::within(Logic::isMinute($t) ? $this->secondsCut : $this->seconds, $x, $op, 'strcmp');
-            } else $count += $apart(count($this->minutes) + count($this->seconds), $kind === 'blank');
+        if ($this->whens) {
+            $count += $kind === 'text' ? $this->whenCount($op, $case ? $t : Logic::foldAscii($t), $unit)
+                : $apart(array_sum(array_map('count', $this->whens)), $kind === 'blank');
+        }
+        return $count;
+    }
+
+    /**
+     * How many members that are a date or a time satisfy "member $op $t", $t a text
+     * folded as the caller folds: each form at the part it shares with $t, or whole.
+     */
+    private function whenCount($op, $t, $unit)
+    {
+        $count = 0;
+        foreach ($this->whens as $list) {
+            $k = Logic::sharedWhenLength($list[0], $t, $unit);   // one answer for every member of the form
+            $count += self::within($list, $t, $op, $k === null ? 'strcmp' : function ($a, $b) use ($k) { return strncmp($a, $b, $k); });
         }
         return $count;
     }
