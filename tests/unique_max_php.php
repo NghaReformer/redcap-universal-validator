@@ -659,8 +659,8 @@ namespace {
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'sfield' => uvf('reg')];
     $row = function (array $extra) {
         $m = mk(rows('sfield', ['1' => 'R', '2' => 'R', '3' => 'R']));
-        $m->subSettings = ['rules' => [['rule-type' => 'unique', 'fields' => ['sfield'], 'block-save' => 'off'] + $extra]];
-        return [$m, ruleFor($m, 'sfield')];
+        $m->subSettings = ['rules' => [$extra + ['rule-type' => 'unique', 'fields' => ['sfield'], 'block-save' => 'off']]];
+        return [$m, ruleFor($m, isset($extra['fields']) ? $extra['fields'][0] : 'sfield')];
     };
     list(, $sr) = $row([]);
     check('settings: a row with no "unique-max" has no limit', is_array($sr) && empty($sr['configError']) && !isset($sr['uniqueMax']));
@@ -673,6 +673,12 @@ namespace {
     list(, $sr) = $row(['unique-max' => '4', 'message' => 'At most {max} records may share this ID']);
     check('settings: "{max}" in the row\'s message is filled in (got ' . json_encode($sr['message'] ?? null) . ')',
         ($sr['message'] ?? null) === 'At most 4 records may share this ID');
+    foreach ([[], ['unique-max' => '3'], ['fields' => ['sfield', 'record_id']]] as $x) {
+        list(, $sr) = $row(['fields' => ['record_id']] + $x);
+        if (isset($x['fields'])) list(, $sr) = $row($x);
+        check('settings: a row on the record ID field is refused (UNIQUE-12; got ' . json_encode($sr) . ')',
+            strpos((string) ($sr['configError'] ?? ''), '"record_id" is the record ID field: no two records share an ID') !== false);
+    }
     foreach (['abc', '0', '10001', '2.5', '-2', '1234567', '3 4'] as $bad) {
         list(, $sr) = $row(['unique-max' => $bad]);
         check('settings: "' . $bad . '" is refused (got ' . json_encode($sr) . ')',

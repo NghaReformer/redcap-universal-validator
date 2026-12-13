@@ -27,6 +27,11 @@
  * is counted before any rule is read, one address cannot spend the
  * project's budget, and a limit reached is logged (UNQ-4, UNQ-8).
  *
+ * Section 9 holds the server fixes of the tag test of 2026-12-12 (UNIQUE-2,
+ * 4, 6 to 10, 12, 13 and 16; reports/tag-tests-2026-12-12/unique): double
+ * data entry, notes of several lines and long ones, the note after a save,
+ * how many records a search builds, and what the limit on new lookups counts.
+ *
  * The browser twin is tests/unique_dom_js.cjs (asks on change and blur, and
  * shows "could not check").
  *
@@ -291,7 +296,9 @@ namespace {
     }
     class Project {
         public $project = ['missing_data_codes' => ''];
-        public function __construct($pid) {}
+        public function __construct($pid) {
+            if (!empty($GLOBALS['__DDE'])) $this->project['double_data_entry'] = '1';
+        }
     }
 
     require_once __DIR__ . '/../UniversalValidator.php';
@@ -1181,6 +1188,233 @@ namespace {
         check('survey, index built: a miss too', $r === ['used' => false, 'record' => null]);
     }
     \ExternalModules\AbstractExternalModule::$rateBuckets = [];
+
+    // ---- 9) the findings of the tag test of 2026-12-12 (UNIQUE-2 to UNIQUE-16) -----------
+    $GLOBALS['__CONFINE'] = null;
+    unset($GLOBALS['__NO_DAG_COLUMN'], $GLOBALS['__GID_OF'], $GLOBALS['__ONE_RECORD_READS'], $GLOBALS['__RIGHTS_THROW']);
+    $_SESSION = [];
+    \REDCap::$groups = [11 => 'site_a', 12 => 'site_b'];
+    \REDCap::$events = [351 => 'enrolment_arm_1'];
+    \REDCap::$longitudinal = false;
+    \REDCap::$mappings = null;
+    \REDCap::$repeating = null;
+    \REDCap::$rights = ['coord' => ['forms' => ['reg' => '1', 'lab' => '1']],
+                        'alice' => ['forms' => ['reg' => '1', 'lab' => '1'], 'group_id' => 11],
+                        'blind' => ['forms' => ['reg' => '1', 'lab' => '0']]];
+    $row = function (array $v, $dag = '') { return [351 => $v + ['redcap_data_access_group' => $dag]]; };
+    // The same question from a page drawn for a record not saved yet.
+    $fresh = function ($m, $field, array $values, $record, $user, $group, array $more = []) {
+        $GLOBALS['__TEST_USER'] = $user;
+        return $m->redcap_module_ajax('unique-check', ['field' => $field, 'values' => $values, 'newRecord' => true] + $more,
+            149, $record, 'reg', 351, 1, null, null, null, '', '', $user, $group);
+    };
+    $built = function () { return array_sum(array_map('count', \REDCap::$recordReads)); };
+
+    // UNIQUE-4: under double data entry the two entries of a participant and
+    // their merged record are one holder of a value.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE'), 'kit' => uvf('reg', '@UVUNIQUE={"max":2}')];
+    $DD = ['100--1' => $row(['spec' => 'N1', 'kit' => 'K1']), '100--2' => $row(['spec' => 'N1', 'kit' => 'K1']), '100' => $row(['spec' => 'N1', 'kit' => 'K1']),
+           '200--1' => $row(['spec' => 'N2', 'kit' => 'K1']), '300--1' => $row(['spec' => 'N1', 'kit' => 'K2']), '7--3' => $row(['spec' => 'N7'])];
+    $own = $DD;
+    unset($own['300--1']);
+    $GLOBALS['__DDE'] = true;
+    // "max" counts from the data table or the index; with neither it says so.
+    $count = function (array $data, $id) use ($TABLE) {
+        $r = ask(mk($data, 'coord'), 'kit', ['kit' => 'K1'], $id, 'reg', 351, 'coord', null);
+        return $TABLE ? $r : ['used' => isset($r['unknown']) ? false : 'answered without the data table'];
+    };
+    foreach (['100--1', '100--2', '100'] as $id) {
+        $r = [ask(mk($own, 'coord'), 'spec', ['spec' => 'N1'], $id, 'reg', 351, 'coord', null), $count($own, $id)];
+        check('double data entry: the other entries of the same participant are no duplicate of ' . $id . ' (got ' . json_encode($r) . ')',
+            ($r[0]['used'] ?? null) === false && ($r[1]['used'] ?? null) === false);
+    }
+    $r = ask(mk($own, 'coord'), 'spec', ['spec' => 'N1'], '300--1', 'reg', 351, 'coord', null);
+    check('double data entry: another participant with the value is told, and the record named (got ' . json_encode($r) . ')',
+        ($r['used'] ?? null) === true && in_array($r['record'] ?? null, ['100', '100--1', '100--2'], true));
+    $half = $own;
+    unset($half['100--2'], $half['100']);
+    $r = [$fresh(mk($half, 'coord'), 'spec', ['spec' => 'N1'], '100--2', 'coord', null), $fresh(mk($half, 'coord'), 'spec', ['spec' => 'N1'], '101--2', 'coord', null),
+          $TABLE ? $fresh(mk($half, 'coord'), 'kit', ['kit' => 'K1'], '100--2', 'coord', null) : ['used' => false]];
+    check('double data entry: the second entry, not saved yet, is free; another participant\'s is not (got ' . json_encode($r) . ')',
+        ($r[0]['used'] ?? null) === false && ($r[1]['used'] ?? null) === true && ($r[2]['used'] ?? null) === false);
+    $r = [$count($own, '300--1'), $count(array_diff_key($own, ['200--1' => 1]), '300--1')];
+    if ($TABLE) check('double data entry: "max":2 counts participants, three records of one are one (got ' . json_encode($r) . ')',
+        ($r[0]['used'] ?? null) === true && ($r[1]['used'] ?? null) === false);
+    $r = ask(mk($DD, 'coord'), 'spec', ['spec' => 'N7'], '7--1', 'reg', 351, 'coord', null);
+    check('double data entry: "7--3" is no entry of participant 7 (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true);
+    $m = mk($own, 'coord');
+    $m->redcap_save_record(149, '100--2', 'reg', 351, null, null, null, 1);
+    $m2 = mk($DD, 'coord');
+    $m2->redcap_save_record(149, '300--1', 'reg', 351, null, null, null, 1);
+    check('double data entry: the save audit says the same', logged($m, 'invalid-id-saved') === [] && count(logged($m2, 'invalid-id-saved')) === 1);
+    $GLOBALS['__DDE'] = false;
+    $r = ask(mk($own, 'coord'), 'spec', ['spec' => 'N1'], '100--2', 'reg', 351, 'coord', null);
+    check('no double data entry: "100--1" and "100--2" are two records (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true);
+
+    // UNIQUE-7: a page reads a Notes field with LF, REDCap saves it with CR LF.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'addr' => ['field_type' => 'notes'] + uvf('reg', '@UVUNIQUE')];
+    $NL = ['1' => $row(['addr' => "12 High Street\r\nFlat 3\r\n"]), '2' => $row(['addr' => 'x'])];
+    $r = [ask(mk($NL, 'coord'), 'addr', ['addr' => "12 High Street\nFlat 3"], '2', 'reg', 351, 'coord', null),
+          ask(mk($NL, 'coord'), 'addr', ['addr' => '12 High Street Flat 3'], '2', 'reg', 351, 'coord', null)];
+    check('two lines typed are the two lines saved, and not one line (got ' . json_encode($r) . ')',
+        ($r[0]['used'] ?? null) === true && ($r[1]['used'] ?? null) === false);
+
+    // UNIQUE-6: a long note in a field the "when" or "with" reads.
+    $note = str_repeat('Seen at home. ', 300);
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'note' => ['field_type' => 'notes'] + uvf('reg'),
+        'spec' => uvf('reg', '@UVUNIQUE={"when":"[note]<>\'\'"}'), 'pair' => uvf('reg', '@UVUNIQUE={"with":["note"]}')];
+    $LN = ['1' => $row(['spec' => 'A1', 'pair' => 'P1', 'note' => $note]), '2' => $row(['spec' => '', 'note' => ''])];
+    $GLOBALS['__TEST_USER'] = 'coord';
+    $r = mk($LN, 'coord')->redcap_module_ajax('unique-check', ['field' => 'spec', 'values' => ['spec' => 'a1'], 'cond' => ['note' => $note]],
+        149, '2', 'reg', 351, 1, null, null, null, '', '', 'coord', null);
+    $r2 = ask(mk($LN, 'coord'), 'pair', ['pair' => 'P1', 'note' => $note], '2', 'reg', 351, 'coord', null);
+    check('a note of ' . strlen($note) . ' bytes read by "when" or "with" switches no check off (got ' . json_encode([$r, $r2]) . ')',
+        ($r['used'] ?? null) === true && ($r2['used'] ?? null) === true);
+
+    // UNIQUE-9: a page drawn for a new record under a number a colleague took since.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE={"with":["site"]}'), 'site' => uvf('lab')];
+    $NR = ['5' => $row(['spec' => 'other', 'site' => 'S9']), '6' => $row(['spec' => 'V1', 'site' => 'S9'])];
+    $r = [$fresh(mk($NR, 'coord'), 'spec', ['spec' => 'V1'], '5', 'coord', null), ask(mk($NR, 'coord'), 'spec', ['spec' => 'V1'], '5', 'reg', 351, 'coord', null)];
+    check('a new record\'s combination is not filled from the colleague\'s record; the saved record\'s own is (got ' . json_encode($r) . ')',
+        ($r[0]['used'] ?? null) === false && ($r[1]['used'] ?? null) === true);
+
+    // UNIQUE-10: the holder a person in a group can open is the one named.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE'), 'site' => uvf('reg')];
+    $GR = ['mine' => $row(['spec' => 'x'], 'site_a')];
+    for ($i = 1; $i <= 70; $i++) $GR[sprintf('b%02d', $i)] = $row(['spec' => 'V1'], 'site_b');
+    $r0 = ask(mk($GR, 'alice'), 'spec', ['spec' => 'V1'], 'mine', 'reg', 351, 'alice', 11);
+    $GR['z9'] = $row(['spec' => 'v1'], 'site_a');
+    $r = ask(mk($GR, 'alice'), 'spec', ['spec' => 'V1'], 'mine', 'reg', 351, 'alice', 11);
+    $n1 = $built();
+    check('a value 70 records of another group and one of the own hold: the own one is named (got ' . json_encode($r) . ')',
+        ($r['used'] ?? null) === true && ($r['record'] ?? null) === 'z9');
+    check('...held by no record of the own group: used, and none named (got ' . json_encode($r0) . ')', ($r0['used'] ?? null) === true && ($r0['record'] ?? null) === null);
+    if ($TABLE) check('...after building the first page and the own record, not all 71 (built ' . $n1 . ')', $n1 <= UniversalValidator::COLLISION_PAGE + 2);
+    $r = ask(mk($GR, 'coord'), 'spec', ['spec' => 'V1'], 'mine', 'reg', 351, 'coord', null);
+    if ($TABLE) check('...and for a person in no group the first page is enough (got ' . json_encode($r) . ', built ' . $built() . ')',
+        ($r['record'] ?? null) === 'b01' && $built() <= UniversalValidator::COLLISION_PAGE);
+
+    // UNIQUE-8: records that share the value alone are not built for a combination.
+    if ($TABLE) {
+        \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE={"with":["site"]}'), 'site' => uvf('reg'),
+            'indag' => uvf('reg', '@UVUNIQUE={"scope":"dag"}')];
+        $HOT = [];
+        for ($i = 1; $i <= 400; $i++) $HOT[sprintf('h%03d', $i)] = $row(['spec' => 'HUB', 'site' => 'S' . $i, 'indag' => 'HUB'], $i === 390 ? 'site_a' : 'site_b');
+        $HOT['me'] = $row(['spec' => 'x', 'site' => 'x'], 'site_a');
+        foreach ([['spec', ['spec' => 'HUB', 'site' => 'S333'], 'h333'], ['spec', ['spec' => 'HUB', 'site' => 'S999'], null], ['indag', ['indag' => 'HUB'], 'h390']] as list($f, $vals, $who)) {
+            $m = mk($HOT, 'coord');
+            $r = ask($m, $f, $vals, 'me', 'reg', 351, 'coord', null);
+            check('400 records share the value of ' . $f . ', ' . json_encode($vals) . ': answered (got ' . json_encode($r) . ') and at most 4 records built (' . $built() . ')',
+                ($r['used'] ?? null) === ($who !== null) && ($r['record'] ?? null) === $who && $built() <= 4);
+        }
+        if ($INDEX) {
+            $fake = (function () { return $this->lookupIndexer; })->call($m);
+            check('index: a combination is one key of its combined entry (got ' . json_encode(array_column($fake->calls, 'kind')) . ')', $fake->callsOf('composite') && !$fake->callsOf('field'));
+            // The combined entry cannot answer yet: the field's own does.
+            $m = mk($HOT, 'coord');
+            $fake = (function () { return $this->lookupIndexer; })->call($m);
+            $fake->noComposite = true;
+            $r = ask($m, 'spec', ['spec' => 'HUB', 'site' => 'S333'], 'me', 'reg', 351, 'coord', null);
+            check('index: while the combined entry is being built the field\'s own answers, told apart by "with" (got ' . json_encode($r) . ', built ' . $built() . ')',
+                ($r['record'] ?? null) === 'h333' && $built() <= 4 && $fake->callsOf('field') && $GLOBALS['__TABLE_READS'] === []);
+            // Keys of values that changed since fill the first pages.
+            $m = mk($HOT, 'coord');
+            $fake = (function () { return $this->lookupIndexer; })->call($m);
+            $fake->pad = 3000;
+            $r = ask($m, 'spec', ['spec' => 'HUB', 'site' => 'S333'], 'me', 'reg', 351, 'coord', null);
+            check('index: 3,000 stale keys ahead of the holder take ' . count($fake->calls) . ' reads (got ' . json_encode($r) . ', built ' . $built() . ')',
+                ($r['record'] ?? null) === 'h333' && count($fake->calls) === 5 && $built() <= 4);
+        }
+    }
+
+    // UNIQUE-2 (EXISTS-1, COUNTER-2): the note after a save tells a person
+    // only about forms they may open. The log entry stays.
+    \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE={"with":["site"]}'), 'site' => uvf('lab'), 'num' => uvf('lab'),
+        'ref' => uvf('reg', '@UVEXISTS={"in":"[num]"}')];
+    $NT = ['1' => $row(['spec' => 'A1', 'site' => 'S1', 'ref' => 'nowhere']), '2' => $row(['spec' => 'A1', 'site' => 'S1'])];
+    $key = 'uvalidate_after_save_149';
+    foreach (['coord' => 2, 'blind' => 0, 'nobody' => 0] as $who => $want) {
+        $_SESSION = [];
+        $m = mk($NT, $who);
+        $m->redcap_save_record(149, '1', 'reg', 351, null, null, null, 1);
+        $got = isset($_SESSION[$key]) ? array_column($_SESSION[$key], 'field') : [];
+        check('note after a save: ' . $who . ' is told of ' . $want . ' finding(s), and both are logged (got ' . json_encode([$got, count(logged($m, 'invalid-id-saved'))]) . ')',
+            count($got) === $want && count(logged($m, 'invalid-id-saved')) === 2);
+    }
+    foreach (['coord' => 1, 'blind' => 0, 'nobody' => 0] as $who => $want) {
+        $_SESSION = [];
+        $m = mk($NT, $who);
+        (function () { $this->noteAfterSave(149, '1', 'reg', ['field' => 'num', 'type' => 'counter', 'reason' => 'numbered', 'value' => 'north-0001']); })->call($m);
+        check('note after a save: the number a counter gave on another form is told to ' . $who . ': ' . ($want ? 'yes' : 'no'),
+            (isset($_SESSION[$key]) ? count($_SESSION[$key]) : 0) === $want);
+    }
+    $GLOBALS['__RIGHTS_THROW'] = true;
+    $_SESSION = [];
+    \REDCap::$rights = [];
+    $m = mk($NT, 'coord');
+    $m->redcap_save_record(149, '1', 'reg', 351, null, null, null, 1);
+    check('note after a save: rights that cannot be read keep it to themselves', !isset($_SESSION[$key]) && count(logged($m, 'invalid-id-saved')) === 2);
+    unset($GLOBALS['__RIGHTS_THROW']);
+    $_SESSION = [];
+    \REDCap::$rights = ['coord' => ['forms' => ['reg' => '1', 'lab' => '1']]];
+
+    // UNIQUE-12: no two records share an ID, so the rule could find nothing.
+    $errAt = function ($ann) {
+        \REDCap::$dictionary = ['record_id' => uvf('reg', $ann), 'spec' => uvf('reg'), 'other' => uvf('reg')];
+        $m = mk([], 'coord');
+        $out = [];
+        foreach ((function () { return $this->getRules(149); })->call($m) as $rule) {
+            if (!empty($rule['configError'])) $out[] = $rule['configError'];
+        }
+        return implode(' ', $out);
+    };
+    check('the tag on the record ID field is refused, and says why (got ' . $errAt('@UVUNIQUE') . ')',
+        strpos($errAt('@UVUNIQUE'), '"record_id" is the record ID field: no two records share an ID') !== false);
+    check('...also with "max"', strpos($errAt('@UVUNIQUE={"max":2}'), 'is the record ID field') !== false);
+    check('...but not with "also", which looks the ID up in other fields (got ' . $errAt('@UVUNIQUE={"also":["other"]}') . ')', $errAt('@UVUNIQUE={"also":["other"]}') === '');
+
+    // UNIQUE-13: what a record already holds is not a new lookup value.
+    if ($TABLE) {
+        \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE'), 'ref' => uvf('reg', '@UVEXISTS={"in":"[spec]"}'),
+            'seen' => ['text_validation_type_or_show_slider_number' => 'date_dmy'] + uvf('reg', '@UVUNIQUE')];
+        $OW = [];
+        for ($i = 1; $i <= 6; $i++) $OW[(string) $i] = $row(['spec' => 'S-' . $i, 'ref' => 'S-1', 'seen' => '2026-01-0' . $i]);
+        $m = mk($OW, 'coord');
+        $m->systemSettings['lookup-new-values-per-minute'] = '2';
+        $look = function ($id) use (&$m) {
+            $GLOBALS['__TEST_USER'] = 'coord';
+            return [ask($m, 'spec', ['spec' => 'S-' . $id], (string) $id, 'reg', 351, 'coord', null), ask($m, 'seen', ['seen' => '0' . $id . '-01-2026'], (string) $id, 'reg', 351, 'coord', null),
+                $m->redcap_module_ajax('exists-check', ['field' => 'ref', 'values' => ['ref' => 'S-1']], 149, (string) $id, 'reg', 351, 1, null, null, null, '', '', 'coord', null)];
+        };
+        $_SESSION = [];
+        $bad = [];
+        for ($i = 1; $i <= 6; $i++) foreach ($look($i) as $r) if (!empty($r['throttled']) || isset($r['error'])) $bad[] = $r;
+        check('limit of 2: six saved records opened, 18 lookups of their own values, none refused (got ' . json_encode($bad) . ')', $bad === []);
+        $r = [];
+        foreach (['T-1', 'T-2', 'T-3'] as $v) $r[] = ask($m, 'spec', ['spec' => $v], '1', 'reg', 351, 'coord', null);
+        check('limit of 2: ...two typed values are still answered, the third is not (got ' . json_encode($r) . ')',
+            isset($r[0]['used'], $r[1]['used']) && !empty($r[2]['throttled']));
+        $r = [ask($m, 'spec', ['spec' => 'S-2'], '1', 'reg', 351, 'coord', null), $fresh($m, 'spec', ['spec' => 'S-3'], '3', 'coord', null), $look(5)[0]];
+        check('limit of 2: the value of another record counts, and one a page drawn as new names; the record\'s own does not (got ' . json_encode($r) . ')',
+            !empty($r[0]['throttled']) && !empty($r[1]['throttled']) && isset($r[2]['used']));
+        $_SESSION = [];
+    }
+
+    // UNIQUE-16: with the index turned off nothing is being prepared.
+    if ($TABLE && !$INDEX) {
+        $GLOBALS['__FIELD_ROWS'] = UniversalValidator::LIVE_WHOLE_READ_ROWS + 1;
+        \REDCap::$dictionary = ['record_id' => uvf('reg'), 'spec' => uvf('reg', '@UVUNIQUE'), 'kit' => uvf('reg', '@UVUNIQUE={"max":2}'), 'ref' => uvf('reg', '@UVEXISTS={"in":"[spec]"}')];
+        foreach ([['1', 'this field holds too many values to search while you type; the Validation scan checks it'], ['', 'the lookup for this field is still being prepared']] as list($off, $says)) {
+            $m = mk(['1' => $row(['spec' => 'A1'])], 'coord');
+            $m->systemSettings['lookup-index-system-off'] = $off;
+            $GLOBALS['__TEST_USER'] = 'coord';
+            $why = [ask($m, 'spec', ['spec' => 'B1'], '1', 'reg', 351, 'coord', null)['why'] ?? null, ask($m, 'kit', ['kit' => 'B1'], '1', 'reg', 351, 'coord', null)['why'] ?? null,
+                $m->redcap_module_ajax('exists-check', ['field' => 'ref', 'values' => ['ref' => 'B1']], 149, '1', 'reg', 351, 1, null, null, null, '', '', 'coord', null)['why'] ?? null];
+            check('large field, index ' . ($off ? 'turned off' : 'on and not built') . ': the line says which (got ' . json_encode($why) . ')', $why === [$says, $says, $says]);
+        }
+        unset($GLOBALS['__FIELD_ROWS']);
+    }
+    $_SESSION = [];
 
     echo "unique_scope_php: $n checks, $fail failure(s)" . ($TABLE ? ($INDEX ? ' through the lookup index' : '') : ' without the data table') . "\n";
     if ($TABLE && !$INDEX) {

@@ -5034,67 +5034,6 @@ function QRID_stampAnswer(resp){
 function QRID_answerStale(entry){
   return !entry || typeof entry.__at !== "number" || Date.now() - entry.__at >= QRID_RECHECK_MS;
 }
-/* THE CLICK THAT ENDS THE TYPING (UNIQUE-1). A lookup asks when its field is
-   left, and pressing the mouse on a button leaves the field before the button
-   has had its click. A line shown or hidden under the field at that moment
-   moves the button from under the pointer: the mouse comes up on something
-   else, the browser makes no click, and Save did nothing. So while a mouse
-   button or a finger is down, a lookup writes its line to a spare element,
-   and the line on the page gets what the spare holds once the click is over.
-   Only the line waits: the question goes out, and the save guard is set, at
-   once. tests/lookup_press_dom_js.cjs locks this.
-
-   A press whose end no event reports (a native dropdown that takes the mouse,
-   a button let go outside the window) ends with the next key, the next
-   movement with no button down, or after QRID_PRESS_MAX_MS. */
-var QRID_PRESS_MAX_MS = 2000;
-var QRID_press = { down: false, lines: null, over: null, cap: null };
-/* line: the element on the page. use(el) tells the caller which element to
-   write to from now on: the spare while the press lasts, then the line. */
-function QRID_heldWhilePressed(line, use){
-  if(!QRID_press.lines){ QRID_press.lines = []; QRID_watchPress(); }
-  var item = { line: line, use: use, spare: null, css: "", html: "" };
-  QRID_press.lines.push(item);
-  if(QRID_press.down) QRID_holdLine(item);
-}
-function QRID_holdLine(item){
-  if(!item.spare) item.spare = document.createElement("div");
-  item.spare.style.cssText = item.line.style.cssText;
-  item.spare.innerHTML = item.line.innerHTML;
-  item.css = item.spare.style.cssText;
-  item.html = item.spare.innerHTML;
-  item.use(item.spare);
-}
-function QRID_pressEnds(){
-  if(!QRID_press.down) return;
-  QRID_press.down = false;
-  clearTimeout(QRID_press.over); clearTimeout(QRID_press.cap);
-  for(var i = 0; i < QRID_press.lines.length; i++){
-    var item = QRID_press.lines[i];
-    item.use(item.line);
-    if(item.spare.style.cssText !== item.css) item.line.style.cssText = item.spare.style.cssText;
-    if(item.spare.innerHTML !== item.html) item.line.innerHTML = item.spare.innerHTML;
-  }
-}
-function QRID_watchPress(){
-  if(typeof window === "undefined" || !window || typeof window.addEventListener !== "function") return;
-  function on(types, fn){ for(var i = 0; i < types.length; i++) window.addEventListener(types[i], fn, true); }
-  on(["pointerdown", "mousedown"], function(){
-    clearTimeout(QRID_press.over);
-    if(QRID_press.down) return;
-    QRID_press.down = true;
-    for(var i = 0; i < QRID_press.lines.length; i++) QRID_holdLine(QRID_press.lines[i]);
-    QRID_press.cap = setTimeout(QRID_pressEnds, QRID_PRESS_MAX_MS);
-  });
-  /* the click follows the release in the same task, so the line moves after it */
-  on(["pointerup", "mouseup", "pointercancel", "dragend", "click"], function(){
-    if(!QRID_press.down) return;
-    clearTimeout(QRID_press.over);
-    QRID_press.over = setTimeout(QRID_pressEnds, 0);
-  });
-  on(["keydown", "blur"], function(e){ if(e && (e.type === "keydown" || e.target === window)) QRID_pressEnds(); });
-  on(["mousemove"], function(e){ if(QRID_press.down && e && e.buttons === 0) QRID_pressEnds(); });
-}
 /* ---- optional save blocking (shared by both factories) ---------------------
    blockSave: "off" (warn-only) | "confirm" (Save anyway? dialog) | "hard"
    (refuse the BROWSER save until fixed — it cannot stop API/import writes;
@@ -10910,10 +10849,8 @@ function QRIDUniqueInit(QRID_CONFIG){
     if(!input) return false;
     if(input.getAttribute && input.getAttribute("data-qrid-bound-q")) return true;   /* per-mode bind marker */
     if(input.setAttribute) input.setAttribute("data-qrid-bound-q", "1");
-    var region = QRID_attachMsgRegion(input, fieldName, "q");
-    QRID_followWidget(input, region, fieldName);
-    var msg = region;       /* where the line is written now (QRID_heldWhilePressed) */
-    QRID_heldWhilePressed(region, function(el){ msg = el; });
+    var msg = QRID_attachMsgRegion(input, fieldName, "q");
+    QRID_followWidget(input, msg, fieldName);
     /* Asked of the map's own keys: a field named "constructor" would
        otherwise find Object's constructor there, and every rule on it would
        count as record-local, never asking the server (S2). */
@@ -11021,7 +10958,7 @@ function QRIDUniqueInit(QRID_CONFIG){
     }
     var activeVariant = null;
     function check(saving){
-      QRID_followWidget(input, region, fieldName);
+      QRID_followWidget(input, msg, fieldName);
       shownKey = null;
       var act = QRID_activeVariants(VS);
       var nextVariant = act.length === 1 ? act[0] : null;
@@ -11281,10 +11218,8 @@ function QRIDExistsInit(QRID_CONFIG){
     if(!input) return false;
     if(input.getAttribute && input.getAttribute("data-qrid-bound-x")) return true;   /* per-mode bind marker */
     if(input.setAttribute) input.setAttribute("data-qrid-bound-x", "1");
-    var region = QRID_attachMsgRegion(input, fieldName, "x");
-    QRID_followWidget(input, region, fieldName);
-    var msg = region;       /* where the line is written now (QRID_heldWhilePressed) */
-    QRID_heldWhilePressed(region, function(el){ msg = el; });
+    var msg = QRID_attachMsgRegion(input, fieldName, "x");
+    QRID_followWidget(input, msg, fieldName);
     var GITEM = null;
     /* A rule that fills fields holds the save while its answer is on the way,
        even with "blockSave":"off": the values come with the answer. A field
@@ -11541,7 +11476,7 @@ function QRIDExistsInit(QRID_CONFIG){
       /* Only the first judgement, made as the page opens, fills quietly. */
       var quiet = opening;
       opening = false;
-      QRID_followWidget(input, region, fieldName);
+      QRID_followWidget(input, msg, fieldName);
       shownKey = null;
       var act = QRID_activeVariants(VS);
       var nextVariant = act.length === 1 ? act[0] : null;

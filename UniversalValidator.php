@@ -15946,11 +15946,11 @@ class UniversalValidator extends AbstractExternalModule
             if (!$unseen) return null;
             return $this->collisionBeyondReach($pid, $unseen, $need, $also, $target, $keys, $marks, $fold, $currentDag, $codes, $eventOnly);
         };
-        // Many candidates are told apart by their rows of the "with" fields
+        // More than a few candidates are told apart by their rows of the "with" fields
         // and of the group before any record is built (holderStratum). Where
         // those rows cannot be read all of them stay: $confirm decides.
         $stratum = function (array $recs) use ($pid, $with, $target, $marks, $fold, $scope, $currentDag, $eventOnly) {
-            if (count($recs) <= self::COLLISION_PAGE || (!$with && $scope !== 'dag')) return $recs;
+            if (count($recs) <= self::COLLISION_FEW || (!$with && $scope !== 'dag')) return $recs;
             $dagId = ($currentDag === null || $currentDag === '') ? '' : $this->dagIdOf($currentDag);
             $few = $dagId === null ? null : $this->holderStratum($pid, $recs, $with, $target, $marks, $fold, $scope, $dagId, $eventOnly);
             return $few === null ? $recs : $few;
@@ -15994,10 +15994,11 @@ class UniversalValidator extends AbstractExternalModule
                 $after = '';
                 $t = $search(function () use (&$at, &$n, &$after, $slots, $page, $composite, $pid, $eventOnly, $accept, $skip, $stratum) {
                     if (!isset($slots[$at])) return null;
-                    // Each page four times the one before: 400,000 stale keys
-                    // are 8 reads, and the first page finds nearly every holder.
+                    // Each page four times the one before: the first finds
+                    // nearly every holder, and keys of changed values that
+                    // are still there by the thousand take few reads.
                     if ($n >= self::COLLISION_PAGES) return false;
-                    $limit = self::COLLISION_PAGE * (4 ** $n);
+                    $limit = min(self::COLLISION_NAMES_MAX, self::COLLISION_PAGE * (4 ** $n));
                     $recs = $page($slots[$at], $after, $limit);
                     if ($recs === null) return false;
                     $hold = $recs ? $this->tableRecordsAmong($pid, [$slots[$at]], $eventOnly, $recs, $accept) : [];
@@ -16096,11 +16097,15 @@ class UniversalValidator extends AbstractExternalModule
         return $settle(self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $prefer));
     }
 
-    /** Records the first page of a duplicate search names (findCollision), and the most one getData builds for it. */
+    /** Records the first index page of a duplicate search names (findCollision), and the most a later one does. */
     const COLLISION_PAGE = 32;
+    const COLLISION_NAMES_MAX = 50000;
+    /** Index pages it reads of one field, about half a million records; past them the data table answers. */
+    const COLLISION_PAGES = 16;
+    /** The most records one getData builds for it. */
     const COLLISION_PAGE_MAX = 500;
-    /** Index pages a duplicate search reads of one field: the last names 32 x 4^9 records, more than REDCap projects hold. */
-    const COLLISION_PAGES = 10;
+    /** Candidates it builds without telling them apart by their "with" and group rows first. */
+    const COLLISION_FEW = 4;
     /** Records looked through for a holder in the caller's own group, once one outside it is known. */
     const COLLISION_PREFER_READS = 5000;
 

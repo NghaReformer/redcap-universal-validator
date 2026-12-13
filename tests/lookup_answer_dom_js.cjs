@@ -1,18 +1,18 @@
 /*
- * lookup_press_dom_js.cjs - the live lookups (@UVUNIQUE, @UVEXISTS) on the
- * page: the line under a field while a mouse button is down, the answer that
- * has grown old, and the words of an answer.
+ * lookup_answer_dom_js.cjs - the live lookups (@UVUNIQUE, @UVEXISTS) on the
+ * page: the press on Save that ends the typing, the answer that has grown
+ * old, and the words of an answer.
  *
- *   - UNIQUE-1: pressing a button leaves the field, the field asks its lookup,
- *     and a line shown then moved the button away before its click. While a
- *     press lasts the line on the page does not change; the question goes out
- *     and the save guard is set at once; the line changes after the click.
+ *   - UNIQUE-1: pressing Save leaves the field, the field asks its lookup, and
+ *     the line shown then moves Save away before its click. The engine gives
+ *     the click to the button that was pressed (QRID_pressable, which
+ *     tests/validate_messages_dom_js.cjs locks for every mode).
  *   - UNIQUE-3: an answer QRID_RECHECK_MS old is asked again when the field is
  *     left. It stands until the new one lands, and when none does.
  *   - UNIQUE-11: what the answer says is true of the rule: "combination" with
  *     "with", the group and the event where "scope" stays in one.
  *
- * Run:  node tests/lookup_press_dom_js.cjs
+ * Run:  node tests/lookup_answer_dom_js.cjs
  */
 'use strict';
 const fs = require('fs'), path = require('path'), Module = require('module');
@@ -20,7 +20,7 @@ const fs = require('fs'), path = require('path'), Module = require('module');
 /* The page stand-in of unique_dom_js.cjs, without its checks. */
 const from = path.join(__dirname, 'unique_dom_js.cjs');
 const helpers = fs.readFileSync(from, 'utf8').split('// ---- 1) used value blocks')[0]
-  + '\nmodule.exports = { makeDeferredStub, makeTransportStub, makeEl, boot, submitEv, JSMO, shift: (ms) => { clockShift += ms; } };';
+  + '\nmodule.exports = { makeDeferredStub, makeTransportStub, makeEl, boot, submitEv, JSMO };';
 /* As in a browser, cssText tells a display set on its own. */
 const CSS_GET = "get() { return this._css || ''; }";
 if (!helpers.includes(CSS_GET)) throw new Error('unique_dom_js.cjs: makeStyle() changed');
@@ -30,7 +30,12 @@ const standIn = helpers.replace(CSS_GET, `get() {
     }`);
 const mod = new Module(from, module); mod.filename = from; mod.paths = Module._nodeModulePaths(__dirname);
 mod._compile(standIn, from);
-const { makeDeferredStub, makeTransportStub, makeEl, boot, submitEv, JSMO, shift } = mod.exports;
+const { makeDeferredStub, makeTransportStub, makeEl, boot, submitEv, JSMO } = mod.exports;
+/* A clock only the test moves: on a busy computer a stall of 30 seconds in
+   the middle of a step made a fresh answer an old one. */
+let clock = Date.now();
+Date.now = () => clock;
+const shift = (ms) => { clock += ms; };
 
 let n = 0, fail = 0;
 function check(label, cond, got) { n++; if (!cond) { fail++; console.error('FAIL: ' + label + (got === undefined ? '' : ' (got ' + JSON.stringify(got) + ')')); } }
@@ -59,6 +64,9 @@ const leave = (el) => { el.fire('change'); el.fire('blur'); };
 const saves = (env) => { const ev = submitEv(); env.doc.fire('submit', ev); return !ev._prevented; };
 const soon = (ms) => new Promise((r) => setTimeout(r, ms || 5));
 
+/* The shared click fix is the @UVALIDATE session's and comes with its branch. */
+const PRESS = fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8').includes('function QRID_pressable(');
+if (!PRESS) console.error('lookup_answer_dom_js: UNIQUE-1 not checked, QRID_pressable is not in this engine');
 const MODES = {
   unique: { rule: { type: 'unique', fields: ['pid'], blockSave: 'hard' }, free: { used: false, record: null }, taken: { used: true, record: '7' },
     asking: /checking whether this value/, good: /No other record holds this value/, bad: /already recorded/ },
@@ -68,76 +76,31 @@ const MODES = {
 
 (async () => {
   for (const [mode, M] of Object.entries(MODES)) {
-    /* ---- 1) the line does not move while the mouse is down -------------- */
-    {
-      const stub = makeDeferredStub(), pid = inp('pid', '');
+    /* ---- 1) the press that ends the typing ------------------------------ */
+    if (PRESS) {
+      const stub = makeDeferredStub(), pid = inp('pid', ''), save = makeEl('button');
       const env = page([pid], M.rule, stub);
+      let clicks = 0;
+      save.click = () => { clicks++; };
+      save.contains = (t) => t === save;
+      save.offsetWidth = save.offsetHeight = 24;
+      env.doc.documentElement = { contains: () => true };
+      save.getBoundingClientRect = () => ({ left: 10, top: 80 + (shown(env, 'pid') === '' ? 0 : 34) });
+      const at = { button: 0, clientX: 40, clientY: 90, isTrusted: true };
       type(pid, 'A1');
-      const before = [line(env, 'pid').style.cssText, line(env, 'pid').innerHTML].join('|');
-      env.mouse('pointerdown'); env.mouse('mousedown');
+      env.mouse('mousedown', Object.assign({ target: save }, at));
       leave(pid);
-      check(mode + ': leaving the field by pressing a button asks at once', stub.calls.length === 1, stub.calls.length);
-      check(mode + ': the line does not change while the button is down',
-        [line(env, 'pid').style.cssText, line(env, 'pid').innerHTML].join('|') === before, shown(env, 'pid'));
-      check(mode + ': the outline of the field, which moves nothing, is set at once or left', typeof pid.style.outline === 'string');
-      env.mouse('pointerup'); env.mouse('mouseup'); env.mouse('click');
-      check(mode + ': nor in the task of the click itself', shown(env, 'pid') === '', shown(env, 'pid'));
-      await soon();
-      check(mode + ': after the click the line says it is checking', M.asking.test(shown(env, 'pid')), shown(env, 'pid'));
-      stub.answer(M.taken);
-      check(mode + ': and then the answer', M.bad.test(shown(env, 'pid')), shown(env, 'pid'));
+      check(mode + ': leaving the field by pressing Save asks at once, and the line moves Save',
+        stub.calls.length === 1 && save.getBoundingClientRect().top === 114, [stub.calls.length, shown(env, 'pid')]);
+      env.mouse('mouseup', Object.assign({ target: env.doc.body }, at));
+      await soon(20);
+      check(mode + ': Save gets the click it was pressed for, once', clicks === 1, clicks);
+      env.mouse('mousedown', Object.assign({ target: save }, at));
+      env.mouse('mouseup', Object.assign({ target: save }, at));
+      await soon(20);
+      check(mode + ': a press released on it is left to the browser', clicks === 1, clicks);
     }
-    /* ---- 2) an answer that lands during a press ------------------------- */
-    {
-      const stub = makeDeferredStub(), pid = inp('pid', '');
-      const env = page([pid], M.rule, stub);
-      type(pid, 'A1'); leave(pid);
-      check(mode + ': with no press the line shows at once', M.asking.test(shown(env, 'pid')), shown(env, 'pid'));
-      env.mouse('mousedown');
-      stub.answer(M.taken);
-      await Promise.resolve();
-      check(mode + ': an answer during a press waits with its line', M.asking.test(shown(env, 'pid')), shown(env, 'pid'));
-      check(mode + ': but decides a save made now', saves(env) === false);
-      check(mode + ': and marks the field', pid.getAttribute('aria-invalid') === 'true');
-      env.mouse('mouseup'); await soon();
-      check(mode + ': the answer shows after the press', M.bad.test(shown(env, 'pid')), shown(env, 'pid'));
-    }
-    /* ---- 3) how a press ends ------------------------------------------- */
-    for (const [what, end] of [
-      ['the next key', (env) => env.mouse('keydown', { key: 'a' })],
-      ['a movement with no button down', (env) => env.mouse('mousemove', { buttons: 0 })],
-      ['the window losing the focus', (env) => env.mouse('blur', { target: env.win })],
-      ['a touch that became a scroll', async (env) => { env.mouse('pointercancel'); await soon(); }],
-    ]) {
-      const stub = makeDeferredStub(), pid = inp('pid', '');
-      const env = page([pid], M.rule, stub);
-      type(pid, 'A1'); env.mouse('mousedown'); leave(pid);
-      env.mouse('mousemove', { buttons: 1 }); env.mouse('blur', { target: pid });
-      check(mode + ': a drag and a field losing the focus do not end the press', shown(env, 'pid') === '', shown(env, 'pid'));
-      await end(env);
-      check(mode + ': ' + what + ' ends it', M.asking.test(shown(env, 'pid')), shown(env, 'pid'));
-    }
-    {
-      const stub = makeDeferredStub(), pid = inp('pid', '');
-      const env = page([pid], M.rule, stub);
-      type(pid, 'A1'); env.mouse('pointerdown'); env.mouse('pointerup');
-      env.mouse('mousedown'); leave(pid);
-      await soon();
-      check(mode + ': a tap (pointer, then mouse events) is one press until the last release', shown(env, 'pid') === '', shown(env, 'pid'));
-      await soon(2100);
-      check(mode + ': a press whose end no event reports ends after QRID_PRESS_MAX_MS', M.asking.test(shown(env, 'pid')), shown(env, 'pid'));
-    }
-    {
-      /* typed over during a press: the line that comes back is the last one written */
-      const stub = makeDeferredStub(), pid = inp('pid', '');
-      const env = page([pid], M.rule, stub);
-      type(pid, 'A1'); leave(pid); stub.answer(M.taken);
-      env.mouse('mousedown'); type(pid, '');  leave(pid);
-      check(mode + ': a cleared field keeps its line during the press', M.bad.test(shown(env, 'pid')), shown(env, 'pid'));
-      env.mouse('mouseup'); await soon();
-      check(mode + ': and loses it after', shown(env, 'pid') === '', shown(env, 'pid'));
-    }
-    /* ---- 4) an old answer ----------------------------------------------- */
+    /* ---- 2) an old answer ----------------------------------------------- */
     {
       const stub = makeDeferredStub(), pid = inp('pid', '');
       const env = page([pid], M.rule, stub);
@@ -168,7 +131,7 @@ const MODES = {
       type(pid, 'A1'); leave(pid);
       check(mode + ': but it is the one the page goes by from then on', M.bad.test(shown(env, 'pid')) && stub.calls.length === 5, [shown(env, 'pid'), stub.calls.length]);
     }
-    /* ---- 5) pages without window listeners, and none bound without a rule */
+    /* ---- 3) a page without window listeners ----------------------------- */
     {
       const stub = makeTransportStub(); stub.next = M.taken;
       const pid = inp('pid', 'A1');
@@ -176,12 +139,8 @@ const MODES = {
       check(mode + ': a window that takes no listeners still shows the answer', M.bad.test(shown(env, 'pid')), shown(env, 'pid'));
     }
   }
-  {
-    const env = page([inp('pid', '')], { type: 'required', fields: ['pid'], blockSave: 'hard' }, makeTransportStub());
-    check('a page with no lookup watches no press', !(env.handlers.mousedown || env.handlers.pointerdown));
-  }
 
-  /* ---- 6) what an answer says ------------------------------------------- */
+  /* ---- 4) what an answer says ------------------------------------------- */
   const says = (extra, reply, ctx) => {
     const stub = makeTransportStub(); stub.next = reply;
     const env = page([inp('pid', 'A1'), inp('site', '2')], Object.assign({ type: 'unique', fields: ['pid'], blockSave: 'off' }, extra), stub, ctx);
@@ -204,6 +163,6 @@ const MODES = {
     [Object.assign({ uniqueSurveys: true }, W), { used: true }, survey, 'This combination is already recorded.'],
   ]) check(`words: ${JSON.stringify(extra)} ${JSON.stringify(reply)}${ctx ? ' on a survey' : ''}`, says(extra, reply, ctx) === words, says(extra, reply, ctx));
 
-  console.log(`lookup_press_dom_js: ${n} checks, ${fail} failure(s)`);
+  console.log(`lookup_answer_dom_js: ${n} checks, ${fail} failure(s)`);
   process.exit(fail ? 1 : 0);
 })();

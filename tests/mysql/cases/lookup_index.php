@@ -1691,4 +1691,96 @@ $KEY = uv_lix_secret();
     $cix = new LookupIndex($mod, array('keySecret' => $KEY));
     check('composite pages: after A1, a1; after ss, ß; after 日本-1, the four-byte ids',
         $cc($cix, 'A1') === $at('A1') && $cc($cix, 'ss') === $at('ss') && $cc($cix, '日本-1') === array('😀', '😀1'));
+
+    // ---- a text of several lines (UNIQUE-7 of 2026-12-12) ------------------------------
+    // REDCap saves a Notes field with CR LF and a page reads it with LF: one
+    // key since. An index built by 2.6 and before holds the CR LF keys until
+    // its next rebuild, and has to answer meanwhile.
+    $P14 = 914;
+    uv_redcap_project($A, $P14);
+    foreach (array('record_id', 'addr', 'site') as $o => $f) {
+        $A->query("INSERT INTO redcap_metadata (project_id, field_name, field_order) VALUES ($P14, '$f', " . ($o + 1) . ')');
+    }
+    for ($i = 1; $i <= 60; $i++) {
+        $put($P14, 'L' . $i, 'addr', "Street $i\r\nFlat 3");
+        $put($P14, 'L' . $i, 'site', 'S');
+        $log($P14, 'L' . $i, 'redcap_data', null, $old);
+    }
+    $lix = function () use ($mod, $KEY) { return new LookupIndex($mod, array('keySecret' => $KEY)); };
+    $defL = array('slot' => 'addr', 'with' => array('site'), 'scope' => 'project');
+    $partsL = array('value' => "street 7\nflat 3", 'with' => array('site' => 's'));
+    $three = function () use ($lix, $P14, $defL, $partsL) {
+        return array($lix()->candidates($P14, array('addr' => null), "Street 7\nFlat 3"),
+            $lix()->fieldCandidates($P14, 'addr', null, "Street 7\r\nFlat 3", '', 5),
+            $lix()->compositeCandidates($P14, $defL, $partsL, '', 5));
+    };
+    $one = array(array('L7'), array('L7'), array('L7'));
+    $got = $three();
+    check('lines: a value typed with LF finds the one saved with CR LF, by all three reads (got ' . json_encode($got) . ')', $got === $one);
+    // The entries as an older version wrote them: the key of L7 is that of
+    // the text with CR LF.
+    $real = function ($name, array $args, $of = null) {
+        $mm = new \ReflectionMethod(LookupIndex::class, $name);
+        $mm->setAccessible(true);
+        return $mm->invoke($of, ...$args);
+    };
+    $norm = $real('compositeDef', array($defL));
+    $cname = $real('compositeName', array($norm));
+    $oldKey = substr(hash_hmac('sha256', "=street 7\r\nflat 3", $KEY . '|lookup|' . $P14), 0, 32);
+    $oldComp = $real('compositeKeyHex', array($P14, $cname, $real('compositeMaterial', array($norm, $partsL['value'], $partsL['with'], '', '', true))), $lix());
+    foreach (array('addr' => $oldKey, $cname => $oldComp) as $f => $hex) {
+        $A->query("UPDATE $kt SET key_hash = UNHEX('$hex') WHERE project_id = $P14 AND field_name = '" . $A->real_escape_string($f) . "' AND record = 'L7'");
+        check('lines: the key of [' . $f . '] is another one than 2.6 wrote', $A->affected_rows === 1);
+    }
+    $mod->log = array();
+    $got = $three();
+    check('lines: the entries 2.6 built answer too, until they are built again (got ' . json_encode($got) . ')', $got === $one);
+    $two = array_values(array_filter($mod->log, function ($q) { return strpos($q[0], 'key_hash IN (UNHEX(?), UNHEX(?))') !== false; }));
+    $cols = $two ? uv_index_columns($A, $kt, uv_explain_key($A, $two[0][0], $two[0][1])) : array();
+    check('lines: two keys are two ranges of the primary key (plan ' . json_encode($two ? uv_explain_rows($A, $two[0][0], $two[0][1]) : null) . ')',
+        count($two) === 2 && array_slice($cols, 0, 3) === array('project_id', 'field_name', 'key_hash'));
+    $mod->log = array();
+    $lix()->fieldCandidates($P14, 'addr', null, 'one line', '', 5);
+    check('lines: a value of one line is looked up by one key, as before',
+        $statements('key_hash = UNHEX(?)') !== array() && $statements('key_hash IN (') === array());
+
+    // ---- verify(): entries whose keys are gone (UNIQUE-15 of 2026-12-12) ----------------
+    $ready = function () use ($A, $ft, $P14) {
+        $out = array();
+        $q = $A->query("SELECT field_name, ready FROM $ft WHERE project_id = $P14 ORDER BY field_name");
+        while ($r = $q->fetch_row()) $out[$r[0][0] === '#' ? '#' : $r[0]] = (int) $r[1];
+        return $out;
+    };
+    $from = ($P14 - 1) . ':~';
+    $mod->log = array();
+    $r = $lix()->verify(time() + 60, $from);
+    check('verify: entries with their keys stay as they are (got ' . json_encode(array($r, $ready())) . ')',
+        $r['next'] === null && $r['looked'] >= 2 && $ready() === array('#' => 1, 'addr' => 1));
+    $c = $statements('SELECT COUNT(DISTINCT record) FROM ' . $kt);
+    $cols = $c ? uv_index_columns($A, $kt, uv_explain_key($A, $c[0][0], $c[0][1])) : array();
+    check('verify: the keys of one entry are counted through an index (plan ' . json_encode($c ? uv_explain_rows($A, $c[0][0], $c[0][1]) : null) . ')',
+        $cols !== array() && $cols[0] === 'project_id');
+    $A->query("DELETE FROM $kt WHERE project_id = $P14 AND field_name = 'addr' AND record IN ('L1', 'L2', 'L3', 'L4', 'L5')");
+    $lix()->verify(time() + 60, $from);
+    check('verify: a few short are saves the last sync has not read, not a loss', $ready() === array('#' => 1, 'addr' => 1));
+    $A->query("DELETE FROM $kt WHERE project_id = $P14 AND field_name = 'addr'");
+    check('verify: an entry that lost its keys says the value is nowhere', $lix()->candidates($P14, array('addr' => null), "Street 7\nFlat 3") === array());
+    $r = $lix()->verify(time() + 60, $from);
+    check('verify: ...until the daily look resets it (got ' . json_encode(array($r, $ready())) . ')', $r['lost'] >= 1 && $ready() === array('#' => 1, 'addr' => 0));
+    $lix()->maintain(time() + 60);
+    $got = $three();
+    check('verify: ...and the same cron run builds it again (got ' . json_encode($got) . ')', $got === $one && $ready() === array('#' => 1, 'addr' => 1));
+    $A->query("DELETE FROM $kt WHERE project_id = $P14 AND field_name <> 'addr'");
+    $lix()->verify(time() + 60, $from);
+    check('verify: a combined entry is looked at by the records of its first field', $ready() === array('#' => 0, 'addr' => 1));
+    $lix()->maintain(time() + 60);
+    check('verify: ...and built again', $three() === $one);
+    $r = $lix()->verify(time() - 1, $from);
+    check('verify: out of time, it says where to go on (got ' . json_encode($r) . ')', $r['looked'] === 0 && $r['next'] === $from);
+    $r = $lix()->verify(time() + 60, $P14 . ':addr');
+    $mod->log = array();
+    $lix()->verify(time() + 60, $P14 . ':addr');
+    check('verify: and goes on after it', array_filter($statements('SELECT COUNT(DISTINCT record) FROM ' . $kt), function ($q) use ($P14) { return (int) $q[1][0] === $P14; }) === array());
+    $r = (new LookupIndex($mod, array()))->verify(time() + 60);
+    check('verify: with no secret nothing is looked at', $r === array('next' => null, 'looked' => 0, 'lost' => 0));
 }
