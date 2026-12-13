@@ -121,7 +121,9 @@ and its neighbours: `@UVALIDATE @READONLY`, `@UVALIDATE, @READONLY` and `(@UVALI
 all hold the bare tag. A letter, a digit, `_`, or `-` with one of them behind it makes
 another name (`@UVALIDATED`, `@UVALIDATE-2`), which the module does not read. A value
 needs `=`: `@UVALIDATE:verhoeff` and `@UVALIDATE{...}` show a configuration error. A tag
-name inside quotes (`"@UVALIDATE"`) is text about the tag.
+name inside quotes (`"@UVALIDATE"`) is text about the tag. After a short value put a space
+or a line break: in `@UVALIDATE=verhoeff, @READONLY` the comma is read as part of the
+value, and the field shows an error.
 
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
