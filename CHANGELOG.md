@@ -3,7 +3,7 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.7.0 — 2026-12-13
 
 **A condition compares two dates at the part both hold, and you can name the unit: `[a]>=[b] by day`.** Nothing in the database changes. One thing to check after the upgrade: a saved rule that compares a datetime field with a date written without a time (see "Changed").
 
