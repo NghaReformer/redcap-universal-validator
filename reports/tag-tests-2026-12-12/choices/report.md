@@ -25,7 +25,7 @@ CHOICES-3, 4, 5, 7 and 10 were in code that all tags share. Their fixes change t
 - New tests fail on 2.6.2 and pass on the branch: 23 of 52 checks in `tests/rights_choices_findings_php.php` and 17 of 222 in `tests/choices_dom_js.cjs` fail on 2.6.2. `tests/rights_choices_steps_js.cjs` and `tests/rights_choices_memory_php.php` fail there too.
 - `tests/rights_choices_php.php`: 525 checks for all 20 kinds of person, 0 failures.
 - All PHP and JavaScript suites: 113 PHP files (PHP 8.3) and 75 JavaScript files, 0 failures. After the last change of the engine the 67 page suites ran again, on the minified engine.
-- PHP 7.4: `rights_choices_php`, `rights_choices_findings_php`, `choices_php` and `hook_php`, 0 failures.
+- PHP 7.4 and 8.4: `rights_choices_php`, `rights_choices_findings_php`, `choices_php` and `hook_php`, 0 failures.
 - Scan cases (store, worker, counting, justified, report) on MySQL 5.7, MySQL 8.0, MariaDB 10.5 and MariaDB 10.11: 797 checks on each, 0 failures.
 - Mutation runners: every one of the 1,555 texts they look for still stands in the code. The runners themselves were not run, and there is none for this tag.
 - By hand in the browser pane of the desktop app, on a local page drawn like REDCap 17, with 2.6.2 and the branch next to each other: Back button (also with a box like that of REDCap's autocomplete), keyboard focus, 375 px, 500 dropdowns.
