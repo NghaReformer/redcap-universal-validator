@@ -1082,6 +1082,398 @@
           "alt": 0
         }
       ]
+    },
+    {
+      "label": "separator: comma, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3, KP71390QR0, KP72767QRQ, KP73344QRG, KP74321QR5, KP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: semicolon, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3;KP71390QR0;KP72767QRQ;KP73344QRG;KP74321QR5;KP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: line break, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3\nKP71390QR0\nKP72767QRQ\nKP73344QRG\nKP74321QR5\nKP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: tab, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3\tKP71390QR0\tKP72767QRQ\tKP73344QRG\tKP74321QR5\tKP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: space, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3 KP71390QR0 KP72767QRQ KP73344QRG KP74321QR5 KP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: bar, every ID of the box with one wrong one",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3 | KP71390QR0 | KP72767QRQ | KP73344QRG | KP74321QR5 | KP75298QRN",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP72767QRQ",
+          "valid": false,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP73344QRG",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP74321QR5",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP75298QRN",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: an ID in groups of characters is one ID",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP7 0413 QR3, KP71390QR0",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: no ID runs past a comma",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP704,13QR3",
+      "segs": [
+        {
+          "type": "junk",
+          "text": "KP704"
+        },
+        {
+          "type": "junk",
+          "text": "13QR3"
+        }
+      ]
+    },
+    {
+      "label": "separator: one the pattern uses is part of the ID",
+      "config": {
+        "algorithm": "none",
+        "idPattern": "A,[0-9]{3}",
+        "idLengths": [
+          5
+        ]
+      },
+      "input": "A,123 A,456",
+      "segs": [
+        {
+          "type": "id",
+          "id": "A,123",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "A,456",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: jammed IDs are still read apart",
+      "config": {
+        "algorithm": "iso7064_mod37_36"
+      },
+      "input": "KP70413QR3KP71390QR0",
+      "segs": [
+        {
+          "type": "id",
+          "id": "KP70413QR3",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "id",
+          "id": "KP71390QR0",
+          "valid": true,
+          "alt": 0
+        }
+      ]
+    },
+    {
+      "label": "separator: words that are no IDs",
+      "config": {
+        "algorithm": "iso7064_mod37_36",
+        "source": "normalized_id",
+        "strip": "-/ _|\\",
+        "idLengths": [
+          9
+        ]
+      },
+      "input": "two IDs: 0ABC0000H and 0ABC0001F",
+      "segs": [
+        {
+          "type": "junk",
+          "text": "TWO"
+        },
+        {
+          "type": "junk",
+          "text": "IDS"
+        },
+        {
+          "type": "id",
+          "id": "0ABC0000H",
+          "valid": true,
+          "alt": 0
+        },
+        {
+          "type": "junk",
+          "text": "AND"
+        },
+        {
+          "type": "id",
+          "id": "0ABC0001F",
+          "valid": true,
+          "alt": 0
+        }
+      ]
     }
   ]
 }

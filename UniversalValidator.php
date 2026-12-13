@@ -613,8 +613,12 @@ class UniversalValidator extends AbstractExternalModule
         // a previously valid pair, findable only by re-saving the host form
         // or running the manual scan.
         //
-        // A rule is a dependant of this save when its own field is NOT on the
-        // saved instrument but its assert/when REFERENCES a field that is.
+        // A rule is a dependant of this save when a field of its own is NOT on
+        // the saved instrument but its assert/when REFERENCES a field that is.
+        // Fields with identical tags are one rule, so a rule can have fields on
+        // the saved form and on others: the first are audited with this save,
+        // the others as a dependant. Such a rule used to be passed over whole,
+        // and the change was not re-checked on the other form (CHOICES-4).
         // Those rules — and only those — are added back, so PER-001 still
         // holds: an unrelated instrument with no dependants reads no data and
         // audits nothing, exactly as before.
@@ -622,11 +626,11 @@ class UniversalValidator extends AbstractExternalModule
         if ($onForm !== null) {
             foreach ($rules as $ruleIndex => $r) {
                 if (!empty($r['configError'])) continue;
-                $ownFieldOnForm = false;
+                $elsewhere = [];
                 foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
-                    if (isset($onForm[$f])) { $ownFieldOnForm = true; break; }
+                    if (!isset($onForm[$f])) $elsewhere[] = $f;
                 }
-                if ($ownFieldOnForm) continue;      // already audited by the normal scope
+                if (!$elsewhere) continue;      // already audited by the normal scope
                 // Conditions, operands and field lists: saving the form that
                 // holds a @UVWINDOW "from" date moves every window counted
                 // from it, and saving a @UVEXISTS "match" field or a
@@ -638,8 +642,8 @@ class UniversalValidator extends AbstractExternalModule
                     if (isset($onForm[$rf])) { $touches = true; break; }
                 }
                 if (!$touches) continue;
-                $dependents[$ruleIndex] = true;
-                foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+                $dependents[$ruleIndex] = count($elsewhere) === count($r['fields']) ? 'only' : 'also';
+                foreach ($elsewhere as $f) {
                     if (isset($dupes[$f])) continue;
                     $fields[$f] = true;
                 }
@@ -770,8 +774,8 @@ class UniversalValidator extends AbstractExternalModule
             // Each rule is isolated: one rule blowing up must not silently
             // abort the audit of every later rule (COR-002).
             try {
-                if (isset($dependents[$ruleIndex])) {
-                    if ($hostContexts === null) continue;   // could not enumerate; already logged
+                // contexts that could not be enumerated are logged already
+                if (isset($dependents[$ruleIndex]) && $hostContexts !== null) {
                     // The dependant is evaluated where it LIVES, once per host
                     // row. Running it over every same-event context instead
                     // turned one base-form violation into one log per unrelated
@@ -787,6 +791,7 @@ class UniversalValidator extends AbstractExternalModule
                             $instrument, $event_id, $repeat_instance);
                     }
                     foreach ($h['forms'] as $hostForm => $ownList) {
+                        if ((string) $hostForm === (string) $instrument) continue;   // judged below, as part of this save
                         // Scope to the dependant's OWN fields, never the whole
                         // project, and report the HOST's instrument/instance so
                         // the log points at the field that is actually wrong
@@ -803,8 +808,8 @@ class UniversalValidator extends AbstractExternalModule
                                 $depResolution[$hk], ['callerGroup' => $group_id, 'returnsHeld' => true]);
                         }
                     }
-                    continue;
                 }
+                if (isset($dependents[$ruleIndex]) && $dependents[$ruleIndex] === 'only') continue;
                 // 'page': where the saved values were entered, for the tags
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
@@ -10778,9 +10783,13 @@ class UniversalValidator extends AbstractExternalModule
         $altErr = null;
         if (isset($s['alternates-json']) && trim((string) $s['alternates-json']) !== '') {
             $decoded = json_decode(trim((string) $s['alternates-json']), true);
+            $twice = is_array($decoded) ? AnnotationRules::duplicateKey(trim((string) $s['alternates-json'])) : null;
             if (!is_array($decoded)) {
                 $altErr = 'the "accepted ID formats" box is not valid JSON — it must be a list like '
                     . '[{"pattern":"FC[1-9]-[0-9]{4}","algorithm":"none","lengths":[8]}].';
+            } elseif ($twice !== null) {
+                $altErr = 'the "accepted ID formats" box names "' . $twice . '" twice in one format. '
+                    . 'Only the last one would be read, so keep one.';
             } else {
                 $norm = AnnotationRules::normalizeAlternates($decoded);
                 if (isset($norm['error'])) $altErr = $norm['error'];
