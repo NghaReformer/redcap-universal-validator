@@ -67,15 +67,18 @@ $nb = str_repeat("\xC2\xA0", 10000);
 check('the trim takes a long run of space and no-break spaces off each end',
     Logic::lookupTrim($sp . $nb . 'SP-1' . $nb . $sp) === 'SP-1');
 check('the trim keeps a long run of space inside a value', Logic::lookupTrim('A' . $sp . 'B') === 'A' . $sp . 'B');
+check('a line break inside is one LF, saved as CR LF, CR or LF, and several stay several',
+    Logic::lookupTrim("a\r\nb\rc\nd") === "a\nb\nc\nd" && Logic::lookupTrim("a\r\n\r\nb") === "a\n\nb" && Logic::lookupTrim("\r\na\r\n") === 'a');
 check('the trim leaves nothing of a value that is all space', Logic::lookupTrim($sp . $nb) === '');
 check('the trim keeps a lone C2 or A0 byte at an end', Logic::lookupTrim("\xA0x\xC2") === "\xA0x\xC2");
 // lookupTrim takes each run of spaces with strspn. It must give what the
 // walk one byte at a time gave (the code before 2.6.0, kept here as the
 // reference) on short strings of every mix of the space set, the halves of a
-// no-break space, whole no-break spaces and other characters.
+// no-break space, whole no-break spaces and other characters. Since
+// UNIQUE-7 each CR LF and each CR is read as one LF first.
 function lookupTrimByByte($s)
 {
-    $s = (string) $s;
+    $s = str_replace("\r", "\n", str_replace("\r\n", "\n", (string) $s));
     $n = strlen($s);
     $i = 0;
     while ($i < $n) {

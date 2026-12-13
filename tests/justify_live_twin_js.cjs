@@ -491,7 +491,7 @@ const FORMAT_OK = '✓ ID format OK. (This project\'s IDs carry no check charact
   const env = boot(PAGES.form, V.F1, { ready: READONLY });
   type(env, 'uj_code', 'UJ-1');
   check('F1 UJ-1: the format note and the duplicate check\'s answer', sorted(notes(env, 'uj_code')) === sorted({
-    '(id)': '✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.', '-q': '✓ Not used before.', '-j': NOTE('uj_code_why') }), notes(env, 'uj_code'));
+    '(id)': '✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.', '-q': '✓ No other record holds this value.', '-j': NOTE('uj_code_why') }), notes(env, 'uj_code'));
   check('F1 the page asked the module about UJ-1', env.asked.indexOf('XE-1 unique-check uj_code UJ-1') >= 0, env.asked);
   let s = save(env);
   check('F1 Save is held, the line naming the reason field', s === 'held: ' + HELD + offer('uj_code', 'uj_code_why'), s);
@@ -504,7 +504,7 @@ const FORMAT_OK = '✓ ID format OK. (This project\'s IDs carry no check charact
   const env = boot(PAGES.form, V.F2, { ready: READONLY });
   type(env, 'uj_code', 'UJ-001');
   check('F2 UJ-001: format OK and not used before, no note asking for a reason', sorted(notes(env, 'uj_code')) === sorted({
-    '(id)': FORMAT_OK, '-q': '✓ Not used before.' }), notes(env, 'uj_code'));
+    '(id)': FORMAT_OK, '-q': '✓ No other record holds this value.' }), notes(env, 'uj_code'));
   check('F2 the record saves', save(env) === 'saved');
 }
 {

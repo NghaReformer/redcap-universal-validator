@@ -1856,9 +1856,9 @@ namespace {
             $asked && array_diff_key($asked, $ahead) === []);
         check('prebuild: ...and nothing the lookups do not ask for (extra ' . json_encode(array_keys(array_diff_key($ahead, $asked))) . ')',
             array_diff_key($ahead, $asked) === []);
-        check('prebuild: ...a number field under its mark, a "max" key with "with" or a group as a composite entry',
+        check('prebuild: ...a number field under its mark, a key with "with" or a group as a composite entry, with "max" and without (UNIQUE-8)',
             isset($ahead['149|p2|"point"']) && isset($ahead['149|p3|"point"']) && isset($ahead['149|p5|null'])
-            && count(array_filter(array_keys($ahead), function ($k) { return strpos($k, '149|{') === 0; })) === 2);
+            && count(array_filter(array_keys($ahead), function ($k) { return strpos($k, '149|{') === 0; })) === 3);
         // The lap: every project the module is on in, once per LOOKUP_PREBUILD_EVERY.
         $FAKE->wants = [];
         $m->systemSettings = [];

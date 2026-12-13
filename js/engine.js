@@ -3642,11 +3642,15 @@ function QRID_partsText(p){
 }
 /* A looked-up value (@UVEXISTS, @UVUNIQUE) without the space around it: space,
    tab, CR, LF, NUL, vertical tab and the no-break space. Twin of Logic::lookupTrim.
+   A line break inside is one LF: a page reads a Notes field with LF, and
+   REDCap saves what the browser posts, with CR LF (UNIQUE-7).
    An index scan from each end: a regex anchored at the end is retried from
    every position of a long run of spaces inside the value, which is quadratic. */
 function QRID_lookupSpace(c){ return c === 32 || c === 9 || c === 13 || c === 10 || c === 0 || c === 11 || c === 160; }
 function QRID_lookupTrim(v){
-  var s = String(v), i = 0, j = s.length;
+  var s = String(v), i = 0, j;
+  if(s.indexOf("\r") >= 0) s = s.replace(/\r\n?/g, "\n");
+  j = s.length;
   while(i < j && QRID_lookupSpace(s.charCodeAt(i))) i++;
   while(j > i && QRID_lookupSpace(s.charCodeAt(j - 1))) j--;
   return (i === 0 && j === s.length) ? s : s.slice(i, j);
@@ -4942,9 +4946,14 @@ function QRID_saveHoldNote(on){
    Only a lookup already on its way when Save is pressed (a value typed just
    before) is waited for, and no longer than QRID_SAVE_HOLD_MS.
 
-   How old the "found" answer of a rule that fills fields may be before
-   judging the field again (a change, leaving the field) asks once more: the
-   entry it copies from may have changed. Save does not ask. */
+   How old an answer may be before judging the field again (a change, leaving
+   the field) asks once more: another person may have corrected the record
+   that held the value, or taken the value (UNIQUE-3). The answer the page has
+   stays on the line, and in force, until the new one lands, so nothing waits
+   for it and a server that does not answer changes nothing. The "found"
+   answer of a rule that fills fields is the one that is asked anew before it
+   counts again: the entry it copies from may have changed. Save does not
+   ask. */
 var QRID_RECHECK_MS = 30000;
 /* A copy of a lookup answer, stamped with the time it was given. */
 function QRID_stampAnswer(resp){
@@ -4956,6 +4965,67 @@ function QRID_stampAnswer(resp){
 /* Whether a cached answer was given QRID_RECHECK_MS ago or earlier. */
 function QRID_answerStale(entry){
   return !entry || typeof entry.__at !== "number" || Date.now() - entry.__at >= QRID_RECHECK_MS;
+}
+/* THE CLICK THAT ENDS THE TYPING (UNIQUE-1). A lookup asks when its field is
+   left, and pressing the mouse on a button leaves the field before the button
+   has had its click. A line shown or hidden under the field at that moment
+   moves the button from under the pointer: the mouse comes up on something
+   else, the browser makes no click, and Save did nothing. So while a mouse
+   button or a finger is down, a lookup writes its line to a spare element,
+   and the line on the page gets what the spare holds once the click is over.
+   Only the line waits: the question goes out, and the save guard is set, at
+   once. tests/lookup_press_dom_js.cjs locks this.
+
+   A press whose end no event reports (a native dropdown that takes the mouse,
+   a button let go outside the window) ends with the next key, the next
+   movement with no button down, or after QRID_PRESS_MAX_MS. */
+var QRID_PRESS_MAX_MS = 2000;
+var QRID_press = { down: false, lines: null, over: null, cap: null };
+/* line: the element on the page. use(el) tells the caller which element to
+   write to from now on: the spare while the press lasts, then the line. */
+function QRID_heldWhilePressed(line, use){
+  if(!QRID_press.lines){ QRID_press.lines = []; QRID_watchPress(); }
+  var item = { line: line, use: use, spare: null, css: "", html: "" };
+  QRID_press.lines.push(item);
+  if(QRID_press.down) QRID_holdLine(item);
+}
+function QRID_holdLine(item){
+  if(!item.spare) item.spare = document.createElement("div");
+  item.spare.style.cssText = item.line.style.cssText;
+  item.spare.innerHTML = item.line.innerHTML;
+  item.css = item.spare.style.cssText;
+  item.html = item.spare.innerHTML;
+  item.use(item.spare);
+}
+function QRID_pressEnds(){
+  if(!QRID_press.down) return;
+  QRID_press.down = false;
+  clearTimeout(QRID_press.over); clearTimeout(QRID_press.cap);
+  for(var i = 0; i < QRID_press.lines.length; i++){
+    var item = QRID_press.lines[i];
+    item.use(item.line);
+    if(item.spare.style.cssText !== item.css) item.line.style.cssText = item.spare.style.cssText;
+    if(item.spare.innerHTML !== item.html) item.line.innerHTML = item.spare.innerHTML;
+  }
+}
+function QRID_watchPress(){
+  if(typeof window === "undefined" || !window || typeof window.addEventListener !== "function") return;
+  function on(types, fn){ for(var i = 0; i < types.length; i++) window.addEventListener(types[i], fn, true); }
+  on(["pointerdown", "mousedown"], function(){
+    clearTimeout(QRID_press.over);
+    if(QRID_press.down) return;
+    QRID_press.down = true;
+    for(var i = 0; i < QRID_press.lines.length; i++) QRID_holdLine(QRID_press.lines[i]);
+    QRID_press.cap = setTimeout(QRID_pressEnds, QRID_PRESS_MAX_MS);
+  });
+  /* the click follows the release in the same task, so the line moves after it */
+  on(["pointerup", "mouseup", "pointercancel", "dragend", "click"], function(){
+    if(!QRID_press.down) return;
+    clearTimeout(QRID_press.over);
+    QRID_press.over = setTimeout(QRID_pressEnds, 0);
+  });
+  on(["keydown", "blur"], function(e){ if(e && (e.type === "keydown" || e.target === window)) QRID_pressEnds(); });
+  on(["mousemove"], function(e){ if(QRID_press.down && e && e.buttons === 0) QRID_pressEnds(); });
 }
 /* ---- optional save blocking (shared by both factories) ---------------------
    blockSave: "off" (warn-only) | "confirm" (Save anyway? dialog) | "hard"
@@ -10609,7 +10679,7 @@ function QRIDUniqueInit(QRID_CONFIG){
           : (kind === "warn") ? "#d9c48a;background:#fdf8e6;color:#7a5c00"
           : "#e0b4b0;background:#fbeceb;color:#c62828";
     el.style.cssText = QRID_okShown(kind === true) + ";margin:4px 0;padding:6px 10px;border-radius:4px;" +
-      "font-size:13px;font-family:inherit;border:1px solid " + c;
+      "font-size:13px;font-family:inherit;overflow-wrap:anywhere;border:1px solid " + c;
   }
   function makeVariant(cfg){
     var configError = cfg.configErrorOverride || "";
@@ -10625,6 +10695,7 @@ function QRIDUniqueInit(QRID_CONFIG){
              uniqueWith: (cfg.uniqueWith && cfg.uniqueWith.length) ? cfg.uniqueWith.slice() : [],
              /* "max": how many records may share the value (1: none may) */
              max: (typeof cfg.uniqueMax === "number" && cfg.uniqueMax > 1) ? Math.floor(cfg.uniqueMax) : 1,
+             scope: typeof cfg.uniqueScope === "string" ? cfg.uniqueScope : "project",
              surveys: !!cfg.uniqueSurveys,
              when: (typeof cfg.when === "string" && cfg.when !== "") ? cfg.when : null,
              mode: { unique: true } };
@@ -10639,8 +10710,10 @@ function QRIDUniqueInit(QRID_CONFIG){
     if(!input) return false;
     if(input.getAttribute && input.getAttribute("data-qrid-bound-q")) return true;   /* per-mode bind marker */
     if(input.setAttribute) input.setAttribute("data-qrid-bound-q", "1");
-    var msg = QRID_attachMsgRegion(input, fieldName, "q");
-    QRID_followWidget(input, msg, fieldName);
+    var region = QRID_attachMsgRegion(input, fieldName, "q");
+    QRID_followWidget(input, region, fieldName);
+    var msg = region;       /* where the line is written now (QRID_heldWhilePressed) */
+    QRID_heldWhilePressed(region, function(el){ msg = el; });
     /* Asked of the map's own keys: a field named "constructor" would
        otherwise find Object's constructor there, and every rule on it would
        count as record-local, never asking the server (S2). */
@@ -10664,9 +10737,11 @@ function QRIDUniqueInit(QRID_CONFIG){
     /* pending: a lookup is on its way, and a save waits for it a short
        while (QRID_SAVE_HOLD_MS) */
     function setPending(on){ if(GITEM){ GITEM.__qridPending = !!on; } }
-    function inert(){ msg.style.display = "none"; QRID_setModeState(input, "q", null); setGuard(false); setPending(false); QRID_setModeState(input, "q", null); }
+    function inert(){ shownKey = null; msg.style.display = "none"; QRID_setModeState(input, "q", null); setGuard(false); setPending(false); QRID_setModeState(input, "q", null); }
     var seq = 0;            /* stale-response guard: only the LATEST request may render */
     var pendingKey = null;  /* candidate key already asked, awaiting an answer */
+    var shownKey = null;    /* the key whose answer the line shows now */
+    var againKey = null;    /* the key asked anew behind its old answer (askAgain) */
     /* Answer cache. The direct input listeners and the when-registry self-watch
        BOTH recheck on a change; the cache turns the second pass (and a gate
        re-flip over the same values) into a synchronous render instead of a
@@ -10682,19 +10757,31 @@ function QRIDUniqueInit(QRID_CONFIG){
        time all land here (UNQ-3). A "max" rule (V.max > 1) says it could
        not count the records holding the value. */
     function unknown(why, V){
+      shownKey = null;
       if(QRID_IS_SURVEY){ inert(); return; }
       styleMsg(msg, "warn");
       QRID_setModeState(input, "q", "warn");
       setGuard(false);
       setPending(false);
-      msg.innerHTML = "&#9888; " + (V && V.max > 1 ? "Could not count the other records holding this "
-                                                      + (V.uniqueWith && V.uniqueWith.length ? "combination" : "value")
-                                                    : "Could not check whether this value is already recorded just now") +
+      msg.innerHTML = "&#9888; " + (V && V.max > 1 ? "Could not count the other records holding this " + what(V)
+                                                    : "Could not check whether this " + (V ? what(V) : "value") + " is already recorded just now") +
         (why ? " (" + QRID_escapeHtml(String(why)) + ")" : "") + ".";
     }
     /* What gives up the lookup now on its way, when a save has waited
        QRID_SAVE_HOLD_MS for it (null when none is out). */
     var lapseNow = null;
+    /* What the rule compares: the value, or the value with its "with" fields. */
+    function what(V){ return V.uniqueWith && V.uniqueWith.length ? "combination" : "value"; }
+    /* A free answer says what was looked in. The rule compares other records
+       only, so "not used before" was wrong where another entry of this record
+       holds the value, and where "scope" or "with" leaves records out
+       (UNIQUE-11). A respondent is told no more than that it was not used. */
+    function freeText(V){
+      if(V.max > 1) return "Fewer than " + V.max + " other records hold this " + what(V) + ".";
+      if(QRID_IS_SURVEY) return V.uniqueWith.length ? "This combination was not used before." : "Not used before.";
+      return "No other record" + (V.scope === "dag" ? " of the same Data Access Group" : "") + " holds this " + what(V) +
+        (V.scope === "event" ? " in this event" : "") + ".";
+    }
     function renderResp(resp, V){
       if(resp.used){
         styleMsg(msg, false);
@@ -10703,8 +10790,8 @@ function QRIDUniqueInit(QRID_CONFIG){
         QRID_setModeState(input, "q", "bad");
         /* resp.field: the "also" field the value was found in (staff only). */
         msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
-            : V.max > 1 ? "All " + V.max + " places for this " + (V.uniqueWith.length ? "combination" : "value") + " are taken."
-            : "This value is already recorded" +
+            : V.max > 1 ? "All " + V.max + " places for this " + what(V) + " are taken."
+            : "This " + what(V) + " is already recorded" +
               (resp.field ? " in field <b>" + QRID_escapeHtml(String(resp.field)) + "</b>" : "") +
               (resp.record ? " (record <b>" + QRID_escapeHtml(String(resp.record)) + "</b>)" : "") + ".");
       } else {
@@ -10712,12 +10799,30 @@ function QRIDUniqueInit(QRID_CONFIG){
         QRID_setModeState(input, "q", "ok");
         setGuard(false);
         QRID_setModeState(input, "q", "ok");
-        msg.innerHTML = V.max > 1 ? "&#10003; Fewer than " + V.max + " other records hold this value." : "&#10003; Not used before.";
+        msg.innerHTML = "&#10003; " + freeText(V);
       }
+    }
+    /* Ask about the value again behind the answer the line shows, which is
+       QRID_RECHECK_MS old or older (UNIQUE-3). That answer stands until the
+       new one lands: the line does not change meanwhile and a save does not
+       wait. With no usable answer it stands for another QRID_RECHECK_MS. */
+    function askAgain(key, payload, V){
+      var t = QRID_ajaxTransport();
+      if(!t || againKey === key) return;
+      againKey = key;
+      function settled(resp){
+        if(againKey === key) againKey = null;
+        var usable = !!resp && !resp.error && resp.unknown !== true && typeof resp.used !== "undefined";
+        var old = answers.get(key);
+        if(usable || old) answers.put(key, QRID_stampAnswer(usable ? resp : old));
+        if(usable && shownKey === key && activeVariant === V) renderResp(resp, V);
+      }
+      QRID_lookup(t, "unique-check", payload, settled, function(){ settled(null); });
     }
     var activeVariant = null;
     function check(saving){
-      QRID_followWidget(input, msg, fieldName);
+      QRID_followWidget(input, region, fieldName);
+      shownKey = null;
       var act = QRID_activeVariants(VS);
       var nextVariant = act.length === 1 ? act[0] : null;
       if(activeVariant !== nextVariant){ ++seq; pendingKey = null; setPending(false); activeVariant = nextVariant; }
@@ -10776,7 +10881,10 @@ function QRIDUniqueInit(QRID_CONFIG){
         /* A cached answer is the latest word: an older request still in
            flight must not paint over it when it lands. */
         ++seq; pendingKey = null; setPending(false);
-        renderResp(cached, V); return;
+        shownKey = key;
+        renderResp(cached, V);
+        if(saving !== true && QRID_answerStale(cached)) askAgain(key, payload, V);
+        return;
       }
       if(pendingKey === key) return;                    /* already asked; the answer will render */
       if(saving === true && failedKey === key){ ++seq; pendingKey = null; unknown(failedWhy, V); return; }
@@ -10792,8 +10900,8 @@ function QRIDUniqueInit(QRID_CONFIG){
          with no save, fails open: an earlier answer is kept, else the field
          says it could not be checked. */
       styleMsg(msg, "info");
-      msg.innerHTML = V.max > 1 ? "&#8230; counting the other records holding this value&hellip;"
-                                : "&#8230; checking whether this value is already recorded&hellip;";
+      msg.innerHTML = V.max > 1 ? "&#8230; counting the other records holding this " + what(V) + "&hellip;"
+                                : "&#8230; checking whether this " + what(V) + " is already recorded&hellip;";
       QRID_setModeState(input, "q", "info");
       setGuard(false);
       setPending(V.blockSave !== "off");
@@ -10823,7 +10931,8 @@ function QRIDUniqueInit(QRID_CONFIG){
           failedWhy = (resp && typeof resp.why === "string" && resp.why !== "") ? resp.why : null;
           unknown(failedWhy, V); return;   /* fail open; the server audit is the net */
         }
-        answers.put(key, resp);
+        answers.put(key, QRID_stampAnswer(resp));
+        shownKey = key;
         renderResp(resp, V);
       }
       QRID_lookup(t, "unique-check", payload, function(r){ render(null, r); }, function(e){ render(e, null); });
@@ -10836,6 +10945,7 @@ function QRIDUniqueInit(QRID_CONFIG){
       if(!el || !el.addEventListener) return;
       el.addEventListener("input", function(){
         dirty[name] = true;
+        shownKey = null;        /* an answer asked anew is for a value no longer here */
         if(name === fieldName || msg.style.display !== "none"){ ++seq; pendingKey = null; inert(); }
       });
       var settleNow = function(){ dirty[name] = false; check(); };
@@ -10922,7 +11032,7 @@ function QRIDExistsInit(QRID_CONFIG){
           : (kind === "info") ? "#c9dbf5;background:#eef3fb;color:#3a567f"
           : "#e0b4b0;background:#fbeceb;color:#c62828";
     el.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
-      "font-size:13px;font-family:inherit;border:1px solid " + c;
+      "font-size:13px;font-family:inherit;overflow-wrap:anywhere;border:1px solid " + c;
   }
   function makeVariant(cfg){
     var configError = cfg.configErrorOverride || "";
@@ -10971,8 +11081,10 @@ function QRIDExistsInit(QRID_CONFIG){
     if(!input) return false;
     if(input.getAttribute && input.getAttribute("data-qrid-bound-x")) return true;   /* per-mode bind marker */
     if(input.setAttribute) input.setAttribute("data-qrid-bound-x", "1");
-    var msg = QRID_attachMsgRegion(input, fieldName, "x");
-    QRID_followWidget(input, msg, fieldName);
+    var region = QRID_attachMsgRegion(input, fieldName, "x");
+    QRID_followWidget(input, region, fieldName);
+    var msg = region;       /* where the line is written now (QRID_heldWhilePressed) */
+    QRID_heldWhilePressed(region, function(el){ msg = el; });
     var GITEM = null;
     /* A rule that fills fields holds the save while its answer is on the way,
        even with "blockSave":"off": the values come with the answer. A field
@@ -10993,13 +11105,15 @@ function QRIDExistsInit(QRID_CONFIG){
        while (QRID_SAVE_HOLD_MS). fill: its answer fills fields, so the save
        waits for it on a field the person cannot edit too (QRID_itemWaits). */
     function setPending(on, fill){ if(GITEM){ GITEM.__qridPending = !!on; GITEM.__qridPendingFill = !!on && fill === true; } }
-    function inert(){ msg.style.display = "none"; msg.innerHTML = ""; setGuard(false); setPending(false); QRID_setModeState(input, "x", null); }
+    function inert(){ shownKey = null; msg.style.display = "none"; msg.innerHTML = ""; setGuard(false); setPending(false); QRID_setModeState(input, "x", null); }
     /* On a form the person may only read, or a locked one, nothing is filled
        (QRID_writeReturned), and the person is told when what the lookup
        would copy differs from what the fields show (EXS-2). */
     var READ_ONLY = !!(QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.formReadOnly === true);
     var seq = 0;            /* stale-response guard: only the LATEST request may render */
     var pendingKey = null;  /* payload already asked, awaiting an answer */
+    var shownKey = null;    /* the payload whose answer the line shows now */
+    var againKey = null;    /* the payload asked anew behind its old answer (askAgain) */
     var answers = QRID_answerCache(16);   /* found / not-found answers only */
     /* The last payload that got no usable answer (unknown, an error, or none
        in time), and why. Save does not ask it again: a server that cannot
@@ -11010,6 +11124,7 @@ function QRIDExistsInit(QRID_CONFIG){
     /* No promise about later: when the reason is a blank "match" field the
        save has nothing to check either. */
     function unknown(V, why){
+      shownKey = null;
       if(QRID_IS_SURVEY){ inert(); return; }
       styleMsg(msg, "warn");
       QRID_setModeState(input, "x", "warn");
@@ -11204,12 +11319,30 @@ function QRIDExistsInit(QRID_CONFIG){
     /* One lookup: its values and the branch values sent with them. */
     function lookupKey(values, cond){ return JSON.stringify([values, cond]); }
     var activeVariant = null;
+    /* As for @UVUNIQUE (UNIQUE-3): ask again behind an answer of
+       QRID_RECHECK_MS or older, which stands until the new one lands. The
+       "found" answer of a rule that fills fields never comes here: check()
+       asks anew before that one counts again. */
+    function askAgain(key, payload, V){
+      var t = QRID_ajaxTransport();
+      if(!t || againKey === key) return;
+      againKey = key;
+      function settled(resp){
+        if(againKey === key) againKey = null;
+        var usable = !!resp && !resp.error && (resp.state === "found" || resp.state === "not-found");
+        var old = answers.get(key);
+        if(usable || old) answers.put(key, QRID_stampAnswer(usable ? resp : old));
+        if(usable && shownKey === key && activeVariant === V && lookupKey(lookupValues(V), QRID_condValues(VS.all)) === key) renderResp(resp, V, false);
+      }
+      QRID_lookup(t, "exists-check", payload, settled, function(){ settled(null); });
+    }
     var opening = true;
     function check(saving){
       /* Only the first judgement, made as the page opens, fills quietly. */
       var quiet = opening;
       opening = false;
-      QRID_followWidget(input, msg, fieldName);
+      QRID_followWidget(input, region, fieldName);
+      shownKey = null;
       var act = QRID_activeVariants(VS);
       var nextVariant = act.length === 1 ? act[0] : null;
       if(activeVariant !== nextVariant){ ++seq; pendingKey = null; setPending(false); activeVariant = nextVariant; }
@@ -11264,7 +11397,10 @@ function QRIDExistsInit(QRID_CONFIG){
         /* A cached answer is the latest word: an older request still in
            flight must not paint over it when it lands. */
         ++seq; pendingKey = null; setPending(false);
-        renderResp(cached, V, quiet); return;
+        shownKey = key;
+        renderResp(cached, V, quiet);
+        if(saving !== true && QRID_answerStale(cached)) askAgain(key, payload, V);
+        return;
       }
       if(pendingKey === key) return;
       if(saving === true && unanswered.key === key){ ++seq; pendingKey = null; unknown(V, unanswered.why); return; }
@@ -11308,7 +11444,7 @@ function QRIDExistsInit(QRID_CONFIG){
         }
         /* "unknown", a throttled server included: Save does not ask it
            again, and nothing waits for the limit to clear */
-        if(resp.state !== "unknown") answers.put(key, QRID_stampAnswer(resp));
+        if(resp.state !== "unknown"){ answers.put(key, QRID_stampAnswer(resp)); shownKey = key; }
         else unanswered = { key: key, why: resp.why || null };
         renderResp(resp, V, quiet);
       }
@@ -11319,6 +11455,7 @@ function QRIDExistsInit(QRID_CONFIG){
       if(!el || !el.addEventListener) return;
       el.addEventListener("input", function(){
         dirty[name] = true;
+        shownKey = null;        /* an answer asked anew is for a value no longer here */
         if(name === fieldName || msg.style.display !== "none"){ ++seq; pendingKey = null; inert(); }
       });
       var settleNow = function(){ dirty[name] = false; check(); };

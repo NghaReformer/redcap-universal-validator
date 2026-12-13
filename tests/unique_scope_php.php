@@ -755,8 +755,10 @@ namespace {
         check('other group: a value site_b holds is "already used" for a user of site_a (got ' . json_encode($r) . ')',
             ($r['used'] ?? null) === true);
         check('other group: ...and the record is not named', array_key_exists('record', $r) && $r['record'] === null && !isset($r['field']));
-        check('other group: ...read from the group of the record open, then the rows and the group of that one record',
-            count($GLOBALS['__RAW_READS']) === 3);
+        // The second read is the form's own saved values, which the limit on
+        // new lookups leaves out (UNIQUE-13).
+        check('other group: ...read from the group and the saved values of the record open, then the rows and the group of that one record',
+            count($GLOBALS['__RAW_READS']) === 4);
     } else {
         check('other group, no data table: a miss on a confined export is "could not check" (got ' . json_encode($r) . ')',
             ($r['unknown'] ?? null) === true && !array_key_exists('used', $r));
