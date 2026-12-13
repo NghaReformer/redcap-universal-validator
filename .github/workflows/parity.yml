@@ -27,8 +27,12 @@ jobs:
             || (echo "pooled_fixture.json is stale — re-run node tests/gen_pooled_fixture.cjs and commit"; exit 1)
       - name: JS pooled parser vs fixture
         run: node tests/pooled_js.cjs
-      - name: JS pooled chip rendering (severity colors + marks)
-        run: node tests/pooled_dom_js.cjs
+      - name: JS pooled chip rendering (severity colors + marks), and the messages of @UVALIDATE (survey words, emptied box, long racks, a press whose button moves)
+        run: |
+          node tests/pooled_dom_js.cjs
+          node tests/validate_messages_dom_js.cjs
+      - name: What a failing rule of every tag says when its condition was read from another form
+        run: node tests/snapshot_note_dom_js.cjs
       - name: JS risky-pattern heuristic
         run: node tests/risky_js.cjs
       - name: Every suite is named by a workflow, and no run step folds its lines into one command
@@ -318,6 +322,16 @@ jobs:
         run: php tests/when_fuzz_php.php
       - name: PHP @UVALIDATE annotation parser
         run: php tests/annotation_php.php
+      - name: PHP the fields a page names when a condition was read from another form, for every tag and every kind of person
+        run: php tests/snapshot_note_php.php
+      - name: PHP @UVALIDATE for every kind of person (what the page is told, what a save logs, what a scan finds)
+        run: php tests/rights_validate_php.php
+      - name: "@UVALIDATE: the 14 check methods against formulas written from the standards, and random rules on the page and in the save audit"
+        run: |
+          python3 tests/rights_validate_algorithms.py 400 "$RUNNER_TEMP/uv_ids.tsv"
+          php tests/rights_validate_algorithms_php.php "$RUNNER_TEMP/uv_ids.tsv"
+          node tests/rights_validate_algorithms_js.cjs "$RUNNER_TEMP/uv_ids.tsv"
+          python3 tests/rights_validate_fuzz.py 30 7   # its page half is tests/rights_validate_engine.cjs
       - name: PHP rule message as a language map (grammar, refusals, string messages unchanged)
         run: php tests/message_i18n_php.php
       - name: PHP message parity fixture (the report's sentence beside the form's)

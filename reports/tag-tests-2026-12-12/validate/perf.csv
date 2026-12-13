@@ -1,0 +1,23 @@
+what,size,ms_median,ms_p95,queries,bytes
+"server: page load (busy computer, no bench slot: upper bound)",50 ID fields,8.6,9.9,1,2377
+"server: page load (upper bound)",500 ID fields,60.9,69.0,1,17577
+"server: page load (upper bound)",2000 ID fields,342.3,346.1,1,70577
+"server: page load, every tag different (upper bound)",500 ID fields,91.0,101.0,1,66550
+"server: page load, every tag different (upper bound)",2000 ID fields,498.3,636.5,1,268300
+"server: save audit (upper bound)",50 ID fields,11.4,13.8,2,
+"server: save audit (upper bound)",500 ID fields,63.7,81.3,2,
+"server: save audit (upper bound)",2000 ID fields,343.0,363.8,2,
+"server: scan (upper bound)",100 records x 20 ID fields,93.6,95.4,,
+"server: scan (upper bound)",1000 records x 20 ID fields,704.3,868.7,,
+"browser: one change event (upper bound)",500 ID fields,9.7,13.5,0,17562
+"browser: one key press (upper bound)",500 ID fields,6.7,10.2,0,17562
+"browser: longest task at page start (upper bound)",500 ID fields,346,,0,17562
+"browser: Save press with 500 bad IDs (upper bound)",500 ID fields,258.9,,0,
+"browser: pooled box (upper bound)",20 IDs,6.5,29.3,0,219
+"browser: pooled box (upper bound)",100 IDs,18.7,20.0,0,1099
+"browser: pooled box (upper bound)",370 IDs,64.4,72.4,0,4069
+"browser: pooled box over its limit (upper bound)",1000 IDs,4.8,7.8,0,10999
+"browser: paste into a pooled box (upper bound)",1 MB,295.4,332.9,0,1048576
+"browser: paste into a one-ID box (upper bound)",1 MB,73.5,78.5,0,1048576
+"browser: slow pattern in a group, VALIDATE-11 (upper bound)",128 characters,17.0,19.4,0,128
+"browser: slow pattern in a group, VALIDATE-11 (upper bound)",511 characters,868.7,986.0,0,511
