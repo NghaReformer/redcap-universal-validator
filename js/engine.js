@@ -5269,27 +5269,42 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
     /* a field a reason can still release names the reason field; a reason
        written for an earlier value is asked for anew (JUS-1) */
     function badLabel(el){
+      var name = label(el) + (el.__qridUnusual && el.__qridExpected ? ": expected " + el.__qridExpected : "");
       return QRID_justifiable(el)
-        ? label(el) + " (or give a " + (UV_JUSTIFY[el.__qridFieldName].stale() ? "new " : "") + "reason in \u201C"
-            + UV_JUSTIFY[el.__qridFieldName].label() + "\u201D)" : label(el);
+        ? name + " (or give a " + (UV_JUSTIFY[el.__qridFieldName].stale() ? "new " : "") + "reason in \u201C"
+            + UV_JUSTIFY[el.__qridFieldName].label() + "\u201D)" : name;
     }
     /* at most QRID_SAVE_LIST_MAX fields are named and the rest counted: a
        form with hundreds of blank required fields made an alert of hundreds
        of lines, taller than the screen (REQ-7) */
-    var listed = bad.length > QRID_SAVE_LIST_MAX ? bad.slice(0, QRID_SAVE_LIST_MAX) : bad;
-    var names = listed.map(badLabel).map(function(t){ return "\n• " + t; }).join("")
-      + (bad.length > listed.length ? "\n… and " + (bad.length - listed.length) + " more" : "");
-    var hard = bad.some(function(el){ return el.__qridBlockMode === "hard"; });
-    if(hard){
+    function names(items, heads){
+      var listed = items.length > QRID_SAVE_LIST_MAX ? items.slice(0, QRID_SAVE_LIST_MAX) : items, out = "", last = null;
+      for(var ni = 0; ni < listed.length; ni++){
+        var h = heads ? heads(listed[ni]) : "";
+        if(h !== "" && h !== last) out += (last === null ? "" : "\n\n") + h;
+        last = h;
+        out += "\n• " + badLabel(listed[ni]);
+      }
+      return out + (items.length > listed.length ? "\n… and " + (items.length - listed.length) + " more" : "");
+    }
+    /* "Please fix" names only what must be fixed, and the cursor goes there. A
+       value the person may keep is asked about at the next save (RANGE-5). */
+    var must = bad.filter(function(el){ return el.__qridBlockMode === "hard"; });
+    if(must.length){
       e.preventDefault();
       if(e.stopImmediatePropagation) e.stopImmediatePropagation();
-      window.alert("Cannot save yet — please fix the flagged field(s):" + names);
-      try { bad[0].focus(); } catch(_f){}
+      window.alert("Cannot save yet — please fix the flagged field(s):" + names(must));
+      try { must[0].focus(); } catch(_f){}
       return false;
     }
-    /* An empty required field failed no validation: name what it is (REQ-13). */
-    var onlyBlank = bad.length > 0 && bad.every(function(el){ return el.__qridType === "required"; });
-    if(window.confirm((onlyBlank ? "These fields are still empty:" : "Validation FAILED for:") + names + "\n\nSave anyway?")){
+    /* What each one is, worst first: a check that failed, a value that is only
+       unusual (RANGE-5), or a required field left empty, which failed no
+       validation (REQ-13). One heading a kind. */
+    var KINDS = ["Validation FAILED for:", "Unusual, please check:", "These fields are still empty:"];
+    function kindOf(el){ return el.__qridUnusual ? 1 : (el.__qridType === "required" ? 2 : 0); }
+    var sorted = [];
+    for(var kd = 0; kd < KINDS.length; kd++) sorted = sorted.concat(bad.filter(function(el){ return kindOf(el) === kd; }));
+    if(window.confirm(names(sorted, function(el){ return KINDS[kindOf(el)]; }) + "\n\nSave anyway?")){
       UV_guard.passUntil = new Date().getTime() + 2000;
       return true;
     }
@@ -7335,7 +7350,8 @@ function QRID_growthChart(V, uid, width){
   details.appendChild(summary);
   /* the heading is HTML, so a long title wraps instead of running into the
      legend; the SVG's own <title> and <desc> carry it for a screen reader */
-  var head = QRID_htmlEl("div", { margin: "4px 0 2px 0", fontFamily: "sans-serif", lineHeight: "1.3" }, details);
+  /* on the drawing's own white: the colours below cannot be read on a dark survey theme (RANGE-9) */
+  var head = QRID_htmlEl("div", { margin: "4px 0 0 0", padding: "2px 4px", background: "#ffffff", fontFamily: "sans-serif", lineHeight: "1.3" }, details);
   head.setAttribute("aria-hidden", "true");
   var heading = QRID_htmlEl("div", { fontSize: "14px", fontWeight: "bold", color: "#212121" }, head);
   QRID_showLabel(V, "chart", "title", ref.title, heading);
@@ -7631,7 +7647,11 @@ function QRID_growthTable(V){
   var details = document.createElement("details");
   details.open = show.open !== null && show.open !== undefined ? show.open === true : !QRID_IS_SURVEY;
   QRID_showLabel(V, "table", "summary", curve ? "Reference values" : "This visit", details.appendChild(document.createElement("summary")));
-  var table = QRID_htmlEl("table", { borderCollapse: "collapse", fontSize: "13px", margin: "4px 0" }, details);
+  /* A wide table scrolls in its own box, so a phone does not scroll the whole
+     form sideways (RANGE-8). Width 0 with a minimum of 100 % keeps the table
+     from widening the cell the box is in. */
+  var table = QRID_htmlEl("table", { borderCollapse: "collapse", fontSize: "13px", margin: "4px 0" },
+    QRID_htmlEl("div", { width: "0", minWidth: "100%", overflowX: "auto" }, details));
   /* over the rows: Bootstrap (REDCap 17) puts every caption under its table */
   QRID_showLabel(V, "table", "caption", ref.title, QRID_htmlEl("caption", { captionSide: "top" }, table));
   var hr = table.appendChild(document.createElement("thead")).appendChild(document.createElement("tr"));
@@ -8199,6 +8219,8 @@ function QRIDRangeInit(QRID_CONFIG){
       QRID_registerBlocker(GITEM, fieldName, "off", "range");
     }
     function setGuard(invalid, mode){ if(GITEM){ GITEM.__qridInvalid = invalid; GITEM.__qridBlockMode = invalid ? (mode || "off") : "off"; } }
+    /* For the save question: the value is unusual and not wrong, and what is usual (RANGE-5) */
+    function setUnusual(kind, expected){ if(GITEM){ GITEM.__qridUnusual = kind === "warn"; GITEM.__qridExpected = expected || ""; } }
     function inert(){ msg.style.display = "none"; msg.innerHTML = ""; setGuard(false); QRID_setModeState(input, "n", null); }
     /* A grey note for staff; never a block. */
     function infoNote(html){
@@ -8326,6 +8348,7 @@ function QRIDRangeInit(QRID_CONFIG){
         styleMsg(msg, j.kind);
         QRID_setModeState(input, "n", j.kind);
         setGuard(true, j.block);
+        setUnusual(j.kind, act[0].softText);
         msg.innerHTML = ICON[j.kind] + j.html;
         return;
       }
@@ -8359,6 +8382,7 @@ function QRIDRangeInit(QRID_CONFIG){
       styleMsg(msg, worst);
       QRID_setModeState(input, "n", worst);
       setGuard(true, block);
+      setUnusual(worst, "");
       msg.innerHTML = lines.join("<br>");
     }
     /* Typing clears the note; leaving the field (or a change from a script,

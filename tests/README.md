@@ -92,6 +92,8 @@ node tests/growth_dom_js.cjs     # @UVRANGE growth rule in the browser (z-score 
 php  tests/growth_module_php.php  # @UVRANGE growth grammar, dictionary hook, page tables, audit, scan
 node tests/growth_return_dom_js.cjs  # @UVRANGE "return": z-score, percentile, bounds and reference values written into fields on the page
 php  tests/growth_return_module_php.php  # @UVRANGE "return": the save writes them once; grammar, hook, branches, repeats; the scan reports stale ones
+php  tests/rights_range_php.php    # @UVRANGE for every kind of person: page source, save, survey save, forms nobody opened
+node tests/rights_range_js.cjs    # what Save says about an unusual and an implausible value
 php  tests/growth_curve_php.php   # @UVRANGE "show": chart curves within 0.5 of the exact ones, payload, span, table rows
 php  tests/growth_chart_module_php.php  # @UVRANGE "show": grammar, refusals, staff notes, page curves and tables, the pageCharts cap; --write refreshes growth_chart_fixture.json
 node tests/growth_chart_dom_js.cjs  # @UVRANGE "show": the chart and the table on the page, parity with the server, MLM
@@ -1691,3 +1693,5 @@ Run the existing complete CI matrix and `tests/mysql/run.php` against its dispos
 `choices_dom_js.cjs` also consumes `choices_region_fixture.json`, covering the six-region alphanumeric site lists, grouped native options, hidden mirrors, jQuery-only changes and cached autocomplete responses. Real-browser verification uses a local jQuery UI fixture; it does not certify a live REDCap deployment.
 
 `rights_choices_php.php` runs `@UVCHOICES` for 20 kinds of person against one made-up project (`rights_choices_mock.php`): what the page offers, what its source gives away, what the save logs and what the scan finds, compared with the documents. `rights_choices_findings_php.php` holds each server-side finding of the 2026-12-12 test, `rights_choices_memory_php.php` opens a form under a 512 MB limit, and `rights_choices_steps_js.cjs` counts the lookups of one change. The same checks on a page drawn by Chromium are in `reports/tag-tests-2026-12-12/choices/browser/`; they need Playwright, so CI does not run them.
+
+`rights_range_php.php` runs `@UVRANGE` for people with different form rights, for survey respondents and for forms nobody has opened, on one made-up project (`rights_range_mock.php`, whose rights have the shape REDCap 17 gives). `rights_range_js.cjs` reads what Save says about an unusual and an implausible value. The wide tables behind them, with the known answers for 170,114 growth points, are in `reports/tag-tests-2026-12-12/range/probe/`; some need Playwright or a long run, so CI does not run them.
