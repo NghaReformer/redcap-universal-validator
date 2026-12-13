@@ -51,6 +51,7 @@ const WALKERS = {
   QRID_whenUnary: 'parser',
   QRID_whenEndsOperand: 'parser',
   QRID_whenLiteralOnly: 'parser',
+  whileText: 'shape',        /* @UVCHOICES message: [field]='code' alone; anything else is given as written */
   QRID_whenArithOperandProblem: 'parser',
   QRID_whenArithComparisonProblem: 'parser',
   QRID_whenEvaluateWith: 'tree',

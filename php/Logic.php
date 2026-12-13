@@ -15,10 +15,11 @@
  *               and := not ( AND not )*
  *               not := NOT not | primary
  *               primary := '(' or ')' | comparison
- *               comparison := operand op operand        (a bare [field] is an error)
+ *               comparison := operand op operand ['by' unit]   (a bare [field] is an error)
+ *               unit := year | month | day | hour | minute | second
  *               operand := [field] | [field(code)] | 'string' | "string" | number
  *   operators   =  <>  !=  >  <  >=  <=      (!= is canonicalized to <>)
- *   keywords    and / or / not, case-insensitive, word-bounded
+ *   keywords    and / or / not / by and the units, case-insensitive, word-bounded
  *   refs        [a-z][a-z0-9_]* (lowercased); optional (code) of [A-Za-z0-9._-]
  *   strings     no escape sequences — a quote of the same kind ends the string
  *   numbers     -?[0-9]+(\.[0-9]+)?
@@ -103,7 +104,12 @@
  *     so 100 is not 1e2 and 12,5 is not 12,50 (AST-8);
  *   - a line break counts as one character however it was saved: CR LF and
  *     a lone CR compare as LF. A Notes value read back from the server holds
- *     CR LF where the same text typed on the page holds LF (AST-5).
+ *     CR LF where the same text typed on the page holds LF (AST-5);
+ *   - two dates, with or without a time, compare at the part both hold: a
+ *     date and a datetime by the day, a datetime to the minute and one to
+ *     the second by the minute; two times alone likewise. "by" and a unit
+ *     after the comparison names a coarser part: [end]>=[start] by day
+ *     (sharedWhenLength).
  *
  * Caps (parse errors beyond): MAX_EXPR_LEN chars, MAX_REFS field references,
  * MAX_DEPTH nesting levels (parentheses + not).
@@ -126,6 +132,22 @@ class Logic
     // match for a comparison to be numeric. No exponents, no hex, no leading
     // "0x" — PHP and JavaScript disagree about those, printable digits do not.
     const NUM_RE = '/^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$/D';
+
+    // A date, a date with a time to the minute or to the second, and such a
+    // time alone, as REDCap stores them. Two of one family compare at the part
+    // both hold (sharedWhenLength). Twin: QRID_WHEN_DATE_RE.
+    const WHEN_RE = '/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}(?::[0-9]{2})?)?|[0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/D';
+
+    // The length of each form WHEN_RE takes => its family. Twin: QRID_WHEN_DATE_LENGTHS.
+    const WHEN_LENGTHS = [5 => 'time', 8 => 'time', 10 => 'date', 16 => 'date', 19 => 'date'];
+
+    // The units a comparison can name after "by" => how many characters of a
+    // value of each family they keep, coarsest first. A time alone has no
+    // year, month or day. Twin: QRID_WHEN_UNITS.
+    const WHEN_UNITS = [
+        'year' => ['date' => 4], 'month' => ['date' => 7], 'day' => ['date' => 10],
+        'hour' => ['date' => 13, 'time' => 2], 'minute' => ['date' => 16, 'time' => 5], 'second' => ['date' => 19, 'time' => 8],
+    ];
 
     // Case folding for a case-insensitive comparison. An explicit strtr map,
     // not strtolower(): on the PHP 7.4 floor strtolower follows setlocale(),
@@ -248,7 +270,11 @@ class Logic
             return [$ast[0], $out];
         }
         if ($kind === 'one') return [$ast[0], self::mapOperands($ast[1], $fn)];
-        if ($kind === 'pair') return [$ast[0], $ast[1], self::mapOperands($ast[2], $fn), self::mapOperands($ast[3], $fn)];
+        if ($kind === 'pair') {
+            $ast[2] = self::mapOperands($ast[2], $fn);
+            $ast[3] = self::mapOperands($ast[3], $fn);
+            return $ast;   // the unit it names ("by day") stays with it
+        }
         if ($kind === 'arith') {
             $out = [];
             foreach ($ast[2] as $c) $out[] = self::mapOperands($c, $fn);
@@ -267,6 +293,7 @@ class Logic
      * AST shape (internal — the fixture locks behavior, never this shape):
      *   ['or', [child, ...]] | ['and', [child, ...]] | ['not', child]
      *   | ['cmp', op, operand, operand] | ['const', bool]
+     *   a comparison that names its unit holds it last: ['cmp', op, operand, operand, 'day']
      *   operand: ['ref', field, codeOrNull] | ['lit', string]
      * parse() never produces a 'const' node — fold() does (see there).
      */
@@ -341,10 +368,12 @@ class Logic
             return ['arith', $n[1], $kids];
         }
         if ($n[0] === 'cmp') {
-            $n = ['cmp', $n[1], self::canonicalNode($n[2], $fold), self::canonicalNode($n[3], $fold)];
+            // the unit it names ("by day") is part of what it says
+            $n[2] = self::canonicalNode($n[2], $fold);
+            $n[3] = self::canonicalNode($n[3], $fold);
             if (strcmp(json_encode($n[2]), json_encode($n[3])) > 0) {
                 $mirror = ['<' => '>', '>' => '<', '<=' => '>=', '>=' => '<=', '=' => '=', '<>' => '<>'];
-                return ['cmp', $mirror[$n[1]], $n[3], $n[2]];
+                return ['cmp', $mirror[$n[1]], $n[3], $n[2]] + $n;
             }
         }
         return $n;
@@ -356,9 +385,10 @@ class Logic
      * itself when it is a [field] = value or [field(code)] = value
      * comparison (either way round), else from each such member of its top
      * "and", nested ones included. A field with an event or an instance, a
-     * <> or an ordered comparison, and anything under "or" or "not" add
-     * nothing. Two conditions that need one field to equal values no value
-     * can equal both can never be true at once (Branching::whenExclusive).
+     * <> or an ordered comparison, one that names its unit ("by day"), and
+     * anything under "or" or "not" add nothing. Two conditions that need one
+     * field to equal values no value can equal both can never be true at once
+     * (Branching::whenExclusive).
      */
     public static function requiredValues(array $ast)
     {
@@ -367,7 +397,7 @@ class Logic
             foreach ($ast[1] as $c) foreach (self::requiredValues($c) as $k => $vs) foreach ($vs as $v) $out[$k][] = $v;
             return $out;
         }
-        if ($ast[0] !== 'cmp' || $ast[1] !== '=') return $out;
+        if ($ast[0] !== 'cmp' || $ast[1] !== '=' || isset($ast[4])) return $out;
         foreach ([[$ast[2], $ast[3]], [$ast[3], $ast[2]]] as $p) {
             if ($p[0][0] === 'ref' && $p[1][0] === 'lit') $out[$p[0][1] . '(' . (string) $p[0][2] . ')'][] = $p[1][1];
         }
@@ -378,7 +408,9 @@ class Logic
      * Whether no value can equal both $a and $b as compare() reads "=" with
      * case folded ($fold) or not: once trimmed, two numbers (NUM_RE) that
      * differ in value, a number and a text, or two texts that differ, with
-     * A-Z folded when $fold. So 1, 01, 1.0 and ' 1' are one value. The
+     * A-Z folded when $fold. So 1, 01, 1.0 and ' 1' are one value. Two dates,
+     * with a time or without, can both equal the plain date when they share
+     * the day, and two times the time to the minute they share. The
      * browser compares as compare() does (QRID_whenCompare).
      */
     public static function neverBothEqual($a, $b, $fold)
@@ -388,6 +420,8 @@ class Logic
         $number = (bool) preg_match(self::NUM_RE, $a);
         if ($number !== (bool) preg_match(self::NUM_RE, $b)) return true;
         if ($number) return self::decCmp($a, $b) !== 0;
+        $k = self::sharedWhenLength($a, $b, self::whenFamily($a) === 'time' ? 'minute' : 'day');
+        if ($k !== null) return strncmp($a, $b, $k) !== 0;
         return $fold ? self::foldAscii($a) !== self::foldAscii($b) : $a !== $b;
     }
 
@@ -649,7 +683,8 @@ class Logic
                     self::operandValue($ast[3], $values, $numbers),
                     $blank,
                     $caseSensitive,
-                    $mixed
+                    $mixed,
+                    $ast[4] ?? null
                 );
         }
         // A node of a kind this evaluator was not taught: false would pass a
@@ -1076,7 +1111,7 @@ class Logic
     /**
      * Tokenize a normalized expression. Returns ['tokens'=>[...]] or
      * ['error'=>string]. Tokens: ['ref', field, codeOrNull] | ['lit', string]
-     * | ['op', op] | ['kw', and|or|not] | ['('] | [')'].
+     * | ['op', op] | ['kw', and|or|not] | ['by', unit] | ['('] | [')'].
      *
      * $tokens and $ends, when asked for, also hold what was read before an
      * error: the tokens, and for each the offset just past it in $s. A token
@@ -1159,6 +1194,14 @@ class Logic
                 $w = self::lower($m[0]);
                 $i += strlen($m[0]);
                 if ($w === 'and' || $w === 'or' || $w === 'not') { $tokens[] = ['kw', $w]; continue; }
+                // "by day" is one token; "by" and any other word is none, so a
+                // bare annotation value still ends before a note such as "by hand".
+                if ($w === 'by' && preg_match('/^ +([A-Za-z]+)(?![A-Za-z0-9_])/', substr($s, $i), $m)
+                    && isset(self::WHEN_UNITS[self::lower($m[1])])) {
+                    $tokens[] = ['by', self::lower($m[1])];
+                    $i += strlen($m[0]);
+                    continue;
+                }
                 $j = $i;
                 while ($j < $n && $s[$j] === ' ') $j++;
                 if ($j < $n && $s[$j] === '(') {
@@ -1173,6 +1216,10 @@ class Logic
                     }
                     return ['error' => 'uses the function "' . $m[0] . '(...)", which is not supported — only '
                         . '[field] or [field(code)] comparisons combined with and/or/not and parentheses.'];
+                }
+                if ($w === 'by') {
+                    return ['error' => 'has "by" without a unit it knows — after a comparison of two dates or times, write by year, '
+                        . 'by month, by day, by hour, by minute or by second.'];
                 }
                 return ['error' => 'contains the bare word "' . $m[0] . '" — field references are written '
                     . 'in [brackets], text values in quotes.'];
@@ -1298,7 +1345,7 @@ class Logic
         return self::parseCmp($st, $depth);
     }
 
-    /** comparison := operand op operand; with arithmetic each operand is a sum (parseSum). */
+    /** comparison := operand op operand ['by' unit]; with arithmetic each operand is a sum (parseSum). */
     private static function parseCmp(array &$st, $depth = 0)
     {
         $arith = !empty($st['arith']);
@@ -1329,7 +1376,14 @@ class Logic
             return ['error' => 'compares ' . $name . ' with itself, so the answer never depends on the value. '
                 . 'Compare it with another field or a value.'];
         }
-        return ['node' => ['cmp', $op, $lhs['node'], $rhs['node']]];
+        $t = self::peek($st);
+        if ($t === null || $t[0] !== 'by') return ['node' => ['cmp', $op, $lhs['node'], $rhs['node']]];
+        if ($lhs['node'][0] === 'arith' || $rhs['node'][0] === 'arith') {
+            return ['error' => 'has "by ' . $t[1] . '" after arithmetic — "by" names the part of two dates or times to compare, '
+                . 'and arithmetic does not work with dates.'];
+        }
+        $st['p']++;
+        return ['node' => ['cmp', $op, $lhs['node'], $rhs['node'], $t[1]]];
     }
 
     /** operand := ref | string | number */
@@ -2189,11 +2243,56 @@ class Logic
         return strpos($v, "\r") === false ? $v : str_replace(["\r\n", "\r"], "\n", $v);
     }
 
-    /** ASCII-whitespace trim + the numeric-or-string comparison from the spec. */
-    private static function compare($op, $a, $b, $blank = self::BLANK_PASSES, $caseSensitive = false, $mixed = false)
+    /**
+     * 'date' when $v (comparable()) is a date as REDCap stores it, with or
+     * without a time, 'time' when it is a time alone, null for anything else.
+     * Twin: QRID_whenFamily.
+     */
+    public static function whenFamily($v)
+    {
+        $family = self::WHEN_LENGTHS[strlen($v)] ?? null;
+        return $family !== null && preg_match(self::WHEN_RE, $v) === 1 ? $family : null;
+    }
+
+    /**
+     * How many leading characters of $a and $b (comparable()) a comparison
+     * reads when both are dates, with or without a time, or both a time
+     * alone; null for any other pair, which is compared whole.
+     *
+     * Without a unit it is the part both hold, the shorter of the two: a date
+     * and a datetime meet at the day, a time to the minute and one to the
+     * second at the minute, so 14:21 and 14:21:18 are the same time and
+     * 14:20:59 is before both. $unit, what the comparison names after "by",
+     * makes it coarser, never finer: no value has a part it does not hold.
+     * The configuration check refuses a unit that changes nothing for that
+     * reason (UniversalValidator::conditionUnitProblem).
+     * Twin: QRID_whenSharedLength.
+     */
+    public static function sharedWhenLength($a, $b, $unit = null)
+    {
+        $la = strlen($a);
+        $lb = strlen($b);
+        if ($unit === null && $la === $lb) return null;   // nothing to cut
+        $family = self::whenFamily($a);
+        if ($family === null || $family !== self::whenFamily($b)) return null;
+        $named = $unit === null ? $la : (self::WHEN_UNITS[$unit][$family] ?? $la);
+        return min($la, $lb, $named);
+    }
+
+    /**
+     * ASCII-whitespace trim + the numeric-or-string comparison from the spec.
+     * $unit is what the comparison names after "by" (WHEN_UNITS), or null.
+     * CollectionIndex::count() answers the same for a whole collection.
+     */
+    private static function compare($op, $a, $b, $blank = self::BLANK_PASSES, $caseSensitive = false, $mixed = false, $unit = null)
     {
         $a = self::comparable($a);
         $b = self::comparable($b);
+        $k = self::sharedWhenLength($a, $b, $unit);
+        if ($k !== null) {
+            $a = substr($a, 0, $k);
+            $b = substr($b, 0, $k);
+        }
         // "exact": identity of the two strings, before any reading as numbers
         // or folding of case (AST-2).
         if ($caseSensitive === self::EXACT && ($op === '=' || $op === '<>')) {

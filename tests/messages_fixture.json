@@ -71,8 +71,8 @@
       "rule": {"type": "choices", "fields": ["method"], "choicesHide": ["9"], "choicesAll": ["1", "2", "9"]},
       "finding": {"type": "choices", "reason": "hidden-choice", "field": "method"},
       "form": {"values": {"method": "9"}, "options": {"method": ["", "1", "2", "9"]}, "field": "method"},
-      "staff":  {"catalogue": "The saved answer is no longer one of the available choices for this field.", "engine": "The selected choice is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"},
-      "survey": {"catalogue": "The selected choice is no longer available.", "engine": "The selected choice is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"}
+      "staff":  {"catalogue": "The saved answer is no longer one of the available choices for this field.", "engine": "\"9\" is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"},
+      "survey": {"catalogue": "The selected choice is no longer available.", "engine": "\"9\" is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"}
     },
     {
       "key": "window/window-early",

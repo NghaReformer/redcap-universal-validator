@@ -410,7 +410,7 @@ final class ModeRegistry
      * the text that replaces a condition whose AST is sent, and the text of a
      * configuration error.
      *
-     * @return array{drop: string[], presence: string[], conditionText: string, configErrorText: string}
+     * @return array{drop: string[], presence: string[], conditionText: string, closedText: string, configErrorText: string}
      */
     public static function surveyShape()
     {
@@ -427,6 +427,7 @@ final class ModeRegistry
                 'drop' => $list('drop'),
                 'presence' => $list('presence'),
                 'conditionText' => $text('conditionText', '(condition)'),
+                'closedText' => $text('closedText', '(an answer on a form you may not open)'),
                 'configErrorText' => $text('configErrorText', 'this check is not set up correctly.'),
             ];
         });
@@ -451,6 +452,9 @@ final class ModeRegistry
      *     in place of its AST, a constant no saved value chose;
      *   - a branch group named after what the rule reads (branchGroup
      *     surveyOpaque: @UVDELTA's "vs" and direction) travels as g1, g2, ...
+     * On a staff form a condition that reads a form this person may not open
+     * ("_closed", set where the conditions are settled) loses its text in the
+     * same way, for the words of surveyShape's "closedText" (CHOICES-10).
      */
     public static function clientShape(array $r, $survey = false)
     {
@@ -465,19 +469,22 @@ final class ModeRegistry
         // A rule that does not answer survey respondents (surveyOptIn) is
         // never checked there: the keys only an opted-in rule's page uses go too.
         if ($survey && !self::surveyOptIn($r)) $drop = array_merge($drop, self::surveyOptInKeys(isset($r['type']) ? $r['type'] : ''));
-        $whole = $survey && !empty($r['deferred']) && empty($r['deferredOnSave']);
+        $whole = !empty($r['deferred']) && empty($r['deferredOnSave']);
         $strip = function (array $x) use ($drop, $survey, $whole) {
+            $closed = !empty($x['_closed']);
             foreach ($drop as $k) unset($x[$k]);
-            if (!$survey) return $x;
-            if (isset($x['i18n']) && is_array($x['i18n'])) {
+            unset($x['_closed']);
+            if (!$survey && !$closed) return $x;
+            $shape = self::surveyShape();
+            if ($survey && isset($x['i18n']) && is_array($x['i18n'])) {
                 foreach (self::staffOnlyKeys() as $k) unset($x['i18n'][$k]);
                 if (!$x['i18n']) unset($x['i18n']);
             }
-            $shape = self::surveyShape();
-            foreach ($shape['presence'] as $k) {
+            foreach ($survey ? $shape['presence'] : [] as $k) {
                 if (!isset($x[$k]) || !is_array($x[$k]) || !$x[$k]) continue;
                 $x[$k] = array_values($x[$k]) === $x[$k] ? [''] : array_fill_keys(array_keys($x[$k]), '');
             }
+            $words = $shape[$survey ? 'conditionText' : 'closedText'];
             foreach (self::refKeys('cond') as $rk) {
                 if (!isset($rk['ast'])) continue;
                 $tk = $rk['key'];
@@ -486,10 +493,10 @@ final class ModeRegistry
                 if ($whole) {
                     // never read, so a fixed constant: the page still sees a
                     // condition (a constraint without one is a set-up error)
-                    $x[$tk] = $shape['conditionText'];
+                    $x[$tk] = $words;
                     $x[$ak] = ['const', true];
                 } elseif (isset($x[$ak]) && is_array($x[$ak]) && $x[$ak]) {
-                    $x[$tk] = $shape['conditionText'];
+                    $x[$tk] = $words;
                 }
             }
             return $x;

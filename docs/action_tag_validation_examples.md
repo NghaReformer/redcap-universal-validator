@@ -1680,8 +1680,16 @@ everything else stays.
 `show`/`hide` per tag; the codes must exist in the field's own choice list
 (an unknown code is a configuration error naming the real codes). So is an empty
 list, a code listed twice, a `hide` of every code, or a list that leaves nothing to
-pick beside REDCap's own `@HIDECHOICE`: to take the question away, hide the field with
-branching logic.
+pick beside REDCap's own `@HIDECHOICE` or `@SHOWCHOICE`: to take the question away,
+hide the field with branching logic.
+
+Write a code that has a decimal point in quotes. Without quotes `1.10` is the number
+1.1, so it is refused on a field that has the codes `1.1` and `1.10`.
+
+Compare with the code in the condition too: `[country]='1'`, not `[country]='Cameroon'`.
+A condition with a text that is none of the field's codes is never true. A user with
+design rights gets a warning that lists the codes under the field; the rule stays on,
+because a code taken off the list can still be in saved records.
 
 ### Level 3 — a cascade is one tag per branch
 
@@ -1713,11 +1721,13 @@ three-level cascade is this same pattern on two fields: `region` branches on
   site and the stale site stays visible (a dropdown keeps it in place, greyed
   but still enabled, because a browser does not submit a disabled selected
   option), the field is flagged with your message, and `blockSave` decides
-  whether the save is challenged. The module never erases an entered value.
+  whether the save is challenged. The module never erases an entered value. Without a
+  `message` the line names the choice, such as `"Lagos" is no longer available while
+  "Country" is "Cameroon"`, and says what to do about it.
 - A value outside the field's choice list entirely (a missing-data code such
   as `-99`) is out of the filter's scope and never flagged. Nor is a project Missing
   Data Code that is also one of the field's codes: the page and the server both leave
-  such a field alone.
+  such a dropdown or radio field alone, and such a box of a checkbox field.
 - Conditions may reference fields on other instruments in the same event; they
   are resolved server-side against saved values. A comparison of such a field with a
   fixed value is settled on the server. A comparison with a field on this form gets
@@ -1725,7 +1735,7 @@ three-level cascade is this same pattern on two fields: `region` branches on
   the field is listed in **Shared reference fields**; on a survey, or without those
   rights, the value is withheld and the rule is deferred
   (every branch of a cascade), so the filter does not apply from that condition and
-  every choice shows. See [the `when` condition language](#the-when-condition-language).
+  every choice shows. A staff form says so under the field, and the save is checked. See [the `when` condition language](#the-when-condition-language).
 - Not available on yes/no, true/false, sql, or matrix fields — the tag is
   refused there with a configuration error.
 - The post-save audit logs a saved hidden choice as `type: choices`,
@@ -2683,7 +2693,10 @@ this record.
   format the field shows. A time is written `'08:30'`. A number field with a
   decimal comma is read by value (a saved `3,5` is 3.5); write the number in
   `where` with a point. A field compared with a field must hold the same kind
-  of value: two dates, two numbers with the same decimal mark, and so on.
+  of value: two dates, two numbers with the same decimal mark, and so on. Two
+  dates, with a time or without, are compared at the part both hold, a date and
+  a datetime by the day, and so are two times. `by` and a unit names a coarser
+  part, as in `when`: `[received_at]=[collected_at] by day`.
 - **What it can test.** Up to 10 fields of the entry found, each as `[field]`
   or, for a checkbox, `[field(code)]` with one of its codes. No event or
   instance references, no `[record]`, no `{alias}`. A field on a repeating form
@@ -6921,10 +6934,38 @@ it looks: the tag validates the field it sits on, and that is where the message 
 > as REDCap's own logic does. A rule that writes it otherwise (`[dob]>='01-01-2000'`
 > on a D-M-Y field) is refused when it is saved, with the same check `where` has: a
 > time literal is written `'08:30'`, a number compared with a number field takes a
-> decimal point, and two fields compared hold the same kind (two dates, not a date
-> and a datetime). A date that is still being typed is compared as typed
-> until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
+> decimal point, and two fields compared hold the same kind (two dates or two
+> times, not a date and a number). A date that is still being typed is compared as
+> typed until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
 > D-M-Y comparison could order by day on the page.
+>
+> **Two dates are compared at the part both hold.** A date compared with a datetime is
+> compared by the day, and a datetime or a time to the minute with one to the second by
+> the minute, in a field or in a literal. With a visit on `2026-12-09`, an X-ray at
+> `2026-12-09 08:15` passes `[xray_time]>=[visit_date]`, and `<=` and `=` too, and fails
+> `>`. `14:21` and `14:21:18` are the same time, and `14:20:59` is before both. Two
+> values of one kind are compared whole. A date and a time alone share no part, so a rule
+> that compares them is refused.
+>
+> **`by` and a unit names the part to compare.** Write `by year`, `by month`, `by day`,
+> `by hour`, `by minute` or `by second` after a comparison. `[discharge_time]>=[admission_time] by day`
+> accepts any time on the day of admission, and `[sample_date]=[visit_date] by month`
+> any day of the same month of the same year. The unit belongs to that one comparison, so
+> a condition may hold several: `[a]>=[b] by day and [c]>=[d] by hour`. Both sides must be
+> dates, or both times, and both must hold the unit: `by hour` between a date and a
+> datetime is refused when the rule is saved, and the message says which units fit. `by`
+> works in `assert`, in every `when` and in the `where` of `@UVEXISTS`. It compares parts
+> of two dates; for the number of days between them, use `@UVWINDOW`.
+>
+> A date written without a time stands for the whole day: `[result_time]<='2026-03-01'`
+> accepts 23:59 on that day. Up to 2.6.2 it was compared as text, so that day failed `<=`
+> and passed `>`. For midnight, write `'2026-03-01 00:00'`.
+>
+> A Text field without a date validation holds no date for the module, even when it copies
+> one (a hidden helper filled by `@CALCTEXT`), so a date compared with it is refused. Give
+> it a date or datetime validation and fill it with `@CALCDATE`. Lookups match the value as
+> stored, so the fields of an `@UVEXISTS` or `@UVUNIQUE` lookup, and of an `@UVEXISTS`
+> `return`, still need the same kind.
 
 ```text
 # on: discharge_date
@@ -6959,6 +7000,20 @@ it looks: the tag validates the field it sits on, and that is where the message 
 
 # on: followup_date
 @UVASSERT={"assert":"[followup_date]>[enrollment_date]","when":"[visit_type]='3'","message":"A follow-up visit must be after enrollment"}
+```
+
+```text
+# on: xray_time — a datetime against a date: the day counts
+@UVASSERT={"assert":"[xray_time]>=[visit_date]","message":"The X-ray is dated before the visit"}
+
+# on: discharge_time — two datetimes compared by the day
+@UVASSERT={"assert":"[discharge_time]>=[admission_time] by day","message":"Discharge is before the day of admission"}
+
+# on: sample_date — the same month of the same year
+@UVASSERT={"assert":"[sample_date]=[visit_date] by month","message":"Take the sample in the month of the visit"}
+
+# on: result_time — each comparison names its own unit
+@UVASSERT="[result_time]>=[collection_date] by day and [result_time]>=[received_time] by hour"
 ```
 
 #### Numeric plausibility
@@ -8468,7 +8523,7 @@ With *Enable arithmetic in conditions* on in the project settings:
 
 ---
 
-*Documents Universal REDCap Validation Toolkit 2.6.2. Every tag on this page is parsed by
+*Documents Universal REDCap Validation Toolkit 2.7.0. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see

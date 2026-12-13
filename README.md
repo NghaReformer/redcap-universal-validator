@@ -339,7 +339,8 @@ logic**:
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` prefixes, unless extended references are on |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (write `and`, `or`, `not`), and `==` (write `=`) |
-| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text (`[n]>='abc'`), and two compared fields of different kinds (a date and a datetime) |
+| dates as `'2026-03-01'`, times as `'08:30'`, numbers with a decimal point | a date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text (`[n]>='abc'`), and two compared fields of different kinds (a date and a number, a date and a time alone) |
+| two dates, with a time or without, at the part both hold (a date and a datetime by the day), or by the unit you name: `[a]>=[b] by day`, with `year`, `month`, `day`, `hour`, `minute` or `second` | a unit one side does not hold (`by hour` on a date), and `by` after text, a number or arithmetic |
 | unquoted numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | `.5`, `5.`, `+5` and `1e5` unquoted |
 | | a field compared with itself (`[a]=[a]`), whose answer never depends on the value |
 | `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on ([below](#arithmetic-in-conditions--opt-in)) | arithmetic while that setting is off |
@@ -765,7 +766,9 @@ enforced with the same message/confirm/block modes as everything else:
 - **Deferred means detection, not prevention.** On a **survey**, or for a user
   **without rights** to the referenced instrument, the value is never sent to the
   page (SEC-005) and the rule is **deferred**: the browser shows no verdict and
-  never blocks, so the save is **accepted**. `redcap_save_record` fires *after*
+  never blocks, so the save is **accepted**. A staff form says under the field that
+  the rule reads an answer on a form the person may not open and is checked after
+  the save. `redcap_save_record` fires *after*
   the write, so the audit logs the violation to the module log once it has
   happened, and the Validation scan can find it later. Deferring buys privacy at
   the cost of both live feedback and the block — someone has to read the log or
@@ -780,7 +783,9 @@ enforced with the same message/confirm/block modes as everything else:
   on a survey shown one section per page), each without its text. Up to
   2.3.0-rc.2 the page source stated, for example, `"when":"[hiv]='1'"` next to
   `"whenAst":["const",true]`, and every configuration error of the project.
-  Staff forms keep the full config, except for configuration errors: a user
+  Staff forms keep the full config, with two exceptions. A condition that reads a
+  form the person may not open arrives without its text, as on a survey. Of the
+  configuration errors, a user
   with design rights sees every one, on any form, and any other user sees only
   those of the fields on the form. Up to 2.3.0-rc.2 every data-entry page
   listed the whole project's errors to every user.
@@ -1171,13 +1176,20 @@ field instead of one near-duplicate field per country:
   `message`, `blockSave`, `caseSensitive` and `references`. Codes must exist in the field's own choice list — an
   unknown code is a configuration error naming the real codes, and so is a
   `hide` of every code, which would leave nothing to pick (hide the question
-  with branching logic instead). A `when` may read the field itself, such as
+  with branching logic instead), also where REDCap's own `@HIDECHOICE` or
+  `@SHOWCHOICE` takes the others away. Write a code with a decimal point in
+  quotes: `1.10` without quotes is the number 1.1, and is refused where the
+  field has both codes. A `when` may read the field itself, such as
   `[symptoms(0)]='1'` on the `symptoms` checkbox. A list holds up
   to 10,000 codes, so the field's own list is the limit in practice. Up to
   2.3.0-rc.2 the limit was 200, which left a 600-site list whose region holds
   250 sites impossible to write either way.
 - **Branches like every other mode.** Repeat the tag with different `when`
-  conditions (plus at most one without, as the fallback). Exactly one true
+  conditions (plus at most one without, as the fallback). A condition that
+  compares a dropdown, radio, yes/no or true/false field with a text that is
+  none of its codes, such as `[country]='Cameroon'` for the code 1, is never
+  true; a user with design rights gets a warning with the codes under the field,
+  and the rule stays on. Exactly one true
   condition filters; none (and no fallback) shows everything; more than one
   true is a visible conflict — the filter is **not** applied and the save is
   never blocked on a configuration problem. Conditions may reference fields on
@@ -1187,8 +1199,11 @@ field instead of one near-duplicate field per country:
   page to follow what is typed: a user with REDCap rights to the other
   instrument gets that value. On a survey, or without those rights, the value
   is withheld and the rule is deferred, every branch of the cascade with it:
-  the field shows all its choices, and a staff form says the rule is not being
-  checked. Up to 2.4.0 the page got the answer worked out from
+  the field shows all its choices, and a staff form says that the rule is not
+  being checked there and is checked after the save. Where a person may not open
+  the form a condition reads, the page source and the messages give words in
+  place of the condition, since the condition beside its answer is the saved
+  value. Up to 2.4.0 the page got the answer worked out from
   the saved values when it opened, which let a user who chose the live value
   find out the withheld one. On a survey shown one
   section per page, a condition over a field of an earlier page reads its saved
@@ -1198,12 +1213,15 @@ field instead of one near-duplicate field per country:
   module keeps it visible — dropdowns keep the option in place, greyed and
   marked `data-uv-stale`, but still enabled so the browser submits it —
   flags the field invalid with your `message`, and applies `blockSave`
-  (off/confirm/hard). Silently erasing an entered value is the one thing this
+  (off/confirm/hard). Without a `message` the line names the choice and says
+  what to do: pick another, untick the box, or, for a field that cannot be
+  changed on this page, tell the study team. Silently erasing an entered value is the one thing this
   mode refuses to do; fix it by picking one of the shown choices.
 - **Out-of-list values are out of scope.** A value that is not in the field's
   choice list at all (e.g. a missing-data code like `-99`) is never flagged.
   Nor is a project Missing Data Code that is also one of the field's codes: the
-  page and the server both leave such a field alone.
+  page and the server both leave such a dropdown or radio field alone, and such
+  a box of a checkbox field.
 - Works on radio, dropdown and checkbox fields; **not** yes/no, true/false,
   sql, or matrix fields (matrix rows render different markup — the tag is
   refused there rather than half-working). Dropdown filtering physically
@@ -3272,6 +3290,10 @@ php  tests/unique_scope_php.php      # @UVUNIQUE: "dag" scope with ungrouped rec
 php  tests/survey_shape_php.php      # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/choices_php.php           # @UVCHOICES parser and branches
 node tests/choices_dom_js.cjs        # @UVCHOICES filter on the page (dropdown, radio, checkbox, a hidden selection kept)
+node tests/rights_choices_steps_js.cjs  # @UVCHOICES: lookups one change costs with 100, 200 and 500 filtered dropdowns
+php  tests/rights_choices_php.php    # @UVCHOICES for 20 kinds of person: what is offered, what the page gives away, audit, scan
+php  tests/rights_choices_findings_php.php  # @UVCHOICES: one block for each server-side finding of 2026-12-12
+php  tests/rights_choices_memory_php.php    # @UVCHOICES: a form under a 512 MB limit, up to 20 fields x 5,000 choices x 200 tags
 php  tests/counter_php.php           # @UVCOUNTER grammar and ledger (in-memory)
 php  tests/counter_module_php.php    # @UVCOUNTER through the module: field and dictionary hooks, page, save, audit
 php  tests/counter_history_php.php   # @UVCOUNTER: deleted and re-used record ids read from REDCap's log
