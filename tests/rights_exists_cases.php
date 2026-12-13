@@ -402,7 +402,8 @@ if (part('how values compare')) {
     // Length limits and forged requests.
     look($T(), [], ['5' => str_repeat('x', 1024)]);
     t('value: 1,024 characters', 'P5', 'ajax', 'found record 5', say(W::ask('r', ['r' => str_repeat('x', 1024)], '1', 'result')));
-    t('value: 1,025 characters', 'P5', 'ajax', 'error: value too long', say(W::ask('r', ['r' => str_repeat('x', 1025)], '1', 'result')));
+    t('value: 1,025 characters', 'P5', 'ajax', 'not-found', say(W::ask('r', ['r' => str_repeat('x', 1025)], '1', 'result')));
+    t('value: longer than a REDCap field holds', 'P5', 'ajax', 'unknown: the text is too long to look up', say(W::ask('r', ['r' => str_repeat('x', 70000)], '1', 'result')));
     foreach ([['an array for a value', ['r' => ['x']], 'error: nothing to look up'], ['a field with no rule', ['src' => 'x'], 'error: nothing to look up'], ['nothing', [], 'error: nothing to look up']] as list($n, $vals, $want)) {
         t("forged: $n", 'P5', 'ajax', $want, say(W::ask('r', $vals, '1', 'result')));
     }
@@ -811,6 +812,7 @@ if (part('locks')) {
         t("lock: $n: the page (docs 2423)", 'P14', 'page', $pg, !empty($cfg['formReadOnly']) ? 'page read only' : 'page fills');
         W::save('1', 'lab', ['r_sex' => '2']);
         t("lock: $n: a save of the \"match\" form leaves a locked form as it is", 'P14', 'save', $want, W::val(149, '1', 351, 'got_m'));
+        t("lock: $n: the module asks REDCap to write only what is open", 'P14', 'save', $want === 'old' ? 0 : 1, count(W::$saves));
     }
 }
 
@@ -846,7 +848,7 @@ if (part('double data entry')) {
     foreach ([1, 2] as $n) {
         $dde($n);
         t("double entry: person $n looks up a value that both entries of another record hold", 'P18', 'ajax', true, strpos(say(W::ask('r_plain', ['r_plain' => 'D-5'], "7--$n", 'result')), 'found') === 0);
-        t("double entry: person $n looks up record 5, entered twice and not merged", 'P18', 'ajax', 'found', say(W::ask('r_rec', ['r_rec' => '5'], "7--$n", 'result')));
+        t("double entry: person $n looks up record 5, entered twice and not merged: not found until it is (docs, Double Data Entry)", 'P18', 'ajax', 'not-found', say(W::ask('r_rec', ['r_rec' => '5'], "7--$n", 'result')));
     }
     $dde(2);
     W::put(149, '5', 351, ['record_id' => '5', 'spec' => 'D-5']);
