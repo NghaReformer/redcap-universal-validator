@@ -116,14 +116,25 @@ Not every tag has all three:
 | `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`, `@UVDELTA`, `@UVJUSTIFY` | refused | none | JSON only |
 | `@UVCONFIRM` | refused | the first entry's `[field]` | yes |
 
+**What may stand beside a tag.** Put a space, a line break or punctuation between a tag
+and its neighbours: `@UVALIDATE @READONLY`, `@UVALIDATE, @READONLY` and `(@UVALIDATE)`
+all hold the bare tag. A letter, a digit, `_`, or `-` with one of them behind it makes
+another name (`@UVALIDATED`, `@UVALIDATE-2`), which the module does not read. A value
+needs `=`: `@UVALIDATE:verhoeff` and `@UVALIDATE{...}` show a configuration error. A tag
+name inside quotes (`"@UVALIDATE"`) is text about the tag. After a short value put a space
+or a line break: in `@UVALIDATE=verhoeff, @READONLY` the comma is read as part of the
+value, and the field shows an error.
+
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
 the field, never a silently skipped rule. Note that REDCap logic literals use single
 quotes *inside* a JSON string, which is exactly why the outer quoting must be double:
-`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON is refused too
+`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON, or in one of the
+objects inside it, is refused too
 (`names "when" twice`), since only the last one would be read. A setting written as
 `null` is refused on every tag, with the message of its type (`"when" must be a
-string.`): leave a setting out to mean none. `"scan"` and `"enter"` in `@UVALIDATE`
+string.`), inside an `alternates` entry as well: leave a setting out to mean none.
+`"algorithm":""` is refused for the same reason. `"scan"` and `"enter"` in `@UVALIDATE`
 give a warning instead, as any wrong value of theirs does.
 
 **A malformed tag is always visible.** An unknown option name, a bad algorithm, a
@@ -154,6 +165,15 @@ notice but never block a save.
 `return` are the exception: the rule owns them, and a false `when` empties them. In
 `@UVCOUNTER`, `when` says who is counted; an entry that does not meet it gets no
 number. See [The `when` condition language](#the-when-condition-language).
+
+**A `when` that reads another form makes the rule advisory.** The other form's value was
+read when the page opened and may have changed since, so the save is not held, whatever
+`blockSave` says. While the value fails, the message says so and names the field the rule
+depended on, as in "(checked because of `arm`, read when this page was opened — reload if
+it has changed since. This check does not block saving; it is re-checked after the
+save.)". A person who may not open the other form reads "a value on another form" in
+place of the name, and a survey respondent gets no such sentence. The post-save audit
+checks the saved values.
 
 **Arithmetic is opt-in.** With *Enable arithmetic in conditions* ticked in the
 project settings, a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
@@ -295,13 +315,15 @@ Pattern rules worth knowing:
   spells one (`fc[0-9]{4}`, `[a-z]`) is refused: write `FC[0-9]{4}`.
 - **Printable ASCII only.** The browser and server regex engines are only proven to
   agree on that subset.
+- **At most 512 characters.** Shorten a long list of codes with classes and groups
+  (`AB(?:0[0-9]|1[0-2])`), or use `@UVEXISTS` for a list of allowed values.
 - **Python-only constructs are rejected** with a specific message: `\A`, `\Z`,
   `(?P<name>…)`. Use `^`/`$` and plain groups.
 - **Catastrophically backtracking patterns are rejected at save time** — nested
   quantifiers (`(a+)+`), a repeated ambiguous group (`(a|aa)+`), overlapping unbounded
   quantifiers (`.*.*`, `[0-9]*[0-9]*`). The fix: put a required, non-overlapping piece
   between quantifiers, or use bounded `{n}` counts. `.*x.*`, `[A-Z]+[0-9]+`, `FC[0-9]{4}`
-  all pass.
+  all pass. A group hides nothing: `(?:.*.*)X` is judged as `.*.*X` is.
 - **`{,n}` and quantifiers with spaces are rejected** (`FC[0-9]{,4}`, `[0-9]{2, 3}`).
   The browser reads them as literal text and PHP 8.4 reads them as counts, so the two
   would disagree. Write `{0,4}` or `{2,3}`, or escape the brace (`\{`) when you mean
@@ -410,6 +432,15 @@ rule these four keys are refused, and so is `keepChars` unless the rule has
 two real IDs, and the parser could not tell the difference. The same applies to exact
 lengths: `[4,5,9]` is rejected because 9 = 4 + 5. Narrow the range, set exact lengths,
 or split into separate fields. This is checked when you save, not discovered on a form.
+
+**Separators.** A comma, a semicolon, a tab, a line break, a space or `|` that a person
+types between two IDs keeps them apart, so a mistyped ID is marked as wrong whatever
+stands beside it. No ID runs past a comma, a semicolon, a tab or a line break. An ID
+written in groups (`FC1 0589 C`) is still one ID, as long as no word of it belongs to a
+neighbour. A character that the pattern or `keepChars` uses is part of the ID and
+separates nothing. IDs that run together can only be told apart by their length: set
+`idLengths` there, because with a range of lengths a wrong ID and its neighbours can
+now and then be cut into other IDs that pass.
 With `alternates`, the check runs over the lengths of every entry together; see
 [When IDs cannot share one pooled field](#when-ids-cannot-share-one-pooled-field).
 
@@ -1597,13 +1628,25 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   values compare by code. `@UVEXISTS` compares the same way, so the two tags agree when
   one field carries both. Values that only look alike stay different: `SP–1` with an
   en dash is not `SP-1`, and neither is `SP-1` after a zero-width space from a paste.
+  A line break in a Notes field is one line break however it was saved.
+- **Double data entry.** With REDCap's double data entry on, `100--1`, `100--2` and the
+  merged `100` are one participant: no duplicates of each other, and one holder for
+  `max`. In any other project those names are three records.
+- **Not on the record ID field.** REDCap never saves two records under one ID, so the
+  tag there is a configuration error.
+- **What the page says.** "No other record holds this value.", with "in this event" or
+  "of the same Data Access Group" when the scope says so, and "combination" in place of
+  "value" when the rule has `with`. A respondent reads "Not used before.".
 - **Save never asks the server.** Save goes by the answer the page has,
-  however old: "already recorded" blocks as the rule says, "not used before" lets
+  however old: "already recorded" blocks as the rule says, a free value lets
   the save through. A value typed just before Save is asked as Save re-judges
   the field; the save then waits with no dialog, for at most 1.5 seconds by
   default (system setting *Live lookups: how long a save waits*), and goes on
-  by itself when the answer lands or the time is up. To ask again
-  about a value, change it or reload the form.
+  by itself when the answer lands or the time is up.
+- **An old answer is asked again.** Leaving the field again, or typing the value again,
+  asks once more when the answer is 30 seconds old or older. The old line stands until
+  the new answer lands, so a value another user has corrected meanwhile turns free
+  without opening the form again.
 - **Missing Data Codes are never duplicates in the tagged field or an `also` field.**
   Ten records marked `UNK` share no value, and `unk` typed in one record is no duplicate
   of a saved `UNK`. In a `with` field a code is compared like any other value: two
@@ -1620,7 +1663,10 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   once, in place of a read of every value, and the post-save audit logs the field as not
   checked, with the reason. The Validation scan still checks it. The cron builds the
   index of every field a rule looks in before anyone types there, so this happens only
-  in the minutes after a field is added or its index is reset.
+  in the minutes after a field is added or its index is reset. Where an administrator
+  has turned the index off, the reason says that the field holds too many values to search
+  while typing. Once a day the cron compares each index with the data table and builds
+  again one that lost its keys.
 - **Data Access Groups.** Under `project` and `event` scope a value is a duplicate
   whichever group holds it. A user in a group is told *already recorded* for a value
   another group holds, with no record named, and the post-save audit logs the duplicate.
@@ -1629,7 +1675,8 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   re-checks the saved value against every other record and logs a collision
   (`type: unique`, `reason: duplicate-value`). The next page the person opens says so
   once, naming the record and the field (project setting **Notice after a save** turns
-  this off).
+  this off). Only a person whose rights let them read the field, and every field the rule
+  compared, gets that note.
 - **Transport failures fail open.** A network error never traps a save: the field says
   "could not check" and the save goes through. Surveys never show "could not check":
   there a failed check shows nothing and lets the save through, and the audit is the
@@ -1637,8 +1684,11 @@ value and is refused when 40 do. `{max}` in the message shows the number.
 - **The limit counts new values.** 120 values a minute that the session has not asked
   about in the last ten minutes, shared with `@UVEXISTS` (system setting **Live
   lookups: new values a minute**). A value the session asked about in the last ten
-  minutes is answered without counting (the newest 400 values are kept). Over the
-  limit a lookup answers "could not check".
+  minutes is answered without counting (the newest 400 values are kept). What the open
+  record already holds is never counted, so going through many saved records does not
+  use the limit up. Over the limit a lookup answers "could not check".
+- **Long texts.** A value may be up to 65,535 bytes, what a REDCap field holds. A longer
+  one answers "could not check (the text is too long to look up)".
 - **One request as the form opens.** The lookups of a form's `@UVUNIQUE` and
   `@UVEXISTS` fields go out together when it opens, at most 40 to a request, and each
   field asks alone after that.
@@ -6121,7 +6171,9 @@ already (below), so the module refuses `"digits"` there.
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
 - `when`: the two entries are compared only while the condition holds. It
-  may not read either entry. Paste stays refused while it is false.
+  may not read either entry. Paste stays refused while it is false. A
+  condition that reads another form never holds the save, and the note under
+  the second field says so.
 - `message`: replaces the line "The two entries differ. Check the source and
   type the second one again." It may be a map of language ids to texts
   ([Level 4](#level-4--a-dose-with-the-note-in-two-languages)).
@@ -8252,7 +8304,7 @@ the counter.
 | `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
 | `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
 | `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and suggested text in the second field while the first holds a value, and autocomplete in both fields; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
-| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
+| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ; with a `when` that reads another form the save is never held |
 | `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
 | `caseSensitive` | boolean       | `false`      | Letter case counts |
@@ -8321,6 +8373,7 @@ every tag.
 | ID length (`idLengths`, `idMinLen`, `idMaxLen`, alternate `lengths`) | 64 |
 | Exact lengths, or format-and-length pairs, in one pooled rule | 32 |
 | `expectedIds` | 9,999 |
+| ID `pattern` | 512 characters |
 | One-ID value checked | 512 characters |
 | Pooled value scanned | 4,096 characters |
 | `keepChars` length | 64 |
@@ -8335,7 +8388,8 @@ every tag.
 | `@UVEXISTS` `match` pairs | 5 |
 | `@UVEXISTS` `return` pairs | 10 |
 | `@UVEXISTS` `where` fields | 10 |
-| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes do not count (Control Center setting) |
+| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes, and values the open record holds, do not count (Control Center setting) |
+| One value in a `@UVUNIQUE` or `@UVEXISTS` lookup | 65,535 bytes |
 | `@UVUNIQUE` and `@UVEXISTS` checks on surveys | 30 a minute per browser session; per project 600 a minute without a session, 6,000 with one; 300 a minute per address |
 | Whole-field reads for survey lookups | 60 a minute per project |
 | Saved values of a field a live lookup reads from the data table, while the value index is not built (more: "could not check") | 50,000 |

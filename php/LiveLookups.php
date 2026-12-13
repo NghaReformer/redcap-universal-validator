@@ -139,7 +139,9 @@ trait LiveLookups
             foreach ($raw as $k => $v) {
                 if (!is_string($k) || (!is_string($v) && !is_numeric($v))) continue;
                 $v = (string) $v;
-                if (strlen($v) > 1024) return ['error' => 'value too long'];
+                if (strlen($v) > self::LOOKUP_VALUE_MAX) {
+                    return ['error' => 'value too long'] + ($isAuthenticated && !$isSurvey ? ['why' => self::TOO_LONG_WHY] : []);
+                }
                 $values[strtolower($k)] = $v;
             }
 
@@ -152,6 +154,7 @@ trait LiveLookups
 
             $live = $this->liveCondValues($payload, $project_id, $instrument);
             if ($live === null) return ['error' => 'malformed request'];
+            $pageRecord = $record;
             if ($isAuthenticated) {
                 list($group_id, $record, $why) = $this->signedInCaller($project_id, $user_id, $group_id, $record, $payload);
                 if ($why !== null) {
@@ -217,7 +220,10 @@ trait LiveLookups
                 // user has no access to is a read of that form by another door.
                 // Its own answer, as exists-check gives it: the page says
                 // "could not check" and why, instead of nothing (UNQ-3).
-                if ($this->signedInRateLimited($project_id, 'q', $field, $values)) {
+                $own = function () use ($project_id, $record, $event_id, $instrument, $values) {
+                    return $this->asksOwnSaved($project_id, $record, $event_id, $instrument, $values);
+                };
+                if ($this->signedInRateLimited($project_id, 'q', $field, $values, $own)) {
                     return ['unknown' => true, 'record' => null, 'throttled' => true,
                             'why' => 'too many checks in the last minute'];
                 }
@@ -305,26 +311,30 @@ trait LiveLookups
             // A record the page drew as new is not left out (UNQ-6): its id is
             // REDCap's guess, and another user may have saved a record under
             // it since. A forged flag only widens the comparison.
-            $exclude = self::drawnAsNew($payload) ? null : $record;
+            // The other entries of the same participant are, under double
+            // data entry (entriesOf, UNIQUE-4).
+            $isNew = self::drawnAsNew($payload);
+            $exclude = $isNew ? null : $record;
+            $twins = ($isNew && $this->doubleEntry($project_id)) ? $this->entriesOf($project_id, $pageRecord) : [];
             // "max": the other holders are counted up to max. The answer is
             // full or not, never a record or a count. It carries no max
             // either: the page has every branch's max already.
             $max = isset($rule['uniqueMax']) ? (int) $rule['uniqueMax'] : 1;
             if ($max > 1) {
                 $held = $this->countHolders($project_id, $field, $with, $scope, $values, $exclude, $event_id, $group_id, $max,
-                                            empty($rule['caseSensitive']), $mayFullRead, $also);
+                                            empty($rule['caseSensitive']), $mayFullRead, $also, $twins);
                 if (!is_int($held)) return ['unknown' => true, 'record' => null]
-                    + ($isAuthenticated && !$isSurvey ? ['why' => self::holderProblem($held)] : []);
+                    + ($isAuthenticated && !$isSurvey ? ['why' => $this->holderProblem($held)] : []);
                 return ['used' => $held >= $max, 'record' => null];
             }
             $col = $this->findCollision($project_id, $field, $with, $scope, $values, $exclude, $event_id, $group_id, true,
-                                        empty($rule['caseSensitive']), $mayFullRead, $also);
+                                        empty($rule['caseSensitive']), $mayFullRead, $also, $twins);
             // Not settled (the read budget refused the read it needed, or the
             // read failed): not "free", which would let a known duplicate
             // through a save that asked again.
             if ($col === false) return ['unknown' => true, 'record' => null]
                 + ($isAuthenticated && !$isSurvey
-                    ? ['why' => $this->liveReadSkipped ? self::LIVE_READ_SKIPPED_WHY : 'the saved values could not be compared just now'] : []);
+                    ? ['why' => $this->liveReadSkipped ? $this->liveReadSkippedWhy() : 'the saved values could not be compared just now'] : []);
             if ($col === null) return ['used' => false, 'record' => null];
 
             // The colliding record id goes ONLY to an authenticated user, and a
@@ -402,7 +412,9 @@ trait LiveLookups
             foreach ($raw as $k => $v) {
                 if (!is_string($k) || (!is_string($v) && !is_numeric($v))) continue;
                 $v = (string) $v;
-                if (strlen($v) > 1024) return ['error' => 'value too long'];
+                if (strlen($v) > self::LOOKUP_VALUE_MAX) {
+                    return $isAuthenticated && !$isSurvey ? $unknown(self::TOO_LONG_WHY) : ['error' => 'value too long'];
+                }
                 $values[strtolower($k)] = $v;
             }
             // A caller REDCap did not sign in meets the throttle before any
@@ -446,7 +458,10 @@ trait LiveLookups
             } else {
                 // Flagged "throttled"; the page says it could not check and
                 // lets the save through.
-                if ($this->signedInRateLimited($project_id, 'x', $field, $values)) {
+                $own = function () use ($project_id, $record, $event_id, $instrument, $values) {
+                    return $this->asksOwnSaved($project_id, $record, $event_id, $instrument, $values);
+                };
+                if ($this->signedInRateLimited($project_id, 'x', $field, $values, $own)) {
                     return $unknown('too many checks in the last minute') + ['throttled' => true];
                 }
                 // Only about a field of the form they have open, as for
@@ -641,6 +656,7 @@ trait LiveLookups
         if (!is_array($payload['cond']) || count($payload['cond']) > 40) return null;
         $onForm = $this->fieldsOnInstrument($pid, $instrument);
         $out = [];
+        $size = 0;
         foreach ($payload['cond'] as $k => $v) {
             if (!is_string($k)) return null;
             $k = strtolower($k);
@@ -656,7 +672,8 @@ trait LiveLookups
                 $v = $codes;
             } elseif (is_string($v) || is_numeric($v)) {
                 $v = (string) $v;
-                if (strlen($v) > 1024) return null;
+                $size += strlen($v);
+                if (strlen($v) > self::LOOKUP_VALUE_MAX || $size > self::LOOKUP_COND_MAX) return null;
             } else {
                 return null;
             }
@@ -679,9 +696,11 @@ trait LiveLookups
     {
         $group = $this->callerGroup($pid, $user_id, $group_id);
         if ($group === false) return [null, null, self::RIGHTS_UNREAD_WHY];
-        $why = $this->recordGroupRefusal($pid, $record, $group);
-        // A new record whose id a person of another group took since.
-        return ($why !== null && self::drawnAsNew($payload)) ? [$group, null, null] : [$group, $record, $why];
+        // A page drawn for a new record is about no saved one. A record under
+        // its number is one a colleague saved since, whatever their group:
+        // its "with" and "match" values are not this form's (UNIQUE-9).
+        if (self::drawnAsNew($payload)) return [$group, null, null];
+        return [$group, $record, $this->recordGroupRefusal($pid, $record, $group)];
     }
 
     /**
@@ -835,11 +854,18 @@ trait LiveLookups
      * limit refuses new ones. The newest THROTTLE_SEEN_MAX questions are
      * remembered, as 16 hex characters of a hash each, never the value.
      *
+     * NOR IS A RECORD'S OWN SAVED VALUE (UNIQUE-13). A form asks about every
+     * saved value as it opens, so a person who looked through five records of
+     * a form with 30 such fields in a minute was told "too many checks" having
+     * typed nothing. $own says whether the question is one of those, from the
+     * data table and never from the page (asksOwnSaved); it is called only
+     * for a question that would count.
+     *
      * $kind 'q' (@UVUNIQUE) or 'x' (@UVEXISTS), $field and $values name the
      * question. The limit is the system setting lookup-new-values-per-minute
      * (THROTTLE_SIGNED_IN when blank).
      */
-    private function signedInRateLimited($pid, $kind = '', $field = '', array $values = [])
+    private function signedInRateLimited($pid, $kind = '', $field = '', array $values = [], ?callable $own = null)
     {
         try {
             if (!function_exists('session_status') || session_status() !== PHP_SESSION_ACTIVE) return false;
@@ -852,6 +878,7 @@ trait LiveLookups
             ksort($values);
             $ask = substr(md5($kind . "\x1F" . $field . "\x1F" . json_encode($values)), 0, 16);
             if (isset($seen[$ask])) { $_SESSION[$seenKey] = $seen; return false; }
+            if ($own !== null && $own()) return false;
             $key = 'uvalidate_lookup_hits_' . (int) $pid;
             $hits = (isset($_SESSION[$key]) && is_array($_SESSION[$key])) ? $_SESSION[$key] : [];
             $hits = array_values(array_filter($hits, function ($t) use ($now) {
@@ -874,11 +901,37 @@ trait LiveLookups
         }
     }
 
+    /** @var array "pid\0record\0event\0instrument" => field => trimmed value => true (asksOwnSaved) */
+    private $ownSaved = [];
+
     /**
-     * The first of $fields whose form the signed-in caller may not open, or
-     * null when they may open them all. A field the dictionary cannot place, or
-     * rights that cannot be read, count as not readable (fail closed).
+     * Whether every value of a lookup is one $record already holds in that
+     * field, in this event: the question a form asks of itself as it opens.
+     * The rows of the form's fields are read once a request, for all the
+     * lookups of the page, by record name. False when there is no record or
+     * they cannot be read, and the question counts.
      */
+    private function asksOwnSaved($pid, $record, $event_id, $instrument, array $values)
+    {
+        if ($record === null || $record === '' || !$values) return false;
+        $k = implode("\0", [(int) $pid, $record, (string) $event_id, (string) $instrument]);
+        if (!isset($this->ownSaved[$k])) {
+            $this->ownSaved[$k] = [];
+            $fields = $this->fieldsOnInstrument($pid, $instrument);
+            $rows = $fields ? $this->fieldValues()->rowsOf($pid, array_keys($fields), [$record], $event_id ?: null) : null;
+            foreach ($rows ?: [] as $r) {
+                // The table matches record names by its collation.
+                if ($r[0] === (string) $record) $this->ownSaved[$k][$r[2]][Logic::lookupTrim($r[3])] = true;
+            }
+        }
+        $saved = $this->ownSaved[$k];
+        foreach ($this->storedFormOf($pid, $values) as $f => $v) {
+            $v = Logic::lookupTrim($v);
+            if ($v === '' ? isset($saved[$f]) : !isset($saved[$f][$v])) return false;
+        }
+        return true;
+    }
+
     /**
      * Whether this person may change $form: their level there is view and
      * edit or more (ScanPageView::FORM_LEVELS). True is an administrator

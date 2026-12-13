@@ -954,8 +954,8 @@ if (part('the answer of "when" on a form the person may not open')) {
         $cfg = W::config(W::page('1', 'result'));
         $seen[] = array_values(array_filter($cfg['rules'], function ($r) { return $r['fields'] === ['r_plain']; }))[0] ?? [];
     }
-    // Documented (README 399): the answer is sent whatever the person's rights. With one literal it tells the value.
-    t('when: a person barred from the form of [hiv] finds the answer of "[hiv] = 1" in the page source, as README 399 says', 'P11', 'page', [["[hiv] = '1'", ['const', true]], ["[hiv] = '1'", ['const', false]]],
+    // The page needs the answer; what was asked is not said (CHOICES-3).
+    t('when: a person barred from the form of [hiv] finds neither the field nor the code it is compared with in the page source', 'P11', 'page', [['(an answer on a form you may not open)', ['const', true]], ['(an answer on a form you may not open)', ['const', false]]],
         array_map(function ($r) { return [$r['when'] ?? null, $r['whenAst'] ?? null]; }, $seen));
 }
 

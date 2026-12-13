@@ -557,9 +557,14 @@ function later(ms, fn) {
   const f = form('SP-1');
   const stub = makeTransportStub();
   stub.next = { state: 'found', record: null };
-  boot(f.list, { rules: [{ type: 'exists', fields: ['spec'], blockSave: 'off' }] }, stub);
-  later(31000, () => { f.spec.fire('change'); });
-  check('a rule that fills nothing goes by its found answer however old', stub.calls.length === 1);
+  const env = boot(f.list, { rules: [{ type: 'exists', fields: ['spec'], blockSave: 'off' }] }, stub);
+  // UNIQUE-3: asked again behind the old answer, which stands meanwhile.
+  stub.next = 'HANG';
+  later(31000, () => {
+    f.spec.fire('change');
+    check('a rule that fills nothing asks again behind a found answer 30 s old', stub.calls.length === 2);
+    check('...and goes by the old one until the new one lands', /Found/.test(xMsg(env, 'spec').innerHTML) && saved(env) && stub.calls.length === 2);
+  });
 }
 
 // ---- 8) codes the page does not offer; a read-only field ----------------------------------------------------------

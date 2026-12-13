@@ -1,0 +1,20 @@
+case,person,surface,expected,actual,result,evidence
+"type a value, then click a radio button of the next question",P5,page,the answer is picked,not picked; mouseup landed on the message line,fail,"built-in browser, tests/rights_unique_form.html"
+"type a value, then click Save",P5,save,the save runs,"no click, no call of dataEntrySubmit, nothing said",fail,"built-in browser, tests/rights_unique_form.html"
+"message line: role, live region, link to the field",P5,page,"role=status, aria-live=polite, aria-describedby, aria-invalid",all four present,pass,"built-in browser, tests/rights_unique_form.html"
+"contrast of the red, green and yellow lines (4.5 wanted)",P5,page,4.5 or more,"4.90, 4.68, 5.88",pass,"built-in browser, tests/rights_unique_form.html"
+colour is not the only sign,P5,page,a mark and words,"cross, tick, warning sign and words",pass,"built-in browser, tests/rights_unique_form.html"
+"window of 375 px, record name of 4 characters",P5,page,no sideways scroll,no sideways scroll,pass,"built-in browser, tests/rights_unique_form.html"
+"window of 375 px, record name of 91 characters without a space",P5,page,no sideways scroll,"message 796 px wide, page scrolls sideways",fail,"built-in browser, tests/rights_unique_form.html"
+"""View project as user"" with a colleague or a name with no account",P2,page,,,not-run,"owned by the session ""Uniqueness check warnings in fields"""
+group switcher used while the form is open,P9,ajax,,,not-run,not run live: no approved test account; run locally with the rights changed between two questions
+every rights check of a signed-in person who is no administrator,"P3-P15, P20",page,,,not-run,not run live: test_account is null; run locally
+double data entry project,P18,save,,,not-run,not run live: needs two accounts; run locally
+mobile app upload,P17,import,,,not-run,no mobile app here; the save hook without a form is run locally
+"answer time with 1k, 10k, 100k, 400k records",P5,ajax,under 300 ms,,not-run,"bench slot closed until the computer is restarted; queries, records and rows are counted in perf.csv"
+"400,000 records on MySQL 5.7, MySQL 8.0 and MariaDB 10.5",P5,ajax,,,not-run,"computer out of memory; 400,000 counted on MariaDB 10.11, 100,000 on the others"
+"page time of 50, 500 and 2,000 fields",P5,page,50 ms a change,,not-run,bench and browser slots closed; element look-ups counted instead (tests/rights_unique_steps.cjs)
+200 % zoom in a real browser,P5,page,,,not-run,browser slot closed; the 375 px window covers the same layout
+screen reader software,P5,page,,,not-run,no screen reader here; attributes checked only
+"project status: production, draft changes, analysis, completed",P19,page,,,not-run,"the module asks REDCap for no status (no such read in the code); not run live, a test project must stay in development"
+"survey queue","P16","survey","","","not-run","not run"

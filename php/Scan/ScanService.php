@@ -2917,6 +2917,7 @@ final class ScanService
         $seen = new \ArrayObject();
         return new UniqueFinalizer($this->db, [
             'pid'      => $pid,
+            'doubleEntry' => is_callable([$this->module, 'doubleEntry']) && $this->module->doubleEntry($pid),
             // The store its emit and publish transactions hold the run row
             // through (review rv10a1-1): the worker's own, as RollupBuilder
             // is given it. Unless a test gave its own store, that store is

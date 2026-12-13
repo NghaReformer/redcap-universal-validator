@@ -6,7 +6,7 @@ a mutation it survives is a hole in the tests. The anchors are exact text and mu
 
 Usage: PHP_BIN=php python tests/lookup_index_mutations.py [--shard I/N]
 
-The mutations of the SQL (suite tests/mysql/run.php, cases "lookup_index" and "lookup_walk") run only when
+The mutations of the SQL (suite tests/mysql/run.php, cases "lookup_index", "lookup_walk" and "uniqueness") run only when
 UV_DB_HOST and the other UV_DB_* variables name a MySQL or MariaDB server; without one they
 are reported as skipped, never as killed. --shard I/N runs every Nth mutation from the Ith
 (1-based), so two copies can share the work against two servers.
@@ -33,7 +33,7 @@ MUTATIONS = [
     ('the key leaves out the project', LI,
      "(string) $secret . '|lookup|' . (int) $pid), 0, 32);", "(string) $secret . '|lookup|0'), 0, 32);", MYSQL),
     ('a composite key leaves out the project', LI,
-     "(string) $this->secret . '|lookup|' . (int) $pid), 0, 32);", "(string) $this->secret . '|lookup|0'), 0, 32);", MYSQL),
+     "(string) $this->secret . '|lookup|' . (int) $pid), 0, 32);\n    }", "(string) $this->secret . '|lookup|0'), 0, 32);\n    }", MYSQL),
     ('a composite key is the MD5 of its material', LI,
      r'''return substr(hash_hmac('sha256', (string) $name . "\0" . (string) $material,''',
      "return md5((string) $material); return substr(hash_hmac('sha256', (string) $name,", MYSQL),
@@ -160,6 +160,23 @@ MUTATIONS = [
     ('want writes a name that is no field', LI,
      "            if (!preg_match('/^[a-z][a-z0-9_]{0,99}\\z/', $f)) continue;\n",
      '', MYSQL),
+    # ---- the tag test of 2026-12-12 (UNIQUE-4, 7 and 15) ----
+    ('a text of several lines is looked up by its new key only', LI,
+     "if ($old !== null) $out[] = substr(", 'if (false) $out[] = substr(', MYSQL),
+    ('a combination with a text of several lines is looked up by its new key only', LI,
+     "self::compositeMaterial($def, $value, $with, $event, $dag, true)]));", "self::compositeMaterial($def, $value, $with, $event, $dag)]));", MYSQL),
+    ('an entry without its keys is left as it is', LI,
+     "            $this->resetFields($pid, [$name]);\n            return true;", '            return true;', MYSQL),
+    ('an entry a few saves behind is taken for lost', LI,
+     'if ($data - $have <= self::LOST_SLACK ||', 'if ($data - $have <= 0 ||', MYSQL),
+    ('a combined entry is never looked at', LI,
+     '($composite && $have * 2 >= $data)) return false;', '$composite) return false;', MYSQL),
+    ('the daily look does not say where to go on', LI,
+     "                    $out['next'] = $pid . ':' . $name;\n", '', MYSQL),
+    ('the scan counts the entries of a participant apart', 'php/Scan/UniqueFinalizer.php',
+     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_RECORD;', MYSQL),
+    ('the scan takes --1 for an entry in every project', 'php/Scan/UniqueFinalizer.php',
+     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_PARTICIPANT;', MYSQL),
 ]
 
 
@@ -171,7 +188,7 @@ def run(suite, cwd):
             return None
         cmd = [PHP, '-d', 'extension=mysqli', suite]
         # The walk's pinned part replays LKE-1 to LKE-3; two short walks follow it.
-        env = dict(os.environ, UV_CASES='lookup_index,lookup_walk', UV_WALK_SEEDS='2', UV_WALK_STEPS='40')
+        env = dict(os.environ, UV_CASES='lookup_index,lookup_walk,uniqueness', UV_WALK_SEEDS='2', UV_WALK_STEPS='40')
     else:
         cmd = [PHP, suite]
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)

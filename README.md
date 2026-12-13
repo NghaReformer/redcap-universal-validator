@@ -1060,6 +1060,9 @@ enforcement:
   table, and build only the records that hold it. A value no other record
   holds needs no further read, so a check costs about the same at 400,000
   records as at 1,000 (see [Lookups on large projects](#lookups-on-large-projects-the-value-index)).
+  Holders are read a page at a time, 32 first, and their `with` values and
+  groups are compared in the data table before a record is built, so a value
+  that thousands of records of other sites hold is answered too.
   Where the index cannot answer, the check reads the field's rows of every
   record from the data table. Up to 2.3.0-rc.2 every *not used before* answer
   and every save exported those fields for every record, about 115 MB at
@@ -1080,7 +1083,18 @@ enforcement:
   character or as a letter and an accent, an en dash for a hyphen, full-width
   digits, or a zero-width space or byte-order mark left by a paste. Pair the
   field with `@UVALIDATE` or a format pattern when such characters must not be
-  saved at all.
+  saved at all. A line break in a Notes field is one line break whichever way it
+  was saved; up to 2.7.0 a text of two or more lines was never found.
+- **Double data entry.** In a project with REDCap's double data entry on, the
+  two entries `100--1` and `100--2` and the merged record `100` are one
+  participant: they are never duplicates of each other, on the page, in the
+  audit or in the scan, and `max` counts participants. Records of two
+  participants are compared as anywhere else. Up to 2.7.0 the second person to
+  enter a participant was told that every unique value was already recorded.
+- **Not on the record ID field.** REDCap never saves two records under one ID,
+  so the rule could find nothing there: the tag, or a settings row naming that
+  field, is a configuration error that says so. REDCap's own *Record-ID
+  already exists* message covers it.
 - **Surveys: opt-in, and never on an identifier.** Survey respondents are not
   logged in, so an "already used" answer tells anyone holding the survey link
   that a specific value is in the study — one value at a time. `{"surveys":true}`
@@ -1099,9 +1113,16 @@ enforcement:
   survey submissions are still covered by the post-save audit and the scan.
 - **Asked on change, not per keystroke.** The page asks when the value is
   entered or changed (the field loses focus, or a picked option), and once as
-  the form opens. Typing clears the previous answer. The answer is *not used
-  before* (green), *already recorded* (red, enforced per `blockSave`) or *could
-  not check* (amber, staff forms only).
+  the form opens. Typing clears the previous answer. The answer is *No other
+  record holds this value* (green, with the event or the Data Access Group the
+  rule looks in), *already recorded* (red, enforced per `blockSave`) or *could
+  not check* (amber, staff forms only). An answer of 30 seconds or more is asked
+  again when the person comes back to the field and leaves it, or types the
+  value again: the old answer stands until the new one lands, so a value that
+  another user has corrected meanwhile is free without opening the form again.
+  Up to 2.7.0 the green line read *Not used before*, also where another entry of
+  the same record held the value, and an answer stood until the form was opened
+  again.
 - **Save never asks the server.** Save goes by the answer the page has: an
   *already recorded* is enforced and a *not used before* lets the save through,
   however long the form has been open. Only a lookup already on its way (a
@@ -1119,13 +1140,17 @@ enforcement:
   stayed open passes at Save. The post-save audit re-checks the saved value
   against every other record and logs a collision (`type: unique`,
   `reason: duplicate-value`), and the next page the person opens says so (see
-  *Keeping data entry fast* under *How it works*). A failed check fails
+  *Keeping data entry fast* under *How it works*), when their rights let them
+  read the field and every field the rule compared. A failed check fails
   **open** with *could not check* and its reason, so a network error never
   traps a save. A lookup over the limit also answers *could not check*, and
   the save goes through. The limit counts only values
   the session has not asked about in the last ten minutes (120 a minute,
   shared with `@UVEXISTS`; system setting **Live lookups: new values a
-  minute**), so opening and saving forms does not use it up. A lookup of a
+  minute**), so opening and saving forms does not use it up. Values the open
+  record already holds are never counted, so opening many different records in
+  a minute does not use it up either. One value may be up to 65,535 bytes, what
+  a REDCap field holds; up to 2.7.0 the limit was 1,024 bytes. A lookup of a
   field of more than 50,000 saved values whose value index cannot answer
   also answers *could not check* at once, in place of reading every value,
   and the post-save audit logs the field as not checked, with the reason.
@@ -2453,8 +2478,10 @@ record:
 - **`blockSave`**: `"hard"` (the default), `"confirm"` or `"off"`, while the
   entries differ or the second is missing. **`when`** compares the entries
   only while the condition holds; it may not read either entry, and paste
-  stays refused while it is false. **`message`** replaces the note shown
-  while they differ (a map of language ids to texts is accepted).
+  stays refused while it is false. A `when` that reads another form never
+  holds the save, as for every tag, and the note says so. **`message`**
+  replaces the note shown while they differ (a map of language ids to texts
+  is accepted).
 - **On the page.** Once the person leaves the first field holding a value
   the second does not match, it shows as dots with a Show button beside it,
   and a note under the second field asks for the value again, from the
@@ -2863,7 +2890,7 @@ staff form:
   are answered (system setting **Live lookups: new values a minute**). Over
   that a lookup answers *could not check* and the save goes through.
 - **Quiet mode** (project setting). A field that passes shows no line: no green
-  "OK.", "ID verified" or "Not used before.". Problems, notices and what an
+  "OK.", "ID verified" or "No other record holds this value.". Problems, notices and what an
   `@UVEXISTS` lookup found show as before, and the same values are refused.
 - **Shared reference fields** (project setting). A rule that reads a field on
   another form (`@UVWINDOW={"from":"[icf_date]", ...}`) is checked live only
@@ -2978,8 +3005,15 @@ and a table made by the first lookup would be made inside a person's request.
 - **When the index cannot work** (its tables cannot be read, or the database
   refuses its lock), the cron's summary line says so and the module log gets
   one `uv-lookup-index-unavailable` row a day.
-- **Keys of several fields.** For `@UVUNIQUE` with `max` and `with`, or
-  with scope `dag` or `event`. A value can be kept as one key together with
+- **Checked once a day.** The cron compares each built entry with the data
+  table. An entry that names clearly fewer records than the table holds (its
+  keys were lost: a table emptied, a restore of part of the database) answers
+  no more and is built again in the same run; the summary line counts them.
+  Up to 2.7.0 such an entry went on answering that a saved value is free
+  until its 7 days were up.
+- **Keys of several fields.** For `@UVUNIQUE` with `with`, or
+  with scope `dag` or `event`, with `max` or without (up to 2.7.0 with `max`
+  only). A value can be kept as one key together with
   other fields of the same entry (an arm code at one site, say), and with the
   event or the Data Access Group, so a count reads the records of that stratum
   and no others. The entries keyed are the ones the Validation scan reads: an

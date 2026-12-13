@@ -1819,7 +1819,9 @@ class Logic
      * A looked-up value (@UVEXISTS, @UVUNIQUE) without the space around it:
      * space, tab, CR, LF, NUL, vertical tab and the no-break space U+00A0 (as
      * UTF-8 bytes: C2 is never a continuation byte, so no other character
-     * loses a byte). Twin: QRID_lookupTrim.
+     * loses a byte). A line break inside is one LF: a page reads a Notes field
+     * with LF, and REDCap saves what the browser posts, with CR LF (UNIQUE-7).
+     * Twin: QRID_lookupTrim.
      *
      * A scan from each end rather than a regex: a run of some thousands of
      * spaces made the regex exhaust PCRE's stack, and preg_replace then
@@ -1853,6 +1855,7 @@ class Logic
     public static function lookupTrim($s)
     {
         $s = (string) $s;
+        if (strpos($s, "\r") !== false) $s = str_replace(["\r\n", "\r"], "\n", $s);
         $n = strlen($s);
         // strspn takes each run of one-byte spaces in one call, so a long run
         // costs one pass in C, not a PHP step per byte; the right end is

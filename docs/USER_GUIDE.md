@@ -263,7 +263,11 @@ schemes (`gs1`, `aba`, `mrz`) catch every single-digit error at any length but
 miss adjacent swaps of digits differing by 5. `weighted_mod11` (ISBN-10) is fully
 strong **only up to 9 digits**; at 10+ digits one position goes blind to
 substitutions, so prefer `iso7064_mod11_2` or `iso7064_mod97_10` for longer
-numbers. Luhn is the weakest and is offered for compatibility only.
+numbers. Luhn is the weakest of the digit methods and is offered for compatibility
+only. `iso7064_letters1` is for letters only, as the table says: it counts `0` as
+`Q`, `1` as `R` and so on, so in IDs that mix letters and digits it misses 1.4 % of
+single wrong characters. `aba_mod10` is made for the 9 digits of a routing number;
+at some other lengths it also misses a swap of the last two digits.
 
 ### The `source` modifier
 
@@ -442,14 +446,22 @@ characters with the default check. You expect 3 per pool.
 | Value in the box | Result |
 |---|---|
 | `0ABC0000H0ABC0001F0DEF00093` | ✅ 3 IDs, all verified |
-| `0ABC0000H, 0ABC0001F 0DEF00093` | ✅ same 3 IDs (separators optional) |
+| `0ABC0000H, 0ABC0001F 0DEF00093` | ✅ same 3 IDs (separators are optional with an exact length) |
 | `0ABC0000H0ABC0001FZZ` | ⚠️ 2 IDs + leftover junk `ZZ` |
 | `0ABC0000H0ABC0001F0ABC0000H` | ⚠️ 3 IDs, the last a duplicate of the first |
 | `0DEF00093` alone | ⚠️ 1 ID read but 3 expected |
 
 **What the typist sees.** One chip per member: green ✓ for verified, red ✗ for a
-bad check, red ⊗ "(again!)" for a duplicate, amber ? for junk — with a one-line
+bad check, amber ⊗ "(again!)" for a duplicate, red ? for junk — with a one-line
 summary like *"2 IDs read — leftover text that is not an ID"*.
+
+**Separate the IDs, or give their exact length.** A comma, a semicolon, a tab, a
+line break, a space or `|` between two IDs keeps them apart: a mistyped ID is then
+shown as wrong, whatever its neighbours are. Where IDs run together with nothing
+between them, only the exact length says where one ends. With the default lengths
+(8 to 14) and no separator, a wrong ID and the ones beside it can sometimes be cut
+into other IDs that pass their check: 3 to 16 boxes in 1,000 that held one wrong
+character did so in our test. Set `idLengths` for such a field; none did then.
 
 ### Scenario 6: A pooled field of format-only codes
 
@@ -809,11 +821,16 @@ Each detected ID becomes a chip:
 |---|---|
 | 🟢 ✓ `0ABC0000H` | Verified |
 | 🔴 ✗ `0ABC0001X` | Failed its check character |
-| 🔴 ⊗ `0ABC0000H` (again!) | A duplicate of one already scanned |
-| 🟡 ? `ZZ` | Leftover text that is not an ID |
+| ⚪ ○ `FC1-0589` | Right format; this kind of ID has no check character |
+| 🟡 ⊗ `0ABC0000H` (again!) | A duplicate of one already scanned |
+| 🔴 ? `ZZ` | Leftover text that is not an ID |
 
 A one-line summary sits above the chips, e.g. *"3 IDs read — all verified ✓"* or
-*"2 IDs read — leftover text that is not an ID; 5 IDs read but 3 expected"*.
+*"2 IDs read — leftover text that is not an ID; 2 IDs read but 3 expected"*.
+
+With more than 24 chips, the list scrolls in a box of its own, and the chips that
+need a look stand above it after *"To check:"*. Tab to the box and use the arrow
+keys to scroll it without a mouse.
 
 ### Scanning a code with the camera
 
@@ -904,8 +921,9 @@ Depending on how the rule is set:
 
 ### Surveys and accessibility
 
-- On **survey pages**, respondents see a plain message ("this does not match the
-  expected format") without the technical detail staff see on data-entry forms.
+- On **survey pages**, respondents see a plain message (*"This entry is not in the
+  expected format."*, *"This ID looks mistyped - please check it."*) without the
+  position, the pattern or the check character that staff see on data-entry forms.
 - Messages are announced to **screen readers** (they are polite live regions tied
   to the field with `aria-describedby` / `aria-invalid`), and every state pairs a
   color with a text symbol (✓ ✗ ⊗ ?), so the meaning does not depend on color
@@ -1314,8 +1332,8 @@ in the Configure dialog) checks the value against every other record when it is
 entered or changed, with optional composite keys (`with`), project/DAG/event
 scopes, and a real save block. When the check cannot be made, staff see "Could
 not check" with the reason, and the save goes through; the limit on lookups
-(120 values a minute that the session has not asked about before) is no
-exception. The live check is advisory: an answer is as old as the check that
+(120 values a minute that the session has not asked about before and the
+record does not hold) is no exception. The live check is advisory: an answer is as old as the check that
 gave it. Save never asks the server; it goes by the answer the page has. Only a
 lookup already on its way holds the save, with no dialog, for at most 1.5
 seconds, and the save goes on by itself; nobody is asked to wait and save again.

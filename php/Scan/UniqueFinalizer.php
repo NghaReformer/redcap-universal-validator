@@ -184,6 +184,22 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
      */
     const DISCOVER_CHUNK = 500;
 
+    /** What a group counts: the records in it. */
+    const BY_RECORD = 'record_hash';
+    /**
+     * The same under double data entry, where REDCap keeps the two entries of
+     * participant 100 as "100--1" and "100--2" and the merged one as "100":
+     * they are one holder of a value (UNIQUE-4), as the live check and the
+     * audit count them (UniversalValidator::holderOf). record_id_bin holds
+     * bytes, so LEFT() and RIGHT() count bytes and no letter case is folded.
+     * Only such a project pays for it: the plain count is answered from the
+     * index alone.
+     */
+    const BY_PARTICIPANT = "CASE WHEN RIGHT(record_id_bin, 3) IN ('--1', '--2') AND LENGTH(record_id_bin) > 3
+        THEN LEFT(record_id_bin, LENGTH(record_id_bin) - 3) ELSE record_id_bin END";
+    /** @var string one of the two above: what COUNT(DISTINCT ...) counts */
+    private $holders = self::BY_RECORD;
+
     /** @var ScanDb */
     private $db;
     /**
@@ -242,10 +258,13 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
      *             each record's Data Access Group unique name (null for none),
      *             keyed by record id; `read` is how many records it had to
      *             read. Asked once per emitted page. Without it dag_key is NULL
+     *   doubleEntry: bool  the project uses double data entry, so the records
+     *             "100--1", "100--2" and "100" are one participant (holders())
      * }
      */
     public function __construct(ScanDb $db, array $deps = [])
     {
+        $this->holders = empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;
         $this->db = $db;
         $this->deps = $deps;
         // THE PROJECT IS A CONSTRUCTOR FACT, NOT AN OPTIONAL DEP. emit() used
@@ -458,7 +477,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         // records, so it is settled here rather than re-read and verified.
         // MAX(cap) is how many records may share its value, the same for each
         // of its candidates (Schema::statementsV11).
-        $sql = 'SELECT group_hmac, COUNT(DISTINCT record_hash), MIN(candidate_id), MIN(lookup), MAX(cap)
+        $sql = 'SELECT group_hmac, COUNT(DISTINCT ' . $this->holders . '), MIN(candidate_id), MIN(lookup), MAX(cap)
                 FROM ' . Schema::table('unique_candidate')
                 . ' WHERE project_id = ? AND generation_id = ?';
         $params = [$this->pid, $generationId];
@@ -1075,7 +1094,7 @@ final class UniqueFinalizer implements DuplicateFinalizer, SequencedFinalizer
         $this->db->execNoCount('DELETE FROM ' . Schema::table('unique_candidate')
             . ' WHERE project_id = ? AND candidate_id IN (' . $marks . ')',
             array_merge([$this->pid], $candidateIds));
-        $c = $this->db->select('SELECT COUNT(DISTINCT record_hash), MIN(lookup), MAX(cap) FROM '
+        $c = $this->db->select('SELECT COUNT(DISTINCT ' . $this->holders . '), MIN(lookup), MAX(cap) FROM '
             . Schema::table('unique_candidate')
             . ' WHERE project_id = ? AND generation_id = ? AND group_hmac = ?',
             [$this->pid, $generationId, $g['group_hmac']]);

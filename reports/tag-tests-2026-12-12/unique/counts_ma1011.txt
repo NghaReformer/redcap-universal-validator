@@ -1,0 +1,85 @@
+== ma1011 1000 23:28:57
+ajax: value nobody holds                                               uvtagma1011 1000 median      7.0  p95    366.1  queries 10 getData 0 (most records 0) index and row reads 706  free
+ajax: value another record holds                                       uvtagma1011 1000 median     22.9  p95     24.5  queries 12 getData 1 (most records 1) index and row reads 585  used
+ajax: the same, person in a group                                      uvtagma1011 1000 median     16.4  p95     16.6  queries 12 getData 1 (most records 1) index and row reads 89  used
+ajax: integer, by value                                                uvtagma1011 1000 median     16.5  p95     16.9  queries 12 getData 1 (most records 1) index and row reads 585  used
+ajax: "with" two fields, the tagged value shared by 1 record in 50     uvtagma1011 1000 median     18.1  p95     29.9  queries 12 getData 2 (most records 20) index and row reads 825  free
+ajax: scope dag, value shared by 20 records                            uvtagma1011 1000 median     16.2  p95     24.3  queries 12 getData 2 (most records 20) index and row reads 741  used
+ajax: max 500, value held by 1 record in 4                             uvtagma1011 1000 median     29.1  p95     29.3  queries 12 getData 1 (most records 249) index and row reads 2322  free
+ajax: "with" and max 40, value held by 1 record in 2                   uvtagma1011 1000 median     22.7  p95     25.9  queries 12 getData 2 (most records 25) index and row reads 807  free
+ajax: value nobody holds, just after another save                      uvtagma1011 1000 median     82.1  p95    211.0  queries 20 getData 0 (most records 0) index and row reads 703  free
+ajax: 30 unique fields in one request, as a form opens                 uvtagma1011 1000 median    210.9  p95    886.0  queries 157 getData 0 (most records 0) index and row reads 1831  batch
+page load: the form with 6 rules                                       uvtagma1011 1000 median      7.6  p95      9.1  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: the form with 30 rules                                      uvtagma1011 1000 median     12.4  p95     21.0  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: a form with no rule                                         uvtagma1011 1000 median      2.6  p95      2.6  queries 1 getData 0 (most records 0) index and row reads 501  page
+save: the form with 6 rules, nothing changed                           uvtagma1011 1000 median    588.7  p95    781.5  queries 47 getData 6 (most records 249) index and row reads 3286  page
+save: the form with 30 rules                                           uvtagma1011 1000 median    683.8  p95    853.3  queries 167 getData 1 (most records 1) index and row reads 2030  page
+save: a form with no rule                                              uvtagma1011 1000 median      2.6  p95      2.7  queries 1 getData 0 (most records 0) index and row reads 501  page
+index off, ajax: value nobody holds                                    uvtagma1011 1000 median      5.9  p95     28.5  queries 4 getData 0 (most records 0) index and row reads 3504  free
+index off, ajax: "with", shared by 1 record in 50                      uvtagma1011 1000 median     13.5  p95     13.5  queries 4 getData 2 (most records 20) index and row reads 3672  free
+index off, ajax: max 500, value held by 1 record in 4                  uvtagma1011 1000 median     16.3  p95     17.7  queries 4 getData 1 (most records 249) index and row reads 4500  free
+index off, save: the form with 6 rules                                 uvtagma1011 1000 median     77.0  p95    133.0  queries 15 getData 6 (most records 249) index and row reads 20913  page
+== ma1011 10000 23:29:23
+ajax: value nobody holds                                               uvtagma1011 10000 median      7.3  p95    739.9  queries 9 getData 0 (most records 0) index and row reads 543  free
+ajax: value another record holds                                       uvtagma1011 10000 median     21.7  p95    448.7  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: the same, person in a group                                      uvtagma1011 10000 median     29.0  p95     35.3  queries 11 getData 1 (most records 1) index and row reads 56  used
+ajax: integer, by value                                                uvtagma1011 10000 median     13.5  p95     47.3  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: "with" two fields, the tagged value shared by 1 record in 50     uvtagma1011 10000 median     43.8  p95     91.2  queries 11 getData 2 (most records 200) index and row reads 2952  free
+ajax: scope dag, value shared by 20 records                            uvtagma1011 10000 median     44.3  p95     52.8  queries 11 getData 2 (most records 20) index and row reads 708  used
+ajax: max 500, value held by 1 record in 4                             uvtagma1011 10000 median     28.7  p95    400.5  queries 12 getData 1 (most records 517) index and row reads 4161  used
+ajax: "with" and max 40, value held by 1 record in 2                   uvtagma1011 10000 median     33.7  p95     54.9  queries 11 getData 2 (most records 57) index and row reads 1061  used
+ajax: value nobody holds, just after another save                      uvtagma1011 10000 median    286.3  p95    356.1  queries 20 getData 0 (most records 0) index and row reads 670  free
+ajax: 30 unique fields in one request, as a form opens                 uvtagma1011 10000 median    282.3  p95    331.8  queries 157 getData 0 (most records 0) index and row reads 1799  batch
+page load: the form with 6 rules                                       uvtagma1011 10000 median     11.8  p95     13.0  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: the form with 30 rules                                      uvtagma1011 10000 median      5.7  p95      7.4  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: a form with no rule                                         uvtagma1011 10000 median      5.2  p95      9.0  queries 1 getData 0 (most records 0) index and row reads 501  page
+save: the form with 6 rules, nothing changed                           uvtagma1011 10000 median    157.8  p95    166.6  queries 48 getData 6 (most records 517) index and row reads 7519  page
+save: the form with 30 rules                                           uvtagma1011 10000 median    360.8  p95   2949.0  queries 167 getData 1 (most records 1) index and row reads 1998  page
+save: a form with no rule                                              uvtagma1011 10000 median      2.4  p95      2.8  queries 1 getData 0 (most records 0) index and row reads 501  page
+index off, ajax: value nobody holds                                    uvtagma1011 10000 median     98.7  p95    930.6  queries 4 getData 0 (most records 0) index and row reads 30504  free
+index off, ajax: "with", shared by 1 record in 50                      uvtagma1011 10000 median     83.8  p95    196.1  queries 4 getData 2 (most records 200) index and row reads 32112  free
+index off, ajax: max 500, value held by 1 record in 4                  uvtagma1011 10000 median     65.8  p95    298.4  queries 4 getData 1 (most records 516) index and row reads 32568  used
+index off, save: the form with 6 rules                                 uvtagma1011 10000 median    482.7  p95    497.7  queries 24 getData 6 (most records 516) index and row reads 194610  page
+== ma1011 100000 23:29:42
+ajax: value nobody holds                                               uvtagma1011 100000 median     14.9  p95    451.3  queries 9 getData 0 (most records 0) index and row reads 543  free
+ajax: value another record holds                                       uvtagma1011 100000 median     16.5  p95     28.2  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: the same, person in a group                                      uvtagma1011 100000 median     20.7  p95     62.6  queries 11 getData 1 (most records 1) index and row reads 56  used
+ajax: integer, by value                                                uvtagma1011 100000 median     13.8  p95     33.4  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: "with" two fields, the tagged value shared by 1 record in 50     uvtagma1011 100000 median    163.8  p95    911.3  queries 14 getData 2 (most records 2000) index and row reads 24552  free
+ajax: scope dag, value shared by 20 records                            uvtagma1011 100000 median     30.9  p95     38.6  queries 11 getData 2 (most records 20) index and row reads 708  used
+ajax: max 500, value held by 1 record in 4                             uvtagma1011 100000 median     61.9  p95    122.5  queries 12 getData 1 (most records 517) index and row reads 4161  used
+ajax: "with" and max 40, value held by 1 record in 2                   uvtagma1011 100000 median     40.0  p95     42.2  queries 11 getData 2 (most records 57) index and row reads 1061  used
+ajax: value nobody holds, just after another save                      uvtagma1011 100000 median     73.9  p95    143.1  queries 20 getData 0 (most records 0) index and row reads 670  free
+ajax: 30 unique fields in one request, as a form opens                 uvtagma1011 100000 median    404.9  p95    462.3  queries 157 getData 0 (most records 0) index and row reads 1799  batch
+page load: the form with 6 rules                                       uvtagma1011 100000 median      5.0  p95     19.4  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: the form with 30 rules                                      uvtagma1011 100000 median      8.7  p95      9.4  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: a form with no rule                                         uvtagma1011 100000 median      4.5  p95     15.2  queries 1 getData 0 (most records 0) index and row reads 501  page
+save: the form with 6 rules, nothing changed                           uvtagma1011 100000 median    750.3  p95   2972.5  queries 51 getData 6 (most records 1999) index and row reads 29119  page
+save: the form with 30 rules                                           uvtagma1011 100000 median    298.6  p95    337.0  queries 167 getData 1 (most records 1) index and row reads 1998  page
+save: a form with no rule                                              uvtagma1011 100000 median      3.3  p95      3.4  queries 1 getData 0 (most records 0) index and row reads 501  page
+index off, ajax: value nobody holds                                    uvtagma1011 100000 median     62.5  p95    135.3  queries 3 getData 0 (most records 0) index and row reads 100504  unknown the lookup for this field is still being prepared
+index off, ajax: "with", shared by 1 record in 50                      uvtagma1011 100000 median     58.7  p95    178.1  queries 3 getData 1 (most records 1) index and row reads 100512  unknown the lookup for this field is still being prepared
+index off, ajax: max 500, value held by 1 record in 4                  uvtagma1011 100000 median     54.2  p95    188.4  queries 3 getData 0 (most records 0) index and row reads 100504  unknown the lookup for this field is still being prepared
+index off, save: the form with 6 rules                                 uvtagma1011 100000 median    284.8  p95    465.7  queries 8 getData 2 (most records 1) index and row reads 600544  page
+== ma1011 400000 23:30:05
+ajax: value nobody holds                                               uvtagma1011 400000 median     14.6  p95    182.6  queries 9 getData 0 (most records 0) index and row reads 543  free
+ajax: value another record holds                                       uvtagma1011 400000 median     41.6  p95    111.9  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: the same, person in a group                                      uvtagma1011 400000 median     32.7  p95     36.8  queries 11 getData 1 (most records 1) index and row reads 56  used
+ajax: integer, by value                                                uvtagma1011 400000 median     11.0  p95     36.8  queries 11 getData 1 (most records 1) index and row reads 552  used
+ajax: "with" two fields, the tagged value shared by 1 record in 50     uvtagma1011 400000 median    865.0  p95   1901.5  queries 26 getData 2 (most records 8000) index and row reads 96552  free
+ajax: scope dag, value shared by 20 records                            uvtagma1011 400000 median     35.1  p95    125.9  queries 11 getData 2 (most records 20) index and row reads 708  used
+ajax: max 500, value held by 1 record in 4                             uvtagma1011 400000 median     42.4  p95    408.3  queries 12 getData 1 (most records 517) index and row reads 4161  used
+ajax: "with" and max 40, value held by 1 record in 2                   uvtagma1011 400000 median     35.1  p95     44.2  queries 11 getData 2 (most records 57) index and row reads 1061  used
+ajax: value nobody holds, just after another save                      uvtagma1011 400000 median    139.8  p95    218.3  queries 20 getData 0 (most records 0) index and row reads 670  free
+ajax: 30 unique fields in one request, as a form opens                 uvtagma1011 400000 median    498.1  p95    514.7  queries 157 getData 0 (most records 0) index and row reads 1799  batch
+page load: the form with 6 rules                                       uvtagma1011 400000 median      4.7  p95      9.1  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: the form with 30 rules                                      uvtagma1011 400000 median      3.9  p95     15.4  queries 1 getData 1 (most records 1) index and row reads 505  page
+page load: a form with no rule                                         uvtagma1011 400000 median      4.6  p95      7.0  queries 1 getData 0 (most records 0) index and row reads 501  page
+save: the form with 6 rules, nothing changed                           uvtagma1011 400000 median   1457.1  p95   2424.4  queries 63 getData 6 (most records 7999) index and row reads 101119  page
+save: the form with 30 rules                                           uvtagma1011 400000 median    620.7  p95   3442.4  queries 167 getData 1 (most records 1) index and row reads 1998  page
+save: a form with no rule                                              uvtagma1011 400000 median      3.0  p95      6.7  queries 1 getData 0 (most records 0) index and row reads 501  page
+index off, ajax: value nobody holds                                    uvtagma1011 400000 median     48.8  p95    121.5  queries 3 getData 0 (most records 0) index and row reads 100504  unknown the lookup for this field is still being prepared
+index off, ajax: "with", shared by 1 record in 50                      uvtagma1011 400000 median     56.4  p95    109.3  queries 3 getData 1 (most records 1) index and row reads 100512  unknown the lookup for this field is still being prepared
+index off, ajax: max 500, value held by 1 record in 4                  uvtagma1011 400000 median     47.3  p95    293.7  queries 3 getData 0 (most records 0) index and row reads 100504  unknown the lookup for this field is still being prepared
+index off, save: the form with 6 rules                                 uvtagma1011 400000 median    555.5  p95   1080.5  queries 8 getData 2 (most records 1) index and row reads 600544  page
+DONE ma1011

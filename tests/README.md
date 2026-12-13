@@ -13,6 +13,13 @@ php  tests/pooled_php.php        # PHP pooled parser vs pooled_fixture.json
 node tests/risky_js.cjs         # JS risky-pattern heuristic vs risky_patterns.json
 php  tests/risky_php.php         # PHP risky-pattern heuristic + server behavior
 php  tests/annotation_php.php    # @UVALIDATE parser + shared rule validator (checkFragment)
+node tests/validate_messages_dom_js.cjs  # what @UVALIDATE says: survey words, an emptied box, a condition on another form, the named character, a long rack; and the press on Save whose button moves away (all tags)
+node tests/snapshot_note_dom_js.cjs      # every tag: what a failing rule says when its "when" was read from another form, that its save is not held, and what a respondent or a person who may not open that form reads
+php  tests/snapshot_note_php.php         # the field names the page gets for that sentence, for every tag and every kind of person
+php  tests/rights_validate_php.php       # @UVALIDATE for every kind of person: what the page is told, what a save logs, what a scan finds, with both ways REDCap writes a form level
+php  tests/rights_validate_algorithms_php.php  # the 14 check methods against IDs worked out from the standards (rights_validate_ids.tsv)
+node tests/rights_validate_algorithms_js.cjs   # the same IDs on the page; both take another file made by: python tests/rights_validate_algorithms.py 400 ids.tsv
+python tests/rights_validate_fuzz.py 200 1              # random @UVALIDATE rules and values (pages, seed): the page (rights_validate_engine.cjs) and the save audit (rights_validate_page.php) must agree
 php  tests/hook_php.php          # redcap_save_record audit path against a strict framework mock
 php  tests/faults_php.php        # caught exceptions are counted (Faults); no empty catch block in the shipped PHP
 php  tests/registry_php.php      # mode registry (php/modes.json): frozen maps, coverage, bad file
@@ -36,6 +43,9 @@ node tests/lookup_js.cjs          # the same comparison key, JS twin, same fixtu
 php  tests/lookup_edge_php.php    # @UVUNIQUE/@UVEXISTS edges: grammar, hostile values and timing ratios, a seeded random walk against an oracle in six ways of answering, the endpoints' limits
 node tests/lookup_edge_js.cjs     # the page's lookup keys against lookup_edge_fixture.json (620 hostile values)
 node tests/unique_dom_js.cjs      # @UVUNIQUE browser rule (transport, fail-open, cache, "also" message)
+node tests/lookup_answer_dom_js.cjs  # @UVUNIQUE/@UVEXISTS/@UVCONFIRM: an answer that comes while the mouse button is down, one older than 30 s asked again behind the old line, the words of the free line
+node tests/rights_unique_js.cjs   # @UVUNIQUE on the page for each kind of person the server answers differently
+node tests/rights_unique_steps.cjs  # @UVUNIQUE: elements looked up as a page opens, per change and per save, on forms of 50 and 500 fields
 node tests/lookup_save_hold_dom_js.cjs  # Save never asks the server; a lookup already on its way holds the save briefly with no dialog, then it goes on by itself
 node tests/quiet_ok_dom_js.cjs          # quiet mode ("quietOk"): a field that passes shows no line; problems show and block as before
 node tests/lookup_batch_dom_js.cjs      # the lookups a page asks as it opens go out as one request; a server without the action is asked field by field
@@ -111,10 +121,11 @@ node tests/save_guard_enter_dom_js.cjs  # save guard in front of REDCap's dataEn
 node tests/value_parity_dom_js.cjs      # browser half of value_parity_fixture.json (trim, non-ASCII, regex dialect, length)
 php  tests/value_parity_php.php         # server half of the same rows, plus browserTrim / jsLength / dialectSplits
 php  tests/required_pages_php.php       # @UVREQUIRED: branching logic in the audit and scan, multi-page survey conditions
-php  tests/unique_scope_php.php         # @UVUNIQUE: "dag" scope, "with" placement, throttle answer, new records, the data-table read, a value another group holds, the bound on whole-field reads, the survey budget and throttle; runs again without the table and through a fake value index
+php  tests/unique_scope_php.php         # @UVUNIQUE: "dag" scope, "with" placement, throttle answer, new records, the data-table read, a value another group holds, the bound on whole-field reads, the survey budget and throttle, double data entry, the note after a save, values over 1,024 bytes, text of several lines, the pages of a duplicate search, the limit and a record's own saved values; runs again without the table and through a fake value index
+php  tests/rights_unique_shared_php.php  # two findings of the 2026-12-12 test in code all tags share: a rule and its "when" on another repeating form, and a condition on a form the person may not open
 php  tests/unique_max_php.php           # @UVUNIQUE "max": parse, settings rows, branches and what the answer tells of them, the live count and its limits, the value index's pages, the stratum and chunks of the table read, records a group user's reads leave out, repeating entries, the save audit; runs again without the table and through a fake value index
 php  tests/unique_max_scan_php.php      # @UVUNIQUE "max" in the scan: groups over the cap, group shapes, a scan confined to one group, durable candidates, UniqueFinalizer, the store's cap column
-python tests/unique_max_mutations.py   # @UVUNIQUE "max": 132 mutations of the count, its limits and pages, the cron's ask-ahead of the fields rules look in, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap and schema version 11; each must fail its suite
+python tests/unique_max_mutations.py   # @UVUNIQUE: 158 mutations of the "max" count, its limits and pages, the cron's ask-ahead of the fields rules look in, the table read and its stratum, the records getData leaves out and a failed read of them, the repeat map, the answer, the branch a live check answers from and whom it answers, record scope, the scan cap, schema version 11, and each fix of the 2026-12-12 test; each must fail its suite
 php  tests/survey_shape_php.php         # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4); two dates or two times meet, and the unit a comparison names ("by day") fits both
 python tests/date_unit_mutations.py    # two dates or two times compared at the part both hold, or by the unit named ("by day"): 96 mutations of the reading on the server and the page, and of the configuration check
@@ -156,8 +167,9 @@ The pooled-field splitter is subtle (an optimal segmentation into verified
 members + junk), so its behavior is frozen: `gen_pooled_fixture.cjs` drives the
 **verified browser parser** over representative configs/inputs and records the
 output. `pooled_js.cjs` and `pooled_php.php` recompute those cases; the PHP port
-must reproduce the browser output byte-for-byte. Regenerate after a legitimate
-parser change:
+must reproduce the browser output byte-for-byte. The `separator:` cases hold that a
+comma, semicolon, tab, line break, space or `|` keeps two IDs apart (VALIDATE-1).
+Regenerate after a legitimate parser change:
 
 ```bash
 node tests/gen_pooled_fixture.cjs   # rewrites pooled_fixture.json; commit the diff
@@ -384,12 +396,18 @@ location's form, and the re-read finds instance 1 of a repeating instrument in
 `repeat_instances`. `temporal_integration_php.php` checks that saving an `also`
 field's form does not re-audit an extended rule. `missing_codes_php.php` checks
 that a code saved in an `also` field matches nothing. The SQL (the `lookup`
-column, discovery and emit) is in `tests/mysql/cases/uniqueness.php`.
+column, discovery and emit) is in `tests/mysql/cases/uniqueness.php`. The same file
+checks that the scan counts the entries `100--1`, `100--2` and `100` of a
+project with double data entry as one participant, and as three records in any
+other project.
 
 The live check and the save audit first ask the value index which records may
 hold the value (`Scan\LookupIndex`), confirm them against the data table
 (`Scan\FieldValues::recordsAmong`), and read the whole field from the data
 table when the index cannot answer (`Scan\FieldValues::recordsWhere`).
+Both go through the index a page at a time, 32 candidates first and up to 500
+later, and tell the groups or combined values of the candidates apart from the
+data table before any record is built.
 `unique_scope_php.php` answers those reads from its `REDCap::$data` and runs
 every check three times: with the table, in a second process (`--no-table`)
 without it, where the export answers instead, and in a third (`--index`) with
@@ -485,10 +503,14 @@ plain build past `BUILD_STALE` is kept current; a rebuild under another spec
 marks the field, then deletes keys while the field does not answer, clearing
 a key an older generation left; and a lookup that finds a new spec for a
 field too large for it raises the generation and ends the old build.
-`tests/lookup_index_mutations.py` applies 53 mutations of the value index,
-`want()`, and the cron and key code around them to a copy (the 47 of the SQL
-against the server UV_DB_HOST names, cases `lookup_index` and two short runs of
-`lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
+A text saved with CR LF is found by the LF text the page sends, also in entries
+whose keys 2.6 and before wrote from the CR LF text. The daily look
+(`LookupIndex::verify`) leaves an entry with its keys alone, resets one whose
+keys are gone, and goes on where a run out of time stopped.
+`tests/lookup_index_mutations.py` applies 61 mutations of the value index,
+`want()`, and the cron and key code around them to a copy (the 55 of the SQL
+against the server UV_DB_HOST names, cases `lookup_index`, `uniqueness` and two
+short runs of `lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
 `--shard I/N` to split them over two), and every one must fail its suite.
 `tests/scan_cron_php.php` checks the cron's declaration, that its off switch
 stops it before any statement, that it reads each project's rules before it
@@ -520,7 +542,7 @@ index, a fake index that also names stale and padded records, one that
 answers nothing, one that pages strangers, and without the data table, and
 each answer must be the one an oracle gives that reads the records one by
 one (`--seeds=N --steps=N`, 6 and 100 by default). And the endpoints' limits:
-1,024 bytes counted in bytes whatever the characters, 8 values, values that
+65,535 bytes counted in bytes whatever the characters, 8 values, values that
 are not strings, `max` at its edges and above the live limit, and what a count
 or a lookup reads among 3,000 holders.
 `tests/lookup_edge_mutations.py` applies 32 mutations the suite must kill,
@@ -532,7 +554,7 @@ faults the walk's oracle catches (a saved Missing Data
 Code counted as a duplicate, the record being checked not left out, a "dag"
 rule comparing every group, a blank "with" part matching any value, a code
 counted toward `max`, `max` full one holder late, a Missing Data Code typed
-looked up as a value, the 1,024-byte limit counted in characters or one byte
+looked up as a value, the 65,535-byte limit counted in characters or one byte
 over).
 
 A condition compares two dates, with a time or without, at the part both hold, and two

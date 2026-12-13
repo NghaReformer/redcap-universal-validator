@@ -199,7 +199,7 @@ const JSMO = 'EMStub.UV';
   stub.next = { used: false, record: null };
   pid.value = 'FRESH1';
   pid.fire('change');
-  check('free: green note', /Not used before/.test(msg.innerHTML));
+  check('free: green note', /No other record holds this value/.test(msg.innerHTML));
   ev = submitEv(); env.doc.fire('submit', ev);
   check('free: save allowed', ev._prevented === false);
   check('free: a fresh cached "free" is not asked again', stub.calls.length === 2);
@@ -210,7 +210,7 @@ const JSMO = 'EMStub.UV';
   ev = submitEv(); env.doc.fire('submit', ev);
   check('free: an older "free" lets the save through at once, and Save asks nothing',
     stub.calls.length === 2 && ev._prevented === false && noWaitDialog(env)
-    && /Not used before/.test(msg.innerHTML));
+    && /No other record holds this value/.test(msg.innerHTML));
   // Changing the field asks: that is when the page learns of it.
   pid.value = 'FRESH2';
   pid.fire('change');
@@ -300,7 +300,7 @@ const JSMO = 'EMStub.UV';
   stub.next = { used: false, record: null, max: 40 };
   pid.value = 'M-2'; pid.fire('change');
   check('max free: fewer than 40 other records hold the value', /Fewer than 40 other records hold this value\.$/.test(msg.innerHTML)
-    && !/Not used before/.test(msg.innerHTML));
+    && !/No other record holds this value/.test(msg.innerHTML));
   ev = submitEv(); env.doc.fire('submit', ev);
   check('max free: the save goes through', ev._prevented === false);
   // A record or a field in the answer is not shown under "max".
@@ -322,8 +322,8 @@ const JSMO = 'EMStub.UV';
   check('max with "with": the site still travels', stub.calls[0].payload.values.site === '2');
   stub.next = { used: false, record: null, max: 3 };
   site.value = '1'; site.fire('change');
-  check('max with "with": the free note is the same as without it',
-    /Fewer than 3 other records hold this value\.$/.test(uMsg(env, 'spec').innerHTML));
+  check('max with "with": the free note speaks of the combination too',
+    /Fewer than 3 other records hold this combination\.$/.test(uMsg(env, 'spec').innerHTML));
 }
 {
   // The rule's own message wins over the sentence.
@@ -347,7 +347,7 @@ const JSMO = 'EMStub.UV';
       /This value is already recorded \(record <b>7<\/b>\)\.$/.test(uMsg(env, 'pid').innerHTML));
     stub.next = { used: false, record: null };
     pid.value = 'O-2'; pid.fire('change');
-    check('max ' + label + ': free keeps "Not used before"', /Not used before\.$/.test(uMsg(env, 'pid').innerHTML));
+    check('max ' + label + ': free keeps "No other record holds this value"', /No other record holds this value\.$/.test(uMsg(env, 'pid').innerHTML));
   }
   const stub = makeTransportStub();
   const pid = makeEl('input'); pid.name = 'pid'; pid.value = 'O-3';
@@ -528,7 +528,7 @@ const JSMO = 'EMStub.UV';
   stub.next = { used: false, record: null };
   pid.value = 'TH3'; pid.fire('change');
   ev = submitEv(); env.doc.fire('submit', ev);
-  check('throttled: a free value saves', ev._prevented === false && /Not used before/.test(msg.innerHTML));
+  check('throttled: a free value saves', ev._prevented === false && /No other record holds this value/.test(msg.innerHTML));
 }
 {
   // Any other answer the server cannot give fails open: it names its reason,
@@ -552,7 +552,7 @@ const JSMO = 'EMStub.UV';
   check('unknown: the reason is escaped', /\(&lt;img src=x&gt;\)/.test(msg.innerHTML) && !/<img/.test(msg.innerHTML));
   stub.next = { used: false, record: null };
   pid.value = 'UK3'; pid.fire('change');
-  check('unknown: a later answer replaces the notice', /Not used before/.test(msg.innerHTML));
+  check('unknown: a later answer replaces the notice', /No other record holds this value/.test(msg.innerHTML));
 }
 {
   // A throttled rule that cannot block is never held.
@@ -672,9 +672,9 @@ const JSMO = 'EMStub.UV';
   pending[0]({ used: false, record: null });
   pid.value = 'B-1'; pid.fire('change');
   pid.value = 'A-1'; pid.fire('change');
-  check('cache hit: A is answered without asking again', calls.length === 2 && /Not used before/.test(uMsg(env, 'pid').innerHTML));
+  check('cache hit: A is answered without asking again', calls.length === 2 && /No other record holds this value/.test(uMsg(env, 'pid').innerHTML));
   pending[1]({ used: true, record: null });
-  check('cache hit: a late reply for B is dropped', /Not used before/.test(uMsg(env, 'pid').innerHTML));
+  check('cache hit: a late reply for B is dropped', /No other record holds this value/.test(uMsg(env, 'pid').innerHTML));
   const ev = submitEv(); env.doc.fire('submit', ev);
   check('cache hit: ...and the save goes through', ev._prevented === false);
 }
@@ -693,7 +693,7 @@ const JSMO = 'EMStub.UV';
   stub.next = { used: false, record: null };
   pid.value = 'SECOND';
   pid.fire('change');
-  check('latest request renders', /Not used before/.test(uMsg(env, 'pid').innerHTML));
+  check('latest request renders', /No other record holds this value/.test(uMsg(env, 'pid').innerHTML));
   check('two requests were made', stub.calls.length === 2);
 }
 
