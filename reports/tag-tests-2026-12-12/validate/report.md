@@ -75,8 +75,14 @@ page. The coordinating session chose it as the one shared fix and asked for two 
 - A checkbox or radio button pressed inside its label and released on the label's words is clicked by the browser, through the label.
   The module now leaves that press alone; its own click would have taken the tick away again.
 - The calendar picture of a date box counts as a button, and so does a picture with an `onclick` of its own.
+  REDCap 17.0.6 draws it as a bare `<img class="ui-datepicker-trigger">` on date, date-time and time fields (looked up on pid 170), and a click
+  given by a script opens the calendar there.
 
 Seen with real mouse clicks in the app's browser on a stand-in page: one click each for the checkbox, the radio button, the picture and Save.
+
+What was run on `152e479`: all 76 Node suites and 113 PHP suites of `tests/`, the Node ones also on `engine.min.js`, with 0 failures in the code.
+`exact_decimal_js.cjs` failed once on its time limit while the computer was busy and passed alone. On PHP 7.4 the 8 suites this change touches: 0 failures.
+The text anchors of the mutation runners still match (two of `confirm_mutations.py` were moved along); the runners themselves were not run, nor the database suites.
 
 A trial merge with `fix/choices-findings` (`119f6e8`) on 2026-12-13 has conflicts in `CHANGELOG.md`, in one line of
 `js/engine.js` (the message of `@UVCHOICES`: keep `staleText(V, stale)` and put `+ V.snapshotNote` after the closing bracket), in one list of names in `tests/walkers_php.php` (keep
