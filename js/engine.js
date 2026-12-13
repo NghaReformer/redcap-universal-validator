@@ -11209,14 +11209,15 @@ function QRIDExistsInit(QRID_CONFIG){
     function typing(){ for(var k in dirty){ if(Object.prototype.hasOwnProperty.call(dirty, k) && dirty[k]) return true; } return false; }
     /* No promise about later: when the reason is a blank "match" field the
        save has nothing to check either. */
-    function unknown(V, why){
+    function unknown(V, why, throttled){
       if(QRID_IS_SURVEY){ inert(); return; }
       styleMsg(msg, "warn");
       QRID_setModeState(input, "x", "warn");
       setGuard(false);
       setPending(false);
       msg.innerHTML = "&#9888; Could not check this value just now" +
-        (why ? " (" + QRID_escapeHtml(String(why)) + ")" : "") + ".";
+        (why ? " (" + QRID_escapeHtml(String(why)) + ")" : "") + "." +
+        (throttled ? " You can save the form. To have the value checked, open this field again in a minute." : "");
       if(dropStale(false)) msg.innerHTML += amberLine(STALE_NOTE);
     }
     /* What gives up the lookup now on its way, as for @UVUNIQUE. */
@@ -11297,6 +11298,12 @@ function QRIDExistsInit(QRID_CONFIG){
       }
       return "";
     }
+    /* A field as its form names it: the label in quotes, or the variable name
+       in brackets when the page shows none. */
+    function shownName(f){
+      var a = QRID_fieldAnchor(f), t = a ? QRID_fieldLabel(a.el, f) : f;
+      return t === f ? "[" + f + "]" : '"' + t + '"';
+    }
     function amberLine(text){ return '<div style="margin-top:4px;color:#7a5c00">&#9888; ' + QRID_escapeHtml(text) + "</div>"; }
     /* Whether the fields show the values of one of the entries a conflict
        answer lists (each: field here -> text, as the page shows it). */
@@ -11354,7 +11361,7 @@ function QRIDExistsInit(QRID_CONFIG){
              field it fills) left its own message: seq moved. */
           if(lost.length && seq === at){
             for(var lk = 0; lk < lost.length; lk++){
-              html += amberLine("The value to copy into [" + lost[lk] + "] is not offered on this page, so the field is left empty.");
+              html += amberLine("The value to copy into " + shownName(lost[lk]) + " is not offered on this page, so the field is left empty.");
             }
             msg.innerHTML = html;
           }
@@ -11382,7 +11389,7 @@ function QRIDExistsInit(QRID_CONFIG){
         }
         emptyOwned(quiet);
       } else {
-        unknown(V, resp.why);
+        unknown(V, resp.why, resp.throttled === true);
       }
     }
     /* The values a lookup for V sends, as the page holds them now: the value

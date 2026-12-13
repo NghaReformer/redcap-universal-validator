@@ -2922,7 +2922,9 @@ and a table made by the first lookup would be made inside a person's request.
   15 minutes, the post-save audit's *not checked* row says so.
 - **No request reads without a bound.** A field of more than 50,000 saved
   values is never read whole by a live lookup or by the post-save audit: with
-  no index answer they report *could not check* and *not checked*. A lookup
+  no index answer they report *could not check* and *not checked*. A
+  `@UVEXISTS` lookup with `match`, `where` or `return` reads at most 2,000 of
+  the records that hold the value. A lookup
   reads at most 500,000 positions of REDCap's log to bring a project's index
   up to date; a project further behind (no lookup for days on a busy server)
   gets no index answer until the cron has caught it up, which it does for up

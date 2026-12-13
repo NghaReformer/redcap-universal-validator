@@ -649,14 +649,16 @@ check('published in the namespace', (() => { const t = one('x'); const env = boo
   const env = boot([t.spec], t.cfg, t.stub);
   const msg = xMsg(env, 'spec');
   check('throttled + hard: says so, and promises no wait',
-    /Could not check this value just now \(too many checks in the last minute\)\.$/.test(msg.innerHTML) && !/save waits/.test(msg.innerHTML));
+    /Could not check this value just now \(too many checks in the last minute\)\. You can save the form\. To have the value checked, open this field again in a minute\.$/.test(msg.innerHTML) && !/save waits/.test(msg.innerHTML));
   const asked = t.stub.calls.length;
   check('throttled + hard: the save goes through', saved(env));
   check('throttled + hard: Save does not ask again', t.stub.calls.length === asked);
   check('throttled + hard: no dialog', env.win._alerts.length === 0);
+  t.spec.fire('blur');
+  check('throttled + hard: leaving the field again asks again, as the line says', t.stub.calls.length === asked + 1);
   t.stub.next = { state: 'not-found' };
   t.spec.value = 'SP-9'; t.spec.fire('change');
-  check('throttled + hard: the next value is asked, and a "not found" blocks', t.stub.calls.length === asked + 1 && !saved(env));
+  check('throttled + hard: the next value is asked, and a "not found" blocks', t.stub.calls.length === asked + 2 && !saved(env));
 }
 {
   const t = one('SP-1', {});

@@ -16517,7 +16517,9 @@ class UniversalValidator extends AbstractExternalModule
         // and no further than the answer needs (EXI-9): a site code 5,000
         // records hold was 5,000 records exported for a rule the first one
         // settles. A rule that copies values reads on until two entries
-        // disagree; a miss reads every candidate, a chunk in memory at a time.
+        // disagree, and a miss reads every candidate, up to
+        // EXISTS_CANDIDATES_MAX: past it the answer is "could not check"
+        // (EXISTS-11).
         $filtered = false;
         $beyond = false;
         $unseen = false;
@@ -16526,6 +16528,9 @@ class UniversalValidator extends AbstractExternalModule
         $read = 0;
         $plain = count($spec['target']) === 1 && $spec['where'] === null && !$spec['returns'];
         foreach (array_chunk($cands, self::EXISTS_CANDIDATE_CHUNK) as $chunk) {
+            if ($read >= self::EXISTS_CANDIDATES_MAX) {
+                return ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => self::EXISTS_CANDIDATES_WHY];
+            }
             $data = $this->dataWithGroups($params + ['records' => $chunk], $scope === 'dag' || $spec['judgeIn'] !== null);
             if (!is_array($data)) return ['state' => 'unknown', 'record' => null, 'dag' => null];
             $read += count($chunk);
@@ -16566,6 +16571,14 @@ class UniversalValidator extends AbstractExternalModule
 
     /** Records one getData call reads of the candidates the data table names (existsFromTable). */
     const EXISTS_CANDIDATE_CHUNK = 200;
+    /**
+     * The most candidates one lookup reads (existsFromTable). A site code 40,000
+     * records hold, under a "where" none of them meets, was 200 exports for one
+     * question and 200 more in the save hook: 3 to 30 seconds on 400,000 records.
+     */
+    const EXISTS_CANDIDATES_MAX = 2000;
+    /** Why a lookup is unknown when EXISTS_CANDIDATES_MAX of them settled nothing. */
+    const EXISTS_CANDIDATES_WHY = 'too many records hold this value to read them all for one answer';
     /** Candidates read looking for a holder in the caller's own group, once one outside it is known. */
     const EXISTS_PREFER_READS = 1000;
 

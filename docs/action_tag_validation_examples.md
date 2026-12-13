@@ -2515,7 +2515,9 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   and reaches the saved record when this record is saved again.
 - **The cost.** A lookup that copies values reads the records the value index
   or the data table names as holding the value, 200 at a time, and stops once
-  two entries disagree. A value saved nowhere reads no record. Where the data
+  two entries disagree. More than 2,000 records that all hold the same values
+  are not compared to the end: the answer is *could not check*, and nothing is
+  copied. A value saved nowhere reads no record. Where the data
   table cannot be read, it reads every saved value of the searched field and
   of the copied fields, because a narrowed read can miss an entry spelled
   another way. That read is kept for the rest of the request and the signed-in user:
@@ -2733,7 +2735,11 @@ this record.
   conditions hold" in the Issue column.
 - **The cost.** The `where` fields are read with the searched field, from the
   records the value index or the data table names as holding the value, 200
-  at a time; a value saved nowhere reads no record. Where the data table
+  at a time; a value saved nowhere reads no record. When 2,000 records that
+  hold the value have been read and none settles the answer, the lookup stops
+  with *could not check*, and the Validation scan decides. Put the field that
+  tells records apart in `in` (a specimen ID, not a site) and the site in
+  `match`. Where the data table
   cannot be read, a narrowed read names the candidate records and a second
   read of those records, with no filter logic, decides whether one passes,
   since the narrowed read may leave out rows `where` needs. A survey lookup
@@ -2780,6 +2786,10 @@ this record.
   before that read. With `"caseSensitive":true` only the exact ID is found. When the
   record-ID field is validated as an integer or number, IDs compare by value:
   `007` finds record `7`.
+- **Double Data Entry.** In a project with REDCap's Double Data Entry, REDCap
+  keeps the two entries of record 5 as `5--1` and `5--2` until a reviewer
+  merges them. `@UVEXISTS=record` looks for `5`, so it answers *not found*
+  until then. Use `"blockSave":"confirm"` or `"off"` there, never `"hard"`.
 - **Missing Data Codes.** A saved code is no value: `unk` typed here does not
   find `UNK` saved in the searched field.
 - **The record shown to staff.** When several entries match, the one in the

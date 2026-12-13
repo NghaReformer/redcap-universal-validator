@@ -581,6 +581,17 @@ function later(ms, fn) {
   check('...an entry whose codes are offered fills them again, without the line',
     f.snapshot() === '2|South|01-03-2026|7.5|1|3|--x' && !/not offered/.test(xMsg(env, 'spec').innerHTML));
 }
+// EXISTS-12: the line names the field as the form does, its text escaped.
+{
+  const f = form('SP-1');
+  f.site.setAttribute('aria-label', 'Site of the <b>lab</b>');
+  const stub = makeTransportStub();
+  stub.byValue = { 'SP-1': FOUND_1, 'SP-3': { state: 'found', record: null, values: { r_site: '3', r_date: '', r_dose: '', r_from: '', r_arm: '' } } };
+  const env = boot(f.list, { rules: [rule()] }, stub);
+  f.spec.value = 'SP-3'; f.spec.fire('change');
+  check('EXISTS-12: a code the page does not offer: the line gives the label of the field (got ' + xMsg(env, 'spec').innerHTML + ')',
+    xMsg(env, 'spec').innerHTML.indexOf('The value to copy into &quot;Site of the &lt;b&gt;lab&lt;/b&gt;&quot; is not offered on this page') >= 0);
+}
 // CHO-2: a radio code an @UVCHOICES filter hides is not offered either. Its
 // row is only hidden, so the page used to tick it; the save leaves it empty.
 {

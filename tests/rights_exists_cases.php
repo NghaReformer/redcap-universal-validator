@@ -982,7 +982,9 @@ if (part('a value many records hold')) {
         W::forget();
         W::save('1', 'result', ['w' => 'C1']);
         echo "     $n records hold the value: the answer is \"$a\"; records read through REDCap: $ask for the question, ", $count(), " for the save\n";
-        t("many holders: one question over $n records that hold the value reads at most 2,000 of them", 'P5', 'ajax', true, $ask <= 2000, 'tests/rights_exists_php.php (EXISTS-11; 2,000 is a limit chosen for this test, the guide gives none)');
-        t("many holders: one save over $n records that hold the value reads at most 2,000 of them", 'P5', 'save', true, $count() <= 2000, 'tests/rights_exists_php.php (EXISTS-11; 2,000 is a limit chosen for this test, the guide gives none)');
+        t("many holders: one question over $n records that hold the value reads at most 2,000 of them", 'P5', 'ajax', true, $ask <= 2000, 'docs (No request reads without a bound)');
+        // the save reads its own record too, a few times
+        t("many holders: one save over $n records that hold the value reads at most 2,000 of them", 'P5', 'save', true, $count() <= 2010, 'docs (No request reads without a bound)');
+        t("many holders: $n records hold the value: the answer", 'P5', 'ajax', $n === 400 ? 'not-found' : 'unknown: too many records hold this value to read them all for one answer', $a, 'docs (No request reads without a bound)');
     }
 }
