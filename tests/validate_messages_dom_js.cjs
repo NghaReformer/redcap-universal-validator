@@ -131,7 +131,7 @@ for (const [name, rule, value] of [['single', { idPattern: PATTERN }, GOOD], ['p
   const p = boot(far);
   const t = p.enter(BAD);
   check('the note names the field, when it was read, and that the save is not held',
-    /checked because of kind, read when this page was opened/.test(t) && /does not block saving/.test(t), t);
+    /checked because of kind and a value on another form, read when this page was opened/.test(t) && /does not block saving/.test(t), t);
   check('a good ID has no such note', !/does not block/.test(p.enter(GOOD)), p.msg());
   check('a respondent gets no such note', !/does not block/.test(boot(far, { survey: true }).enter(BAD)));
   const q = boot(Object.assign({}, POOL, { snapshotFields: ['kind'] }));
@@ -190,6 +190,21 @@ for (const [pattern, value, at] of [
   await press('a submit input too', 1, { tag: 'input', type: 'submit', move: down });
   await press('a press on the text inside the button', 1, { move: down, target: (p, b) => { const s = makeEl('span'); b.appendChild(s); return s; } });
   await press('released on the button: the browser clicks it, the module does not', 0, { move: down, on: (b) => b });
+  // The browser clicks the nearest element that holds the press and the release.
+  for (const type of ['checkbox', 'radio']) {
+    const wrap = (b, p) => { down(b); const l = makeEl('label'), s = makeEl('span'); l.appendChild(s); p.body.appendChild(l); l.appendChild(b); p.words = s; p.label = l; };
+    await press(`a ${type} in a label, released on its words: the label clicks it, the module does not`, 0, { tag: 'input', type, move: wrap, on: (b) => b.parentNode.children[0] });
+    await press(`a ${type} in a label, released on the label itself: the same`, 0, { tag: 'input', type, move: wrap, on: (b) => b.parentNode });
+    await press(`a ${type} in a label, released beside the label: the module clicks it`, 1, { tag: 'input', type, move: wrap });
+    await press(`a ${type} beside its label, released on the label: the module clicks it`, 1, { tag: 'input', type, move: down,
+      on: (b) => { const l = makeEl('label'); b.parentNode.appendChild(l); return l; } });
+  }
+  await press('a button in a link, released on the link: the browser clicks the link', 0, { on: (b) => b.parentNode,
+    move: (b, p) => { down(b); const a = makeEl('a'); p.body.appendChild(a); a.appendChild(b); } });
+  await press('released on another button: the pressed one is clicked', 1, { move: down, on: (b, under) => { const c = makeEl('button'); under.appendChild(c); return c; } });
+  await press("the calendar picture of a date box", 1, { tag: 'img', move: down, target: (p, b) => { b.setAttribute('class', 'ui-datepicker-trigger'); return b; } });
+  await press('a picture with an onclick of its own', 1, { tag: 'img', move: down, target: (p, b) => { b.onclick = () => {}; return b; } });
+  await press('any other picture is no button', 0, { tag: 'img', move: down, target: (p, b) => { b.setAttribute('class', 'not-ui-datepicker-trigger'); return b; } });
   await press('the button did not move: no click', 0, {});
   await press('the pointer was dragged off: no click', 0, { move: down, dx: 40 });
   await press('the right button: no click', 0, { move: down, button: 2 });

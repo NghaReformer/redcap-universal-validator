@@ -5388,15 +5388,26 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
    The person pressed the button, so the click is given to it: the pointer has
    not moved since the press, the button has, and the release is not on it. A
    person who changes their mind drags the pointer off the button, which is no
-   click here either. tests/lost_click_dom_js.cjs locks this. */
+   click here either. tests/validate_messages_dom_js.cjs (F) locks this.
+
+   The browser gives a press and a release on two elements to the nearest one
+   that holds both. Where that one is a button, a link or a label, or stands in
+   one, its click does the work: a checkbox pressed in its label and released
+   on the label's words is ticked by the label, and a second click would take
+   the tick away again. */
 var QRID_PRESS_SLOP = 8;                       /* pixels a hand may move between press and release */
 var QRID_PRESSABLE = { button: 1, a: 1, label: 1, summary: 1 };
 var QRID_PRESSABLE_INPUT = { button: 1, submit: 1, image: 1, reset: 1, radio: 1, checkbox: 1 };
+/* A picture that is a button: the calendar of a date box, which jQuery UI
+   draws as a bare image, and one with an onclick of its own. */
+function QRID_pressablePicture(t){
+  return typeof t.onclick === "function" || /(^|\s)ui-datepicker-trigger(\s|$)/.test(t.getAttribute("class") || "");
+}
 function QRID_pressable(t){
   for(; t && t.getAttribute; t = t.parentNode){
     var tag = (t.tagName || "").toLowerCase();
     if(QRID_PRESSABLE[tag] === 1 || (tag === "input" && QRID_PRESSABLE_INPUT[String(t.type || "").toLowerCase()] === 1)
-       || t.getAttribute("role") === "button") return t;
+       || t.getAttribute("role") === "button" || (tag === "img" && QRID_pressablePicture(t))) return t;
   }
   return null;
 }
@@ -5415,7 +5426,10 @@ function QRID_pressable(t){
     press = null;
     if(!p || !e || e.button !== 0) return;
     if(Math.abs(e.clientX - p.x) > QRID_PRESS_SLOP || Math.abs(e.clientY - p.y) > QRID_PRESS_SLOP) return;
-    if(p.el.contains && p.el.contains(e.target)) return;              /* released on it: the browser clicks it */
+    /* the element the browser clicks: p.el itself, or the nearest one that holds both */
+    var both = e.target;
+    while(both && !(both.contains && both.contains(p.el))) both = both.parentNode;
+    if(QRID_pressable(both)) return;
     var now = top(p.el);
     if(Math.abs(now.x - p.at.x) < 1 && Math.abs(now.y - p.at.y) < 1) return;
     if(!document.documentElement.contains(p.el) || p.el.disabled || !(p.el.offsetWidth || p.el.offsetHeight)) return;
@@ -5815,6 +5829,22 @@ function QRID_afterTyping(check){
     });
   };
 }
+/* The sentence a failing line gets when the rule rests on fields of other
+   forms, read when the page was opened: the rule is advisory then, whatever
+   its blockSave says, and the person can reload if the other form has changed
+   since (VALIDATE-8, REQUIRED-8, CONFIRM-7). how: what the fields did, as in
+   "compared against". fields: their names, "" for one on a form this person
+   may not open (foldRuleConditions, $named). Nothing for a respondent.
+   @UVASSERT, @UVWINDOW, @UVRANGE and @UVDELTA say how they used the fields;
+   the other modes take the variant's snapshotNote (QRID_buildVariants). */
+function QRID_snapshotNote(how, fields){
+  if(QRID_IS_SURVEY) return "";
+  var names = fields.filter(function(f){ return typeof f === "string" && f !== ""; });
+  var what = QRID_escapeHtml(names.join(", "));
+  if(names.length < fields.length) what += (what ? " and " : "") + "a value on another form";
+  return ' <span style="opacity:.8">(' + how + " " + what + ", read when this page was opened — reload if it has changed since." +
+    " This check does not block saving; it is re-checked after the save.)</span>";
+}
 function QRID_buildVariants(cfg, makeVariant){
   var variants = [], elseVariant = null;
   /* A rule deferred only because the page could not carry its data
@@ -5838,8 +5868,11 @@ function QRID_buildVariants(cfg, makeVariant){
        a form this viewer may not read); the post-save audit reads the saved
        values and does check it (TemporalRules::compile). */
     v.checkedOnSave = v.checkedOnSave === true || input.deferredChecked === true || cfg.deferredChecked === true;
-    if(input.deferred || (input.snapshotFields && input.snapshotFields.length)
-        || (cfg.snapshotFields && cfg.snapshotFields.length)) v.blockSave = "off";
+    var snap = (input.snapshotFields && input.snapshotFields.length) ? input.snapshotFields
+      : (cfg.snapshotFields && cfg.snapshotFields.length) ? cfg.snapshotFields : null;
+    if(input.deferred || snap) v.blockSave = "off";
+    /* what a failing line of a mode with no sentence of its own adds */
+    v.snapshotNote = snap ? QRID_snapshotNote(v.snapshotHow || "checked because of", snap) : "";
     var g = groupKey && input[groupKey] != null ? String(input[groupKey]) : "";
     v.group = g;
     if(!seenGroup[g]){ seenGroup[g] = true; groups.push(g); }
@@ -6006,19 +6039,7 @@ function QRID_clearCheckMsg(msg, input){
   msg.innerHTML = "";
   QRID_setModeState(input, "check", null);
 }
-/* What a failed @UVALIDATE check adds when its "when" was settled on the
-   server from fields of other forms: the rule is advisory then, whatever its
-   blockSave says, and the person can reload if the other form has changed
-   since (VALIDATE-8). The sentence @UVASSERT has. Nothing for a respondent.
-   cfg is the branch that applies, rule the whole rule: either can name them. */
-function QRID_gateSnapshotNote(cfg, rule){
-  var f = cfg.snapshotFields && cfg.snapshotFields.length ? cfg.snapshotFields : rule.snapshotFields;
-  if(QRID_IS_SURVEY || !f || !f.length) return "";
-  f = f.filter(function(x){ return typeof x === "string" && x !== ""; });
-  return ' <span style="opacity:.8">(checked because of ' + (f.length ? QRID_escapeHtml(f.join(", ")) : "a value on another form") +
-    ", read when this page was opened &mdash; reload if it has changed since." +
-    " This check does not block saving; it is re-checked after the save.)</span>";
-}
+
 function QRIDSingleInit(QRID_CONFIG){
 
   function styleMsg(el, kind){   /* kind: true=ok, false=bad, "info"=typing, "err"=config error */
@@ -6360,7 +6381,7 @@ function QRIDSingleInit(QRID_CONFIG){
   }
   /* optional "when" condition: null when absent (no behavior change) */
   var GATE = configError ? null : QRID_WHEN.gateFor(cfg.when, cfg.whenAst, QRID_BLANK_INERT, cfg.caseSensitive === true);
-  return { configError: configError, gate: GATE, blockSave: BLOCK, note: QRID_gateSnapshotNote(cfg, QRID_CONFIG),
+  return { configError: configError, gate: GATE, blockSave: BLOCK,
            verdict: QRID_IS_SURVEY ? function(v, isFinal){ return plain(verdict(v, isFinal)); } : verdict,
            when: (typeof cfg.when === "string" && cfg.when !== "") ? cfg.when : null,
            mode: { check: CHECK_MODE, regexOnly: REGEX_ONLY, guidance: ANY_ATOMS,
@@ -6408,7 +6429,7 @@ function QRIDSingleInit(QRID_CONFIG){
       if(v.length > QRID_MAX_SINGLE_LEN){
         styleMsg(msg, false);
         msg.innerHTML = QRID_IS_SURVEY ? "&#10007; This entry is too long."
-          : "&#10007; This value is too long for an ID: it has more than " + QRID_MAX_SINGLE_LEN + " characters." + V.note;
+          : "&#10007; This value is too long for an ID: it has more than " + QRID_MAX_SINGLE_LEN + " characters." + V.snapshotNote;
         QRID_setModeState(input, "check", "bad"); input.__qridInvalid = true;
         QRID_setModeState(input, "check", "bad");
         return;
@@ -6419,7 +6440,7 @@ function QRIDSingleInit(QRID_CONFIG){
                           : (r.ok === "info") ? "info" : "bad");
       input.__qridInvalid = (r.ok !== true);          /* "info" (still typing) also blocks a save */
       QRID_setModeState(input, "check", (r.ok === true) ? "ok" : ((r.ok === "info") ? "info" : "bad"));    /* "info" is not announced as an error yet */
-      msg.innerHTML = r.html + (r.ok === false ? V.note : "");
+      msg.innerHTML = r.html + (r.ok === false ? V.snapshotNote : "");
     }
     var debounced = QRID_debounced(function(){ check(false); });
     input.addEventListener("input", debounced);
@@ -6678,10 +6699,7 @@ function QRIDConstraintInit(QRID_CONFIG){
       }
       /* Survey respondents get no field names or technical detail, as elsewhere. */
       if(!ok && V.snapshot && !QRID_IS_SURVEY){
-        base += ' <span style="opacity:.8">(compared against ' +
-          QRID_escapeHtml(V.snapshot.join(", ")) +
-          ", read when this page was opened — reload if it has changed since." +
-          " This check does not block saving; it is re-checked after the save.)</span>";
+        base += QRID_snapshotNote("compared against", V.snapshot);
       }
       msg.innerHTML = ok ? "&#10003; OK." : "&#10007; " + base;
     }
@@ -7101,10 +7119,7 @@ function QRIDWindowInit(QRID_CONFIG){
          not block: named by what read it, the "from" date or the condition
          that decides whether the rule applies (snapshotGate). */
       if(!ok && V.snapshot && !QRID_IS_SURVEY && (!clockHit || V.snapshotGate)){
-        base += ' <span style="opacity:.8">(' + (V.snapshotGate ? "based on " : "counted from ") +
-          QRID_escapeHtml(V.snapshot.join(", ")) +
-          ", read when this page was opened — reload if it has changed since." +
-          " This check does not block saving; it is re-checked after the save.)</span>";
+        base += QRID_snapshotNote(V.snapshotGate ? "based on" : "counted from", V.snapshot);
       }
       var note = (V.notFutureOff && !QRID_IS_SURVEY)
         ? ' <span style="opacity:.8">(' + QRID_escapeHtml(V.notFutureOff.join(" ")) + " Only the window is checked.)</span>" : "";
@@ -8394,10 +8409,7 @@ function QRIDRangeInit(QRID_CONFIG){
         /* A growth rule's saved values are its inputs (sex, dates, age, length),
            not a choice of limits; when a saved value also chose the branch
            (snapshotGate), the note says "based on", as @UVWINDOW does. */
-        base += ' <span style="opacity:.8">(' + (V.growth ? (V.snapshotGate ? "based on " : "worked out with ") : "limits chosen from ") +
-          QRID_escapeHtml(V.snapshot.join(", ")) +
-          ", read when this page was opened — reload if it has changed since." +
-          " This check does not block saving; it is re-checked after the save.)</span>";
+        base += QRID_snapshotNote(V.growth ? (V.snapshotGate ? "based on" : "worked out with") : "limits chosen from", V.snapshot);
       }
       return { kind: r.tier === "soft" ? "warn" : "bad", html: base, block: blockFor(V, r.tier, r.reason) };
     }
@@ -8761,10 +8773,7 @@ function QRIDDeltaInit(QRID_CONFIG){
       if(r.verdict !== "up" && r.verdict !== "down") return { kind: "none" };
       var base = describe(V, r);
       if(V.snapshot && !QRID_IS_SURVEY){
-        base += ' <span style="opacity:.8">(' + (V.snapshotGate ? "based on " : "compared with ") +
-          QRID_escapeHtml(V.snapshot.join(", ")) +
-          ", read when this page was opened — reload if it has changed since." +
-          " This check does not block saving; it is re-checked after the save.)</span>";
+        base += QRID_snapshotNote(V.snapshotGate ? "based on" : "compared with", V.snapshot);
       } else if(V.extended && !QRID_IS_SURVEY){
         base += ' <span style="opacity:.8">(This check does not block saving; it is re-checked after the save.)</span>';
       }
@@ -9711,17 +9720,17 @@ function QRIDConfirmInit(QRID_CONFIG){
       }
       if(verdict === "missing"){
         QRID_setModeState(input, "v", null);
-        said = line("info", QRID_escapeHtml(T.hint.replace("{label}", function(){ return label(); })));
+        said = line("info", QRID_escapeHtml(T.hint.replace("{label}", function(){ return label(); })) + V.snapshotNote);
         return;
       }
       if(firstBlank){
         QRID_setModeState(input, "v", null);
-        said = line("info", QRID_escapeHtml(T.noFirst.replace("{label}", function(){ return label(); })));
+        said = line("info", QRID_escapeHtml(T.noFirst.replace("{label}", function(){ return label(); })) + V.snapshotNote);
         return;
       }
       QRID_setModeState(input, "v", "bad");
       said = line("bad", "&#10007; " + (V.message ? QRID_ruleHtml(V, "message") : QRID_escapeHtml(T.differ))
-        + (misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : ""));
+        + (misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : "") + V.snapshotNote);
     }
     /* Paste, drop and the browser's other insertions of text the person did
        not type are refused while the rule refuses paste (pastePolicy) and the
@@ -9964,7 +9973,7 @@ function QRIDRequiredInit(QRID_CONFIG){
       QRID_setModeState(input, "r", "bad");
       setGuard(true, V.blockSave);
       msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
-        : "This field must not be left blank" + (V.when && !QRID_IS_SURVEY ? " while: " + QRID_escapeHtml(V.when) : "") + ".");
+        : "This field must not be left blank" + (V.when && !QRID_IS_SURVEY ? " while: " + QRID_escapeHtml(V.when) : "") + ".") + V.snapshotNote;
     }
     var debounced = QRID_debounced(function(){ check(); });
     if(input.addEventListener){
@@ -10570,7 +10579,7 @@ function QRIDChoiceFilterInit(QRID_CONFIG){
       msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
         : "The selected choice is no longer available" +
           (V.when && !QRID_IS_SURVEY ? " while: " + QRID_escapeHtml(V.when) : "") +
-          " — pick one of the choices shown (the current answer is kept until you do).");
+          " — pick one of the choices shown (the current answer is kept until you do).") + V.snapshotNote;
     }
     var debounced = QRID_debounced(function(){ check(); });
     if(input.addEventListener){
@@ -10798,6 +10807,8 @@ function QRIDUniqueInit(QRID_CONFIG){
              message: (typeof cfg.message === "string" && cfg.message !== "") ? cfg.message : "",
              i18n: (cfg.i18n && typeof cfg.i18n === "object") ? cfg.i18n : null,
              localAsts: cfg.uniqueRecordAsts || {},
+             /* "scope":"record" reads the record's other entries, not a condition */
+             snapshotHow: cfg.uniqueRecordAsts ? "compared against" : null,
              uniqueWith: (cfg.uniqueWith && cfg.uniqueWith.length) ? cfg.uniqueWith.slice() : [],
              /* "max": how many records may share the value (1: none may) */
              max: (typeof cfg.uniqueMax === "number" && cfg.uniqueMax > 1) ? Math.floor(cfg.uniqueMax) : 1,
@@ -10882,7 +10893,7 @@ function QRIDUniqueInit(QRID_CONFIG){
             : V.max > 1 ? "All " + V.max + " places for this " + (V.uniqueWith.length ? "combination" : "value") + " are taken."
             : "This value is already recorded" +
               (resp.field ? " in field <b>" + QRID_escapeHtml(String(resp.field)) + "</b>" : "") +
-              (resp.record ? " (record <b>" + QRID_escapeHtml(String(resp.record)) + "</b>)" : "") + ".");
+              (resp.record ? " (record <b>" + QRID_escapeHtml(String(resp.record)) + "</b>)" : "") + ".") + V.snapshotNote;
       } else {
         styleMsg(msg, true);
         QRID_setModeState(input, "q", "ok");
@@ -11346,10 +11357,10 @@ function QRIDExistsInit(QRID_CONFIG){
            The server says so to staff only; a survey gets the plain answer. */
         if(resp.filtered === true && !QRID_IS_SURVEY){
           msg.innerHTML = "&#10007; " + (V.whereMessage ? QRID_ruleHtml(V, "whereMessage")
-            : "This value is saved, but not in an entry that meets this rule's conditions.");
+            : "This value is saved, but not in an entry that meets this rule's conditions.") + V.snapshotNote;
         } else {
           msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
-            : "This value is not saved where it should be. Check it, or record it there first.");
+            : "This value is not saved where it should be. Check it, or record it there first.") + V.snapshotNote;
         }
         if(READ_ONLY && returnsOf(V).length){
           var none = {};
@@ -12000,7 +12011,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
   }
   /* optional "when" condition: null when absent (no behavior change) */
   var GATE = configError ? null : QRID_WHEN.gateFor(cfg.when, cfg.whenAst, QRID_BLANK_INERT, cfg.caseSensitive === true);
-  return { configError: configError, clean: clean, parse: parse, scanCap: SCAN_CAP, note: QRID_gateSnapshotNote(cfg, QRID_MULTI_CONFIG),
+  return { configError: configError, clean: clean, parse: parse, scanCap: SCAN_CAP,
            alts: ALTS,
            expectedIds: (cfg.expectedIds == null ? null : cfg.expectedIds),
            blockSave: BLOCK, gate: GATE,
@@ -12085,7 +12096,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
       msg.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
         "font-size:13px;font-family:inherit;border:1px solid #e0b4b0;background:#fbeceb;color:#c62828";
       msg.innerHTML = "&#10007; The IDs were not read: this box has more than " + V.scanCap +
-        " characters. Put fewer IDs in one box." + V.note;
+        " characters. Put fewer IDs in one box." + V.snapshotNote;
       QRID_setModeState(input, "check", "bad"); input.__qridInvalid = true;
       QRID_setModeState(input, "check", "bad");
       return;
@@ -12143,7 +12154,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
       okWord = "all verified &#10003;";
     }
     var html = "<b>" + ids.length + " ID" + (ids.length === 1 ? "" : "s") + " read" +
-      (ok ? " &mdash; " + okWord : " &mdash; " + esc(problems.join("; "))) + "</b>" + (ok ? "" : V.note) + "<br>";
+      (ok ? " &mdash; " + okWord : " &mdash; " + esc(problems.join("; "))) + "</b>" + (ok ? "" : V.snapshotNote) + "<br>";
     var occ = Object.create(null), chips = "", wrong = [];
     segs.forEach(function(x){
       if(x.type === "id"){

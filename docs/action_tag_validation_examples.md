@@ -168,8 +168,12 @@ number. See [The `when` condition language](#the-when-condition-language).
 
 **A `when` that reads another form makes the rule advisory.** The other form's value was
 read when the page opened and may have changed since, so the save is not held, whatever
-`blockSave` says. The message of an `@UVALIDATE` or `@UVASSERT` rule names the field it
-depended on and says so; the post-save audit checks the saved values.
+`blockSave` says. While the value fails, the message says so and names the field the rule
+depended on, as in "(checked because of `arm`, read when this page was opened — reload if
+it has changed since. This check does not block saving; it is re-checked after the
+save.)". A person who may not open the other form reads "a value on another form" in
+place of the name, and a survey respondent gets no such sentence. The post-save audit
+checks the saved values.
 
 **Arithmetic is opt-in.** With *Enable arithmetic in conditions* ticked in the
 project settings, a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
@@ -6110,7 +6114,9 @@ already (below), so the module refuses `"digits"` there.
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
 - `when`: the two entries are compared only while the condition holds. It
-  may not read either entry. Paste stays refused while it is false.
+  may not read either entry. Paste stays refused while it is false. A
+  condition that reads another form never holds the save, and the note under
+  the second field says so.
 - `message`: replaces the line "The two entries differ. Check the source and
   type the second one again." It may be a map of language ids to texts
   ([Level 4](#level-4--a-dose-with-the-note-in-two-languages)).
@@ -8241,7 +8247,7 @@ the counter.
 | `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
 | `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
 | `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and suggested text in the second field while the first holds a value, and autocomplete in both fields; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
-| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
+| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ; with a `when` that reads another form the save is never held |
 | `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
 | `caseSensitive` | boolean       | `false`      | Letter case counts |

@@ -1582,6 +1582,22 @@ foreach (['@UVALIDATE:verhoeff', '@UVALIDATE{"algorithm":"verhoeff"}', '@UVALIDA
         is_array($r) && count($r) === 1 && isset($r[0]['error']) && strpos($r[0]['error'], 'Write "="') !== false);
 }
 
+// CONFIRM-13: the same for every tag. "@UVCONFIRM([phone])" and
+// "@UVCONFIRM:[phone]" made no rule and no error.
+foreach (array_keys(\INSPIRE\UniversalValidator\ModeRegistry::tagMap()) as $tag) {
+    foreach (['([phone])', ':[phone]', '[phone]', '{"of":"[phone]"}', '"[phone]"'] as $value) {
+        $r = AnnotationRules::parseAllTags($tag . $value);
+        check('CONFIRM-13: a value without "=" is an error: ' . $tag . $value,
+            is_array($r) && count($r) === 1 && isset($r[0]['error']) && strpos($r[0]['error'], $tag . '="..." or ' . $tag . '={...}') !== false);
+    }
+    $bare = AnnotationRules::parseAllTags($tag);
+    foreach ([$tag . ', see the manual', $tag . '; see the manual', $tag . '.', '(' . $tag . ')'] as $text) {
+        check('CONFIRM-13: ' . $text . ' is read as the bare tag', $bare !== null && AnnotationRules::parseAllTags($text) === $bare);
+    }
+    check('CONFIRM-13: ' . $tag . 'X and ' . $tag . '_2 are other tags',
+        AnnotationRules::parseAllTags($tag . 'X=1') === null && AnnotationRules::parseAllTags($tag . '_2') === null);
+}
+
 // ---- VALIDATE-9, 10: what "algorithm" and a format hold is read or refused ----
 foreach (['{"algorithm":""}', '{"algorithm":" "}', '{"alternates":[{"pattern":"[0-9]{4}","algorithm":""}]}'] as $json) {
     $r = AnnotationRules::parseField('@UVALIDATE=' . $json);

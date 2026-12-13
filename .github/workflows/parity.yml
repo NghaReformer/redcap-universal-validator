@@ -31,6 +31,8 @@ jobs:
         run: |
           node tests/pooled_dom_js.cjs
           node tests/validate_messages_dom_js.cjs
+      - name: What a failing rule of every tag says when its condition was read from another form
+        run: node tests/snapshot_note_dom_js.cjs
       - name: JS risky-pattern heuristic
         run: node tests/risky_js.cjs
       - name: Every suite is named by a workflow, and no run step folds its lines into one command
@@ -318,6 +320,8 @@ jobs:
         run: php tests/when_fuzz_php.php
       - name: PHP @UVALIDATE annotation parser
         run: php tests/annotation_php.php
+      - name: PHP the fields a page names when a condition was read from another form, for every tag and every kind of person
+        run: php tests/snapshot_note_php.php
       - name: PHP @UVALIDATE for every kind of person (what the page is told, what a save logs, what a scan finds)
         run: php tests/rights_validate_php.php
       - name: "@UVALIDATE: the 14 check methods against formulas written from the standards, and random rules on the page and in the save audit"

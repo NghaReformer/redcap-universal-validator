@@ -339,8 +339,8 @@ class AnnotationRules
             if ($eq >= $len || $ann[$eq] !== '=') {
                 $next = $after < $len ? $ann[$after] : '';
                 $out[] = ['value' => '', 'error' => $inIf !== null || $next === '' || strpos(':({["\'', $next) === false ? $inIf
-                    : 'is followed by ' . ($next === '"' ? "'\"'" : '"' . $next . '"') . '. Write "=" between the tag and its value, e.g. '
-                        . $tag . '={"blockSave":"hard"}, or a space after a tag without a value.'];
+                    : 'is followed by ' . ($next === '"' ? "'\"'" : '"' . $next . '"') . '. Write "=" between the tag and its value: '
+                        . $tag . '="..." or ' . $tag . '={...}. Write a space after a tag without a value.'];
                 $offset = $after;
                 continue;
             }
