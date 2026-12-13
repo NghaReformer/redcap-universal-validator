@@ -1700,10 +1700,14 @@ trait ScanRuns
 
     /**
      * @var array what the records of the batch being scanned copy from
-     * (existsCopied): one read's key => ['nodes' => value key => [record =>
-     * getData node], or null for a value that is not compared], for one batch
+     * (existsCopied), one read's key => value key => [record => getData node],
+     * or null for a value that is not compared, or false for one not read
      */
     private $scanCopies = [];
+    /** @var array existsCopied's answers for the values of $scanCopies: [outcome or null, groups of the entries, filtered] */
+    private $scanCopied = [];
+    /** The most entries read for one batch; a value past it is said not to be compared, so a batch fits in memory. */
+    const SCAN_COPIES_MAX = 20000;
 
     /**
      * Read, for a whole batch of records ($nodes: record => getData node),
@@ -1713,7 +1717,7 @@ trait ScanRuns
      */
     public function prepareScanBatch(array $plan, $pid, array $nodes)
     {
-        $this->scanCopies = [];
+        $this->scanCopies = $this->scanCopied = [];
         foreach ($plan['live'] as $i => $r) {
             if (isset($plan['skip'][$i]) || ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'exists'
                     || !$this->returnsComparedByScan($r, $pid)) continue;
@@ -1773,16 +1777,17 @@ trait ScanRuns
         foreach ($field === '' ? [] : $want as $k => $v) {
             $recs = $this->existsCandidates($pid, $field, $v, $spec['fold'], $mark, $codes, $event, null, 'index');
             if ($recs === null) { $read = null; break; }
-            if (count($recs) > self::EXISTS_CANDIDATES_MAX) { $many[$k] = true; continue; }
+            if (count($recs) > self::EXISTS_CANDIDATES_MAX) { $many[$k] = null; continue; }
+            if (count($read) + count($recs) > self::SCAN_COPIES_MAX) { $many[$k] = false; continue; }
             foreach ($recs as $rec) $read[$rec] = true;
         }
         if ($read === null) {
             $recs = $this->wholeFieldRecords($pid, [$field], $event, function ($f, $v) use ($want, $keyOf, $codes) {
                 return isset($want[$keyOf($v)]) && !($codes && self::isMissingCode(Logic::lookupTrim($v), $codes));
             });
-            $read = $recs === null ? null : array_fill_keys($recs, true);
+            $read = $recs === null || count($recs) > self::SCAN_COPIES_MAX ? null : array_fill_keys($recs, true);
         }
-        foreach ($want as $k => $v) $this->scanCopies[$ck][$k] = ($read === null || $field === '') ? false : (isset($many[$k]) ? null : []);
+        foreach ($want as $k => $v) $this->scanCopies[$ck][$k] = ($read === null || $field === '') ? false : (array_key_exists($k, $many) ? $many[$k] : []);
         if (!$read || $field === '') return;
         $params = self::existsReadParams($pid, $spec);
         if ($isRecord) $params['fields'] = array_values(array_unique(array_merge([$field], $params['fields'])));
@@ -1844,15 +1849,24 @@ trait ScanRuns
             if ($spec['where'] !== null) $hit = self::recordWhereHit($spec, $ids, $nodes, $filtered);
             else $hit = $ids ? ['record' => (string) key($ids), 'dag' => reset($ids)] : null;
             $hits = $hit === null ? [] : [self::recordHitCopied($spec, $hit, $nodes[$hit['record']])];
+            $out = $hits ? self::existsReturnOutcome($hits, $spec['returns'], null) : null;
+            $groups = array_column($hits, 'dag');
         } else {
-            $hits = self::existsHitsIn($nodes, $spec, $scope, $group, $filtered);
+            // Records that look up the same value ask the same question: a site code judged 2,000 entries for each.
+            $mk = serialize([$ck, $spec['keys'], $spec['returns'], $scope === 'dag' ? [$group] : null,
+                $spec['where'] === null ? null : Logic::canonicalKey((string) $rule['existsWhere'], $spec['fold'])]);
+            if (!isset($this->scanCopied[$mk])) {
+                $hits = self::existsHitsIn($nodes, $spec, $scope, $group, $filtered);
+                $this->scanCopied[$mk] = [$hits ? self::existsReturnOutcome($hits, $spec['returns'], null) : null,
+                    array_values(array_unique(array_column($hits, 'dag'))), $filtered];
+            }
+            list($out, $groups, $filtered) = $this->scanCopied[$mk];
         }
-        if (!$hits) return self::existsFilteredMiss(['state' => 'not-found', 'record' => null, 'dag' => null], $filtered);
-        $out = self::existsReturnOutcome($hits, $spec['returns'], null);
-        if ($group !== null && $group !== false && !in_array($group, array_column($hits, 'dag'), true)) {
+        if ($out === null) return self::existsFilteredMiss(['state' => 'not-found', 'record' => null, 'dag' => null], $filtered);
+        if ($group !== null && $group !== false && !in_array($group, $groups, true)) {
             $options = isset($out['returnOptions']) ? $out['returnOptions'] : [$out['returned']];
             $options[] = array_fill_keys($spec['returns'], '');
-            $out = ['returnConflict' => count($hits), 'returnOptions' => $options];
+            $out = ['returnConflict' => count($options), 'returnOptions' => $options];
         }
         return ['state' => 'found', 'record' => null, 'dag' => null] + $out;
     }

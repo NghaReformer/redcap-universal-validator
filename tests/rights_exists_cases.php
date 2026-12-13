@@ -1000,6 +1000,19 @@ if (part('an import brings a value and no copied values')) {
     $see('a record ID: the date is another record\'s', ['r_ret' => '3', 'got_dob' => '1994-04-04', 'got_rec' => '3'], ['9 got_dob returned-stale'], 'P17', null, $rec(''));
     $see('a record ID under "where" that the record fails', ['r_ret' => '3', 'got_dob' => '1993-03-03', 'got_rec' => '3'], ['9 r_ret filtered', '9 got_dob returned-stale', '9 got_rec returned-stale'], 'P17', null, $rec('"where":"[hiv]=\'1\'",'));
 
+    // Two rules that read the same fields under another "where": each has its own answer.
+    $see('two rules, one value, "where" differs', ['r_ret' => 'S-3', 'got_dob' => '1993-03-03', 'r_mret' => 'S-3', 'got_m' => '1993-03-03'], ['9 r_mret filtered', '9 got_m returned-stale'], 'P17', null, function () {
+        foreach (['r_ret' => ['got_dob', '2'], 'r_mret' => ['got_m', '1']] as $f => $x) W::$p[149]['dict'][$f]['field_annotation'] = '@UVEXISTS={"in":"[spec]","where":"[hiv]=\'' . $x[1] . '\'","return":{"dob":"[' . $x[0] . ']"}}';
+    });
+    $dagRule = function () { W::$p[149]['dict']['r_ret']['field_annotation'] = '@UVEXISTS={"in":"[spec]","scope":"dag","return":{"dob":"[got_dob]"}}'; };
+    $see('"scope":"dag": the entry is in the record\'s group', ['r_ret' => 'S-3', 'got_dob' => '1994-04-04'], ['9 got_dob returned-stale'], 'P6', 7, $dagRule);
+    $see('"scope":"dag": the entry is in another group', ['r_ret' => 'S-2', 'got_dob' => '1992-02-02'], ['9 r_ret not-found', '9 got_dob returned-stale'], 'P6', 7, $dagRule);
+    // Two branches: the one that applies fills its field, the other's is emptied.
+    $see('two branches: the field of the one that does not apply', ['r_sex' => '1', 'r_ret' => 'S-3', 'got_dob' => '1993-03-03', 'got_m' => '1993-03-03'], ['9 got_m returned-stale'], 'P17', null, function () {
+        W::$p[149]['dict']['r_mret']['field_annotation'] = '';
+        W::$p[149]['dict']['r_ret']['field_annotation'] = '@UVEXISTS={"in":"[spec]","when":"[r_sex]=\'1\'","return":{"dob":"[got_dob]"}} @UVEXISTS={"in":"[spec]","when":"[r_sex]=\'2\'","return":{"dob":"[got_m]"}}';
+    });
+
     // The cost: a batch of 150 records, each with a specimen of its own.
     foreach (['fake', 'off'] as $index) {
         study(); W::$index = $index; $reader();
