@@ -62,10 +62,12 @@
                    "keeps its keys with \"\" as each value. conditionText: the text that replaces a condition (a refKeys entry of",
                    "kind cond with an ast) whose AST is sent, since the page evaluates the AST. A rule deferred as a whole",
                    "(deferred, not deferredOnSave) never reads its conditions: it sends conditionText with [\"const\", true]. A rule with a",
-                   "configError keeps only its type, its fields and configErrorText."],
+                   "configError keeps only its type, its fields and configErrorText. closedText: the same replacement on a staff",
+                   "form, for a condition that reads a form the person may not open (CHOICES-10)."],
       "drop": ["deferredWhy"],
       "presence": ["snapshotFields", "growthChartWhy"],
       "conditionText": "(condition)",
+      "closedText": "(an answer on a form you may not open)",
       "configErrorText": "this check is not set up correctly; the study team can see the details on the data entry form."
     },
     "partialSaveButtons": ["submit-btn-saveprevpage", "submit-btn-savereturnlater"]

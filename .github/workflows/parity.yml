@@ -81,7 +81,9 @@ jobs:
       - name: Quiet mode shows no line for a field that passes
         run: node tests/quiet_ok_dom_js.cjs
       - name: JS choices (@UVCHOICES) DOM contract (filter, stale-kept, fixture)
-        run: node tests/choices_dom_js.cjs
+        run: |
+          node tests/choices_dom_js.cjs
+          node tests/rights_choices_steps_js.cjs
       - name: JS window (@UVWINDOW) verdict vs fixture, its DOM contract (server clock, snapshot, midnight), and the page's glue vs the server's
         run: |
           node tests/window_js.cjs
@@ -322,6 +324,11 @@ jobs:
         run: php tests/messages_fixture_php.php
       - name: PHP @UVCHOICES choices parser + branching
         run: php tests/choices_php.php
+      - name: PHP @UVCHOICES for every kind of person, the 2026-12-12 findings, and the memory of a page
+        run: |
+          php tests/rights_choices_php.php
+          php tests/rights_choices_findings_php.php
+          php tests/rights_choices_memory_php.php
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
           php tests/window_php.php

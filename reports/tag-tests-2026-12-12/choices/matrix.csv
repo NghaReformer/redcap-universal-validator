@@ -1,0 +1,938 @@
+case,person,surface,expected,actual,result,evidence
+page configuration present,P1 administrator,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P1 administrator,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P1 administrator,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P1 administrator,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P1 administrator,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P1 administrator,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P1 administrator,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P1 administrator,page,listed,listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P1 administrator,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P1 administrator,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P1 administrator,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P2 administrator viewing as a user with no access to t_secret,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P2 administrator viewing as a user with no access to t_secret,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P2 administrator viewing as a user with no access to t_secret,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P2 administrator viewing as a user with no access to t_secret,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P2 administrator viewing as a user with no access to t_secret,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P2 administrator viewing as a user with no access to t_secret,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P2 administrator viewing as a user with no access to t_secret,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P2 administrator viewing as a user with no access to t_secret,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P2 administrator viewing as a user with no access to t_secret,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P2 administrator viewing as a user with no access to t_secret,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P2 administrator viewing as a user with no access to t_secret,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P3 design rights, no group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P3 design rights, no group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P3 design rights, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P3 design rights, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P3 design rights, no group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P3 design rights, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P3 design rights, no group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P3 design rights, no group",page,listed,listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P3 design rights, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P3 design rights, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P3 design rights, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P4 design rights, in a group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P4 design rights, in a group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P4 design rights, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P4 design rights, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P4 design rights, in a group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P4 design rights, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P4 design rights, in a group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P4 design rights, in a group",page,listed,listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P4 design rights, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P4 design rights, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P4 design rights, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P5 no design rights, no group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P5 no design rights, no group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P5 no design rights, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P5 no design rights, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P5 no design rights, no group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P5 no design rights, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P5 no design rights, no group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P5 no design rights, no group",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P5 no design rights, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P5 no design rights, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P5 no design rights, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P6 no design rights, in a group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P6 no design rights, in a group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P6 no design rights, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P6 no design rights, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P6 no design rights, in a group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P6 no design rights, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P6 no design rights, in a group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P6 no design rights, in a group",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P6 no design rights, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P6 no design rights, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P6 no design rights, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P7 role, no group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P7 role, no group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P7 role, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P7 role, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P7 role, no group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P7 role, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P7 role, no group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P7 role, no group",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P7 role, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P7 role, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P7 role, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P8 role, in a group",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P8 role, in a group",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P8 role, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P8 role, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P8 role, in a group",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P8 role, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P8 role, in a group",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P8 role, in a group",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P8 role, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P8 role, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P8 role, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P8 role that bars the form, whatever the old direct rights",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P8 role that bars the form, whatever the old direct rights",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P8 role that bars the form, whatever the old direct rights",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P8 role that bars the form, whatever the old direct rights",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P8 role that bars the form, whatever the old direct rights",page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P8 role that bars the form, whatever the old direct rights",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P8 role that bars the form, whatever the old direct rights",page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P8 role that bars the form, whatever the old direct rights",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P8 role that bars the form, whatever the old direct rights",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P8 role that bars the form, whatever the old direct rights",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P8 role that bars the form, whatever the old direct rights",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P9 several groups, North now",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P9 several groups, North now",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P9 several groups, North now",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P9 several groups, North now",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P9 several groups, North now",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P9 several groups, North now",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P9 several groups, North now",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P9 several groups, North now",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P9 several groups, North now",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P9 several groups, North now",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P9 several groups, North now",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P11 no access to t_secret (128),page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P11 no access to t_secret (128),page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P11 no access to t_secret (128),page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P11 no access to t_secret (128),page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P11 no access to t_secret (128),page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P11 no access to t_secret (128),page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P11 no access to t_secret (128),page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P11 no access to t_secret (128),page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P11 no access to t_secret (128),audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P11 no access to t_secret (128),audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P11 no access to t_secret (128),ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P11 read only on t_secret (129),page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P11 read only on t_secret (129),page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P11 read only on t_secret (129),page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P11 read only on t_secret (129),page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P11 read only on t_secret (129),page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P11 read only on t_secret (129),page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P11 read only on t_secret (129),page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P11 read only on t_secret (129),page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P11 read only on t_secret (129),audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P11 read only on t_secret (129),audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P11 read only on t_secret (129),ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P11 read only on t_main (129),page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P11 read only on t_main (129),page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P11 read only on t_main (129),page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P11 read only on t_main (129),page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P11 read only on t_main (129),page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P11 read only on t_main (129),page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P11 read only on t_main (129),page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P11 read only on t_main (129),page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P11 read only on t_main (129),audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P11 read only on t_main (129),audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P11 read only on t_main (129),ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P11 edit survey responses (138),page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P11 edit survey responses (138),page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P11 edit survey responses (138),page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P11 edit survey responses (138),page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P11 edit survey responses (138),page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P11 edit survey responses (138),page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P11 edit survey responses (138),page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P11 edit survey responses (138),page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P11 edit survey responses (138),audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P11 edit survey responses (138),audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P11 edit survey responses (138),ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P11 delete (146),page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P11 delete (146),page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P11 delete (146),page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P11 delete (146),page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P11 delete (146),page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P11 delete (146),page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P11 delete (146),page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P11 delete (146),page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P11 delete (146),audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P11 delete (146),audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P11 delete (146),ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P12 old levels, all forms",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P12 old levels, all forms",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P12 old levels, all forms",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P12 old levels, all forms",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P12 old levels, all forms",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P12 old levels, all forms",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, all forms",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P12 old levels, all forms",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P12 old levels, all forms",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P12 old levels, all forms",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, all forms",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P12 old levels, t_secret 0",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P12 old levels, t_secret 0",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P12 old levels, t_secret 0",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P12 old levels, t_secret 0",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P12 old levels, t_secret 0",page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P12 old levels, t_secret 0",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 0",page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P12 old levels, t_secret 0",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P12 old levels, t_secret 0",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P12 old levels, t_secret 0",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 0",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P12 old levels, t_secret 2",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P12 old levels, t_secret 2",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P12 old levels, t_secret 2",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P12 old levels, t_secret 2",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P12 old levels, t_secret 2",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P12 old levels, t_secret 2",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 2",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P12 old levels, t_secret 2",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P12 old levels, t_secret 2",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P12 old levels, t_secret 2",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 2",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P12 old levels, t_secret 3",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P12 old levels, t_secret 3",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P12 old levels, t_secret 3",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P12 old levels, t_secret 3",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P12 old levels, t_secret 3",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P12 old levels, t_secret 3",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 3",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P12 old levels, t_secret 3",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P12 old levels, t_secret 3",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P12 old levels, t_secret 3",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 3",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 new levels as whole numbers,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 new levels as whole numbers,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 new levels as whole numbers,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 new levels as whole numbers,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 new levels as whole numbers,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 new levels as whole numbers,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 new levels as whole numbers,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 new levels as whole numbers,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 new levels as whole numbers,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 new levels as whole numbers,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 new levels as whole numbers,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 new 136 = no access + 8,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 new 136 = no access + 8,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 new 136 = no access + 8,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 new 136 = no access + 8,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 new 136 = no access + 8,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 new 136 = no access + 8,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 new 136 = no access + 8,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 new 136 = no access + 8,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 new 136 = no access + 8,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 new 136 = no access + 8,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 new 136 = no access + 8,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P12 mixed, old edit and new none",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P12 mixed, old edit and new none",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P12 mixed, old edit and new none",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P12 mixed, old edit and new none",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P12 mixed, old edit and new none",page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P12 mixed, old edit and new none",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 mixed, old edit and new none",page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P12 mixed, old edit and new none",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P12 mixed, old edit and new none",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P12 mixed, old edit and new none",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 mixed, old edit and new none",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 unknown level 4,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 unknown level 4,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 unknown level 4,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 unknown level 4,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 unknown level 4,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 unknown level 4,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 unknown level 4,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 unknown level 4,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 unknown level 4,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 unknown level 4,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 unknown level 4,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 no entry for t_secret,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 no entry for t_secret,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 no entry for t_secret,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 no entry for t_secret,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 no entry for t_secret,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 no entry for t_secret,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 no entry for t_secret,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 no entry for t_secret,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 no entry for t_secret,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 no entry for t_secret,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 no entry for t_secret,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 empty array of forms,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 empty array of forms,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 empty array of forms,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 empty array of forms,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 empty array of forms,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 empty array of forms,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 empty array of forms,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 empty array of forms,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 empty array of forms,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 empty array of forms,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 empty array of forms,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P12 rights keyed by project,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P12 rights keyed by project,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P12 rights keyed by project,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P12 rights keyed by project,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P12 rights keyed by project,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P12 rights keyed by project,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P12 rights keyed by project,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P12 rights keyed by project,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P12 rights keyed by project,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P12 rights keyed by project,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P12 rights keyed by project,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P13 no export rights,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P13 no export rights,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P13 no export rights,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P13 no export rights,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P13 no export rights,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P13 no export rights,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P13 no export rights,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P13 no export rights,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P13 no export rights,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P13 no export rights,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P13 no export rights,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P13 de-identified export,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P13 de-identified export,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P13 de-identified export,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P13 de-identified export,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P13 de-identified export,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P13 de-identified export,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P13 de-identified export,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P13 de-identified export,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P13 de-identified export,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P13 de-identified export,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P13 de-identified export,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P13 identifiers removed,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P13 identifiers removed,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P13 identifiers removed,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P13 identifiers removed,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P13 identifiers removed,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P13 identifiers removed,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P13 identifiers removed,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P13 identifiers removed,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P13 identifiers removed,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P13 identifiers removed,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P13 identifiers removed,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,"P14 no create, rename or delete",page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,"P14 no create, rename or delete",page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,"P14 no create, rename or delete",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,"P14 no create, rename or delete",page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,"P14 no create, rename or delete",page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,"P14 no create, rename or delete",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P14 no create, rename or delete",page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,"P14 no create, rename or delete",page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,"P14 no create, rename or delete",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,"P14 no create, rename or delete",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P14 no create, rename or delete",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P14 form locked,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P14 form locked,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P14 form locked,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P14 form locked,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P14 form locked,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P14 form locked,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P14 form locked,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P14 form locked,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P14 form locked,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P14 form locked,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P14 form locked,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P15 expired person,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P15 expired person,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P15 expired person,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P15 expired person,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P15 expired person,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P15 expired person,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P15 expired person,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P15 expired person,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P15 expired person,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P15 expired person,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P15 expired person,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P15 removed from the project,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P15 removed from the project,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P15 removed from the project,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P15 removed from the project,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P15 removed from the project,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P15 removed from the project,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P15 removed from the project,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P15 removed from the project,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P15 removed from the project,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P15 removed from the project,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P15 removed from the project,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P15 rights cannot be read,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P15 rights cannot be read,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P15 rights cannot be read,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P15 rights cannot be read,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P15 rights cannot be read,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P15 rights cannot be read,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P15 rights cannot be read,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P15 rights cannot be read,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P15 rights cannot be read,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P15 rights cannot be read,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P15 rights cannot be read,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P15 user cannot be read,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P15 user cannot be read,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P15 user cannot be read,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P15 user cannot be read,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P15 user cannot be read,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P15 user cannot be read,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P15 user cannot be read,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P15 user cannot be read,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P15 user cannot be read,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P15 user cannot be read,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P15 user cannot be read,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P18 data entry person 1,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P18 data entry person 1,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P18 data entry person 1,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P18 data entry person 1,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P18 data entry person 1,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P18 data entry person 1,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P18 data entry person 1,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P18 data entry person 1,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P18 data entry person 1,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P18 data entry person 1,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P18 data entry person 1,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P18 data entry person 2,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P18 data entry person 2,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P18 data entry person 2,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P18 data entry person 2,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P18 data entry person 2,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P18 data entry person 2,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P18 data entry person 2,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P18 data entry person 2,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P18 data entry person 2,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P18 data entry person 2,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P18 data entry person 2,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P20 capitals,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P20 capitals,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P20 capitals,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P20 capitals,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P20 capitals,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P20 capitals,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P20 capitals,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P20 capitals,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P20 capitals,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P20 capitals,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P20 capitals,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P20 e-mail form,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P20 e-mail form,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P20 e-mail form,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P20 e-mail form,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P20 e-mail form,page,absent,absent,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P20 e-mail form,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P20 e-mail form,page,deferred,deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P20 e-mail form,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P20 e-mail form,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P20 e-mail form,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P20 e-mail form,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P20 accents,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P20 accents,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P20 accents,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P20 accents,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P20 accents,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P20 accents,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P20 accents,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P20 accents,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P20 accents,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P20 accents,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P20 accents,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+page configuration present,P20 all digits,page,a configuration,a configuration,pass,tests/rights_choices_php.php
+parent on this form: the filter is live and hard,P20 all digits,page,live,live,pass,tests/rights_choices_php.php
+parent on another form against a fixed value: settled on the server,P20 all digits,page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+off-page parent is advisory,P20 all digits,page,advisory,advisory,pass,tests/rights_choices_php.php
+the parent value is in the page only with rights to its form,P20 all digits,page,present,present,pass,tests/rights_choices_php.php
+the parent value is nowhere else in the page,P20 all digits,page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not",P20 all digits,page,not deferred,not deferred,pass,tests/rights_choices_php.php
+a set-up error of another form only for a designer,P20 all digits,page,not listed,not listed,pass,tests/rights_choices_php.php
+the audit logs each hidden choice saved,P20 all digits,audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+no audit error,P20 all digits,audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value",P20 all digits,ajax,nothing,nothing,pass,tests/rights_choices_php.php
+record in another group: the page carries no value of it,P10,page,absent,absent,pass,tests/rights_choices_php.php
+record in another group: the page tells nothing of its parent value,P10,page,no true branch,"[[""const"",false],[""const"",false],false]",pass,tests/rights_choices_php.php
+record in no group: the page carries no value of it,P10,page,absent,absent,pass,tests/rights_choices_php.php
+record in no group: the page tells nothing of its parent value,P10,page,no true branch,"[[""const"",false],[""const"",false],false]",pass,tests/rights_choices_php.php
+record moved to another group while the page is open: the save is audited,P10,audit,5,5,pass,tests/rights_choices_php.php
+"the same with a confined read: logged as not checked, never silent",P10,audit,an audit error,"0 findings, 1 errors",pass,tests/rights_choices_php.php
+survey: the saved value of a staff form is not in the page,"P16 respondent, nobody signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+survey: no field name of a staff form in the page,"P16 respondent, nobody signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+survey: the filter of this form is live,"P16 respondent, nobody signed in",survey,live,live,pass,tests/rights_choices_php.php
+survey save: audited like a form,"P16 respondent, nobody signed in",audit,5,5,pass,tests/rights_choices_php.php
+survey: the saved value of a staff form is not in the page,P16 respondent in a browser where an administrator is signed in,survey,absent,absent,pass,tests/rights_choices_php.php
+survey: no field name of a staff form in the page,P16 respondent in a browser where an administrator is signed in,survey,absent,absent,pass,tests/rights_choices_php.php
+survey: the filter of this form is live,P16 respondent in a browser where an administrator is signed in,survey,live,live,pass,tests/rights_choices_php.php
+survey save: audited like a form,P16 respondent in a browser where an administrator is signed in,audit,5,5,pass,tests/rights_choices_php.php
+survey page 2: the filter is settled from the saved answer of page 1,P16 multi-page,survey,"true,false","[[""const"",true],[""const"",false],false]",pass,tests/rights_choices_php.php
+survey page not told: the rule is deferred,P16 multi-page,survey,deferred,"[[""const"",true],[""const"",true],true]",pass,tests/rights_choices_php.php
+a write with no page and no form named is audited,"P17 API or import, nobody signed in",import,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+a write with no page and no form named is audited,P17 API user without rights to t_secret,import,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+the scan lists the five hidden choices,P17 a designer who is not an administrator,scan,5,"[""bed:hidden-choice"",""o_note:hidden-choice"",""reach:hidden-choice"",""region:hidden-choice"",""ward:hidden-choice""]",pass,tests/rights_choices_php.php
+the scan shows no saved value of the parent,P17 a designer who is not an administrator,scan,absent,absent,pass,tests/rights_choices_php.php
+the scan lists the five hidden choices,P17 an administrator,scan,5,"[""bed:hidden-choice"",""o_note:hidden-choice"",""reach:hidden-choice"",""region:hidden-choice"",""ward:hidden-choice""]",pass,tests/rights_choices_php.php
+the scan shows no saved value of the parent,P17 an administrator,scan,absent,absent,pass,tests/rights_choices_php.php
+the filter is on the page,P19 development,page,live,live,pass,tests/rights_choices_php.php
+the filter is on the page,P19 production,page,live,live,pass,tests/rights_choices_php.php
+the filter is on the page,P19 analysis/cleanup,page,live,live,pass,tests/rights_choices_php.php
+the filter is on the page,P19 completed,page,live,live,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights",P1 administrator,page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+parent in another event: the audit logs the hidden choice,P1 administrator,audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P5 no design rights, no group",page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+parent in another event: the audit logs the hidden choice,"P5 no design rights, no group",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights",P11 no access to t_secret (128),page,"[""const"",true], not deferred","[""const"",true], not deferred",pass,tests/rights_choices_php.php
+parent in another event: the audit logs the hidden choice,P11 no access to t_secret (128),audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P12 old levels, t_secret 0",page,"[""const"",true], not deferred","[""const"",true], not deferred",pass,tests/rights_choices_php.php
+parent in another event: the audit logs the hidden choice,"P12 old levels, t_secret 0",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P12 old levels, t_secret 2",page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+parent in another event: the audit logs the hidden choice,"P12 old levels, t_secret 2",audit,1,1,pass,tests/rights_choices_php.php
+"group switched to no group while the page is open: audited, or logged as not checked",P9,audit,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+"group switched to another group, read confined while the page is open: audited, or logged as not checked",P9,audit,an audit error,"1 errors, 0 findings",pass,tests/rights_choices_php.php
+the merged record is audited on its own,P18 merged record,audit,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+the scan judges the three records apart (region is right in two),P18 merged record,scan,"{""1"":5,""1--1"":4,""1--2"":4}","{""1"":5,""1--1"":4,""1--2"":4}",pass,tests/rights_choices_php.php
+record name with quote and space: page and audit work,P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+record name with accents: page and audit work,P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+record name with HTML: page and audit work,P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+record name with 100 digits: page and audit work,P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+record name with leading zeros: page and audit work,P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"new record: the filter on this form is live, the parent on another form is blank and filters nothing",P5,page,"[false,false], live","[false,false], live",pass,tests/rights_choices_php.php
+"the saved values cannot be read: the rule says so, the others stay live, no error text in the page",P15 read fails,page,"said, live, clean","said, live, clean",pass,tests/rights_choices_php.php
+"the save cannot be read back: logged as an audit error, the save goes on",P15 read fails,audit,1,1,pass,tests/rights_choices_php.php
+audit: a saved hidden choice,P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+audit: Missing Data Code outside the list,P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: Missing Data Code that is a choice, dropdown",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: Missing Data Code that is a choice, checkbox",P5,audit,[],"[""invalid-id-saved:2""]",fail,tests/rights_choices_php.php
+audit: the parent holds a Missing Data Code: no branch,P5,audit,[],[],pass,tests/rights_choices_php.php
+audit: a code that is no longer in the list,P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: repeating form, instance 1, its own parent",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: repeating form, instance 2, its own parent",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: repeating form, instance 3, its own parent",P5,audit,[],[],pass,tests/rights_choices_php.php
+audit: @UVJUSTIFY with a reason,P5,audit,"[""uvalidate-justified:2""]","[""uvalidate-justified:2""]",pass,tests/rights_choices_php.php
+audit: @UVJUSTIFY without a reason,P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+audit: @READONLY,P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+audit: @DEFAULT is the hidden choice,P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: @UVREQUIRED, hidden answer",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here],P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here],P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]<>[code_here],P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]<>[code_here],P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here] and [country]='1',P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here] and [country]='1',P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here] or [country]='1',P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_code]=[code_here] or [country]='1',P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_n]>[n_here],P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: [s_n]>[n_here],P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: not ([s_code]=[code_here]),P11 no access to t_secret (128),page,1 page,1 page,pass,tests/rights_choices_php.php
+the page is the same whatever the withheld value is: not ([s_code]=[code_here]),P16 respondent,survey,1 page,1 page,pass,tests/rights_choices_php.php
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P1 administrator,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P1 administrator,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P1 administrator,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P1 administrator,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P1 administrator,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P1 administrator,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P1 administrator,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P1 administrator,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P2 administrator viewing as a user with no access to t_secret,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P2 administrator viewing as a user with no access to t_secret,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P2 administrator viewing as a user with no access to t_secret,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P2 administrator viewing as a user with no access to t_secret,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P2 administrator viewing as a user with no access to t_secret,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P2 administrator viewing as a user with no access to t_secret,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P2 administrator viewing as a user with no access to t_secret,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P2 administrator viewing as a user with no access to t_secret,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P3 design rights, no group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P3 design rights, no group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P3 design rights, no group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P3 design rights, no group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P3 design rights, no group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P3 design rights, no group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P3 design rights, no group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P3 design rights, no group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P4 design rights, in a group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P4 design rights, in a group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P4 design rights, in a group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P4 design rights, in a group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P4 design rights, in a group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P4 design rights, in a group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P4 design rights, in a group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P4 design rights, in a group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P5 no design rights, no group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P5 no design rights, no group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P5 no design rights, no group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P5 no design rights, no group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P5 no design rights, no group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P5 no design rights, no group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P5 no design rights, no group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P5 no design rights, no group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P6 no design rights, in a group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P6 no design rights, in a group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P6 no design rights, in a group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P6 no design rights, in a group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P6 no design rights, in a group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P6 no design rights, in a group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P6 no design rights, in a group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P6 no design rights, in a group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P7 role, no group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P7 role, no group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P7 role, no group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P7 role, no group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P7 role, no group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P7 role, no group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P7 role, no group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P7 role, no group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P8 role, in a group",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P8 role, in a group",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P8 role, in a group",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P8 role, in a group",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P8 role, in a group",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P8 role, in a group",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P8 role, in a group",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P8 role, in a group",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P8 role that bars the form, whatever the old direct rights",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P8 role that bars the form, whatever the old direct rights",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P8 role that bars the form, whatever the old direct rights",page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P8 role that bars the form, whatever the old direct rights",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P8 role that bars the form, whatever the old direct rights",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P8 role that bars the form, whatever the old direct rights",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P8 role that bars the form, whatever the old direct rights",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P8 role that bars the form, whatever the old direct rights",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P9 several groups, North now",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P9 several groups, North now",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P9 several groups, North now",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P9 several groups, North now",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P9 several groups, North now",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P9 several groups, North now",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P9 several groups, North now",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P9 several groups, North now",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P11 no access to t_secret (128),page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P11 no access to t_secret (128),page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P11 no access to t_secret (128),page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P11 no access to t_secret (128),page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P11 no access to t_secret (128),save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P11 no access to t_secret (128),save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P11 no access to t_secret (128),page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P11 no access to t_secret (128),page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P11 read only on t_secret (129),page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P11 read only on t_secret (129),page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P11 read only on t_secret (129),page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P11 read only on t_secret (129),page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P11 read only on t_secret (129),save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P11 read only on t_secret (129),save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P11 read only on t_secret (129),page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P11 read only on t_secret (129),page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P11 read only on t_main (129),page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P11 read only on t_main (129),page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P11 read only on t_main (129),page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P11 read only on t_main (129),page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+a field that cannot be changed never holds the save,P11 read only on t_main (129),save,true,true,pass,browser/rights_choices_js.cjs
+no script error,P11 read only on t_main (129),page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P11 edit survey responses (138),page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P11 edit survey responses (138),page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P11 edit survey responses (138),page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P11 edit survey responses (138),page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P11 edit survey responses (138),save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P11 edit survey responses (138),save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P11 edit survey responses (138),page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P11 edit survey responses (138),page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P11 delete (146),page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P11 delete (146),page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P11 delete (146),page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P11 delete (146),page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P11 delete (146),save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P11 delete (146),save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P11 delete (146),page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P11 delete (146),page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P12 old levels, all forms",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P12 old levels, all forms",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P12 old levels, all forms",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P12 old levels, all forms",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P12 old levels, all forms",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P12 old levels, all forms",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P12 old levels, all forms",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P12 old levels, all forms",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P12 old levels, t_secret 0",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P12 old levels, t_secret 0",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P12 old levels, t_secret 0",page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P12 old levels, t_secret 0",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P12 old levels, t_secret 0",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P12 old levels, t_secret 0",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P12 old levels, t_secret 0",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P12 old levels, t_secret 0",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P12 old levels, t_secret 2",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P12 old levels, t_secret 2",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P12 old levels, t_secret 2",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P12 old levels, t_secret 2",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P12 old levels, t_secret 2",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P12 old levels, t_secret 2",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P12 old levels, t_secret 2",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P12 old levels, t_secret 2",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P12 old levels, t_secret 3",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P12 old levels, t_secret 3",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P12 old levels, t_secret 3",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P12 old levels, t_secret 3",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P12 old levels, t_secret 3",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P12 old levels, t_secret 3",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P12 old levels, t_secret 3",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P12 old levels, t_secret 3",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 new levels as whole numbers,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 new levels as whole numbers,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 new levels as whole numbers,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 new levels as whole numbers,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 new levels as whole numbers,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 new levels as whole numbers,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 new levels as whole numbers,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 new levels as whole numbers,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 new 136 = no access + 8,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 new 136 = no access + 8,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 new 136 = no access + 8,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 new 136 = no access + 8,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 new 136 = no access + 8,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 new 136 = no access + 8,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 new 136 = no access + 8,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 new 136 = no access + 8,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P12 mixed, old edit and new none",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P12 mixed, old edit and new none",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P12 mixed, old edit and new none",page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P12 mixed, old edit and new none",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P12 mixed, old edit and new none",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P12 mixed, old edit and new none",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P12 mixed, old edit and new none",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P12 mixed, old edit and new none",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 unknown level 4,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 unknown level 4,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 unknown level 4,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 unknown level 4,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 unknown level 4,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 unknown level 4,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 unknown level 4,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 unknown level 4,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 no entry for t_secret,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 no entry for t_secret,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 no entry for t_secret,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 no entry for t_secret,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 no entry for t_secret,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 no entry for t_secret,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 no entry for t_secret,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 no entry for t_secret,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 empty array of forms,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 empty array of forms,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 empty array of forms,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 empty array of forms,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 empty array of forms,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 empty array of forms,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 empty array of forms,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 empty array of forms,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P12 rights keyed by project,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P12 rights keyed by project,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P12 rights keyed by project,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P12 rights keyed by project,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P12 rights keyed by project,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P12 rights keyed by project,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P12 rights keyed by project,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P12 rights keyed by project,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P13 no export rights,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P13 no export rights,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P13 no export rights,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P13 no export rights,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P13 no export rights,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P13 no export rights,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P13 no export rights,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P13 no export rights,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P13 de-identified export,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P13 de-identified export,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P13 de-identified export,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P13 de-identified export,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P13 de-identified export,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P13 de-identified export,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P13 de-identified export,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P13 de-identified export,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P13 identifiers removed,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P13 identifiers removed,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P13 identifiers removed,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P13 identifiers removed,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P13 identifiers removed,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P13 identifiers removed,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P13 identifiers removed,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P13 identifiers removed,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P14 no create, rename or delete",page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P14 no create, rename or delete",page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P14 no create, rename or delete",page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P14 no create, rename or delete",page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P14 no create, rename or delete",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P14 no create, rename or delete",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P14 no create, rename or delete",page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P14 no create, rename or delete",page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P14 form locked,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P14 form locked,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P14 form locked,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P14 form locked,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+a field that cannot be changed never holds the save,P14 form locked,save,true,true,pass,browser/rights_choices_js.cjs
+no script error,P14 form locked,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P15 expired person,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P15 expired person,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P15 expired person,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P15 expired person,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P15 expired person,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P15 expired person,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P15 expired person,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P15 expired person,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P15 removed from the project,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P15 removed from the project,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P15 removed from the project,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P15 removed from the project,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P15 removed from the project,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P15 removed from the project,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P15 removed from the project,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P15 removed from the project,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P15 rights cannot be read,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P15 rights cannot be read,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P15 rights cannot be read,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P15 rights cannot be read,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P15 rights cannot be read,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P15 rights cannot be read,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P15 rights cannot be read,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P15 rights cannot be read,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P15 user cannot be read,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P15 user cannot be read,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P15 user cannot be read,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P15 user cannot be read,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P15 user cannot be read,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P15 user cannot be read,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P15 user cannot be read,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P15 user cannot be read,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P18 data entry person 1,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P18 data entry person 1,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P18 data entry person 1,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P18 data entry person 1,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P18 data entry person 1,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P18 data entry person 1,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P18 data entry person 1,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P18 data entry person 1,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P18 data entry person 2,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P18 data entry person 2,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P18 data entry person 2,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P18 data entry person 2,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P18 data entry person 2,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P18 data entry person 2,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P18 data entry person 2,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P18 data entry person 2,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P20 capitals,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P20 capitals,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P20 capitals,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P20 capitals,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P20 capitals,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P20 capitals,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P20 capitals,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P20 capitals,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P20 e-mail form,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P20 e-mail form,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P20 e-mail form,page,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P20 e-mail form,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P20 e-mail form,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P20 e-mail form,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P20 e-mail form,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P20 e-mail form,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P20 accents,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P20 accents,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P20 accents,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P20 accents,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P20 accents,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P20 accents,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P20 accents,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P20 accents,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P20 all digits,page,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P20 all digits,page,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P20 all digits,page,"[[""1"",""3""],""3""]","[[""1"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P20 all digits,page,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P20 all digits,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P20 all digits,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P20 all digits,page,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P20 all digits,page,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go","P16 respondent, nobody signed in",survey,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody","P16 respondent, nobody signed in",survey,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without","P16 respondent, nobody signed in",survey,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,"P16 respondent, nobody signed in",survey,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,"P16 respondent, nobody signed in",save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,"P16 respondent, nobody signed in",save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,"P16 respondent, nobody signed in",survey,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,"P16 respondent, nobody signed in",survey,[],[],pass,browser/rights_choices_js.cjs
+"a hidden saved answer stays on screen, the rest of the hidden ones go",P16 respondent in a browser where an administrator is signed in,survey,"[[""101"",""102"",""201""],""201"",true]","[[""101"",""102"",""201""],""201"",true]",pass,browser/rights_choices_js.cjs
+"parent on another form, fixed value: the same choices for everybody",P16 respondent in a browser where an administrator is signed in,survey,"[[""1"",""2""],""2""]","[[""1"",""2""],""2""]",pass,browser/rights_choices_js.cjs
+"parent on another form, live value: filtered with rights, every choice without",P16 respondent in a browser where an administrator is signed in,survey,"[[""1"",""2"",""3""],""3""]","[[""1"",""2"",""3""],""3""]",pass,browser/rights_choices_js.cjs
+a ticked hidden box stays and stays ticked,P16 respondent in a browser where an administrator is signed in,survey,"[[""1"",""2"",""9""],[""1"",""9""]]","[[""1"",""2"",""9""],[""1"",""9""]]",pass,browser/rights_choices_js.cjs
+hard: the save is held while the hidden answer is there,P16 respondent in a browser where an administrator is signed in,save,"[false,true]","[false,true]",pass,browser/rights_choices_js.cjs
+a permitted answer saves; the untouched hidden ones are sent as they were,P16 respondent in a browser where an administrator is signed in,save,"[true,[""101""],[""2""],[""9""]]","[true,[""101""],[""2""],[""9""]]",pass,browser/rights_choices_js.cjs
+the parent changes: the other branch at once,P16 respondent in a browser where an administrator is signed in,survey,"[""101"",""201"",""202""]","[""101"",""201"",""202""]",pass,browser/rights_choices_js.cjs
+no script error,P16 respondent in a browser where an administrator is signed in,survey,[],[],pass,browser/rights_choices_js.cjs
+"CHOICES-1 20 fields x 5,000 choices x 200 branches, any form, 512 MB",all,page,the page opens,"out of memory, the page dies",fail,tests/rights_choices_memory_php.php
+CHOICES-1 10 fields of that size,all,page,the page opens,"opens, 283 MB",pass,tests/rights_choices_memory_php.php
+"CHOICES-2 lookups of the parent in one change, 500 filtered dropdowns",all,page,a fixed number,"500, one for each field",fail,tests/rights_choices_steps_js.cjs
+CHOICES-3 deferred filter says so on a staff form,P2 P8 P11 P12 P13 P15 P18 P20 without rights to the parent form,page,a notice,nothing,fail,tests/rights_choices_findings_php.php A
+CHOICES-4 identical tag on another form is re-checked when the parent is saved,all,audit,a_other=2 logged,nothing logged,fail,tests/rights_choices_findings_php.php D
+tag that differs in one key on another form is re-checked,all,audit,a_other=2 logged,a_other=2 logged,pass,tests/rights_choices_findings_php.php D control
+CHOICES-5 condition with a code the parent does not have,P3,page,a set-up message,no message,fail,tests/rights_choices_findings_php.php C
+CHOICES-5 condition with a label in place of the code,P3,page,a set-up message,no message,fail,tests/rights_choices_findings_php.php C
+CHOICES-6 Back after parent and site were changed: the answer comes back,all,page,"country 2, site 201","country 2, site blank, save sends blank",fail,browser/rights_choices_findings_js.cjs G
+"Back, seven other cases and a radio field",all,page,the answer comes back,the answer comes back,pass,"browser/rights_choices_findings_js.cjs G and probe in real Chromium 151 before 23:20, no test file kept"
+"CHOICES-7 notice about the check after the save, cascade over another event",P11 P12 without rights,page,says it is checked after the save,says it is not checked after saving either,fail,tests/rights_choices_findings_php.php B
+CHOICES-8 ticked box that is a Missing Data Code,all,page,left alone,"flagged, save held",fail,browser/rights_choices_findings_js.cjs I
+"CHOICES-9 ""show"":[1.10]",P3,page,1.10 or a set-up message,1.1 is offered,fail,tests/rights_choices_findings_php.php E
+"CHOICES-10 the page gives the answer alone, not the condition beside it",P11 no access to t_secret,page,the answer alone,condition text beside the answer,fail,tests/rights_choices_findings_php.php F
+CHOICES-11 checkbox message names the box and says untick,all,page,names it,"""pick one of the choices shown""",fail,browser/rights_choices_findings_js.cjs L
+CHOICES-11 read-only field does not say pick,"P11 read only, P14 locked",page,no instruction to pick,"""pick one of the choices shown""",fail,browser/rights_choices_findings_js.cjs L
+CHOICES-12 focus after Space on a hidden ticked box,all,page,in the field,BODY,fail,browser/rights_choices_findings_js.cjs J
+"CHOICES-13 375 px, condition with long field names",all,page,at most 375 px wide,409 px wide,fail,browser/rights_choices_findings_js.cjs K
+"odd codes 1, 01, 1.0, 1.5, -1, 0, a, A, ""s 1"", x_1, é1, <b>, 20 digits: dropdown, radio, checkbox",all,page,only the listed codes,only the listed codes,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"five-level cascade: each level follows, a stale answer is kept, hard holds and names the field",all,page,as documented,as documented,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"two true branches: conflict shown, every choice shown, save not held",all,page,as documented,as documented,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+fallback tag without when,all,page,applies when no branch is true,applies,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+text parent typed and Save pressed at once,all,save,held,held,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"field hidden by branching, stale answer",all,save,"not held, value sent","not held, value sent",pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"option added to the page by hand, Save",all,save,held,held,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"radio and checkbox answer set by hand, no event, Save",all,save,held,held,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"confirm: Cancel keeps the form, OK saves the hidden answer as it was",all,save,as documented,as documented,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"beside @UVJUSTIFY: held without a reason, saved with one",all,save,as documented,as documented,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+beside a @UVWRITEONCE lock: the save is not held for an answer nobody can change,all,save,not held,not held,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+radio group with the arrow keys: hidden choices are skipped,all,page,skipped,skipped,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+"aria-invalid, aria-describedby and a live region on dropdown, radio, checkbox",all,page,present,present,pass,"probe in real Chromium 151 before 23:20, no test file kept"
+language switch reaches hidden options; message per language,all,page,translated,translated,pass,"tests/mlm_dom_js.cjs, tests/mlm_messages_dom_js.cjs"
+"autocomplete with a modelled widget: released choices offered, a hidden label typed in full is taken out",all,page,as documented,as documented,pass,tests/choices_dom_js.cjs
+a wrong branch beside a fallback: the fallback is not applied in its place,P5,page,"fallback left out, message shown","fallback left out, message shown",pass,probe with the PHP stubs
+the scan finds the choice CHOICES-4 leaves out,P17,scan,a_other listed,a_other listed,pass,probe with the PHP stubs
+"set-up errors: wrong types, unknown or double codes, show and hide, hide all, matrix, yes/no, true/false, sql, text, calc, slider, file, notes",P3,page,a message that names the fix,a message for each,pass,"probe with the PHP stubs, tests/choices_php.php"
+"page checks above once more after a restart, one browser at a time",all,page,,not run: test browsers stay closed until the coordinator opens them again,not-run,
+timings of page and server on a quiet computer,all,page,,not run: test browsers stay closed until the coordinator opens them again,not-run,
+"autocomplete dropdown: typing, arrow key, Enter",P1,live page,allowed choices only,allowed choices only,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+autocomplete dropdown: a hidden label typed in full,P1,live page,not accepted,REDCap's own Invalid value dialog,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+"hidden saved answer: kept, message, hard holds the save",P1,live page,as documented,as documented,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+"@NONEOFTHEABOVE, @MAXCHOICE, @RANDOMORDER, @HIDECHOICE, @READONLY, @DEFAULT beside the tag",P1,live page,both tags work,both tags work,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+"embedded fields, horizontal and vertical radio, checkbox in real markup",P1,live page,filtered,filtered,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+matrix field,P1,live page,refused with a message,refused with a message,pass,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+CHOICES-5 condition with a label in place of the code,P1,live page,a set-up message,no message,fail,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+CHOICES-6 Back after parent and fields were changed,P1,live page,"country 2, region 201, site s04","country 2, region and site blank",fail,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+"CHOICES-14 @SHOWCHOICE 1,2 and a rule that shows 3,4",P1,live page,a set-up message,"no choice offered, no message",fail,"live, pid 172, REDCap 17.0.6, module 2.6.2, 2026-12-13"
+every rights check on chpr-redcap.org,"P2 to P9, P11 to P15",page,,not run live,not-run,
+record in another group,P10,page,,not run live,not-run,
+"public survey link, save and return, enhanced choices",P16,survey,,not run live,not-run,
+Data Import Tool and the validation scan page,P17,import,,not run live,not-run,
+"e-signed form, draft changes in production",P14 P19,page,,not run live,not-run,
+"survey queue, participant link",P16,survey,,not run live,not-run,
+mobile app sync,P17,import,,not run live,not-run,
+"[fix/choices-findings] CHOICES-1 20 fields x 5,000 choices x 200 branches, any form, 512 MB",all,page,the page opens,"opens, 30 MB",pass,tests/rights_choices_memory_php.php
+"[fix/choices-findings] CHOICES-2 lookups of the parent in one change, 500 filtered dropdowns",all,page,a fixed number,1,pass,tests/rights_choices_steps_js.cjs
+[fix/choices-findings] CHOICES-3 deferred filter says so on a staff form,P2 P8 P11 P12 P13 P15 P18 P20 without rights to the parent form,page,a notice,"a notice, checked after the save",pass,"tests/rights_choices_findings_php.php A, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-4 identical tag on another form is re-checked when the parent is saved,all,audit,a_other=2 logged,a_other=2 logged,pass,tests/rights_choices_findings_php.php D
+[fix/choices-findings] CHOICES-5 condition with a code or label the parent does not have,P3,page,a set-up message,"a warning with the codes, the rule stays on",pass,"tests/rights_choices_findings_php.php C, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-5 the same form for a person who does not design,P5,page,no warning,no warning,pass,tests/rights_choices_findings_php.php C
+[fix/choices-findings] CHOICES-6 Back after parent and site were changed: the answer comes back and is sent,all,page,"country 2, site 201","country 2, site 201, save sends 201",pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-7 notice about the check after the save, cascade over another event",P11 P12 without rights,page,says it is checked after the save,says it is checked after the save,pass,tests/rights_choices_findings_php.php B
+[fix/choices-findings] CHOICES-8 ticked box that is a Missing Data Code,all,page,left alone,"left alone, also in the audit and the scan",pass,"tests/rights_choices_findings_php.php I, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-9 ""show"":[1.10]",P3,page,1.10 or a set-up message,"the code of that size, or a set-up message where two match",pass,tests/rights_choices_findings_php.php E
+"[fix/choices-findings] CHOICES-10 the page gives the answer alone, not the condition beside it",P11 no access to t_secret,page,the answer alone,the answer beside fixed words,pass,tests/rights_choices_findings_php.php F
+"[fix/choices-findings] CHOICES-11 message names the choice, says untick for boxes and tell the study team for a locked field",all,page,as described,as described,pass,tests/choices_dom_js.cjs
+[fix/choices-findings] CHOICES-12 focus after Space on a hidden ticked box,all,page,in the field,the next box shown,pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-13 375 px, condition with long field names",all,page,at most 375 px wide,375 px wide,pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-14 show only what @SHOWCHOICE takes away,P3,page,a set-up message,a set-up message,pass,tests/rights_choices_findings_php.php N
+"[fix/choices-findings] CHOICES-15 JSON hint, double message, contrast of a kept choice",P3,page,as described,as described,pass,"tests/rights_choices_findings_php.php M, tests/choices_dom_js.cjs"
+"[fix/choices-findings] every kind of person once more, 525 checks",P1 to P20,page,as documented,as documented,pass,tests/rights_choices_php.php
+"[fix/choices-findings] scan store, worker, counting, justified and report cases on MySQL 5.7, MySQL 8.0, MariaDB 10.5, MariaDB 10.11",P17,scan,pass,797 checks pass on each,pass,tests/mysql/run.php

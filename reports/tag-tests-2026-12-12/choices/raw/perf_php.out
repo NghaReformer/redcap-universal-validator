@@ -1,0 +1,15 @@
+1 fields x 50 choices x 2 branches | page 2.2 p95 165 ms | save 1.3 p95 4.3 ms | html 1 KB gz 1 KB | rules 1 errors 0 findings 1 | mem 10 MB
+1 fields x 500 choices x 20 branches | page 7.5 p95 71.3 ms | save 7.2 p95 61 ms | html 10 KB gz 2 KB | rules 1 errors 0 findings 1 | mem 10 MB
+1 fields x 5000 choices x 200 branches | page 363.7 p95 508.2 ms | save 327.5 p95 389 ms | html 102 KB gz 25 KB | rules 1 errors 0 findings 1 | mem 45 MB
+10 fields x 500 choices x 20 branches, same list | page 90 p95 145.6 ms | save 117.4 p95 293 ms | html 92 KB gz 3 KB | rules 10 errors 0 findings 10 | mem 45 MB
+10 fields x 500 choices x 20 branches, own lists | page 101 p95 150 ms | save 111.2 p95 169.7 ms | html 92 KB gz 3 KB | rules 10 errors 0 findings 10 | mem 45 MB
+100 fields x 500 choices x 20 branches, same list | page 984.6 p95 1087.1 ms | save 1051.3 p95 1210.2 ms | html 920 KB gz 14 KB | rules 100 errors 0 findings 100 | mem 45 MB
+100 fields x 500 choices x 20 branches, own lists | page 1055.2 p95 1358.1 ms | save 1015 p95 1282 ms | html 920 KB gz 14 KB | rules 100 errors 0 findings 100 | mem 60 MB
+50 fields x 20 choices x 2 branches, same list | page 40.6 p95 85 ms | save 46 p95 77.7 ms | html 27 KB gz 1 KB | rules 50 errors 0 findings 50 | mem 60 MB
+50 fields x 20 choices x 2 branches, own lists | page 39 p95 70.6 ms | save 53.3 p95 78.9 ms | html 27 KB gz 1 KB | rules 50 errors 0 findings 50 | mem 60 MB
+500 fields x 20 choices x 2 branches, same list | page 380.5 p95 625.9 ms | save 534.5 p95 754.5 ms | html 266 KB gz 3 KB | rules 500 errors 0 findings 500 | mem 60 MB
+2000 fields x 20 choices x 2 branches, same list | page 1737.8 p95 2057.4 ms | save 2489.7 p95 3201.5 ms | html 1066 KB gz 10 KB | rules 2000 errors 0 findings 2000 | mem 60 MB
+10 fields x 5000 choices x 200 branches, same list | page 3850.2 p95 4258.9 ms | save 3745.9 p95 4162.1 ms | html 1014 KB gz 241 KB | rules 10 errors 0 findings 10 | mem 296 MB
+10 fields x 5000 choices x 200 branches, own lists | page 3093.4 p95 4359.5 ms | save 3335.5 p95 3451.2 ms | html 1015 KB gz 241 KB | rules 10 errors 0 findings 10 | mem 364 MB
+100 fields x 5000 choices x 200 branches, same list | page 71320.9 p95 71320.9 ms | save 54205.6 p95 54205.6 ms | html 10141 KB gz 2395 KB | rules 100 errors 0 findings 100 | mem 2682 MB
+exit 124

@@ -233,14 +233,14 @@ namespace {
     $count=['n'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'count']];
     $full=$denied('[a_val]>{n}',$count,function(){});
     $empty=$denied('[a_val]>{n}',$count,function(){unset(REDCap::$data[1]['repeat_instances'][1]['fb']);});
-    check('S1: a protected count is refused alike with entries and without (got '.$empty.')',$full===$empty&&strpos($full,'unavailable: unauthorized.')!==false&&strpos($full,'assertAst')===false);
+    check('S1: a protected count is refused alike with entries and without (got '.$empty.')',$full===$empty&&strpos($full,\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY)!==false&&strpos($full,'"assertAst":["const",true]')!==false);
     $match=['m'=>['field'=>'b_open','event'=>'baseline_arm_1','match'=>['key_b'=>'[key_a]']]];
     $keyed=function($key){return function()use($key){
         REDCap::$data[1]['repeat_instances'][1]['fb'][6]=['b_open'=>'1','key_b'=>'AA','fb_complete'=>'2'];
         REDCap::$data[1]['repeat_instances'][1]['fb'][8]=['b_open'=>'2','key_b'=>'AA','fb_complete'=>'2'];
         REDCap::$data[1]['repeat_instances'][1]['fa'][1]['key_a']=$key;};};
     $shapes=array_map(function($k)use($denied,$match,$keyed){return $denied('[a_val]<{m}',$match,$keyed($k));},['Z','A','AA']);
-    check('S1: no, one and two protected matches give the page the same rule (got '.json_encode($shapes).')',count(array_unique($shapes))===1&&strpos($shapes[0],'unavailable: unauthorized.')!==false);
+    check('S1: no, one and two protected matches give the page the same rule (got '.json_encode($shapes).')',count(array_unique($shapes))===1&&strpos($shapes[0],\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY)!==false);
     $shapes=array_map(function($k)use($denied,$keyed){return $denied('[a_val]>={c}',['c'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'count','match'=>['key_b'=>'[key_a]']]],$keyed($k));},['Z','A']);
     check('S1: ... and a protected count of matches too',count(array_unique($shapes))===1);
     // On a survey every other entry is protected, the instrument's own included.
@@ -270,7 +270,7 @@ namespace {
         REDCap::$dictionary['a_val']['field_annotation']='@UVASSERT={"assert":"{d}>=0","references":{"d":{"field":"a_val","type":"date","elapsedFrom":"[baseline_arm_1][b_open][2]","unit":"days"}}}';$data();});};
     $there=$elapsed(function(){});
     check('S1: an elapsed time from a protected date is refused alike whether the date is there or not (got '.$there.')',
-        $there===$elapsed($gone)&&strpos($there,'unavailable: unauthorized.')!==false);
+        $there===$elapsed($gone)&&strpos($there,\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY)!==false);
     $m=temporal('[a_val]<{matched}',['matched'=>['field'=>'b_open','event'=>'baseline_arm_1','match'=>['key_b'=>'[key_a]']]]);
     $p=render($m,'fa');$r=ruleOf($p,'a_val');
     check('matched rule not deferred',empty($r['deferred'])&&empty($r['configError']));

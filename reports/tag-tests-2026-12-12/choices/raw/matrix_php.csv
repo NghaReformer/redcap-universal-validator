@@ -1,0 +1,526 @@
+case,person,surface,expected,actual,result,evidence
+"page configuration present","P1 administrator",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P1 administrator",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P1 administrator",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P1 administrator",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P1 administrator",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P1 administrator",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P1 administrator",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P1 administrator",page,listed,listed,pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P1 administrator",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P1 administrator",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P1 administrator",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P2 administrator viewing as a user with no access to t_secret",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P2 administrator viewing as a user with no access to t_secret",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P2 administrator viewing as a user with no access to t_secret",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P2 administrator viewing as a user with no access to t_secret",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P2 administrator viewing as a user with no access to t_secret",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P2 administrator viewing as a user with no access to t_secret",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P2 administrator viewing as a user with no access to t_secret",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P2 administrator viewing as a user with no access to t_secret",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P2 administrator viewing as a user with no access to t_secret",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P2 administrator viewing as a user with no access to t_secret",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P2 administrator viewing as a user with no access to t_secret",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P3 design rights, no group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P3 design rights, no group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P3 design rights, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P3 design rights, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P3 design rights, no group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P3 design rights, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P3 design rights, no group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P3 design rights, no group",page,listed,listed,pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P3 design rights, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P3 design rights, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P3 design rights, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P4 design rights, in a group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P4 design rights, in a group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P4 design rights, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P4 design rights, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P4 design rights, in a group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P4 design rights, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P4 design rights, in a group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P4 design rights, in a group",page,listed,listed,pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P4 design rights, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P4 design rights, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P4 design rights, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P5 no design rights, no group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P5 no design rights, no group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P5 no design rights, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P5 no design rights, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P5 no design rights, no group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P5 no design rights, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P5 no design rights, no group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P5 no design rights, no group",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P5 no design rights, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P5 no design rights, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P5 no design rights, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P6 no design rights, in a group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P6 no design rights, in a group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P6 no design rights, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P6 no design rights, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P6 no design rights, in a group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P6 no design rights, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P6 no design rights, in a group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P6 no design rights, in a group",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P6 no design rights, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P6 no design rights, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P6 no design rights, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P7 role, no group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P7 role, no group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P7 role, no group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P7 role, no group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P7 role, no group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P7 role, no group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P7 role, no group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P7 role, no group",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P7 role, no group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P7 role, no group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P7 role, no group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P8 role, in a group",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P8 role, in a group",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P8 role, in a group",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P8 role, in a group",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P8 role, in a group",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P8 role, in a group",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P8 role, in a group",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P8 role, in a group",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P8 role, in a group",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P8 role, in a group",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P8 role, in a group",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P8 role that bars the form, whatever the old direct rights",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P8 role that bars the form, whatever the old direct rights",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P8 role that bars the form, whatever the old direct rights",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P8 role that bars the form, whatever the old direct rights",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P8 role that bars the form, whatever the old direct rights",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P8 role that bars the form, whatever the old direct rights",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P8 role that bars the form, whatever the old direct rights",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P8 role that bars the form, whatever the old direct rights",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P8 role that bars the form, whatever the old direct rights",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P8 role that bars the form, whatever the old direct rights",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P8 role that bars the form, whatever the old direct rights",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P9 several groups, North now",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P9 several groups, North now",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P9 several groups, North now",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P9 several groups, North now",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P9 several groups, North now",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P9 several groups, North now",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P9 several groups, North now",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P9 several groups, North now",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P9 several groups, North now",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P9 several groups, North now",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P9 several groups, North now",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P11 no access to t_secret (128)",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P11 no access to t_secret (128)",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P11 no access to t_secret (128)",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P11 no access to t_secret (128)",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P11 no access to t_secret (128)",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P11 no access to t_secret (128)",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P11 no access to t_secret (128)",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P11 no access to t_secret (128)",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P11 no access to t_secret (128)",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P11 no access to t_secret (128)",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P11 no access to t_secret (128)",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P11 read only on t_secret (129)",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P11 read only on t_secret (129)",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P11 read only on t_secret (129)",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P11 read only on t_secret (129)",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P11 read only on t_secret (129)",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P11 read only on t_secret (129)",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P11 read only on t_secret (129)",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P11 read only on t_secret (129)",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P11 read only on t_secret (129)",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P11 read only on t_secret (129)",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P11 read only on t_secret (129)",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P11 read only on t_main (129)",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P11 read only on t_main (129)",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P11 read only on t_main (129)",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P11 read only on t_main (129)",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P11 read only on t_main (129)",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P11 read only on t_main (129)",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P11 read only on t_main (129)",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P11 read only on t_main (129)",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P11 read only on t_main (129)",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P11 read only on t_main (129)",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P11 read only on t_main (129)",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P11 edit survey responses (138)",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P11 edit survey responses (138)",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P11 edit survey responses (138)",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P11 edit survey responses (138)",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P11 edit survey responses (138)",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P11 edit survey responses (138)",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P11 edit survey responses (138)",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P11 edit survey responses (138)",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P11 edit survey responses (138)",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P11 edit survey responses (138)",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P11 edit survey responses (138)",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P11 delete (146)",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P11 delete (146)",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P11 delete (146)",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P11 delete (146)",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P11 delete (146)",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P11 delete (146)",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P11 delete (146)",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P11 delete (146)",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P11 delete (146)",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P11 delete (146)",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P11 delete (146)",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 old levels, all forms",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 old levels, all forms",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 old levels, all forms",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 old levels, all forms",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 old levels, all forms",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 old levels, all forms",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, all forms",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 old levels, all forms",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 old levels, all forms",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 old levels, all forms",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, all forms",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 old levels, t_secret 0",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 old levels, t_secret 0",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 old levels, t_secret 0",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 old levels, t_secret 0",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 old levels, t_secret 0",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 old levels, t_secret 0",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 0",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 old levels, t_secret 0",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 old levels, t_secret 0",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 old levels, t_secret 0",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 0",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 old levels, t_secret 2",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 old levels, t_secret 2",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 old levels, t_secret 2",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 old levels, t_secret 2",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 old levels, t_secret 2",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 old levels, t_secret 2",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 2",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 old levels, t_secret 2",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 old levels, t_secret 2",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 old levels, t_secret 2",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 2",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 old levels, t_secret 3",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 old levels, t_secret 3",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 old levels, t_secret 3",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 old levels, t_secret 3",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 old levels, t_secret 3",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 old levels, t_secret 3",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 old levels, t_secret 3",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 old levels, t_secret 3",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 old levels, t_secret 3",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 old levels, t_secret 3",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 old levels, t_secret 3",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 new levels as whole numbers",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 new levels as whole numbers",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 new levels as whole numbers",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 new levels as whole numbers",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 new levels as whole numbers",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 new levels as whole numbers",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 new levels as whole numbers",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 new levels as whole numbers",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 new levels as whole numbers",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 new levels as whole numbers",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 new levels as whole numbers",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 new 136 = no access + 8",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 new 136 = no access + 8",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 new 136 = no access + 8",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 new 136 = no access + 8",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 new 136 = no access + 8",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 new 136 = no access + 8",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 new 136 = no access + 8",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 new 136 = no access + 8",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 new 136 = no access + 8",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 new 136 = no access + 8",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 new 136 = no access + 8",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 mixed, old edit and new none",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 mixed, old edit and new none",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 mixed, old edit and new none",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 mixed, old edit and new none",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 mixed, old edit and new none",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 mixed, old edit and new none",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 mixed, old edit and new none",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 mixed, old edit and new none",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 mixed, old edit and new none",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 mixed, old edit and new none",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 mixed, old edit and new none",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 unknown level 4",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 unknown level 4",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 unknown level 4",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 unknown level 4",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 unknown level 4",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 unknown level 4",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 unknown level 4",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 unknown level 4",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 unknown level 4",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 unknown level 4",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 unknown level 4",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 no entry for t_secret",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 no entry for t_secret",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 no entry for t_secret",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 no entry for t_secret",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 no entry for t_secret",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 no entry for t_secret",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 no entry for t_secret",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 no entry for t_secret",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 no entry for t_secret",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 no entry for t_secret",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 no entry for t_secret",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 empty array of forms",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 empty array of forms",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 empty array of forms",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 empty array of forms",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 empty array of forms",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 empty array of forms",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 empty array of forms",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 empty array of forms",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 empty array of forms",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 empty array of forms",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 empty array of forms",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P12 rights keyed by project",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P12 rights keyed by project",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P12 rights keyed by project",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P12 rights keyed by project",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P12 rights keyed by project",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P12 rights keyed by project",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P12 rights keyed by project",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P12 rights keyed by project",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P12 rights keyed by project",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P12 rights keyed by project",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P12 rights keyed by project",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P13 no export rights",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P13 no export rights",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P13 no export rights",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P13 no export rights",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P13 no export rights",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P13 no export rights",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P13 no export rights",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P13 no export rights",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P13 no export rights",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P13 no export rights",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P13 no export rights",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P13 de-identified export",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P13 de-identified export",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P13 de-identified export",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P13 de-identified export",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P13 de-identified export",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P13 de-identified export",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P13 de-identified export",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P13 de-identified export",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P13 de-identified export",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P13 de-identified export",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P13 de-identified export",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P13 identifiers removed",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P13 identifiers removed",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P13 identifiers removed",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P13 identifiers removed",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P13 identifiers removed",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P13 identifiers removed",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P13 identifiers removed",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P13 identifiers removed",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P13 identifiers removed",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P13 identifiers removed",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P13 identifiers removed",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P14 no create, rename or delete",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P14 no create, rename or delete",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P14 no create, rename or delete",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P14 no create, rename or delete",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P14 no create, rename or delete",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P14 no create, rename or delete",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P14 no create, rename or delete",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P14 no create, rename or delete",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P14 no create, rename or delete",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P14 no create, rename or delete",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P14 no create, rename or delete",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P14 form locked",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P14 form locked",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P14 form locked",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P14 form locked",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P14 form locked",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P14 form locked",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P14 form locked",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P14 form locked",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P14 form locked",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P14 form locked",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P14 form locked",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P15 expired person",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P15 expired person",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P15 expired person",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P15 expired person",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P15 expired person",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P15 expired person",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P15 expired person",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P15 expired person",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P15 expired person",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P15 expired person",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P15 expired person",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P15 removed from the project",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P15 removed from the project",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P15 removed from the project",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P15 removed from the project",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P15 removed from the project",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P15 removed from the project",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P15 removed from the project",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P15 removed from the project",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P15 removed from the project",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P15 removed from the project",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P15 removed from the project",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P15 rights cannot be read",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P15 rights cannot be read",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P15 rights cannot be read",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P15 rights cannot be read",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P15 rights cannot be read",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P15 rights cannot be read",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P15 rights cannot be read",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P15 rights cannot be read",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P15 rights cannot be read",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P15 rights cannot be read",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P15 rights cannot be read",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P15 user cannot be read",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P15 user cannot be read",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P15 user cannot be read",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P15 user cannot be read",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P15 user cannot be read",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P15 user cannot be read",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P15 user cannot be read",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P15 user cannot be read",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P15 user cannot be read",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P15 user cannot be read",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P15 user cannot be read",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P18 data entry person 1",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P18 data entry person 1",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P18 data entry person 1",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P18 data entry person 1",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P18 data entry person 1",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P18 data entry person 1",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P18 data entry person 1",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P18 data entry person 1",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P18 data entry person 1",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P18 data entry person 1",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P18 data entry person 1",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P18 data entry person 2",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P18 data entry person 2",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P18 data entry person 2",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P18 data entry person 2",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P18 data entry person 2",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P18 data entry person 2",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P18 data entry person 2",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P18 data entry person 2",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P18 data entry person 2",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P18 data entry person 2",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P18 data entry person 2",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P20 capitals",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P20 capitals",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P20 capitals",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P20 capitals",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P20 capitals",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P20 capitals",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P20 capitals",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P20 capitals",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P20 capitals",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P20 capitals",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P20 capitals",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P20 e-mail form",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P20 e-mail form",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P20 e-mail form",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P20 e-mail form",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P20 e-mail form",page,absent,absent,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P20 e-mail form",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P20 e-mail form",page,deferred,deferred,pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P20 e-mail form",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P20 e-mail form",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P20 e-mail form",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P20 e-mail form",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P20 accents",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P20 accents",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P20 accents",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P20 accents",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P20 accents",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P20 accents",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P20 accents",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P20 accents",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P20 accents",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P20 accents",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P20 accents",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"page configuration present","P20 all digits",page,"a configuration","a configuration",pass,tests/rights_choices_php.php
+"parent on this form: the filter is live and hard","P20 all digits",page,live,live,pass,tests/rights_choices_php.php
+"parent on another form against a fixed value: settled on the server","P20 all digits",page,"[true,false]","[[""const"",true],[""const"",false]]",pass,tests/rights_choices_php.php
+"off-page parent is advisory","P20 all digits",page,advisory,advisory,pass,tests/rights_choices_php.php
+"the parent value is in the page only with rights to its form","P20 all digits",page,present,present,pass,tests/rights_choices_php.php
+"the parent value is nowhere else in the page","P20 all digits",page,absent,absent,pass,tests/rights_choices_php.php
+"without rights the rule is deferred, with rights it is not","P20 all digits",page,"not deferred","not deferred",pass,tests/rights_choices_php.php
+"a set-up error of another form only for a designer","P20 all digits",page,"not listed","not listed",pass,tests/rights_choices_php.php
+"the audit logs each hidden choice saved","P20 all digits",audit,"[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]","[""bed=3:hidden-choice"",""o_note=2:hidden-choice"",""reach=9:hidden-choice"",""region=201:hidden-choice"",""ward=2:hidden-choice""]",pass,tests/rights_choices_php.php
+"no audit error","P20 all digits",audit,0,0,pass,tests/rights_choices_php.php
+"the endpoint gives nothing about the field, its parent or its value","P20 all digits",ajax,nothing,nothing,pass,tests/rights_choices_php.php
+"record in another group: the page carries no value of it",P10,page,absent,absent,pass,tests/rights_choices_php.php
+"record in another group: the page tells nothing of its parent value",P10,page,"no true branch","[[""const"",false],[""const"",false],false]",pass,tests/rights_choices_php.php
+"record in no group: the page carries no value of it",P10,page,absent,absent,pass,tests/rights_choices_php.php
+"record in no group: the page tells nothing of its parent value",P10,page,"no true branch","[[""const"",false],[""const"",false],false]",pass,tests/rights_choices_php.php
+"record moved to another group while the page is open: the save is audited",P10,audit,5,5,pass,tests/rights_choices_php.php
+"the same with a confined read: logged as not checked, never silent",P10,audit,"an audit error","0 findings, 1 errors",pass,tests/rights_choices_php.php
+"survey: the saved value of a staff form is not in the page","P16 respondent, nobody signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+"survey: no field name of a staff form in the page","P16 respondent, nobody signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+"survey: the filter of this form is live","P16 respondent, nobody signed in",survey,live,live,pass,tests/rights_choices_php.php
+"survey save: audited like a form","P16 respondent, nobody signed in",audit,5,5,pass,tests/rights_choices_php.php
+"survey: the saved value of a staff form is not in the page","P16 respondent in a browser where an administrator is signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+"survey: no field name of a staff form in the page","P16 respondent in a browser where an administrator is signed in",survey,absent,absent,pass,tests/rights_choices_php.php
+"survey: the filter of this form is live","P16 respondent in a browser where an administrator is signed in",survey,live,live,pass,tests/rights_choices_php.php
+"survey save: audited like a form","P16 respondent in a browser where an administrator is signed in",audit,5,5,pass,tests/rights_choices_php.php
+"survey page 2: the filter is settled from the saved answer of page 1","P16 multi-page",survey,"true,false","[[""const"",true],[""const"",false],false]",pass,tests/rights_choices_php.php
+"survey page not told: the rule is deferred","P16 multi-page",survey,deferred,"[[""const"",true],[""const"",true],true]",pass,tests/rights_choices_php.php
+"a write with no page and no form named is audited","P17 API or import, nobody signed in",import,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+"a write with no page and no form named is audited","P17 API user without rights to t_secret",import,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+"the scan lists the five hidden choices","P17 a designer who is not an administrator",scan,5,"[""bed:hidden-choice"",""o_note:hidden-choice"",""reach:hidden-choice"",""region:hidden-choice"",""ward:hidden-choice""]",pass,tests/rights_choices_php.php
+"the scan shows no saved value of the parent","P17 a designer who is not an administrator",scan,absent,absent,pass,tests/rights_choices_php.php
+"the scan lists the five hidden choices","P17 an administrator",scan,5,"[""bed:hidden-choice"",""o_note:hidden-choice"",""reach:hidden-choice"",""region:hidden-choice"",""ward:hidden-choice""]",pass,tests/rights_choices_php.php
+"the scan shows no saved value of the parent","P17 an administrator",scan,absent,absent,pass,tests/rights_choices_php.php
+"the filter is on the page","P19 development",page,live,live,pass,tests/rights_choices_php.php
+"the filter is on the page","P19 production",page,live,live,pass,tests/rights_choices_php.php
+"the filter is on the page","P19 analysis/cleanup",page,live,live,pass,tests/rights_choices_php.php
+"the filter is on the page","P19 completed",page,live,live,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P1 administrator",page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+"parent in another event: the audit logs the hidden choice","P1 administrator",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P5 no design rights, no group",page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+"parent in another event: the audit logs the hidden choice","P5 no design rights, no group",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P11 no access to t_secret (128)",page,"[""const"",true], not deferred","[""const"",true], not deferred",pass,tests/rights_choices_php.php
+"parent in another event: the audit logs the hidden choice","P11 no access to t_secret (128)",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P12 old levels, t_secret 0",page,"[""const"",true], not deferred","[""const"",true], not deferred",pass,tests/rights_choices_php.php
+"parent in another event: the audit logs the hidden choice","P12 old levels, t_secret 0",audit,1,1,pass,tests/rights_choices_php.php
+"parent in another event against a fixed value: settled for everybody, the operand only with rights","P12 old levels, t_secret 2",page,"[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred","[""temporal"",[""cmp"",""="",[""lit"",""1""],[""lit"",""1""]]], not deferred",pass,tests/rights_choices_php.php
+"parent in another event: the audit logs the hidden choice","P12 old levels, t_secret 2",audit,1,1,pass,tests/rights_choices_php.php
+"group switched to no group while the page is open: audited, or logged as not checked",P9,audit,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+"group switched to another group, read confined while the page is open: audited, or logged as not checked",P9,audit,"an audit error","1 errors, 0 findings",pass,tests/rights_choices_php.php
+"the merged record is audited on its own","P18 merged record",audit,"[""bed"",""o_note"",""reach"",""region"",""ward""]","[""bed"",""o_note"",""reach"",""region"",""ward""]",pass,tests/rights_choices_php.php
+"the scan judges the three records apart (region is right in two)","P18 merged record",scan,"{""1"":5,""1--1"":4,""1--2"":4}","{""1"":5,""1--1"":4,""1--2"":4}",pass,tests/rights_choices_php.php
+"record name with quote and space: page and audit work",P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"record name with accents: page and audit work",P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"record name with HTML: page and audit work",P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"record name with 100 digits: page and audit work",P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"record name with leading zeros: page and audit work",P5,audit,"page, 5 findings","page, 5 findings",pass,tests/rights_choices_php.php
+"new record: the filter on this form is live, the parent on another form is blank and filters nothing",P5,page,"[false,false], live","[false,false], live",pass,tests/rights_choices_php.php
+"the saved values cannot be read: the rule says so, the others stay live, no error text in the page","P15 read fails",page,"said, live, clean","said, live, clean",pass,tests/rights_choices_php.php
+"the save cannot be read back: logged as an audit error, the save goes on","P15 read fails",audit,1,1,pass,tests/rights_choices_php.php
+"audit: a saved hidden choice",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: Missing Data Code outside the list",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: Missing Data Code that is a choice, dropdown",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: Missing Data Code that is a choice, checkbox",P5,audit,[],"[""invalid-id-saved:2""]",fail,tests/rights_choices_php.php
+"audit: the parent holds a Missing Data Code: no branch",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: a code that is no longer in the list",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: repeating form, instance 1, its own parent",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: repeating form, instance 2, its own parent",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: repeating form, instance 3, its own parent",P5,audit,[],[],pass,tests/rights_choices_php.php
+"audit: @UVJUSTIFY with a reason",P5,audit,"[""uvalidate-justified:2""]","[""uvalidate-justified:2""]",pass,tests/rights_choices_php.php
+"audit: @UVJUSTIFY without a reason",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: @READONLY",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: @DEFAULT is the hidden choice",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"audit: @UVREQUIRED, hidden answer",P5,audit,"[""invalid-id-saved:2""]","[""invalid-id-saved:2""]",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here]","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here]","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]<>[code_here]","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]<>[code_here]","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here] and [country]='1'","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here] and [country]='1'","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here] or [country]='1'","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_code]=[code_here] or [country]='1'","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_n]>[n_here]","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: [s_n]>[n_here]","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: not ([s_code]=[code_here])","P11 no access to t_secret (128)",page,"1 page","1 page",pass,tests/rights_choices_php.php
+"the page is the same whatever the withheld value is: not ([s_code]=[code_here])","P16 respondent",survey,"1 page","1 page",pass,tests/rights_choices_php.php

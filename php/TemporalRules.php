@@ -8,6 +8,14 @@ require_once __DIR__.'/ModeRegistry.php';
 final class TemporalRules
 {
     const VERSION=1;
+    /** Why a rule is off on this page for this person alone, in words a clerk reads. The audit does check it. */
+    const HELD_WHY='it reads an answer on a form you may not open.';
+    /** The page's reason for a rule with these problems. "unauthorized" is about the viewer, not about the rule (CHOICES-7). */
+    public static function pageWhy(array $problems,$subject='validation')
+    {
+        $problems=array_values(array_unique($problems));
+        return $problems===['unauthorized']?self::HELD_WHY:'Extended '.$subject.' unavailable: '.implode(', ',$problems).'.';
+    }
     public static function extended(array $rule)
     {
         if(isset($rule['references'])||($rule['uniqueScope']??null)==='record')return true;
@@ -519,8 +527,10 @@ final class TemporalRules
         }
         // Withheld from this viewer alone: the audit, which reads every form, does check it.
         if($browser&&$problems&&array_values(array_unique($problems))===['unauthorized'])$compiled['deferredChecked']=true;
-        if($problems){$compiled['deferred']=true;$compiled['deferredWhy']=['Extended reference unavailable: '.implode(', ',array_unique($problems)).'.'];if($browser){foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast']))$compiled[$key.'Ast']=['const',false];foreach(ModeRegistry::operandKeys() as $rk){unset($compiled[$rk['op']]);if(isset($rk['nearest']['found']))unset($compiled[$rk['nearest']['found']]);}}}
+        if($problems){$compiled['deferred']=true;$compiled['deferredWhy']=[self::pageWhy($problems,'reference')];if($browser){foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast']))$compiled[$key.'Ast']=['const',false];foreach(ModeRegistry::operandKeys() as $rk){unset($compiled[$rk['op']]);if(isset($rk['nearest']['found']))unset($compiled[$rk['nearest']['found']]);}}}
         if($snapshot)$compiled['snapshotFields']=['saved event/instance values'];
+        // The text of a condition beside its answer states the saved value it read (ModeRegistry::clientShape).
+        if($browser&&$denied)$compiled['_closed']=true;
         // Whether this rule reads anything that is not live on this page: a saved value, a set, a
         // row a "match" chose, a condition on a form this viewer may not read, or a value that could
         // not be resolved. An operand withheld from this viewer is not read at all: the page judges

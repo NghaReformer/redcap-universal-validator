@@ -613,8 +613,12 @@ class UniversalValidator extends AbstractExternalModule
         // a previously valid pair, findable only by re-saving the host form
         // or running the manual scan.
         //
-        // A rule is a dependant of this save when its own field is NOT on the
-        // saved instrument but its assert/when REFERENCES a field that is.
+        // A rule is a dependant of this save when a field of its own is NOT on
+        // the saved instrument but its assert/when REFERENCES a field that is.
+        // Fields with identical tags are one rule, so a rule can have fields on
+        // the saved form and on others: the first are audited with this save,
+        // the others as a dependant. Such a rule used to be passed over whole,
+        // and the change was not re-checked on the other form (CHOICES-4).
         // Those rules — and only those — are added back, so PER-001 still
         // holds: an unrelated instrument with no dependants reads no data and
         // audits nothing, exactly as before.
@@ -622,11 +626,11 @@ class UniversalValidator extends AbstractExternalModule
         if ($onForm !== null) {
             foreach ($rules as $ruleIndex => $r) {
                 if (!empty($r['configError'])) continue;
-                $ownFieldOnForm = false;
+                $elsewhere = [];
                 foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
-                    if (isset($onForm[$f])) { $ownFieldOnForm = true; break; }
+                    if (!isset($onForm[$f])) $elsewhere[] = $f;
                 }
-                if ($ownFieldOnForm) continue;      // already audited by the normal scope
+                if (!$elsewhere) continue;      // already audited by the normal scope
                 // Conditions, operands and field lists: saving the form that
                 // holds a @UVWINDOW "from" date moves every window counted
                 // from it, and saving a @UVEXISTS "match" field or a
@@ -638,8 +642,8 @@ class UniversalValidator extends AbstractExternalModule
                     if (isset($onForm[$rf])) { $touches = true; break; }
                 }
                 if (!$touches) continue;
-                $dependents[$ruleIndex] = true;
-                foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+                $dependents[$ruleIndex] = count($elsewhere) === count($r['fields']) ? 'only' : 'also';
+                foreach ($elsewhere as $f) {
                     if (isset($dupes[$f])) continue;
                     $fields[$f] = true;
                 }
@@ -770,8 +774,8 @@ class UniversalValidator extends AbstractExternalModule
             // Each rule is isolated: one rule blowing up must not silently
             // abort the audit of every later rule (COR-002).
             try {
-                if (isset($dependents[$ruleIndex])) {
-                    if ($hostContexts === null) continue;   // could not enumerate; already logged
+                // contexts that could not be enumerated are logged already
+                if (isset($dependents[$ruleIndex]) && $hostContexts !== null) {
                     // The dependant is evaluated where it LIVES, once per host
                     // row. Running it over every same-event context instead
                     // turned one base-form violation into one log per unrelated
@@ -787,6 +791,7 @@ class UniversalValidator extends AbstractExternalModule
                             $instrument, $event_id, $repeat_instance);
                     }
                     foreach ($h['forms'] as $hostForm => $ownList) {
+                        if ((string) $hostForm === (string) $instrument) continue;   // judged below, as part of this save
                         // Scope to the dependant's OWN fields, never the whole
                         // project, and report the HOST's instrument/instance so
                         // the log points at the field that is actually wrong
@@ -803,8 +808,8 @@ class UniversalValidator extends AbstractExternalModule
                                 $depResolution[$hk], ['callerGroup' => $group_id, 'returnsHeld' => true]);
                         }
                     }
-                    continue;
                 }
+                if (isset($dependents[$ruleIndex]) && $dependents[$ruleIndex] === 'only') continue;
                 // 'page': where the saved values were entered, for the tags
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
@@ -4412,6 +4417,10 @@ class UniversalValidator extends AbstractExternalModule
                     if ((string) $checked !== '1') continue;
                     $c = (string) $code;
                     if ($all && !isset($all[$c])) continue; // outside the choice list — out of scope
+                    // A box that is a Missing Data Code marks the field, as the
+                    // code of a dropdown or radio field does, and is no answer
+                    // to judge (CHOICES-8). Twin: staleCodes() in js/engine.js.
+                    if (!empty($meta['missingCodes']) && self::isMissingCode($c, $meta['missingCodes'])) continue;
                     if (isset($hiddenSet[$c])) {
                         // locus: WHICH hidden code. A checkbox can have
                         // several ticked at once, and every one of them is
@@ -7735,6 +7744,100 @@ class UniversalValidator extends AbstractExternalModule
         }
     }
 
+    /** Most set-up warnings shown under one field; the rest are counted. */
+    const SETUP_WARNINGS_MAX = 5;
+
+    /**
+     * Conditions that compare a choice field with a text that is none of its
+     * codes, as field => [sentence, ...] for the fields of $rules (CHOICES-5).
+     * [country]='Cameroon', where the code is 1, is never true: a filter with
+     * that condition never filtered, and nobody was told. The same slip in a
+     * checkbox's code is refused (Logic::checkRefs). This one is a warning and
+     * the rule stays: a code taken off the list can still be in saved records,
+     * and the rest of the condition works.
+     *
+     * Asked: = and <> between a radio, dropdown, yes/no or true/false field
+     * and a written text, compared the way the rule compares. A blank and a
+     * Missing Data Code are answers such a field can hold.
+     */
+    private function conditionCodeWarnings(array $rules, $pid)
+    {
+        try {
+            $types = $this->projectFieldTypes($pid);
+            $choices = $this->projectFieldChoices($pid);
+            if (!$types || $choices === null) return [];
+            $missing = $this->missingDataCodes($pid);
+            $sets = [];     // field => [codes, code => true], or false
+            $said = [];     // condition and text mode => [sentence, ...]
+            $known = [];    // field, text and text mode => whether it is a code
+            $codesOf = function ($f) use (&$sets, $types, $choices) {
+                if (!isset($sets[$f])) {
+                    $t = isset($types[$f]) ? (string) $types[$f] : '';
+                    $c = ($t === 'yesno' || $t === 'truefalse') ? ['1', '0'] : (($t === 'radio' || $t === 'dropdown') && isset($choices[$f]) ? array_map('strval', $choices[$f]) : []);
+                    $sets[$f] = $c ? [$c, array_fill_keys($c, true)] : false;
+                }
+                return $sets[$f];
+            };
+            $isCode = function ($f, $text, $mode) use (&$known, $codesOf) {
+                list($codes, $set) = $codesOf($f);
+                if (isset($set[$text])) return true;
+                $k = $f . "\n" . json_encode($mode) . "\n" . $text;
+                if (!isset($known[$k])) {
+                    $known[$k] = false;
+                    foreach ($codes as $c) {
+                        if (Logic::evaluate(['cmp', '=', ['lit', $c], ['lit', $text]], [], Logic::BLANK_INERT, $mode)) { $known[$k] = true; break; }
+                    }
+                }
+                return $known[$k];
+            };
+            $walk = function (array $n, $label, $mode, array &$out) use (&$walk, $codesOf, $isCode, $missing) {
+                if ($n[0] !== 'cmp') {
+                    foreach (Logic::children($n) as $c) $walk($c, $label, $mode, $out);
+                    return;
+                }
+                if ($n[1] !== '=' && $n[1] !== '<>') return;
+                foreach ([[2, 3], [3, 2]] as list($a, $b)) {
+                    if (($n[$a][0] !== 'ref' && $n[$a][0] !== 'qref') || $n[$a][2] !== null || $n[$b][0] !== 'lit') continue;
+                    $f = (string) $n[$a][1];
+                    $text = (string) $n[$b][1];
+                    if (trim($text) === '' || !$codesOf($f) || Logic::isMissingCode($text, $missing) || $isCode($f, $text, $mode)) continue;
+                    $out['The "' . $label . '" condition compares "[' . $f . ']" with \'' . $text . '\', which is not one of its codes ('
+                        . self::choiceCodeList($codesOf($f)[0]) . '). Write the code, not the label.'] = true;
+                }
+            };
+            $found = [];
+            foreach ($rules as $r) {
+                if (!is_array($r) || !empty($r['configError']) || empty($r['fields']) || !is_array($r['fields'])) continue;
+                $own = [];
+                foreach (array_merge([$r], isset($r['branches']) && is_array($r['branches']) ? $r['branches'] : []) as $node) {
+                    if (!is_array($node)) continue;
+                    unset($node['branches']);
+                    foreach (ModeRegistry::conditionTextsByKey($node) as list($k, $w)) {
+                        $mode = in_array($k, ModeRegistry::condKeys('test'), true) ? self::testTextMode($node) : !empty($node['caseSensitive']);
+                        $key = $k . "\n" . json_encode($mode) . "\n" . $w;
+                        if (!isset($said[$key])) {
+                            $said[$key] = [];
+                            $p = Logic::parse($w, ModeRegistry::condOptions($k, $this->temporalOptions($pid)));
+                            if (!empty($p['ok'])) $walk($p['ast'], ModeRegistry::condLabel($k), $mode, $said[$key]);
+                        }
+                        $own += $said[$key];
+                    }
+                }
+                foreach ($own ? $r['fields'] : [] as $f) $found[$f] = (isset($found[$f]) ? $found[$f] : []) + $own;
+            }
+            foreach ($found as $f => $own) {
+                $list = array_keys($own);
+                $n = count($list);
+                if ($n > self::SETUP_WARNINGS_MAX) $list = array_merge(array_slice($list, 0, self::SETUP_WARNINGS_MAX), ['And ' . ($n - self::SETUP_WARNINGS_MAX) . ' more like these.']);
+                $found[$f] = $list;
+            }
+            return $found;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::conditionCodeWarnings');
+            return [];
+        }
+    }
+
     /** A text project setting; null when blank or unreadable. */
     private function projectText($key, $pid)
     {
@@ -8509,8 +8612,8 @@ class UniversalValidator extends AbstractExternalModule
         // EVERY form, so a single DOM mutation fans out to all of them and freezes
         // the tab (PER-003, the 1.5.1 known perf issue). The post-save audit and the
         // Validation scan still cover every rule on every form.
-        $rules = $this->rulesOnInstrument($rules, $pid, $instrument, $context === 'survey',
-            $context !== 'survey' && $this->currentUserDesigns());
+        $designer = $context !== 'survey' && $this->currentUserDesigns();
+        $rules = $this->rulesOnInstrument($rules, $pid, $instrument, $context === 'survey', $designer);
 
         $config = array_merge($this->defaults(), [
             'singleFields' => [],
@@ -8540,6 +8643,12 @@ class UniversalValidator extends AbstractExternalModule
         // (serverKeys): the page gets the answer per field, not the rules'
         // votes (php/CodeScanner.php).
         $config += $this->scanButtons($config['rules'], $pid, $instrument, $context === 'survey');
+        // A condition that compares a field with a code it does not have: the
+        // person who can correct it is told under the field (CHOICES-5).
+        if ($designer) {
+            $odd = $this->conditionCodeWarnings($rules, $pid);
+            if ($odd) $config['setupWarnings'] = $odd;
+        }
         $config['rules'] = self::hoistChoicesAll($config['rules']);
         // Where an @UVEXISTS lookup searches stays on the server: the endpoint
         // re-reads it from the stored rule, so the page never needs it. The
@@ -9343,6 +9452,20 @@ class UniversalValidator extends AbstractExternalModule
         // stays LIVE instead of freezing at page-load truth (see Logic::fold).
         $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
 
+        // Conditions that read a field this person may not read. Such a
+        // comparison is sent as its answer, true or false; beside the text of
+        // the condition that answer is the saved value ("[status]='1'", true).
+        // clientShape() sends words in place of the text (CHOICES-10). A survey
+        // page never carries a text.
+        $closed = [];   // condition text => true
+        if ($context !== 'survey') {
+            foreach ($asts as $w => $ast) {
+                foreach (Logic::referencedFields($ast) as $ref) {
+                    if (!isset($live[$ref[0]]) && !isset($disclosable[$ref[0]])) { $closed[$w] = true; break; }
+                }
+            }
+        }
+
         // A field we could not actually resolve must never be baked and must
         // never be evaluated: baking it would ship ['lit',''] and validate the
         // user's keystrokes against a value we never read, which is exactly the
@@ -9419,6 +9542,12 @@ class UniversalValidator extends AbstractExternalModule
         // rule for a field its own condition never mentions, and told the rule
         // whose problem it actually was nothing at all.
         $notes = [];    // rule index => [reason, ...]
+        // A condition that compares what is typed here with an answer this
+        // person may not read. The rule is off on this page for them alone, and
+        // the audit does check it. It used to be off without a word (CHOICES-3).
+        $held = function ($cond) use ($frozen, $blocked, $context, $unknownForm) {
+            return $context !== 'survey' && !$unknownForm && !empty($frozen[$cond]) && empty($blocked[$cond]);
+        };
         $noteFor = function ($i, $cond) use ($blocked, &$notes) {
             foreach (isset($blocked[$cond]) ? $blocked[$cond] : [] as $field => $state) {
                 $notes[$i][$field . '|' . $state] = self::resolutionProblem($state, $field);
@@ -9485,6 +9614,10 @@ class UniversalValidator extends AbstractExternalModule
             // A snapshot read by a condition (not by the "from" date itself): whether
             // the rule applies may be stale, so not even "notFuture" blocks.
             $gateSnap = false;
+            foreach (ModeRegistry::conditionTextsByKey(array_diff_key($r, ['branches' => true])) as list(, $w)) {
+                if (isset($closed[$w])) $rules[$i]['_closed'] = true;
+                if ($held($w)) $notes[$i]['held'] = TemporalRules::HELD_WHY;
+            }
             if (isset($r['when']) && isset($folded[$r['when']])) {
                 $rules[$i]['whenAst'] = $folded[$r['when']][empty($r['caseSensitive']) ? 0 : 1];
                 // An unresolvable "when" gates on a value we never read, so the
@@ -9545,6 +9678,7 @@ class UniversalValidator extends AbstractExternalModule
                 // no branch: like a blocked one, it defers its whole group, or the
                 // page would enforce the fallback branch (RT-S2).
                 $selectorFrozen = [];    // group => true
+                $selectorHeld = [];      // group => true: frozen for this person alone ($held)
                 $groupsSeen = [];
                 foreach ($r['branches'] as $bi => $b) {
                     $g = Branching::groupOf($b, $groupKey);
@@ -9555,6 +9689,7 @@ class UniversalValidator extends AbstractExternalModule
                     }
                     foreach (isset($snapshot[$b['when']]) ? $snapshot[$b['when']] : [] as $sf => $_) $selectorSnapshot[$g][$sf] = true;
                     if (!empty($frozen[$b['when']])) $selectorFrozen[$g] = true;
+                    if ($held($b['when'])) $selectorHeld[$g] = true;
                 }
                 $severalGroups = count($groupsSeen) > 1;
                 foreach ($r['branches'] as $bi => $b) {
@@ -9563,6 +9698,10 @@ class UniversalValidator extends AbstractExternalModule
                     $bWhy = [];
                     $bSnap = isset($selectorSnapshot[$g]) ? $selectorSnapshot[$g] : [];
                     $bGate = (bool) $bSnap;
+                    foreach (ModeRegistry::conditionTextsByKey($b) as list(, $w)) {
+                        if (isset($closed[$w])) $rules[$i]['branches'][$bi]['_closed'] = true;
+                        if ($held($w)) $bWhy['held'] = TemporalRules::HELD_WHY;
+                    }
                     if (isset($b['when']) && isset($folded[$b['when']])) {
                         $rules[$i]['branches'][$bi]['whenAst'] = $folded[$b['when']][empty($b['caseSensitive']) ? 0 : 1];
                         if (!empty($blocked[$b['when']])) {
@@ -9606,12 +9745,15 @@ class UniversalValidator extends AbstractExternalModule
                         foreach ($gBlocked as $bf => $bs) $bWhy[$bf . '|' . $bs] = self::resolutionProblem($bs, $bf);
                     }
                     if (isset($selectorFrozen[$g])) $rules[$i]['branches'][$bi]['deferred'] = true;
+                    if (isset($selectorHeld[$g])) $bWhy['held'] = TemporalRules::HELD_WHY;
                     if ($bWhy) $rules[$i]['branches'][$bi]['deferredWhy'] = array_values($bWhy);
+                    if (array_keys($bWhy) === ['held']) $rules[$i]['branches'][$bi]['deferredChecked'] = true;
                 }
                 // Only when no group can choose a branch is the field not
                 // checked here at all.
                 if (($selectorBlocked || $selectorFrozen) && count($selectorBlocked + $selectorFrozen) === count($groupsSeen)) {
                     $rules[$i]['deferred'] = true;
+                    if ($selectorHeld) $notes[$i]['held'] = TemporalRules::HELD_WHY;
                     foreach ($selectorBlocked as $gBlocked) {
                         foreach ($gBlocked as $bf => $bs) {
                             $notes[$i][$bf . '|' . $bs] = self::resolutionProblem($bs, $bf)
@@ -9622,7 +9764,9 @@ class UniversalValidator extends AbstractExternalModule
             }
         }
         foreach ($notes as $i => $why) {
-            if (isset($rules[$i])) $rules[$i]['deferredWhy'] = array_values($why);
+            if (!isset($rules[$i])) continue;
+            $rules[$i]['deferredWhy'] = array_values($why);
+            if (array_keys($why) === ['held']) $rules[$i]['deferredChecked'] = true;
         }
         // A rule deferred ONLY because the dictionary was unavailable has no
         // blocked field to name, but the designer still deserves a reason.
@@ -12312,48 +12456,98 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function annotateChoicesDictionary(array $frag, $name, $types, $choices, $pid = null)
     {
-        $all = (is_array($choices) && isset($choices[$name]))
-            ? array_map('strval', $choices[$name]) : [];
+        $field = $this->choiceField($name, is_array($choices) && isset($choices[$name]) ? $choices[$name] : [], $pid);
+        $all = $field['all'];
+        $tag = AnnotationRules::TAG_CHOICES;
         if (!$all) {
-            return ['error' => 'this field has no parseable choice list — '
-                . AnnotationRules::TAG_CHOICES . ' has nothing to filter.',
-                '_tag' => AnnotationRules::TAG_CHOICES];
+            return ['error' => 'this field has no parseable choice list — ' . $tag . ' has nothing to filter.', '_tag' => $tag];
         }
-        $authored = isset($frag['choicesShow']) ? $frag['choicesShow']
-            : (isset($frag['choicesHide']) ? $frag['choicesHide'] : []);
-        $missing = array_values(array_diff($authored, $all));
+        $hide = isset($frag['choicesHide']);
+        $key = $hide ? 'choicesHide' : 'choicesShow';
+        $authored = isset($frag[$key]) ? $frag[$key] : [];
+        // A code written as a number with a decimal point: JSON reads 1.10 as
+        // 1.1. It is the field's code of that size, however that is written,
+        // and with two of them (1.1 and 1.10) nobody can tell which was meant
+        // (CHOICES-9).
+        foreach (isset($frag['choicesNumbers']) ? $frag['choicesNumbers'] : [] as $n) {
+            $same = array_values(array_filter($all, function ($c) use ($n) { return is_numeric($c) && (float) $c === (float) $n; }));
+            if (count($same) > 1) {
+                return ['error' => '"' . ($hide ? 'hide' : 'show') . '" holds the number ' . $n . ' without quotes, and this field has the codes '
+                    . self::choiceCodeList($same) . ', which are the same number — write the code in quotes, such as "' . $same[0] . '".', '_tag' => $tag];
+            }
+            if ($same) $authored = array_values(array_unique(array_map(function ($c) use ($n, $same) { return $c === $n ? $same[0] : $c; }, $authored)));
+        }
+        unset($frag['choicesNumbers']);
+        if (isset($frag[$key])) $frag[$key] = $authored;
+        $missing = [];
+        foreach ($authored as $c) if (!isset($field['set'][$c])) $missing[] = $c;
         if ($missing) {
             return ['error' => 'choice code(s) '
                 . self::choiceCodeList(array_map('json_encode', $missing))
-                . ' do not exist on this field — its codes are: ' . self::choiceCodeList($all) . '.',
-                '_tag' => AnnotationRules::TAG_CHOICES];
+                . ' do not exist on this field — its codes are: ' . self::choiceCodeList($all) . '.', '_tag' => $tag];
         }
         // A "hide" of every code leaves nothing to pick, and with @UVREQUIRED
         // a save that can never pass (CHO-14).
-        if (isset($frag['choicesHide']) && !array_diff($all, $frag['choicesHide'])) {
+        $list = array_fill_keys($authored, true);
+        if ($hide && count($list) === count($field['set'])) {
             return ['error' => '"hide" lists every choice of this field (' . self::choiceCodeList($all) . '), so it could never be '
-                . 'answered — to take the question away, hide the field with branching logic.',
-                '_tag' => AnnotationRules::TAG_CHOICES];
+                . 'answered — to take the question away, hide the field with branching logic.', '_tag' => $tag];
         }
-        // The same dead end reached with REDCap's own @HIDECHOICE on the
-        // field: the codes it takes away are never offered, so a rule that
-        // hides all the others, or shows only those, leaves nothing to pick
-        // (CHO-10 of the 2026-11-13 review).
-        $static = $this->hideChoiceCodes($name, $pid);
-        if ($static) {
-            $hidden = isset($frag['choicesHide']) ? $frag['choicesHide']
-                : array_values(array_diff($all, isset($frag['choicesShow']) ? $frag['choicesShow'] : $all));
-            if (!array_diff($all, $hidden, $static)) {
-                return ['error' => (isset($frag['choicesHide'])
-                        ? '"hide" lists every choice of this field that @HIDECHOICE leaves ('
-                        : '"show" lists only choices that @HIDECHOICE takes away (')
-                    . '@HIDECHOICE hides ' . self::choiceCodeList(array_values(array_intersect($all, $static)))
-                    . '), so it could never be answered — to take the question away, hide the field with branching logic.',
-                    '_tag' => AnnotationRules::TAG_CHOICES];
+        // The same dead end reached with REDCap's own @HIDECHOICE or
+        // @SHOWCHOICE on the field: the codes it takes away are never offered,
+        // so a rule that hides all the others, or shows only those, leaves
+        // nothing to pick (CHO-10 of the 2026-11-13 review, CHOICES-14).
+        if ($field['static']) {
+            $left = false;
+            foreach ($hide ? $all : $authored as $c) {
+                if (!isset($field['static'][$c]) && !($hide && isset($list[$c]))) { $left = true; break; }
+            }
+            if (!$left) {
+                $by = implode(' and ', $field['staticBy']);
+                $many = count($field['staticBy']) > 1;
+                $gone = [];
+                foreach ($all as $c) if (isset($field['static'][$c])) $gone[] = $c;
+                return ['error' => ($hide
+                        ? '"hide" lists every choice of this field that ' . $by . ($many ? ' leave (' : ' leaves (')
+                        : '"show" lists only choices that ' . $by . ($many ? ' take away (' : ' takes away ('))
+                    . $by . ($many ? ' hide ' : ' hides ') . self::choiceCodeList($gone)
+                    . '), so it could never be answered — to take the question away, hide the field with branching logic.', '_tag' => $tag];
             }
         }
+        // One list for all tags of the field: a copy per tag took about
+        // 27 MB for each field with 5,000 choices and 200 tags, on every page
+        // and every save of the project (CHOICES-1).
         $frag['choicesAll'] = $all;
         return $frag;
+    }
+
+    /** @var array|null what choiceField() worked out for the field whose tags are being checked */
+    private $choiceFieldMemo = null;
+
+    /**
+     * What the tags of one @UVCHOICES field are checked against, worked out
+     * once for all of them: the codes ('all'), the same as code => true
+     * ('set'), the codes REDCap's own tags take away ('static', by the tags
+     * named in 'staticBy'). Only the last field is kept, since the tags of a
+     * field are checked one after another.
+     */
+    private function choiceField($name, array $raw, $pid)
+    {
+        $dd = $pid ? $this->dataDictionary($pid) : null;
+        $ann = (is_array($dd) && isset($dd[$name]['field_annotation'])) ? (string) $dd[$name]['field_annotation'] : '';
+        $m = $this->choiceFieldMemo;
+        if ($m !== null && $m['name'] === $name && $m['ann'] === $ann && $m['raw'] === $raw) return $m;
+        $all = array_map('strval', $raw);
+        $set = array_fill_keys($all, true);
+        $static = [];
+        $by = [];
+        $hidden = array_fill_keys(self::staticChoiceCodes('@HIDECHOICE', $ann), true);
+        if ($hidden) { $static = $hidden; $by[] = '@HIDECHOICE'; }
+        $shown = array_fill_keys(self::staticChoiceCodes('@SHOWCHOICE', $ann), true);
+        // A @SHOWCHOICE that names none of the codes says nothing about them.
+        if (array_intersect_key($set, $shown)) { $static += array_diff_key($set, $shown); $by[] = '@SHOWCHOICE'; }
+        return $this->choiceFieldMemo = ['name' => $name, 'ann' => $ann, 'raw' => $raw, 'all' => $all, 'set' => $set,
+                                         'static' => $static, 'staticBy' => $by];
     }
 
     /**
@@ -12371,16 +12565,15 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
-     * The choice codes REDCap's @HIDECHOICE action tag takes away from a
-     * field, as strings; [] when the field has none. REDCap reads the value
-     * in quotes after the tag, a comma-separated list of codes.
+     * The choice codes one of REDCap's own tags names for a field
+     * (@HIDECHOICE, @SHOWCHOICE), as strings; [] when the annotation does not
+     * carry the tag. REDCap reads the value in quotes after the tag, a
+     * comma-separated list of codes.
      */
-    private function hideChoiceCodes($name, $pid)
+    private static function staticChoiceCodes($tag, $ann)
     {
-        $dd = $pid ? $this->dataDictionary($pid) : null;
-        $ann = (is_array($dd) && isset($dd[$name]['field_annotation'])) ? (string) $dd[$name]['field_annotation'] : '';
-        if ($ann === '' || stripos($ann, '@HIDECHOICE') === false) return [];
-        if (!preg_match('/@HIDECHOICE\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s@]+))/i', $ann, $m)) return [];
+        if ($ann === '' || stripos($ann, $tag) === false) return [];
+        if (!preg_match('/' . $tag . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s@]+))/i', $ann, $m)) return [];
         $raw = '';
         for ($g = 1; $g <= 3; $g++) {
             if (isset($m[$g]) && $m[$g] !== '') $raw = $m[$g];
@@ -15117,7 +15310,7 @@ class UniversalValidator extends AbstractExternalModule
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
         'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
-        'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'valueHistoryMemo', 'roleBookMemo',
+        'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',

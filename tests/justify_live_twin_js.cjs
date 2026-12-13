@@ -321,7 +321,7 @@ modeStep('B4', 'uj_pool', 'uj_pool_why', (e) => type(e, 'uj_pool', '79927398713 
 modeStep('B5', 'uj_dia', 'uj_dia_why', (e) => { type(e, 'uj_sys', '80'); type(e, 'uj_dia', '90'); },
   { '-c': '✗ The diastolic pressure must be below the systolic.' }, (e) => pick(e, 'uj_dia_why', '1'));
 modeStep('B6', 'uj_dose', 'uj_dose_why', (e) => { pick(e, 'uj_arm', '1'); pick(e, 'uj_dose', '1'); pick(e, 'uj_arm', '2'); },
-  { '-ch': '✗ The selected choice is no longer available while: [uj_arm]=\'2\' — pick one of the choices shown (the current answer is kept until you do).' },
+  { '-ch': '✗ "1" is no longer available while: [uj_arm]=\'2\' — pick one of the choices shown (the current answer is kept until you do).' },
   (e) => type(e, 'uj_dose_why', 'Dose by weight'));
 modeStep('B7', 'uj_visit', 'uj_visit_why', (e) => { type(e, 'uj_anchor', '2026-10-01'); type(e, 'uj_visit', '2026-10-20'); },
   { '-w': '✗ This date must be between 2026-10-01 and 2026-10-15. (0 to 14 days after [uj_anchor])' },
