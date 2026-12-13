@@ -764,6 +764,10 @@ class UniversalValidator extends AbstractExternalModule
             $hostContexts = $this->saveHostContexts($project_id, $record, array_keys($readSet), $event_id, $instrument, $logMode);
         }
 
+        // Whose group a lookup of this save answers for: the person's who
+        // saved, not the record's, which is what the hook passes (EXISTS-2).
+        $saver = $this->saverGroup($project_id, $group_id);
+
         // The unique rules of this save share their reads of the whole
         // project, one per event filter (PRF-1). Every rule below is caught on
         // its own, so nothing leaves the loop before endUniqueAudit().
@@ -805,7 +809,7 @@ class UniversalValidator extends AbstractExternalModule
                             $this->auditRule($rule, $ruleIndex, $hctx['values'], $dupes, $ownFields, $logMode,
                                 $project_id, $record, $hostForm, $hctx['event_id'], $hctx['instance'],
                                 isset($whenAst[$ruleIndex]) ? $whenAst[$ruleIndex] : null,
-                                $depResolution[$hk], ['callerGroup' => $group_id, 'returnsHeld' => true]);
+                                $depResolution[$hk], ['callerGroup' => $saver, 'returnsHeld' => true]);
                         }
                     }
                 }
@@ -814,7 +818,7 @@ class UniversalValidator extends AbstractExternalModule
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
                     isset($whenAst[$ruleIndex]) ? $whenAst[$ruleIndex] : null, $auditResolution,
-                    ['callerGroup' => $group_id, 'returnsHeld' => true, 'page' => $this->surveySave ? 'survey' : 'form']);
+                    ['callerGroup' => $saver, 'returnsHeld' => true, 'page' => $this->surveySave ? 'survey' : 'form']);
             } catch (\Throwable $e) {
                 $this->logAuditError($logMode, $project_id, $record, $instrument, $e, 'rule ' . ($ruleIndex + 1));
             }
@@ -880,7 +884,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f['returns'] = array_diff_key($f['returns'], $barred);
             }
             $this->queueReturns($f['returns'], (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [], $event_id, $repeat_instance,
-                self::looseReturns($rule, $f['returns']));
+                self::looseReturns($rule, $f['returns']), $ruleIndex);
         }
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
@@ -1796,7 +1800,8 @@ class UniversalValidator extends AbstractExternalModule
      * $meta['dag'] is the DAG of the record being checked when the caller knows
      * it (a scan does); otherwise it is read here, and only for "scope":"dag".
      * $meta['callerGroup'] is the group id of the user whose request this is
-     * (the saving user, for the audit); see findExisting for why it matters.
+     * (for the audit the one saverGroup() gives, never the record's group the
+     * save hook passes); see findExisting for why it matters.
      * $meta['existsIndex'] asks for the scan's one-read index.
      */
     private function existsLookup($pid, array $rule, $value, array $locals, $eventId, $record, array $meta = [])
@@ -8306,7 +8311,8 @@ class UniversalValidator extends AbstractExternalModule
      * A value a growth rule could not work out a z-score for (a blank or
      * unreadable input, a sex code that is neither code, an age outside the
      * reference): not a finding and not a rule problem, but a project missing
-     * its dates of birth should not read as one with no findings. Holds no
+     * its dates of birth should not read as one with no findings. Also a value
+     * a rule worked out for a locked form and did not write (applyReturns). Holds no
      * value; the record follows the project's log mode, as a finding's does.
      */
     private function logNotEvaluated($mode, $pid, $record, $ruleIndex, array $u, $instrument, $event_id, $repeat_instance)

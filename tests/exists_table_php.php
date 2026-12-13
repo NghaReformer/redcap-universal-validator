@@ -94,6 +94,23 @@ namespace ExternalModules {
                 if (in_array('__GROUPID__', $params, true)) $GLOBALS['__GROUP_READS'][] = $sql;
                 return \REDCap::tableRows($sql, $params);
             }
+            // Every lock of one record (entryLocks): the returned values are not written into them.
+            if (strpos($sql, 'SELECT event_id, form_name, instance FROM redcap_locking_data') !== false) {
+                $out = [];
+                foreach (\REDCap::$locked as $l) {
+                    $l = explode('|', $l);
+                    if ($l[0] === (string) $params[0] && $l[1] === (string) $params[1]) $out[] = array_slice($l, 2);
+                }
+                return $out;
+            }
+            if (strpos($sql, 'SELECT e.event_id FROM redcap_locking_records') !== false) {
+                if (\REDCap::$noArmColumn) throw new \RuntimeException("Unknown column 'l.arm_id'");
+                $out = [];
+                foreach (\REDCap::$eventArms as $e => $arm) {
+                    if (in_array($params[1] . '@' . $arm, \REDCap::$lockedRecords, true)) $out[] = [$e];
+                }
+                return $out;
+            }
             if (strpos($sql, 'FROM redcap_locking_data') !== false) {
                 return in_array(implode('|', $params), \REDCap::$locked, true) ? [[1]] : [];
             }

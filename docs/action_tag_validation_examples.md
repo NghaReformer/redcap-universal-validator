@@ -2430,7 +2430,11 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   who saved may change ("View & Edit" or "Edit survey responses"). A save of
   the form that holds a `match` field, by someone with read-only rights to the
   form the rule fills, leaves the copied fields, and the module log gets a
-  rule problem when the values would have changed. On a locked form, a locked
+  rule problem when the values would have changed. A locked form or a locked
+  record is not written either: its fields keep their values, the module log
+  names the record, the field and the form (`uvalidate-not-evaluated`), and
+  the fields of every other form are still written. The next save after the
+  form is unlocked fills it. On a locked form, a locked
   record (locked in the arm shown), a completed survey response not opened
   for editing, or a form the user may only read, the page fills nothing; when the
   entry found now holds other values than the ones shown, an amber line says
@@ -2495,7 +2499,7 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   by the answer it has. After
   the save, the post-save audit asks again as the person who saved and writes
   the values that differ, together with any `@UVRANGE` returned values, in one
-  save per event and instance of this record. A number field holding the same
+  save of this record. A number field holding the same
   number spelled another way (`7.80` for `7.8`) is not rewritten; any other
   field is written exactly, so `007` replaces `7`.
 - **A choice the page does not offer.** When `@HIDECHOICE` or `@UVCHOICES`
@@ -3917,13 +3921,14 @@ no `soft` or `hard`: none of the four is made from a limit.
   form as changed. After a change REDCap hears an input and a change event, so
   its calculations and branching logic that read the field run. On save: the
   post-save audit works out the same values from the saved record and writes
-  those that differ, for a save of a form or a survey, with one save per entry
-  (event and instance), the entry being saved first. An import or an API write
+  those that differ, for a save of a form or a survey, all in one save. An import or an API write
   leaves the fields as they were, because REDCap does not run the save hook for
   a Data Import Tool import; the Validation scan reports such a field as
-  "Returned value out of date". An entry
-  REDCap refuses to write (a locked form) is logged, and the others are still
-  written. The write appears in the record's log as an update by the user who
+  "Returned value out of date". A form
+  that is locked in an entry keeps its values there, and the module log names
+  it (`uvalidate-not-evaluated`). When REDCap refuses a value for another
+  reason, that form is logged as an audit error. The others are still
+  written in both cases. The write appears in the record's log as an update by the user who
   saved. It is not audited again. The rules that return values are checked
   first, those with event or instance references too, and their values are
   written before any other rule is checked, so a rule that reads a returned
