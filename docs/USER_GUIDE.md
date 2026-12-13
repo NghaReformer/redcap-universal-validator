@@ -1464,7 +1464,9 @@ users who have rights". A copied value is then data of this project: anyone
 here with rights to the form it goes into can read it, whatever their rights in
 the lab project. The project setting "@UVEXISTS returned values" keeps
 the page fill and turns off the write on save. The values are a copy: a later
-change to the entry found reaches this record when it is saved again. The save
+change to the entry found reaches this record when it is saved again, and an
+import fills nothing. The Validation scan lists both cases as "Returned value
+out of date": open the form and save it. The save
 writes them only into a form the person who saved may change and that is not
 locked; the other forms are still written. A locked
 form, or one the user may only read, is not filled on the page. A tag with

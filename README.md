@@ -1514,7 +1514,9 @@ the specimen ID on the collection form.
   form the rule fills leaves its fields, and a rule problem says why. On a
   locked form, a locked record, or a form the user may only read, the page
   fills nothing; when the entry found now holds other values, an amber line
-  says so. The setup is
+  says so. An import fills nothing, since REDCap runs no save hook for a Data
+  Import Tool import (REDCap 17.0.6): the Validation scan reports a copied
+  field that the next save would change as "Returned value out of date". The setup is
   checked when the rule is saved: copied fields hold one value on the form of
   `in` or a form that does not repeat (in every event the entry can be found
   in), each field here can hold what the field there holds (choice codes, kind

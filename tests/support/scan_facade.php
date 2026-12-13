@@ -404,6 +404,9 @@ function scan_project(UniversalValidator $m, $pid, $dagFilter = null, $chunkSize
                 $result['incomplete'][] = 'reading ' . count($chunk) . ' record(s) returned no usable data';
                 continue;
             }
+            // What the records copy from, read for the chunk at once, as the worker asks
+            // (deps 'prepare'); 'noPrepare' leaves each record to read for itself.
+            if (empty($opts['noPrepare'])) $this->prepareScanBatch($plan, $pid, $data);
             foreach ($chunk as $rec) {
                 if (!isset($data[$rec]) || !is_array($data[$rec])) {
                     // The SAME record-id posture the findings use. 'none' mode

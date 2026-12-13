@@ -1421,6 +1421,11 @@ class UniversalValidator extends AbstractExternalModule
      * copied when the entries found disagree on the values, or are all in
      * other Data Access Groups than the saver's, or when the lookup could not
      * be made (findingsExists logs that one).
+     *
+     * The Validation scan ($meta['existsIndex']) asks too, to report a copied
+     * field an import left behind (EXISTS-8). It asks whoever runs it, for
+     * no value leaves it: only the field of this record is named. Its answer
+     * comes from existsCopied(), and it reports no 'problem' of its own.
      */
     private function returnsExists(array $rule, array $values, array $dupes, $onForm, $project_id, array $resolution, array $meta, $record = null, $event_id = null)
     {
@@ -1441,15 +1446,16 @@ class UniversalValidator extends AbstractExternalModule
         if (Logic::lookupTrim($raw) === '' || ($codes && self::isMissingCode($raw, $codes))) {
             return ['values' => array_fill_keys(array_values($ret), ''), 'problem' => null, 'field' => $field];
         }
+        $scan = !empty($meta['existsIndex']);
         $user = $this->currentUsername();
-        if ($user === null) return $keep();
+        if ($user === null && !$scan) return $keep();
         // The same fields the page asks rights for (existsCheck): the field
         // searched and the "match" fields tell which entry holds the value as
         // much as the fields copied do. For a rule that searches another
         // project these are the fields here it reads; crossLookup checks
         // the rest there.
-        if ($this->firstUnreadableField($project_id, $user, self::existsReadFields($rule, $field)) !== null) {
-            return $keep('the person who saved may not open every form this lookup reads, so ' . $targets
+        if ($user !== null && $this->firstUnreadableField($project_id, $user, self::existsReadFields($rule, $field)) !== null) {
+            return $scan ? $keep() : $keep('the person who saved may not open every form this lookup reads, so ' . $targets
                 . ' keep their values — the next save by someone who may fills them');
         }
         $lv = [];
@@ -1460,10 +1466,11 @@ class UniversalValidator extends AbstractExternalModule
             if ($state !== 'ok' || is_array($v) || Logic::lookupTrim($v) === '' || ($codes && self::isMissingCode($v, $codes))) return $keep();
             $lv[$lf] = Logic::lookupTrim($v);
         }
-        $r = $this->existsLookup($project_id, $this->existsAskedOnSave($project_id, $rule, $field, $meta),
-            Logic::lookupTrim($raw), $lv, $event_id, $record, $meta);
+        $r = $scan ? $this->existsCopied($project_id, $rule, Logic::lookupTrim($raw), $lv, $event_id, $record, $meta)
+            : $this->existsLookup($project_id, $this->existsAskedOnSave($project_id, $rule, $field, $meta),
+                Logic::lookupTrim($raw), $lv, $event_id, $record, $meta);
         if ($r['state'] === 'not-found') return ['values' => array_fill_keys(array_values($ret), ''), 'problem' => null, 'field' => $field];
-        if ($r['state'] !== 'found') return $keep();
+        if ($r['state'] !== 'found') return $keep(isset($r['copiesUnread']) ? $r['copiesUnread'] : null);
         if (isset($r['returned']) && is_array($r['returned'])) {
             $out = [];
             foreach ($ret as $s => $t) $out[$t] = isset($r['returned'][$s]) ? (string) $r['returned'][$s] : '';
@@ -1477,11 +1484,11 @@ class UniversalValidator extends AbstractExternalModule
             // by auditPhase): a blank that was not read is not a blank.
             $options = (!empty($meta['returnsHeld']) && isset($r['returnOptions']) && is_array($r['returnOptions'])) ? $r['returnOptions'] : null;
             if (self::returnedIsAnOption($ret, $options, $values, $this->dataDictionary($project_id))) {
-                return $keep((int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, so ' . $targets
+                return $scan ? $keep() : $keep((int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, so ' . $targets
                     . ' keep their values — narrow the lookup with "match"');
             }
             return ['values' => array_fill_keys(array_values($ret), ''), 'field' => $field,
-                    'problem' => (int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, and '
+                    'problem' => $scan ? null : (int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, and '
                         . $targets . ' held the values of none of them, so they are left empty — narrow the lookup with "match"'];
         }
         if (!empty($r['returnWithheld'])) {
@@ -2062,12 +2069,7 @@ class UniversalValidator extends AbstractExternalModule
                 if ($beyond) return $beyondWhy;
                 return self::existsFilteredMiss($this->existsMiss($pid, $scope, $opts, $dag), $filtered);
             }
-            $fields = array_keys($spec['target']);
-            foreach ($spec['where'] !== null ? $spec['where']['fields'] : [] as $f) $fields[] = $f;
-            foreach ($spec['returns'] as $f) if ($f !== 'record') $fields[] = $f;
-            $params = ['project_id' => $pid, 'return_format' => 'array', 'fields' => array_values(array_unique($fields)),
-                       'exportDataAccessGroups' => true];
-            if ($spec['event'] !== null) $params['events'] = [$spec['event']];
+            $params = self::existsReadParams($pid, $spec);
             // A rule that copies values ("return") must see every entry that
             // holds the value, to tell one answer from several: the narrowed
             // read can miss one (collisionFilterLogic), so it reads in full.
@@ -2760,6 +2762,18 @@ class UniversalValidator extends AbstractExternalModule
         return $hits;
     }
 
+    /** The getData parameters that read every field a lookup tests or copies (existsSpec), of every record. */
+    private static function existsReadParams($pid, array $spec)
+    {
+        $fields = array_keys($spec['target']);
+        foreach ($spec['where'] !== null ? $spec['where']['fields'] : [] as $f) $fields[] = $f;
+        foreach ($spec['returns'] as $f) if ($f !== 'record') $fields[] = $f;
+        $params = ['project_id' => $pid, 'return_format' => 'array', 'fields' => array_values(array_unique($fields)),
+                   'exportDataAccessGroups' => true];
+        if ($spec['event'] !== null) $params['events'] = [$spec['event']];
+        return $params;
+    }
+
     /** The values a rule copies out of one row of record $rec (existsHitsIn). */
     private static function copiedValues(array $row, $rec, array $spec)
     {
@@ -2838,7 +2852,7 @@ class UniversalValidator extends AbstractExternalModule
     {
         $out = ['state' => 'found'] + $hit;
         if (!$spec['returns']) return $out;
-        $row = [];
+        $node = [];
         $fields = array_values(array_diff($spec['returns'], ['record']));
         if ($fields) {
             $p = ['project_id' => $pid, 'return_format' => 'array', 'records' => [$hit['record']], 'fields' => $fields];
@@ -2846,15 +2860,21 @@ class UniversalValidator extends AbstractExternalModule
             $d = \REDCap::getData($p);
             if (!is_array($d)) return ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => 'the values to copy could not be read just now'];
             $node = isset($d[$hit['record']]) && is_array($d[$hit['record']]) ? $d[$hit['record']] : [];
-            foreach (self::recordContexts($node) as $ctx) {
-                if ($ctx['repeatKey'] !== null) continue;
-                if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
-                $row = $ctx['values'];
-                break;
-            }
         }
-        $h = $hit + ['exact' => true, 'values' => self::copiedValues($row, $hit['record'], $spec)];
-        return $out + self::existsReturnOutcome([$h], $spec['returns'], $prefer);
+        return $out + self::existsReturnOutcome([self::recordHitCopied($spec, $hit, $node)], $spec['returns'], $prefer);
+    }
+
+    /** $hit of a record-ID lookup with the values the rule copies from that record's row in $node (recordFoundWithReturns). */
+    private static function recordHitCopied(array $spec, array $hit, array $node)
+    {
+        $row = [];
+        foreach (self::recordContexts($node) as $ctx) {
+            if ($ctx['repeatKey'] !== null) continue;
+            if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
+            $row = $ctx['values'];
+            break;
+        }
+        return $hit + ['exact' => true, 'values' => self::copiedValues($row, $hit['record'], $spec)];
     }
 
     /**

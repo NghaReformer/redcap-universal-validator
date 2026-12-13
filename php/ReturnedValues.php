@@ -19,8 +19,8 @@
  *   - the write is itself a save, and redcap_save_record skips it
  *     (self::$returnWriting) rather than audit its own fill a second time.
  *
- * The project scan never writes. For a mode whose values come from the record
- * itself (php/modes.json "returns" "scanCompare", @UVRANGE) it asks for them
+ * The project scan never writes. For a mode php/modes.json marks "returns"
+ * "scanCompare" (@UVRANGE, and @UVEXISTS through existsCopied) it asks for them
  * too and reports a returned field that holds something else as
  * "returned-stale" (returnsStale): an import does not run the save hook.
  */
@@ -257,10 +257,9 @@ trait ReturnedValues
 
     /**
      * Whether the scan compares what $rule returns with what the record holds
-     * (php/modes.json "returns" "scanCompare"): only for a mode whose values
-     * come from the record itself, and not where the project turned the write
-     * on save off (returnsOffOnSave), since the fields are then the project's
-     * to fill.
+     * (php/modes.json "returns" "scanCompare"): not where the project turned
+     * the write on save off (returnsOffOnSave), since the fields are then the
+     * project's to fill.
      */
     private function returnsComparedByScan(array $rule, $pid)
     {

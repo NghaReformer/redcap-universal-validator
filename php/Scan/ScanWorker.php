@@ -1043,6 +1043,15 @@ final class ScanWorker
         $unstored = [];    // ordinal => findings found and left out
         $unstoredJustified = [];    // ordinal => how many of those had a reason given (@UVJUSTIFY)
 
+        if (isset($this->deps['prepare']) && $data) {
+            try {
+                call_user_func($this->deps['prepare'], $data);
+            } catch (\Throwable $e) {
+                // Only a saving: each record reads for itself what was not read here.
+                \INSPIRE\UniversalValidator\Faults::swallow($e, 'ScanWorker::prepare');
+            }
+        }
+
         foreach ($claimed as $c) {
             $id = $c['id_bin'];
             $tries = isset($c['attempts']) ? (int) $c['attempts'] : 0;

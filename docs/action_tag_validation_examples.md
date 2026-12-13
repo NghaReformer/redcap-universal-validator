@@ -2417,9 +2417,14 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   and says so; kept, the save would store one specimen beside another
   specimen's site. When entries disagree, the fields are kept only if they
   hold the values of one of those entries; the save judges the same way and
-  empties them otherwise. An import or API write has no page: there the save
-  empties them for disagreeing entries, and leaves them, with a rule problem
-  in the module log, when the lookup could not be made.
+  empties them otherwise.
+- **Imports.** REDCap runs no save hook for a Data Import Tool import (REDCap
+  17.0.6), and may run none for an API write, so nothing fills the fields
+  there: a specimen ID imported over another one keeps the other one's site
+  and date. The Validation scan reports each such field as "Returned value out
+  of date": it holds something other than the next save would write. Open the
+  form and save it to write the current values, or import the copied fields
+  too.
 - **Data Access Groups.** A user in a group gets values only from entries of
   their own group. When REDCap lets the module see the other groups' records
   for that user, a value found only in another group is still *found*, nothing
@@ -2512,7 +2517,8 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   choice list holds it.
 - **A copy, not a link.** The values are copied when this record is judged. A
   later change to the entry found shows on the page when this form is opened,
-  and reaches the saved record when this record is saved again.
+  and reaches the saved record when this record is saved again. Until then the
+  Validation scan reports the field as "Returned value out of date".
 - **The cost.** A lookup that copies values reads the records the value index
   or the data table names as holding the value, 200 at a time, and stops once
   two entries disagree. More than 2,000 records that all hold the same values
@@ -2521,7 +2527,8 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   table cannot be read, it reads every saved value of the searched field and
   of the copied fields, because a narrowed read can miss an entry spelled
   another way. That read is kept for the rest of the request and the signed-in user:
-  an import of many records by one user reads the searched project once, and
+  a request that saves many records for one user (an API import, where REDCap
+  runs the save hook for it) reads the searched project once, and
   each record saved during it is read back in. A lookup that copies nothing
   (a survey save, a save with no signed-in user or by someone without the
   rights, the save switch below) looks the value up as a rule without
@@ -2893,7 +2900,13 @@ this record.
   not `dag`, and reports them as not evaluated, because a value saved only in
   another group would read as not found. A durable scan with `@UVEXISTS` rules
   claims coverage through its change fence only when no record changed during
-  the run.
+  the run. It compares the fields a rule copies (`return`) with the entries
+  found and reports one that the next save would change as "Returned value out
+  of date". Where several entries disagree, the values of any one of them
+  pass. Where the entry is in another Data Access Group than the record, blank
+  fields pass too. It does not compare fields copied from another project, nor
+  a value more than 2,000 records hold, nor anything while the project setting
+  "@UVEXISTS returned values" keeps the save from writing.
 - **A reason lets the value save.** With
   [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a value
   that is *not found*, or saved only in entries that fail `where`, saves once

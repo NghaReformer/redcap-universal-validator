@@ -965,6 +965,65 @@ if (part('an import brings a value and no copied values')) {
     W::put(149, '1', 351, ['r_ret' => 'S-3', 'got_dob' => '1900-01-01', 'result_complete' => '2']);
     $r = W::scan();
     t('import: a copied date that is not the entry\'s is named by the scan, as @UVRANGE names its own (docs 3910)', 'P17', 'scan', true, count($r['found']) > 0);
+
+    // EXISTS-8: what the scan reports is what the next save would change, and nothing else.
+    $reader = function () { W::$user = 'designer'; W::$rights[149]['designer'] = may([], null, ['design' => 1, 'data_export_tool' => '1', 'forms_export' => ['enrol' => '1', 'private' => '1', 'result' => '1', 'lab' => '1']]); };
+    $see = function ($label, array $row, array $want, $path = 'P17', $group = null, $setup = null) use ($reader) {
+        foreach (['off', 'fake'] as $index) foreach ([true, false] as $batch) {
+            study(); W::$index = $index; $reader();
+            if ($setup) $setup();
+            W::put(149, '9', 351, $row + ['record_id' => '9', 'result_complete' => '2']);
+            W::group(149, '9', $group);
+            $r = W::scan($batch ? [] : ['noPrepare' => true]);
+            t("import, scan: $label (index $index, " . ($batch ? 'read for the batch' : 'read for each record') . ')', $path, 'scan', [$want, []],
+                [array_values(array_filter($r['found'], function ($f) { return strpos($f, '9 ') === 0; })), $r['not judged']]);
+        }
+    };
+    $two = function () { W::put(149, '5', 351, ['record_id' => '5', 'spec' => 'S-3', 'dob' => '1995-05-05']); W::group(149, '5', null); };
+    $see('the date is the entry\'s', ['r_ret' => 'S-3', 'got_dob' => '1993-03-03'], []);
+    $see('the date is another entry\'s', ['r_ret' => 'S-3', 'got_dob' => '1994-04-04'], ['9 got_dob returned-stale']);
+    $see('the value was imported without its date', ['r_ret' => 'S-3'], ['9 got_dob returned-stale']);
+    $see('the value was emptied and the date kept', ['got_dob' => '1993-03-03'], ['9 got_dob returned-stale']);
+    $see('the value is saved nowhere and the date kept', ['r_ret' => 'S-9', 'got_dob' => '1993-03-03'], ['9 r_ret not-found', '9 got_dob returned-stale']);
+    $see('letter case and spaces do not matter', ['r_ret' => ' s-3 ', 'got_dob' => '1993-03-03'], []);
+    $see('two entries disagree, the date is of one', ['r_ret' => 'S-3', 'got_dob' => '1995-05-05'], [], 'P17', null, $two);
+    $see('two entries disagree, the date is of none', ['r_ret' => 'S-3', 'got_dob' => '1994-04-04'], ['9 got_dob returned-stale'], 'P17', null, $two);
+    $see('two entries disagree, no date', ['r_ret' => 'S-3'], [], 'P17', null, $two);
+    $see('"match" picks the entry', ['r_mret' => 'S-3', 'r_sex' => '1', 'got_m' => '1994-04-04'], ['9 got_m returned-stale']);
+    $see('"match" finds none', ['r_mret' => 'S-3', 'r_sex' => '2', 'got_m' => '1993-03-03'], ['9 r_mret not-found', '9 got_m returned-stale']);
+    $see('the record is in the group of the entry', ['r_ret' => 'S-3'], ['9 got_dob returned-stale'], 'P6', 7);
+    $see('the entry is in another group and the fields are blank, as a person of the group saves them', ['r_ret' => 'S-2'], [], 'P6', 7);
+    $see('the entry is in another group and somebody in no group saved the copy', ['r_ret' => 'S-2', 'got_dob' => '1992-02-02'], [], 'P6', 7);
+    $see('the write on save is turned off', ['r_ret' => 'S-3', 'got_dob' => '1994-04-04'], [], 'P17', null, function () { W::$p[149]['set']['exists-return-no-save'] = true; });
+    $rec = function ($more) { return function () use ($more) { W::$p[149]['dict']['r_ret'] = fld('result', '@UVEXISTS={"in":"record",' . $more . '"return":{"dob":"[got_dob]","record":"[got_rec]"}}'); W::$p[149]['dict'] = dict(W::$p[149]['dict'] + ['got_rec' => fld('result', '@READONLY')]); W::$p[149]['dict']['r_ret']['field_name'] = 'r_ret'; }; };
+    $see('a record ID: the date and the ID are the record\'s', ['r_ret' => '3', 'got_dob' => '1993-03-03', 'got_rec' => '3'], [], 'P17', null, $rec(''));
+    $see('a record ID: the date is another record\'s', ['r_ret' => '3', 'got_dob' => '1994-04-04', 'got_rec' => '3'], ['9 got_dob returned-stale'], 'P17', null, $rec(''));
+    $see('a record ID under "where" that the record fails', ['r_ret' => '3', 'got_dob' => '1993-03-03', 'got_rec' => '3'], ['9 r_ret filtered', '9 got_dob returned-stale', '9 got_rec returned-stale'], 'P17', null, $rec('"where":"[hiv]=\'1\'",'));
+
+    // The cost: a batch of 150 records, each with a specimen of its own.
+    foreach (['fake', 'off'] as $index) {
+        study(); W::$index = $index; $reader();
+        for ($i = 1001; $i <= 1150; $i++) {
+            W::$rows[149][(string) $i] = [[351, 'record_id', (string) $i, null], [351, 'spec', "T-$i", null], [351, 'dob', '2001-01-01', null]];
+            W::$rows[149][(string) ($i + 1000)] = [[351, 'record_id', (string) ($i + 1000), null], [351, 'r_ret', "T-$i", null], [351, 'got_dob', $i === 1100 ? '2002-02-02' : '2001-01-01', null], [351, 'result_complete', '2', null]];
+        }
+        W::forget();
+        $r = W::scan(['noPrepare' => true]);
+        $alone = count(W::$reads);
+        W::forget();
+        $b = W::scan();
+        echo "     index $index: ", count(W::$reads), " exports with one read for the batch, $alone with one a record\n";
+        t("import, scan: 150 copies cost a few exports, not one each, and the same is found (index $index)", 'P17', 'scan', [['2100 got_dob returned-stale'], true, true],
+            [$b['found'], $r['found'] === $b['found'], count(W::$reads) <= 12 && $alone >= 150]);
+    }
+    // Not read: said once, never taken for a difference.
+    study(); $reader(); W::$index = 'off';
+    for ($i = 1; $i <= 3; $i++) W::put(149, (string) (20 + $i), 351, ['record_id' => (string) (20 + $i), 'r_ret' => 'S-3', 'got_dob' => '1994-04-04', 'result_complete' => '2']);
+    W::$fieldRows = 60000;
+    $r = W::scan();
+    W::$fieldRows = null;
+    t('import, scan: the entries cannot be read: a rule problem, once, and no finding', 'P17', 'scan', [[], 1],
+        [array_values(array_filter($r['found'], function ($f) { return strpos($f, 'returned-stale') !== false; })), count(array_filter($r['not judged'], function ($w) { return strpos($w, 'could not be read, so the fields this rule fills were not compared') !== false; }))]);
 }
 
 if (part('a value many records hold')) {

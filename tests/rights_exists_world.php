@@ -100,6 +100,7 @@ namespace {
         public static $log = [];
         public static $saves = [];
         public static $reads = [];
+        public static $fieldRows = null;     // the number of rows a field is said to have, instead of its own
         public static $queries = 0;
         public static $base = '/';
         public static $jsmo = '<script></script>';
@@ -283,7 +284,7 @@ namespace {
             }
             if (strpos($sql, 'FROM redcap_data') === false) return [];
             if (strpos($sql, 'SELECT COUNT(*) FROM (SELECT 1') !== false) {
-                return [[count(self::rowsOf($params[0], null, [$params[1]]))]];
+                return [[self::$fieldRows !== null ? self::$fieldRows : count(self::rowsOf($params[0], null, [$params[1]]))]];
             }
             if (strpos($sql, 'record IN (') !== false) {
                 preg_match('/record IN \(([?, ]*)\) AND field_name IN \(([?, ]*)\)/', $sql, $mm);
@@ -385,11 +386,11 @@ namespace {
             return trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace('<li>', ' | ', ob_get_clean())))));
         }
         /** "field reason" of what the scan finds for the person, and "field: why" of what it could not judge. */
-        public static function scan() {
+        public static function scan(array $opts = []) {
             $m = self::module();
             $scope = \INSPIRE\UniversalValidator\ScanPageView::scanScope($m, self::$pid);
             if (!$scope['ok']) return ['refused' => $scope['why']];
-            $r = $m->scanProject(self::$pid, $scope['dag'], 200, null, ['valueCeiling' => 'raw']);
+            $r = $m->scanProject(self::$pid, $scope['dag'], 200, null, $opts + ['valueCeiling' => 'raw']);
             $out = ['status' => $r['status'], 'found' => [], 'not judged' => []];
             foreach ($r['violations'] as $v) $out['found'][] = $v['record'] . ' ' . $v['field'] . ' ' . ($v['reason'] ?? '');
             foreach ($r['unconfigurable'] as $u) $out['not judged'][] = implode(',', (array) ($u['fields'] ?? [])) . ': ' . ($u['why'] ?? json_encode($u));
