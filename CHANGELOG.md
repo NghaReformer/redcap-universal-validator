@@ -3,6 +3,32 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**`@UVCHOICES`: the 15 findings of the 2026-12-12 test.** Five of the fixes are in code that other tags share, and are marked "all tags". Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together.
+
+### Fixed
+
+- **A project with very large filtered lists no longer runs out of memory (CHOICES-1).** Every tag of a field carried its own copy of the field's full code list, on every form and every save of the project: 20 dropdowns with 5,000 choices and 200 tags each needed more than 512 MB, and no form opened. They need 30 MB now. The tags of a field share one list.
+- **500 filtered dropdowns on one field follow a change with one lookup of that field, not 500 (CHOICES-2).** The change took over a second, because each lookup by name after options had moved made the browser walk the page again.
+- **A rule that is off for a person without rights to a form its condition reads says so (CHOICES-3, all tags).** The page showed every choice and no word. It now says that the rule is not being checked there, why, and that it is checked after the save.
+- **The same tag on two forms is re-checked on both when the field its condition reads is saved (CHOICES-4, all tags).** Identical tags are one rule, and a rule with a field on the saved form was passed over for its fields on other forms. An `@UVREQUIRED` field on a form nobody has opened yet is then logged as blank, as it already was when the two tags differ.
+- **A condition that compares a choice field with a text that is none of its codes is reported (CHOICES-5, all tags).** `[country]='Cameroon'` where the code is 1 was accepted and never true. A user with design rights gets a warning with the codes under the field. The rule stays on.
+- **The Back button no longer empties a filtered dropdown (CHOICES-6).** The browser puts the typed answers back after the page is parsed, and an option parked by then could not be selected; the next save cleared the saved answer. After Back, and on a reload, every choice stays until the answers are back, and the box of an autocomplete dropdown shows the answer that came back.
+- A cascade whose conditions read another event on a form the person may not open said "It is not checked after saving either; the study team needs to correct the rule". It is checked, and the page says so (CHOICES-7, all tags). "unauthorized" is replaced by plain words.
+- A ticked checkbox box whose code is a project Missing Data Code is left alone, on the page, in the audit and in the scan, as the documents said (CHOICES-8).
+- `"show":[1.10]` without quotes meant the code `1.1`. It now means the field's code of that size, and is refused where the field has two such codes (CHOICES-9).
+- The page source and the messages no longer give the text of a condition beside its answer to a person who may not open the form it reads, and a rule that is off for that person sends the same page whatever the saved answer is (CHOICES-10, all tags).
+- The default message names the choice and, for a condition such as `[country]='1'`, the parent's label and answer. It says "untick" for boxes, and "tell the study team" where the field cannot be changed (CHOICES-11).
+- Keyboard: the focus moves to the next choice shown when the box just unticked goes away (CHOICES-12). A long message no longer widens the page on a phone (CHOICES-13).
+- A filter that shows only choices `@SHOWCHOICE` takes away is refused, as with `@HIDECHOICE` (CHOICES-14).
+- The same mistake in two tags of a field is one message, the hint for JSON that does not parse names commas and braces, and the grey of a kept hidden choice is darker, 5.3 to 1 on white (CHOICES-15).
+
+### Tests
+
+- `tests/rights_choices_php.php`: `@UVCHOICES` for 20 kinds of person (administrator, designer, roles, Data Access Groups, every form level in both ways REDCap writes it, no rights, survey): what the page offers, what its source gives away, what the save logs and the scan finds.
+- `tests/rights_choices_findings_php.php` and a new part of `tests/choices_dom_js.cjs` hold each finding; they fail on 2.6.2. `tests/rights_choices_memory_php.php` opens a form under a 512 MB limit, and `tests/rights_choices_steps_js.cjs` counts lookups for 100, 200 and 500 dropdowns.
+
 ## 2.6.2 — 2026-12-12
 
 **On REDCap 15.6 and later the module barred everyone but administrators from every form.** Reported on a production project (REDCap 17.0.6, module 2.6.0): people in a Data Access Group got "Could not check whether this value is already recorded just now" on every `@UVUNIQUE` field, an administrator did not. The group had nothing to do with it. REDCap 15.6 changed how it writes a person's level for a form: 128 no access, 129 read only, 130 view and edit, with 8 (edit survey responses) and 16 (delete) added to 130, where it had been 0, 2, 1 and 3. Since 2.3.0-rc.3 (SEC-1) the module let only 1, 2 and 3 through, so 129 and 130 read as no access. Before that it let anything but 0 through, so on REDCap 15.6 and later 128, no access, read as access. Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together.

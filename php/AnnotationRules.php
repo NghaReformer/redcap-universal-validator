@@ -698,7 +698,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_UNIQUE . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $allowed = ['with', 'also', 'scope', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'references', 'max'];
         $unknown = array_diff(array_keys($cfg), $allowed);
@@ -815,7 +815,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_CHOICES . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $allowed = ['when', 'show', 'hide', 'message', 'blockSave', 'caseSensitive', 'references'];
         $unknown = array_diff(array_keys($cfg), $allowed);
@@ -839,6 +839,9 @@ class AnnotationRules
                         . ' is not a choice code — use strings or numbers.'];
                 }
                 $codes[] = trim((string) $c);
+                // 1.10 is read as 1.1 here; annotateChoicesDictionary, which
+                // knows the field's codes, says which one it is (CHOICES-9).
+                if (is_float($c)) $out['choicesNumbers'][] = trim((string) $c);
             }
             $out[$ruleKey] = $codes;
         }
@@ -881,7 +884,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_REQUIRED . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $strings = ['when', 'message', 'blockSave'];
         $allowed = array_merge($strings, ['caseSensitive', 'references']);
@@ -929,7 +932,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_ASSERT . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $twice = self::duplicateKey($val);
         if ($twice !== null) {
@@ -991,7 +994,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_WINDOW . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $allowed = ['from', 'window', 'unit', 'period', 'offset', 'weekStart', 'notFuture', 'notPast',
                     'when', 'message', 'blockSave', 'caseSensitive', 'references'];
@@ -1128,7 +1131,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_EXISTS . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         $allowed = ['in', 'project', 'event', 'scope', 'match', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'return',
                     'where', 'whereMessage'];
@@ -1285,7 +1288,7 @@ class AnnotationRules
         $cfg = json_decode($val, true, 512, JSON_BIGINT_AS_STRING);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_RANGE . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         // The same JSON with every number as the text it was typed as. A limit
         // is read from here, so 0.12345678901234567890 keeps all its digits
@@ -1517,7 +1520,7 @@ class AnnotationRules
         $cfg = json_decode($val, true, 512, JSON_BIGINT_AS_STRING);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_DELTA . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         // every number as the text it was typed as, so a limit keeps its digits
         $exact = json_decode(self::quoteJsonNumbers($val), true);
@@ -1711,7 +1714,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_WRITEONCE . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
             }
             $allowed = ['roles', 'since', 'message'];
             $unknown = array_diff(array_keys($cfg), $allowed);
@@ -1773,7 +1776,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_JUSTIFY . ' JSON does not parse ('
-                . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
         }
         foreach (['when' => '"when"', 'caseSensitive' => '"caseSensitive"', 'blockSave' => '"blockSave"', 'references' => '"references"'] as $k => $label) {
             if (array_key_exists($k, $cfg)) return ['error' => self::justifyTakesNo($label)];
@@ -1836,7 +1839,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_COUNTER . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
             }
             if ($cfg && array_values($cfg) === $cfg) {
                 return ['error' => self::TAG_COUNTER . ' takes its settings as a JSON object { ... }, e.g. ' . $eg . '.'];
@@ -1924,7 +1927,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_CONFIRM . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
             }
             if (array_key_exists('references', $cfg)) {
                 return ['error' => self::TAG_CONFIRM . ' takes no "references": it compares two fields of one form.'];
@@ -2513,7 +2516,7 @@ class AnnotationRules
         if (!is_array($cfg)) {
             return ['error' => self::TAG . ' JSON does not parse ('
                 . json_last_error_msg() . ') — ' . self::jsonBackslashHint($val)
-                . 'use double quotes around keys and string values.'];
+                . 'check the commas and braces, and use double quotes around keys and string values.'];
         }
         $unknown = array_diff(array_keys($cfg), self::JSON_KEYS);
         if ($unknown) {
@@ -4843,10 +4846,19 @@ class AnnotationRules
     {
         $rules = [];
         $byKey = [];
+        // The choice list a field's @UVCHOICES tags share, and its hash: the
+        // key of each tag carried the whole list as text (CHOICES-1).
+        $list = null;
+        $listHash = '';
         foreach ($perField as $field => $frags) {
+            $said = [];
             foreach ($frags as $frag) {
                 if (isset($frag['error'])) {
                     $tag = isset($frag['_tag']) ? $frag['_tag'] : self::TAG;
+                    // Two tags with the same mistake, such as both halves of
+                    // an @IF, are one message under the field (CHOICES-15).
+                    if (isset($said[$tag . "\n" . $frag['error']])) continue;
+                    $said[$tag . "\n" . $frag['error']] = true;
                     $rule = [
                         'type' => 'single', 'fields' => [$field],
                         'configError' => $tag . ' on "' . $field . '": ' . $frag['error'],
@@ -4862,6 +4874,13 @@ class AnnotationRules
                 $canon = $frag;
                 unset($canon['_tag']);
                 ksort($canon);
+                if (isset($canon['choicesAll'])) {
+                    if ($canon['choicesAll'] !== $list) {
+                        $list = $canon['choicesAll'];
+                        $listHash = hash('sha256', implode("\n", $list));
+                    }
+                    $canon['choicesAll'] = $listHash;
+                }
                 $key = json_encode($canon);
                 if (!isset($byKey[$key])) {
                     $rule = $frag;
