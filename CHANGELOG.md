@@ -3,7 +3,7 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.7.1 — 2026-12-13
 
 **`@UVCHOICES`: the 15 findings of the 2026-12-12 test.** Five of the fixes are in code that other tags share, and are marked "all tags". Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together.
 
