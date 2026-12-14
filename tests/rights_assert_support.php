@@ -48,7 +48,7 @@ namespace ExternalModules {
         {
             if (\REDCap::$rightsThrows) throw new \RuntimeException('simulated rights failure');
             $r = isset(\REDCap::$rights[$this->n]) ? \REDCap::$rights[$this->n] : null;
-            return ($r !== null && \REDCap::$rightsByPid) ? [$pid => $r] : $r;
+            return raw_rights(($r !== null && \REDCap::$rightsByPid) ? [$pid => $r] : $r);
         }
     }
 }
@@ -63,6 +63,7 @@ namespace {
         public static $reads = 0; public static $readParams = []; public static $mode = 'ok';
         public static $events = [351 => 'enrol_arm_1'];
         public static $confine = null;  // group name REDCap confines reads to
+        public static $recordGroup = null;  // group name of a record whose rows name none (ra_mod: the person's own)
         public static function getRepeatingFormsEvents($pid = null) { return self::$repeats; }
         public static function getInstrumentEventMappings($pid = null) { return self::$eventMappings; }
         public static function isLongitudinal() { return count(self::$events) > 1; }
@@ -76,6 +77,10 @@ namespace {
             self::$reads++; self::$readParams[] = $p;
             if (self::$mode === 'throw') throw new \RuntimeException('simulated getData failure');
             $data = self::$data;
+            if (self::$recordGroup !== null) foreach ($data as &$rec) foreach ($rec as $e => &$row) {
+                if ($e !== 'repeat_instances' && is_array($row)) $row += ['redcap_data_access_group' => self::$recordGroup];
+            }
+            unset($rec, $row);
             if (!empty($p['records'])) {
                 $want = array_map('strval', $p['records']);
                 $data = array_filter($data, function ($k) use ($want) { return in_array((string) $k, $want, true); }, ARRAY_FILTER_USE_KEY);
@@ -114,6 +119,7 @@ namespace {
     }
     require_once __DIR__ . '/../UniversalValidator.php';
     require_once __DIR__ . '/support/scan_facade.php';
+    require_once __DIR__ . '/support/raw_rights.php';
 
     use INSPIRE\UniversalValidator\UniversalValidator;
 
@@ -161,6 +167,8 @@ namespace {
         $m->projectIdReturn = RA_PID;
         REDCap::$dictionary = $dict; REDCap::$data = $data;
         REDCap::$rights = $rights === null ? [] : [$user => $rights];
+        // A person in a group works on records of that group: REDCap opens no other, and the page of one has no rule.
+        REDCap::$recordGroup = empty($rights['group_id']) ? null : REDCap::getGroupNames(true, $rights['group_id']);
         REDCap::$reads = 0; REDCap::$readParams = []; REDCap::$mode = 'ok';
         return $m;
     }
@@ -193,14 +201,14 @@ namespace {
         return [ra_logs($m, 'invalid-id-saved'), ra_logs($m, 'uvalidate-unconfigurable'), $m->logCalls];
     }
     function ra_fields(array $entries) { $o = array_map(function ($e) { return (string) ($e['field'] ?? $e['fields'] ?? '?'); }, $entries); sort($o); return $o; }
-    /** One browser job for ra_doms(). An element is [name, value, type, tag, checked, readOnly]. */
-    function ra_job(array $config, array $elements, array $steps = [], $confirm = false, ?array $watch = null)
+    /** One browser job for ra_doms(); a page that was sent no configuration checks nothing. An element is [name, value, type, tag, checked, readOnly]. */
+    function ra_job(?array $config, array $elements, array $steps = [], $confirm = false, ?array $watch = null)
     {
         $els = [];
         foreach ($elements as $e) {
             $els[] = ['name' => $e[0], 'value' => $e[1], 'type' => $e[2] ?? 'text', 'tag' => $e[3] ?? 'input', 'checked' => $e[4] ?? false, 'readOnly' => $e[5] ?? false];
         }
-        return ['config' => $config, 'elements' => $els, 'steps' => $steps, 'confirm' => $confirm] + ($watch !== null ? ['watch' => $watch] : []);
+        return ['config' => $config ?? ['rules' => []], 'elements' => $els, 'steps' => $steps, 'confirm' => $confirm] + ($watch !== null ? ['watch' => $watch] : []);
     }
     /** The browser on many pages, one process: the answers in the order and under the keys of $jobs. */
     function ra_doms(array $jobs)
@@ -213,7 +221,7 @@ namespace {
         if (!is_array($j) || count($j) !== count($jobs)) { fwrite(STDERR, "dom runner failed: " . substr((string) $out, 0, 2000) . "\n"); exit(2); }
         return array_combine(array_keys($jobs), $j);
     }
-    function ra_dom(array $config, array $elements, array $steps = [], $confirm = false, ?array $watch = null)
+    function ra_dom(?array $config, array $elements, array $steps = [], $confirm = false, ?array $watch = null)
     {
         return ra_doms([ra_job($config, $elements, $steps, $confirm, $watch)])[0];
     }

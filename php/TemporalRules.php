@@ -39,20 +39,31 @@ final class TemporalRules
     public static function fields(array $rule, $lookups = true)
     {
         $out=$rule['fields']??[];foreach(ModeRegistry::refKeys('fieldList') as $rk){if(!$lookups&&($rk['role']??null)==='lookup')continue;$out=array_merge($out,is_array($rule[$rk['key']]??null)?$rule[$rk['key']]:[]);}
+        $out=array_merge($out,self::conditionFields(array_diff_key($rule,['branches'=>true])));
+        foreach(self::operands($rule) as list(,$op))$out[]=$op[1];
+        foreach($rule['branches']??[] as $b)$out=array_merge($out,self::fields($b,$lookups));
+        // the reason fields that stand for the rule's findings (@UVJUSTIFY)
+        $out=array_merge($out,ModeRegistry::justifyFields($rule));
+        return array_values(array_unique($out));
+    }
+    /**
+     * The fields the conditions of a rule read, and those of its branches and of
+     * the bindings they name: what tells whether the rule applies and holds.
+     */
+    public static function conditionFields(array $rule)
+    {
+        $out=[];
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
             $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok']))continue;
             foreach(Logic::referencedFields($p['ast']) as $r)$out[]=$r[0];
             foreach(Logic::qualifiedRefs($p['ast']) as $r)if($r[0]==='qref')$out[]=$r[1];
         }
-        foreach(self::operands($rule) as list(,$op))$out[]=$op[1];
         foreach($rule['references']??[] as $b)if(is_array($b)){
             if(isset($b['field'])&&is_string($b['field']))$out[]=$b['field'];
             foreach(is_array($b['match']??null)?$b['match']:[] as $target=>$source){$out[]=$target;if(is_string($source)&&preg_match('/^\[([a-z][a-z0-9_]*)\]$/D',(string)$source,$m))$out[]=$m[1];}
             if(isset($b['elapsedFrom'])&&is_string($b['elapsedFrom'])){$p=Logic::parse($b['elapsedFrom']."=''",['qualified'=>true]);if(!empty($p['ok'])){foreach(Logic::referencedFields($p['ast']) as $r)$out[]=$r[0];foreach(Logic::qualifiedRefs($p['ast']) as $r)if($r[0]==='qref')$out[]=$r[1];}}
         }
-        foreach($rule['branches']??[] as $b)$out=array_merge($out,self::fields($b,$lookups));
-        // the reason fields that stand for the rule's findings (@UVJUSTIFY)
-        $out=array_merge($out,ModeRegistry::justifyFields($rule));
+        foreach($rule['branches']??[] as $b)$out=array_merge($out,self::conditionFields($b));
         return array_values(array_unique($out));
     }
     /**
@@ -361,40 +372,38 @@ final class TemporalRules
     public static function compile(array $rule,AddressResolver $resolver,ProjectShape $shape,array $context,$browser=false,?callable $mayRead=null)
     {
         $snapshot=false;$problems=[];$live=false;$denied=false;$matched=false;
-        // The saved entries the comparison being compiled reads: [which entry, whether the viewer may
-        // not read it]. A protected one compared with another entry the viewer may know or change
-        // gives them its value, one answer per save and page view, so it gives no answer at all, as a
-        // comparison with a live operand gives none ($mixed; Logic::fold, ASSERT-1). Which entry comes
-        // from the reference as it is written, never from what was found there. "anyone": true on a
-        // survey, or for a viewer whose rights cannot be read, who may have changed any entry; or the
-        // forms their rights do not name.
-        $read=[];$mixed=false;$anyone=$context['anyone']??[];
-        $reads=function($form,array $where,$hidden)use(&$read,$browser,$anyone){
-            if($browser)$read[]=[$form.'|'.json_encode($where),$hidden,!$hidden||$anyone===true||isset($anyone[(string)$form])];
+        // $denied: the rule reads a saved value this viewer may not read. $barred: not even whether it
+        // holds may be told, so the rule gives no answer on the page (Logic::fold, ASSERT-2). The one
+        // exception is a comparison of fields whose answer may be told ("answerable": on a survey, its
+        // own fields and the ones the project shares) that reads a single entry: a second entry, of
+        // another event, instance or form, is one the viewer may have changed to test the answer with
+        // (ASSERT-1, $several). $read holds the entries the comparison being compiled reads, as the
+        // references are written, never as they were found.
+        $read=[];$barred=false;$several=false;$answerable=$context['answerable']??[];
+        $reads=function($field,array $where)use(&$read,$browser,$shape){
+            if($browser)$read[json_encode([$shape->field($field)['form']??null,$where])]=true;
         };
-        $mixes=function()use(&$read,&$mixed){
-            foreach($read as list($entry,$hidden))if($hidden)foreach($read as list($other,,$known))if($other!==$entry&&$known)$mixed=true;
-        };
+        $deny=function($field)use(&$denied,&$barred,$answerable){$denied=true;if(!isset($answerable[$field]))$barred=true;};
         // Inside a condition, a value that cannot be resolved is an unknown the and/or may
         // still decide around: "[flag]='1' or [result][previous-instance]='1'" is true on
         // instance 1 when flag is 1 (wargame C5). Its reason waits in $pending and becomes a
         // problem only when the condition stays undecided. An invalid reference is always one.
         $cond=false;$pending=[];
         $unresolved=function($state)use(&$cond,&$pending,&$problems){if($cond&&$state!=='invalid')$pending[]=$state;else $problems[]=$state;};
-        // Whether the page may not read $form. Then nothing of its entries may reach the page,
+        // Whether the page may not read $field. Then nothing of its entries may reach the page,
         // not even whether one exists or how many match: a protected read that is empty,
         // missing or ambiguous counts as denied, and its reason is "unresolved" whatever it
         // was. Each gave a different answer where one match was refused (wargame S1).
-        $protected=function($form)use($browser,$mayRead){return $browser&&$mayRead&&!$mayRead($form);};
+        $protected=function($field)use($browser,$mayRead){return $browser&&$mayRead&&!$mayRead($field);};
         // Whether the operand being compiled is inside a comparison with arithmetic: a saved value
         // there is read as Logic::arithLeaf reads one (deltaNumber, every digit), and a Missing
         // Data Code is a blank, which gives no answer.
         $inArith=false;
-        $member=function(array $r,$typed=null)use($context,$browser,$mayRead,$shape,$resolver,&$snapshot,&$live,&$denied,&$problems,$unresolved,&$inArith){
+        $member=function(array $r,$typed=null)use($context,$browser,$protected,$deny,$shape,$resolver,&$snapshot,&$live,&$problems,$unresolved,&$inArith){
             if(($r['state']??null)!=='ok'){$unresolved($r['state']??'unreadable');return ['unknown'];}
             $loc=$r['location'];$onPage=$browser&&!empty($r['self']);
             if($onPage){$live=true;$node=['ref',$loc['field'],$loc['code']];}
-            else{$snapshot=$snapshot||$browser;if($browser&&$mayRead&&!$mayRead($loc['instrument']))$denied=true;
+            else{$snapshot=$snapshot||$browser;if($protected($loc['field']))$deny($loc['field']);
                 // A field that holds numbers is read as its number (12,5 as 12.5), as Logic::evaluate reads it (AST-1).
                 $fm=$shape->field($loc['field']);$mark=is_array($fm)?Logic::numberMark($fm['type']??'',$fm['validation']??''):null;
                 if($inArith&&!$typed&&($loc['code']??null)===null&&is_string($r['value'])){
@@ -415,18 +424,19 @@ final class TemporalRules
             }
             $members=[];foreach($r['members'] as $m)$members[]=$member($m);return ['set',$quantifier,$members];
         };
-        $operand=function(array $op)use(&$operand,$rule,$resolver,$context,$member,$collection,$browser,$mayRead,$shape,&$snapshot,&$live,&$denied,&$problems,&$matched,$unresolved,$protected,$reads){
+        $operand=function(array $op)use(&$operand,$rule,$resolver,$context,$member,$collection,$browser,&$snapshot,&$live,&$problems,&$matched,$unresolved,$protected,$deny,$reads){
             if($op[0]==='lit')return $op;
             if($op[0]==='binding'){
                 $b=$rule['references'][$op[1]]??null;if(!is_array($b)){$problems[]='invalid';return ['unknown'];}
                 $type=$b['type']??null;$from=$b['elapsedFrom']??null;$unit=$b['unit']??null;unset($b['type'],$b['elapsedFrom'],$b['unit']);
                 $r=$resolver->resolveBinding($b,$context);
-                $form=$shape->field($b['field'])['form']??null;
-                if(($r['state']??null)!=='ok'||!empty($b['match'])||empty($r['self']))$reads($form,array_diff_key($b,['field'=>1,'code'=>1]),$protected($form));
                 // Only a plain read of the entry being typed is not about the protected entries:
-                // a collection or an aggregate has no "self", and a match chose among them.
-                if($protected($shape->field($b['field'])['form']??null)&&($r['state']!=='ok'||!empty($b['match'])||empty($r['self']))){
-                    $denied=true;if($r['state']!=='ok')$r=['state'=>'unresolved'];
+                // a collection or an aggregate has no "self", and a match chose among them, by the
+                // fields it names there.
+                if(($r['state']??null)!=='ok'||!empty($b['match'])||empty($r['self'])){
+                    $reads($b['field'],array_diff_key($b,['field'=>1,'code'=>1]));$hidden=false;
+                    foreach(array_merge([$b['field']],array_keys($b['match']??[])) as $bf)if($protected($bf)){$deny($bf);$hidden=true;}
+                    if($hidden&&$r['state']!=='ok')$r=['state'=>'unresolved'];
                 }
                 if($r['state']!=='ok'){$unresolved($r['state']);return ['unknown'];}
                 // Which entries a set or an aggregate holds was read when the page was built,
@@ -445,26 +455,26 @@ final class TemporalRules
                 else $node=$member($r,$type);
                 if($from!==null){$p=Logic::parse($from."=''",['qualified'=>true]);if(empty($p['ok'])||!in_array($p['ast'][2][0],['ref','qref'],true)){$problems[]='invalid';return ['unknown'];}
                     $fr=$resolver->resolve($p['ast'][2],$context);
-                    $ff=$shape->field($p['ast'][2][1])['form']??null;
-                    if($fr['state']!=='ok'||empty($fr['self']))$reads($ff,array_slice($p['ast'][2],3),$protected($ff));
-                    if($fr['state']!=='ok'&&$protected($shape->field($p['ast'][2][1])['form']??null)){$denied=true;$fr=['state'=>'unresolved'];}
+                    $ff=$p['ast'][2][1];
+                    if($fr['state']!=='ok'||empty($fr['self']))$reads($ff,array_slice($p['ast'][2],3));
+                    if($fr['state']!=='ok'&&$protected($ff)){$deny($ff);$fr=['state'=>'unresolved'];}
                     $node=['elapsed',$unit,$member($fr,$type),$node];}
                 // The row a "match" chooses was found among the saved entries, even when it is this one.
                 if($browser&&!empty($b['match']))$matched=true;
-                $guards=[];foreach($b['match']??[] as $source){preg_match('/^\[([a-z][a-z0-9_]*)\]$/D',$source,$m);if(isset($m[1])){$v=$resolver->resolve(['ref',$m[1],null],$context);if(empty($v['self'])){$mf=$shape->field($m[1])['form']??null;$reads($mf,[],$protected($mf));}if($browser && empty($v['self']) && $mayRead && isset($v['location']) && !$mayRead($v['location']['instrument']))$denied=true;if($browser&&!empty($v['self'])){$live=true;$guards[]=[$m[1],$v['value']];}}}
+                $guards=[];foreach($b['match']??[] as $source){preg_match('/^\[([a-z][a-z0-9_]*)\]$/D',$source,$m);if(isset($m[1])){$v=$resolver->resolve(['ref',$m[1],null],$context);if(empty($v['self'])){$reads($m[1],[]);if($protected($m[1]))$deny($m[1]);}if($browser&&!empty($v['self'])){$live=true;$guards[]=[$m[1],$v['value']];}}}
                 return $guards?['guard',$guards,$node]:$node;
             }
             $r=$resolver->resolve($op,$context);
-            if($r['state']!=='ok'||empty($r['self'])){$form=$shape->field($op[1])['form']??null;$reads($form,array_slice($op,3),$protected($form));}
-            if(($r['state']!=='ok'||isset($r['members']))&&$protected($shape->field($op[1])['form']??null)){$denied=true;if($r['state']!=='ok')$r=['state'=>'unresolved'];}
+            if($r['state']!=='ok'||empty($r['self']))$reads($op[1],array_slice($op,3));
+            if(($r['state']!=='ok'||isset($r['members']))&&$protected($op[1])){$deny($op[1]);if($r['state']!=='ok')$r=['state'=>'unresolved'];}
             // Which entries the set holds was read when the page was built, as for a binding.
             if(isset($r['members'])){if($browser)$snapshot=true;return $collection($r,$r['quantifier']);}
             return $member($r);
         };
         // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
         // where the walk used to hand it on uncompiled. A comparison with arithmetic marks its operands.
-        $walk=function(array $ast)use(&$walk,$operand,&$inArith,&$read,$mixes){
-            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';$read=[];try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;$mixes();}}
+        $walk=function(array $ast)use(&$walk,$operand,&$inArith,&$read,&$several){
+            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';$read=[];try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;if(count($read)>1)$several=true;}}
             if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c);return [$ast[0],$out];}
             if($ast[0]==='not')return ['not',$walk($ast[1])];
             return Logic::mapOperands($ast,$operand);   // a const; any other kind throws
@@ -514,7 +524,7 @@ final class TemporalRules
             if(($r['state']??null)==='absent'){$form=$shape->field($op[1])['form']??null;$r=['state'=>'ok','value'=>'','self'=>false,'location'=>['instrument'=>$form,'field'=>$op[1],'code'=>null]];}
             //  - One of an instrument this viewer may not read is withheld whatever its state, with
             //    no reason: an ambiguous entry must look like one the viewer may not see (wargame S1).
-            if(!isset($r['members'])&&($r['state']??null)!=='ok'&&$protected($shape->field($op[1])['form']??null)){$compiled[$rk['op']]=['withheld'];continue;}
+            if(!isset($r['members'])&&($r['state']??null)!=='ok'&&$protected($op[1])){$compiled[$rk['op']]=['withheld'];continue;}
             //  - One that cannot be resolved, of a rule that checks something without it
             //    (ModeRegistry::withholds: @UVWINDOW "notFuture" or "notPast"), is withheld with its
             //    reason, and the rule stays live for the rest.
@@ -525,7 +535,7 @@ final class TemporalRules
                 continue;
             }
             if(isset($r['members'])){$problems[]='invalid';$node=['unknown'];}
-            elseif(($r['state']??null)==='ok'&&$browser&&empty($r['self'])&&$mayRead&&!$mayRead($r['location']['instrument']??null))$node=['withheld'];
+            elseif(($r['state']??null)==='ok'&&empty($r['self'])&&$protected($op[1]))$node=['withheld'];
             else $node=$member($r);
             // The page is told where only with the value itself: a viewer who is not sent it learns nothing of it.
             if($found!==null&&isset($r['nearest'])&&$node[0]==='lit')$compiled[$found]=self::foundAt($r,$shape,$browser);
@@ -535,15 +545,14 @@ final class TemporalRules
                 if(!empty($r['self'])&&in_array($r['location']['field']??null,$rule['fields']??[],true))$compiled[$rk['value'].'Self']=$r['location']['field'];
             }
         }
-        // A survey/no-rights comparison with no live operands may disclose only its Boolean result.
-        // With a live operand, or one of another entry the viewer may know or change ($mixed),
-        // nothing is sent, and the one reason given is the same whatever the protected entries
-        // hold (wargame S1).
-        if($mixed)$denied=true;
+        // A rule that reads a saved value this viewer may not read sends nothing, and the one reason
+        // given is the same whatever the protected entries hold (wargame S1, ASSERT-2). Only where
+        // every one of those values is one whose answer may be told, and no comparison sets it against
+        // a live operand or another entry, does the page get the Boolean result.
         if($browser&&$denied){
             // It read saved entries, even where a match found only the one being typed.
             $snapshot=true;
-            if($live||$mixed)$problems=['unauthorized'];
+            if($live||$barred||$several)$problems=['unauthorized'];
             else foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast'])){$limited=false;$v=TemporalLogic::evaluate($compiled[$key.'Ast'],function(){return '';},in_array($key,ModeRegistry::condKeys('test'),true),self::textMode($rule,$key),$charge,false,$limited);$compiled[$key.'Ast']=$v===null?['unknown']:['const',$v];if($v===null)$problems[]=self::unknownProblem($resolver,$limited);}
         }
         // Withheld from this viewer alone: the audit, which reads every form, does check it.

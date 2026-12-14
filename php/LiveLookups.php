@@ -1335,10 +1335,8 @@ trait LiveLookups
             if (($r['uniqueScope'] ?? null) === 'record') return null;
             if (TemporalRules::extended($r) && !empty($r['branches'])) {
                 if (!$allowTemporalRead || $record === null || $record === '') return null;
-                $dd=$this->dataDictionary($pid) ?: [];$rights=$this->userFormRights($pid);
-                foreach (TemporalRules::fields($r) as $source) {
-                    if (!isset($dd[$source]['form_name']) || !self::mayReadForm($rights,$dd[$source]['form_name'])) return null;
-                }
+                $dd=$this->dataDictionary($pid) ?: [];$mayRead=$this->fieldReader($pid,$context);
+                foreach (TemporalRules::fields($r) as $source) if (!$mayRead($source)) return null;
                 $shape=$this->temporalShape($pid,$dd);$node=$this->temporalReadRecord($pid,$record,[$r]);
                 $this->temporalBegin($pid);
                 $p=$this->temporalPrepared($r,$shape,$node,['event'=>$event_id,'instrument'=>$instrument,'instance'=>$repeat_instance,'values'=>[]]);
@@ -1370,12 +1368,12 @@ trait LiveLookups
             // (foldRuleConditions): a comparison that reads only fields of
             // the rendered instrument takes the values the page sent; one
             // that also reads another form's field takes them only when the
-            // caller may read that field (its saved value baked in). With a
-            // field the caller may not read it has no answer on the page
-            // (Logic::fold, RT-S1), which defers every branch there, and no
-            // branch is chosen here either. Taking the sent value there let a
-            // caller choose the on-page side of a comparison with a field
-            // they cannot read, and test value after value against it.
+            // caller may read that field (its saved value baked in). Any
+            // comparison with a field the caller may not read has no answer
+            // on the page (Logic::fold, RT-S1, ASSERT-2), which defers every
+            // branch there, and no branch is chosen here either: the answer
+            // of this action would tell which one. Taking the sent value there
+            // let a caller test value after value against the field.
             //
             // The page could not tell what it shows when the instrument is
             // unknown, and deferred every branch: so does this answer. A
@@ -1393,7 +1391,7 @@ trait LiveLookups
                 }
             }
             $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
-            $controlled = $this->knownFields($pid, $context, array_keys($refs), $disclosable);
+            $answerable = $this->answerableFields($pid, $context, array_keys($refs), $instrument);
             // A field whose value could not be read is never baked in and
             // never evaluated: the page defers every branch of a rule whose
             // conditions name one, and so does this answer.
@@ -1421,10 +1419,9 @@ trait LiveLookups
                 $blocked = [];
                 $snapshot = [];
                 $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, $unresolved, $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
-                    false, $charge, $arithMemo, $controlled);
+                    false, $charge, $arithMemo, $answerable);
                 // A condition the page could not settle (a field not read, or
-                // a live side given up for a field the caller may not read)
-                // defers every branch there, so no branch is chosen here.
+                // one the caller may not read) defers every branch there, so no branch is chosen here.
                 // Staff are told the condition was not worked out.
                 if ($blocked || $frozen) { $limited = true; return null; }
                 if (!$branched) return $r;

@@ -747,10 +747,10 @@ class Logic
      * therefore cannot change while the page is open — is evaluated here
      * against $values and replaced by ['const', bool].
      *
-     * The result carries field names, the designer's own literals, and
-     * booleans; the referenced records' values stay on the server. What a
-     * folded constant still reveals is one bit ("this comparison held"), which
-     * the feature inherently reveals anyway by validating or not.
+     * The result carries field names, the designer's own literals, booleans,
+     * and values of fields the viewer may read. A folded constant says whether
+     * the comparison held, so it is given only for those fields and for the
+     * ones in $answerable (below).
      *
      * CROSS-FORM (v1.6.0). A comparison that MIXES a live and an off-page
      * reference — `[end_date]>=[start_date]` with start_date on another
@@ -770,24 +770,21 @@ class Logic
      * watches only the field it can actually see.
      *
      * When the off-page field is NOT disclosable (survey respondent, or a user
-     * without rights to that instrument) the comparison is still folded whole
-     * — the privacy rule wins — and $frozen is set so the caller can mark the
-     * rule advisory instead of letting a stale verdict block a save. Its
-     * constant is ['const', $blank], the answer to no answer, never one worked
-     * out: the viewer chooses the saved value of the live field, and a
-     * constant worked out from it and the protected field was an oracle, one
-     * bit per save and reload, that a binary search over saved values turned
-     * into the protected value (RT-S1).
+     * without rights to that instrument) the comparison is settled as NO
+     * ANSWER, ['const', $blank], whatever the saved values are and whatever it
+     * compares the field with, and $frozen is set: the caller defers the rule
+     * to the check after the save. Whether a rule on a field holds tells
+     * something of the value, and a comparison with a fixed value tells it
+     * outright ("[status]='1'" true, ASSERT-2); with a field the viewer may
+     * change it was an oracle, one bit per save and reload, that a binary
+     * search turned into the protected value (RT-S1, ASSERT-1).
      *
-     * $frozen is set ONLY for a comparison that had a live side to lose. One
-     * with no live ref at all cannot react anyway, so folding it is both
-     * correct and leak-minimal.
-     *
-     * $controlled names the off-page fields whose value the caller may know or
-     * change, each with its form: for staff the fields they may read, on a
-     * survey every one (UniversalValidator::knownFields). A comparison of one
-     * with a field of another form that the caller may not read is settled as
-     * no answer and sets $frozen, as a live side would.
+     * $answerable names the off-page fields that are the exception, each with
+     * its form: the page may tell whether a comparison of them holds, never
+     * their value (UniversalValidator::answerableFields; on a survey, its own
+     * other pages and the fields the project shares). Only a comparison whose
+     * every field is of ONE form is answered: the viewer may have saved the
+     * field of another form, or of this page, to test the answer with.
      *
      * ARITHMETIC. Every [field] inside an arithmetic operand counts, as a
      * whole operand does: [a]+[off]>10 with [off] on another form mixes a
@@ -804,21 +801,21 @@ class Logic
      * once per role and text mode (five times) and works its arithmetic out
      * once (red team 2026-11-25, S6).
      */
-    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, array &$arithMemo = [], array $controlled = [])
+    public static function fold(array $ast, array $values, array $liveFields, array $disclosable = [], &$frozen = false, array $unresolved = [], array &$blocked = [], array &$snapshot = [], $blank = self::BLANK_PASSES, $caseSensitive = false, array $numbers = [], array $codes = [], $mixed = false, ?callable $charge = null, array &$arithMemo = [], array $answerable = [])
     {
         if (self::qualifiedRefs($ast)) throw new \LogicException('Resolve extended references before folding.');
         switch ($ast[0]) {
             case 'or':
             case 'and':
                 $out = [];
-                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $arithMemo, $controlled);
+                foreach ($ast[1] as $c) $out[] = self::fold($c, $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, $blank, $caseSensitive, $numbers, $codes, $mixed, $charge, $arithMemo, $answerable);
                 return [$ast[0], $out];
             case 'not':
                 // Flipped exactly as evaluate() flips it, so a comparison
                 // settled into a ['const', b] here sits under the same number
                 // of "not"s as the live one it replaced and agrees with it.
                 // $mixed flips with it (AST-7).
-                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $arithMemo, $controlled)];
+                return ['not', self::fold($ast[1], $values, $liveFields, $disclosable, $frozen, $unresolved, $blocked, $snapshot, !$blank, $caseSensitive, $numbers, $codes, !$mixed, $charge, $arithMemo, $answerable)];
             case 'cmp':
                 $arith = $ast[2][0] === 'arith' || $ast[3][0] === 'arith';
                 $refs = 0;
@@ -893,24 +890,20 @@ class Logic
                     $frozen = true;   // a live side existed but had to be given up
                     return ['const', $blank];   // no saved value chooses it (RT-S1)
                 }
-                // A field the caller may know or change though it is not live
-                // here ($controlled) is a side they choose, as a live one is:
-                // they save it on its own form and open this one again.
-                // Compared with a field they may not read it is settled as no
-                // answer, never from the saved values: the constant told
-                // them, page after page, whether the value they saved matches
-                // it, and ten pages gave a number below 1,024 (RT-S1,
-                // ASSERT-1). Two fields of one form are no such pair: who may
-                // change the one reads the other there.
-                if ($controlled && $live === 0) {
-                    foreach ($offFields as $f) {
-                        if (isset($disclosable[$f])) continue;
-                        foreach ($offFields as $g) {
-                            if (!isset($controlled[$g]) || $controlled[$g] === ($controlled[$f] ?? null)) continue;
-                            $frozen = true;
-                            return ['const', $blank];
-                        }
+                // No field of it is on this page. The answer itself is kept
+                // from a viewer who may not read every field of it, also for
+                // a comparison with a fixed value (ASSERT-2). Fields whose
+                // answer may be told ($answerable) are one form's, or there
+                // is none: a field of another form is a side the viewer may
+                // choose, as a live one is (ASSERT-1).
+                $told = null;   // '' for fields the viewer may read, else the one form
+                foreach ($offFields as $f) {
+                    $of = isset($disclosable[$f]) ? '' : (isset($answerable[$f]) ? (string) $answerable[$f] : null);
+                    if ($of === null || ($told !== null && $of !== $told)) {
+                        $frozen = true;
+                        return ['const', $blank];
                     }
+                    $told = $of;
                 }
                 // Otherwise the browser could never resolve it: settle it here.
                 //
