@@ -75,7 +75,9 @@ jobs:
       - name: JS constraint (@UVASSERT) DOM contract (assert test, compose, branches)
         run: node tests/constraint_dom_js.cjs
       - name: JS required (@UVREQUIRED) DOM contract (blank, when-gate, compose)
-        run: node tests/required_dom_js.cjs
+        run: |
+          node tests/required_dom_js.cjs
+          node tests/rights_required_js.cjs
       - name: JS unique (@UVUNIQUE) DOM contract (transport, fail-open, cache)
         run: node tests/unique_dom_js.cjs
       - name: A save never stops for a lookup that has not answered
@@ -339,6 +341,14 @@ jobs:
         run: php tests/messages_fixture_php.php
       - name: PHP @UVCHOICES choices parser + branching
         run: php tests/choices_php.php
+      - name: PHP @UVREQUIRED for every kind of person, its forms, the settings dialog, events and repeats
+        run: |
+          php tests/rights_required_php.php
+          UV_RIGHTS=lists php tests/rights_required_php.php
+          php tests/rights_required_config_php.php
+          php tests/rights_required_settings_php.php
+          php tests/rights_required_events_php.php
+          php tests/rights_required_shared_php.php
       - name: PHP @UVCHOICES for every kind of person, the 2026-12-12 findings, and the memory of a page
         run: |
           php tests/rights_choices_php.php

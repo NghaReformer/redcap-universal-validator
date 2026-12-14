@@ -1,6 +1,6 @@
 /*
  * rights_required_js.cjs - @UVREQUIRED on the page without a real browser
- * (tag test 2026-12-12): how many times the page must be laid out again for N
+ * (tag test 2026-12-12): how many times the browser must work the styles out again for N
  * fields, and the twins of the failing checks of tests/rights_required_browser.py.
  * Uses the DOM stub of tests/required_dom_js.cjs.
  * Run:  node tests/rights_required_js.cjs [--matrix=<file.csv>]
@@ -22,7 +22,7 @@ const input = (name, o) => Object.assign(makeEl((o && o.tag) || 'input'), { name
 const cfg = (rules) => ({ singleFields: [], pooledFields: [], rules: rules.map((r) => Object.assign({ type: 'required', blockSave: 'hard' }, r)) });
 const save = (env) => { env.win._alerts.length = 0; const e = submitEv(); env.doc.fire('submit', e); return e._prevented; };
 
-// ---- the steps the browser repeats: a style read that follows a write makes it lay the page out again ----
+// ---- the steps the browser repeats: a style read that follows a write makes it work the styles out again ----
 function steps(N) {
   const log = [], els = [input('a')], names = [];
   for (let i = 0; i < N; i++) { els.push(input('f' + i)); names.push('f' + i); }
@@ -59,9 +59,9 @@ function startLayouts(N) {
 for (const N of [50, 500]) is(`${N} fields always required: the form opens, every notice is written, no row is read after one`, P, 'page', [0, N], startLayouts(N));
 for (const N of [50, 500, 2000]) {
   const s = steps(N);
-  is(`${N} fields, one condition: the click that turns it on lays the page out at most twice`, P, 'page', true, s.on <= 2 ? true : s.on + ' times');
-  is(`${N} fields: one doBranching() lays the page out at most twice`, P, 'page', true, s.branching <= 2 ? true : s.branching + ' times');
-  is(`${N} blank fields: one Save lays the page out at most twice`, P, 'save', true, s.save <= 2 ? true : s.save + ' times');
+  is(`${N} fields, one condition: the click that turns it on makes the browser work out the styles at most twice`, P, 'page', true, s.on <= 2 ? true : s.on + ' times');
+  is(`${N} fields: one doBranching() makes the browser work out the styles at most twice`, P, 'page', true, s.branching <= 2 ? true : s.branching + ' times');
+  is(`${N} blank fields: one Save makes the browser work out the styles at most twice`, P, 'save', true, s.save <= 2 ? true : s.save + ' times');
 }
 
 // ---- a notice that did not change is not written again ----

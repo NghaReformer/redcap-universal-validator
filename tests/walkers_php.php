@@ -174,7 +174,7 @@ namespace {
         'UniversalValidator::auditPhase' => 'cond',
         'UniversalValidator::ruleFindings' => 'cond',
         'UniversalValidator::existsSpec' => 'where',
-        'UniversalValidator::branchingOf' => 'branch',
+        'UniversalValidator::redcapLogic' => 'branch',   // branching logic and the @IF conditions around @HIDDEN
         'UniversalValidator::findingsConstraint' => 'cond',
         'UniversalValidator::annotateCounterDictionary' => 'cond',
         'UniversalValidator::counterInputs' => 'cond',
