@@ -4,25 +4,24 @@ Every finding below was run twice, the second time in a new process. Test files 
 those of a3209a7. The text of each finding describes 2.6.2, and the line "State" says what the branch
 `fix/assert-findings` does.
 
-| Finding | State on 2026-12-13 |
+| Finding | State on 2026-12-14 |
 |---|---|
 | ASSERT-1 High | fixed on `fix/assert-findings` |
-| ASSERT-2 Medium | decided 2026-12-14: hide the answer; not built yet |
+| ASSERT-2 Medium | fixed on `fix/assert-findings`, as the user decided on 2026-12-14 |
 | ASSERT-3 Medium | fixed on `fix/choices-findings` (CHOICES-3) |
 | ASSERT-4 Medium | fixed on `fix/choices-findings` (CHOICES-4) |
 | ASSERT-5 Low | fixed on `fix/assert-findings` |
-| ASSERT-6 Low | open, needs the user: the user guide promises the present reading |
+| ASSERT-6 Low | fixed on `fix/assert-findings`, as the user decided on 2026-12-14 |
 | ASSERT-7 Low | fixed, the first point with CHOICES-7, the dialog with RANGE-5, the others on `fix/assert-findings` |
 | ASSERT-8 Info | left as documented |
 
 ### ASSERT-1 [High] [PROVEN] A person who may not open a form can read an exact value of it from yes/no answers
 
-**State:** fixed. `Logic::fold()` gives no answer, and defers the rule, when one side is a field the person may not
-read and the other a field of another form that they may know or change: for staff every field they may read, on a
-survey or with rights that cannot be read every field, and every field of a form the rights do not name (`UniversalValidator::knownFields()`). `TemporalRules::compile()`
-does the same per entry of an event or instance, also through a named reference, its `match` and its `elapsedFrom`.
-The live lookup of `@UVUNIQUE` had the same gap in its branches and is fixed with it. The fix goes further than the
-proposal below: a form the person may only read counts too, since a colleague can change the value there.
+**State:** fixed, and since 2026-12-14 part of the wider rule of ASSERT-2: `Logic::fold()` gives no answer, and defers
+the rule, when it reads any field the person may not read. `TemporalRules::compile()` does the same for another event
+or instance, also through a named reference, its `match` and its `elapsedFrom`. The live lookup of `@UVUNIQUE` had the
+same gap in its branches and is fixed with it. Where an answer may be told on a survey (ASSERT-2), a comparison of two
+entries, or of one with a typed value, still gives none.
 `rights_assert_oracle_php.php` asks in 18 ways; before the fix every one gives the value away.
 
 **Who:** P11, and every person whose rights bar one form (P3 and P6 in the tests); P16 on a survey.
@@ -60,9 +59,13 @@ answer and defers the rule, in `fold()` and in `compile()`.
 
 ### ASSERT-2 [Medium] [PROVEN] The page tells a person without access the answer of a comparison with a fixed value
 
-**State:** the user decided on 2026-12-14 to hide the answer unless the field is a Shared reference field, on surveys
-too. Not built yet, see `PAUSE.md`. `rights_assert_findings_php.php`
-holds the documented behaviour, so a change of it has to change that check.
+**State:** fixed. The user decided on 2026-12-14 to hide the answer unless the field is a Shared reference field, on
+surveys too. It is built where conditions are settled for the page: `Logic::fold()` within one event,
+`TemporalRules::compile()` over events, and the lookups choose their branch with the same functions. Who may read a
+field is asked in one place, `UniversalValidator::fieldReader()`, and what a survey may be told in `answerableFields()`:
+its own fields on other pages and the shared ones, as an answer and never as a value. A note after a save is left out
+when the person may not read the condition (`noteAfterSave`). The log names the survey rules that stay silent
+(`surveyUnansweredRules`). `hidden_answers_php.php` holds it for every tag.
 
 **Who:** P11 and every person whose rights bar the form; P16.
 
@@ -162,8 +165,9 @@ asks whether the field belongs to the form being audited.
 
 ### ASSERT-6 [Low] [PROVEN] A Missing Data Code in another event flags correct data
 
-**State:** open. Recommended: as in the same event, no answer. `rights_assert_findings_php.php` holds the documented
-behaviour.
+**State:** fixed, as the user decided on 2026-12-14. An ordered comparison reads a saved code as a blank
+(`TemporalRules::compile()`), and the page does the same with a live one (`QRID_temporalValue`). `=` and `<>` read the
+code. The user guide is corrected. `missing_codes_events_php.php` compares each case with the same one within one event.
 
 **Who:** everybody who saves.
 

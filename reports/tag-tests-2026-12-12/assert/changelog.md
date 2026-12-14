@@ -1,4 +1,4 @@
-**`@UVASSERT`: the findings of the 2026-12-12 test.** The first fix closes a way to read a value from a form a person may not open, and is in code that every tag with a condition uses. Nothing in the database changes.
+**`@UVASSERT`: the findings of the 2026-12-12 test.** A page no longer tells a person anything about a form they may not open. **Existing survey rules that read another form stop answering on the page until the field is listed under "Shared reference fields"**: read "Changed" before the update. Nothing in the database changes.
 
 ### Fixed
 
@@ -8,14 +8,21 @@
 
 ### Changed
 
-- **A rule that compares fields of two other forms shows no verdict to a person who may not open one of them, and to a survey respondent.** It showed OK or the message up to 2.7.0. For a person who may open both forms nothing changes. Two fields of one other form still give a respondent the verdict. A comparison with a fixed value, such as `[arm]='2'`, still gives everybody its answer, as documented.
+- **Surveys: a rule that reads another form gives no answer on the survey page until its field is listed under "Shared reference fields" (all tags).** Up to this release a survey page was told whether a comparison with a fixed value held, such as `"when":"[hiv]='1'"`, so a message that came or stayed away told the respondent what the staff form said. Existing survey rules of this kind stop answering on the page after the update: no message, no required mark, no filtered choices, no held save, and no line that says so. The check after the save and the Validation scan still find every value that breaks them. **To keep such a rule live on a survey, list the field it reads in the project setting "Shared reference fields".** The setting now works on surveys: the page is told whether the condition holds, and never the value. After a survey save the module log names each rule that stays silent, with the field to list (`uvalidate-unconfigurable`, once for each rule). Not affected: fields of the same survey, on its other pages too, and rules that read no other form. A comparison of another form's field with what the respondent types was already left to the check after the save, and stays so when the field is listed.
+- **Data-entry forms: the same for a person who may not open the form that a rule reads (ASSERT-2, all tags).** Whether `[arm]='2'` holds is the arm in other words. The page no longer tells it: the field says that the rule is checked after the save, the save is not held, and the check after the save does check it. "Required when `[hiv]='1'`" therefore no longer warns or holds a save for people without rights to the HIV form. The answer is also in no page source, no live lookup and no note after a save. Nothing changes for a person who may open the form, read only included, or for a field the project shares.
+- "Shared reference fields" also counts for a field read in another event or instance, such as `[baseline_arm_1][consent_date]`, in conditions and as the date, number or growth input a rule counts from. Up to this release such a reference always needed rights to the form.
+- **A Missing Data Code in another event or instance gives no answer to `<`, `>`, `<=` and `>=` (ASSERT-6, all tags).** `[dose]<=[baseline_arm_1][max_dose]` with the maximum marked `UNK` was reported as a violation; within one event it never was. `=` and `<>` read the code as before, so `[baseline_arm_1][max_dose]<>'UNK'` works as it did. The page, the check after the save and the scan agree. The next scan no longer lists such values. Nothing stored changes.
+- A rule that compares fields of two other forms shows no verdict to a person who may not open one of them, and to a survey respondent.
 
 ### Deploy
 
-- `UniversalValidator.php`, the `php` folder and the `js` folder together.
+- `UniversalValidator.php`, `config.json`, the `php` folder and the `js` folder together.
+- Before the update, find the survey rules that read another form. Where every respondent may know the answer, list the field under "Shared reference fields" after it. The log entry `uvalidate-unconfigurable` names any that were missed.
 
 ### Tests
 
-- `tests/rights_assert_oracle_php.php` searches for a hidden saved value from the answers alone, in 18 ways. The code before this fix gives it away in every one. Nine controls hold the answers that must go on coming.
+- `tests/hidden_answers_php.php` puts every tag with a `when` on a rule that reads a form the person may not open: the page source, the lookup answers and the notes after a save are the same whatever the field holds, for staff and respondents, within one event and over events, and the audit stays complete.
+- `tests/rights_assert_oracle_php.php` searches for a hidden saved value from the answers alone, in 18 ways. Version 2.6.2 gives it away in every one.
+- `tests/missing_codes_events_php.php` compares a code in another event, another instance, a named reference and a set of instances with the same comparison within one event, in the audit, the scan and the browser.
 - `tests/rights_assert_php.php` and five more suites run `@UVASSERT` for 20 kinds of person, with events and instances, branches, the settings dialog, every option with every wrong type, and page against audit against scan on random rules. `tests/rights_assert_fuzz_js.cjs` and `tests/rights_assert_fuzz_php.php` compare both runtimes with an oracle written from the guide, dates with and without a unit included.
-- `tests/assert_mutations.py`: 19 mutations.
+- `tests/assert_mutations.py`: 30 mutations. Suites that held the former answer for a barred form now hold that there is none.
