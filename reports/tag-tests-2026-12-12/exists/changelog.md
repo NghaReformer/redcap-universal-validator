@@ -15,7 +15,7 @@ Fixes the findings of the 2026-12-12 test. Entries marked "all tags" are in code
 
 ### Changed
 
-- **A lookup stops after 2,000 records that hold the value and settle nothing (EXISTS-11).** With `match`, `where` or `return`, a value that many records hold, such as a clinic code, was read record by record to the end: 40,000 records for one question in a project of 400,000. The answer is now *could not check* ("too many records hold this value to read them all for one answer"), which never holds a save. An answer found among the first 2,000 is given as before. No more of them are confirmed against the data table than that, so the question takes TENTH_TIME with 40,000 holders. Name the field that tells records apart in `in`, and the clinic in `match`.
+- **A lookup stops after 2,000 records that hold the value and settle nothing (EXISTS-11).** With `match`, `where` or `return`, a value that many records hold, such as a clinic code, was read record by record to the end: 40,000 records for one question in a project of 400,000. The answer is now *could not check* ("too many records hold this value to read them all for one answer"), which never holds a save. An answer found among the first 2,000 is given as before. No more of them are confirmed against the data table than that, so a value that 20,000 records hold is answered in 0.2 to 0.7 seconds on the test databases. Name the field that tells records apart in `in`, and the clinic in `match`.
 - **The first scan after the update can show findings that were not there before**: see the entry under Added. Open the form and save it, or import the copied fields too.
 - All values a save returns to other forms and visits go out in one REDCap save. Before, each visit had a save of its own.
 - The guide no longer says that an import empties the copied fields. It says that `@UVEXISTS=record` does not find a record of a Double Data Entry project until its two entries are merged (EXISTS-6; the module is unchanged).
@@ -26,7 +26,7 @@ Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` fold
 
 ### Tests
 
-- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan, after an import and in another project: 1,183 checks on PHP 8.3 and 7.4.
+- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan, after an import and in another project: 1,185 checks on PHP 8.3 and 7.4.
 - `tests/rights_exists_js.cjs` boots the page with each answer. `tests/rights_exists_mutations.py` breaks 22 of the fixes again, one at a time; the suites notice each one.
 - `tests/cli_guard_php.php` accepts, for two named files that serve the browser test, a guard that lets PHP's own development server in. Every other server still gets 404 from them.
 - Not in CI, since they need a database server or a browser: `rights_exists_index.php`, `rights_exists_scale.php`, `rights_exists_fixes_db.php`, `rights_exists_browser.py`, `rights_exists_page_perf.py`.

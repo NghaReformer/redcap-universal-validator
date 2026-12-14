@@ -1749,6 +1749,8 @@ $KEY = uv_lix_secret();
         $A->query("UPDATE $kt SET key_hash = UNHEX('$hex') WHERE project_id = $P14 AND field_name = '" . $A->real_escape_string($f) . "' AND record = 'L7'");
         check('lines: the key of [' . $f . '] is another one than 2.6 wrote', $A->affected_rows === 1);
     }
+    $got = $lix()->candidatesOfEach($P14, 'addr', null, array("Street 7\nFlat 3", "Street 8\r\nFlat 3"), 5);
+    check('lines: ...and the question for many values at once finds both kinds (got ' . json_encode($got) . ')', $got === array(array('L7'), array('L8')));
     $mod->log = array();
     $got = $three();
     check('lines: the entries 2.6 built answer too, until they are built again (got ' . json_encode($got) . ')', $got === $one);

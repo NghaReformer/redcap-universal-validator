@@ -509,8 +509,8 @@ A text saved with CR LF is found by the LF text the page sends, also in entries
 whose keys 2.6 and before wrote from the CR LF text. The daily look
 (`LookupIndex::verify`) leaves an entry with its keys alone, resets one whose
 keys are gone, and goes on where a run out of time stopped.
-`tests/lookup_index_mutations.py` applies 62 mutations of the value index,
-`want()`, and the cron and key code around them to a copy (the 56 of the SQL
+`tests/lookup_index_mutations.py` applies 65 mutations of the value index,
+`want()`, and the cron and key code around them to a copy (the 59 of the SQL
 against the server UV_DB_HOST names, cases `lookup_index`, `uniqueness` and two
 short runs of `lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
 `--shard I/N` to split them over two), and every one must fail its suite.

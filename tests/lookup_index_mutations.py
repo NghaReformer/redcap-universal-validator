@@ -180,6 +180,14 @@ MUTATIONS = [
      "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_RECORD;', FINAL),
     ('the scan takes --1 for an entry in every project', 'php/Scan/UniqueFinalizer.php',
      "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_PARTICIPANT;', FINAL),
+    # ---- many values in one question (the scan of copied values) ----
+    ('a batch question names every record of a value many hold', LI,
+     'if ((int) $r[1] > $most) $records[$hex] = null;', 'if (false) $records[$hex] = null;', MYSQL),
+    ('a batch question asks for one key a statement', LI,
+     'self::KEYS_AT_ONCE) as $chunk', '1) as $chunk', MYSQL),
+    ('a batch question looks a text of several lines up by one key only', LI,
+     "                foreach ($hexes as $hex) {\n                    if ($records[$hex] === null)",
+     "                foreach (array_slice($hexes, 0, 1) as $hex) {\n                    if ($records[$hex] === null)", MYSQL),
 ]
 
 

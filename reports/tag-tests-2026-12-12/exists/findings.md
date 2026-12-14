@@ -31,7 +31,7 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ### EXISTS-10 [High] [PROVEN, also live] The click on Save right after typing does nothing
 
-- **State 2026-12-14:** fixed for every tag by the @UVALIDATE session (VALIDATE-4), merged here. BROWSER_RESULT
+- **State 2026-12-14:** fixed for every tag by the @UVALIDATE session (VALIDATE-4), merged here. The cases of this finding pass in Chromium. With no answer, an error 500, a page of HTML or a cut connection, one click saves the form.
 - Who: everybody who works with a mouse (P1 to P14). Enter and Tab are not affected.
 - Steps: type a value in the tagged field and, without leaving it, click "Save & Exit Form".
 - Expected: the save waits for the answer, at most 1.5 seconds, and goes on by itself (docs 2776-2781).
@@ -100,7 +100,7 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ### EXISTS-11 [Medium] [PROVEN] A value many records hold is read record by record, on each question and on each save
 
-- **State 2026-12-14:** fixed, 35f45a8. A lookup reads at most 2,000 records for one answer, then says *could not check*. The number is the constant `EXISTS_CANDIDATES_MAX`. The timing of 2026-12-14 showed a rest: all 40,000 records that hold a value were still confirmed against the data table first, 92 statements and 4 to 5 seconds. Since 497045a the confirmation stops too.
+- **State 2026-12-14:** fixed, 35f45a8. A lookup reads at most 2,000 records for one answer, then says *could not check*. The number is the constant `EXISTS_CANDIDATES_MAX`. The timing of 2026-12-14 showed that a part was left. All 40,000 records that hold a value were still confirmed against the data table first, 92 statements and 4 to 5 seconds. Since 497045a the confirmation stops too.
 - Who: everybody, in a project where `in` names a field with few different values (a site, a clinic, a household) and the rule has `match` or `where`.
 - Steps: `@UVEXISTS={"in":"[clinic]","where":"..."}` with ten clinics. Type a clinic none of whose records passes `where`.
 - Expected: 300 ms for an answer, and "No request reads without a bound" (README 2903).

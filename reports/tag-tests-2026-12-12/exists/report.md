@@ -24,19 +24,34 @@ The branch holds `integrate/2.8.0` (dabf92e). Only the two generated files confl
 
 ### Checks on the branch
 
-- `tests/rights_exists_php.php`: 1,183 checks pass on PHP 8.3 and 7.4.33, and none waits any more. On 2.6.2 the suite had 814 passes and 244 failures.
-- `tests/rights_exists_mutations.py`: 22 of 22. `exists_where`, `lookup_edge` and `lookup_index` mutations: MUTATION_RESULT. The 1,787 anchors of all mutation lists occur exactly once.
+- `tests/rights_exists_php.php`: 1,185 checks pass on PHP 8.3 and 7.4.33, and none waits any more. On 2.6.2 the suite had 814 passes and 244 failures.
+- `tests/rights_exists_mutations.py`: 22 of 22. `exists_where_mutations.py` 41 of 41, `lookup_edge_mutations.py` 32 of 32. Of the 65 in `lookup_index_mutations.py`, the 6 that need no database were killed. So were, against MySQL 8.0, the 3 new ones for the batch question and 5 others. The remaining 51 change code this branch does not touch, take 75 seconds each, and were not run. The 1,791 anchors of all mutation lists occur exactly once.
 - Every `tests/*_php.php` ran once after the merge. One failed. `exists_php.php` gave the person who saves no group, and yet confined their reads to one, which REDCap does not do. The test is corrected.
-- The four database servers (MySQL 5.7 and 8.0, MariaDB 10.5 and 10.11): `rights_exists_fixes_db.php` 124 of 124 on each, `rights_exists_index.php` 1,398 of 1,398 on each, the case `lookup_index` of the database suite 245 of 245 on each.
-- Chromium: BROWSER_RESULT
+- The four database servers (MySQL 5.7 and 8.0, MariaDB 10.5 and 10.11): `rights_exists_fixes_db.php` 134 of 134 on each, `rights_exists_index.php` 1,398 of 1,398 on each, `rights_exists_scale.php` 36 of 36 on each, and the cases `lookup_index` and `lookup_walk` of the database suite 262 of 262 on each. One check added later passes on MySQL 8.0 and MariaDB 10.5.
+- Chromium: `rights_exists_browser.py` 95 of 95 in one run on the final code, 13:15 to 13:19. Earlier runs had failures, and each was a fault of the test or of the machine, not of the module. The test server wrote its records back after every question, so a late question brought back the record of the case before. It now writes only a save. Chromium started several times without ever asking for a page while little memory was free. Such a browser is now replaced before the first check, and the run prints that; it happened once in the final run. A click on Save right after typing was repeated apart from these runs. All 100 saves went through, 75 of them with an answer that fails. So did all 90 after the server was corrected.
 - Live on 2.6.2 (pid 167): a survey respondent with no login gets *found* and *not found* with no record named, no answer for a rule without `surveys` or for a field of another form, and 30 new values a minute.
 
 The databases showed a defect in my own fix of EXISTS-8, corrected in 827f808. The scan asked the value index once for each value, five statements a record. A scan of 5,000 records with copied fields took 19 to 23 seconds and 25,013 statements. It asks once a batch now: 138 statements, 1.3 to 1.8 seconds.
 
-The timing showed a rest of EXISTS-11, corrected in 497045a. With 400,000 records, a question about a value that 40,000 of them hold read 2,000 records, but confirmed all 40,000 first: 92 statements, 3.8 to 5.1 seconds. Now: TENTH_STATEMENTS.
+The timing showed a rest of EXISTS-11, corrected in 497045a. With 400,000 records, a question about a value that 40,000 of them hold read 2,000 records, but confirmed all 40,000 first: 92 statements, 3.8 to 5.1 seconds. Now 17 statements and 0.5 to 2.8 seconds at that size, most of it PHP in a process that had scanned the project just before. In a fresh process 20,000 holders take 16 statements and 0.2 to 0.7 seconds.
+
+### Times
+
+Taken on 2026-12-14 between 10:54 and 11:55 with the `bench` slot. The coordinating session's test run used two processors beside it, and 7 to 12 GB of memory were free. A time is what the module and the database need; REDCap's own `getData` is a stand-in.
+
+| What, with 400,000 records | Median on the four engines |
+|---|---|
+| One lookup while typing (found, not found, `match`, `where`, `return`) | 10 to 22 ms, 12 or 13 statements |
+| 30 lookups of one form in one request | 0.2 to 0.33 s |
+| Opening a form with 30 lookups | 5 to 6 ms |
+| Saving a form with 30 lookups | 0.15 to 0.25 s |
+| Validation scan of the project | 2.2 to 3.4 minutes |
+
+In Chromium the first run of the engine takes 35 ms on a form of 500 fields that all have a lookup, and 0.6 seconds on one of 2,000. One change of a value costs under 1 ms at every size. All rows are in `perf_fix.csv`. Its rows marked *no bench slot* come from the database checks and ran beside other work.
 
 ### Not run
 
+- The 51 mutations of the value index named above.
 - Live rows for people who are not administrators (P2 to P15, P18, P20 in `matrix.csv`, marked *not-run*): they need the test account. The coordinating session asked to leave them open.
 - The fixes on the live server, which has 2.6.2. Repeat on pid 167 after a deployment:
   - records 10 and 17 for EXISTS-2, and record 12 for EXISTS-5
