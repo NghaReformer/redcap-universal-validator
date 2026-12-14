@@ -9875,25 +9875,25 @@ class UniversalValidator extends AbstractExternalModule
     {
         if (!$refs) return [];
         $dd = $this->dataDictionary($pid) ?: [];
-        $unnamed = self::formsNotNamed($context === 'form' ? $this->userFormRights($pid) : null, $dd);
+        $rights = $context === 'form' ? $this->userFormRights($pid) : null;
         $out = [];
         foreach ($refs as $f) {
             $form = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : '';
-            if ($unnamed === true || isset($unnamed[$form]) || isset($disclosable[$f])) $out[$f] = $form;
+            if (isset($disclosable[$f]) || self::formsNotNamed($rights, [$form])) $out[$f] = $form;
         }
         return $out;
     }
 
     /**
-     * The forms of the dictionary $dd that the rights $rights (see
-     * userFormRights) do not name, as (form => true), or TRUE, every form,
-     * when there are no rights to go by.
+     * Those of $forms that the rights $rights (see userFormRights) do not
+     * name, as (form => true), or TRUE, every form, when there are no rights
+     * to go by.
      */
-    private static function formsNotNamed($rights, array $dd)
+    private static function formsNotNamed($rights, array $forms)
     {
         if ($rights === null) return true;
         if (!is_array($rights)) return [];   // an administrator, who reads every form
-        return array_diff_key(array_fill_keys(array_map('strval', array_column($dd, 'form_name')), true), $rights);
+        return array_diff_key(array_fill_keys($forms, true), $rights);
     }
 
     /**
