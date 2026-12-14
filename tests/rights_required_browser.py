@@ -163,15 +163,22 @@ def behaviour(pg):
     check("a value a script wrote a moment ago counts at Save", P5, "save", [[], ["submit-btn-saverecord"]], pg.evaluate(clicked))
     pg.evaluate("()=>{document.forms.form.q.value=''}")
     check("a value a script removed a moment ago counts at Save", P5, "save", [["alert"], []], pg.evaluate(clicked))
-    # the mouse as a person uses it: the notice goes while the button is held down, and the button moves away under the pointer
-    for what, how in (("typed, Save pressed 60 ms after the last key", "type"), ("written by a script (a Today button, a scanner, a date picker that fires no event)", "script")):
+    # The mouse as a person uses it. The notice of a typed answer goes with the first key, so the button stands still when
+    # it is pressed. A value a script wrote raises no event: the press takes the focus, the notice goes there and then, and
+    # the button moves away under the pointer. The engine gives the click to it.
+    for what, how in (("typed, Save pressed 60 ms after the last key", "type"), ("written by a script (a Today button, a scanner) just before the press", "script")):
         opened(pg, f)
         pg.click("#opt-a_1")
         pg.focus("[name=q]")
+        if how == "type":
+            pg.keyboard.type("x"); pg.wait_for_timeout(60)
         box = pg.locator("#submit-btn-saverecord").bounding_box()
         pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        pg.evaluate("()=>{document.forms.form.q.value='x'}") if how == "script" else pg.keyboard.type("x")
-        pg.wait_for_timeout(60 if how == "type" else 400)
+        if how == "script":
+            # right after a tick of the 400 ms poll that would find the value by itself
+            pg.evaluate("""()=>new Promise(r=>{const q=document.forms.form.q,o=document.getElementById('uvalidate-msg-q-r');q.value='y';
+              (function w(){if(getComputedStyle(o).display==='none'){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));q.value='x';r()}else setTimeout(w,1)})()})""")
+            check("the notice stands when the button is pressed", P5, "page", True, notice(pg, "q") != "")
         pg.mouse.down(); pg.wait_for_timeout(80); pg.mouse.up()
         pg.wait_for_timeout(100)   # the engine gives the click to the button that moved away a moment later
         check(f"the last open field is filled, then one click on Save saves: {what}", P5, "save", ["submit-btn-saverecord"], pg.evaluate("()=>__saved.slice()"))
