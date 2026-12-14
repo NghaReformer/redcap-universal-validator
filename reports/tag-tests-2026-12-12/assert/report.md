@@ -1,8 +1,9 @@
 # `@UVASSERT`: report of the 2026-12-12 test, with the fixes of 2026-12-13
 
 The test ran on tag a3209a7 (2.6.2) with PHP 8.3, Node 24 and a stub REDCap. It found 1 High, 3 Medium, 3 Low and
-1 Info (`findings.md`). The fixes are on the local branch `fix/assert-findings`, which starts at 2.7.0 with the
-`@UVCHOICES` fixes in it. The branch is not merged, pushed or released, and no fix has run on a live server.
+1 Info (`findings.md`). The fixes are on the local branch `fix/assert-findings`, which holds 2.7.1
+and the fixes of `@UVALIDATE` and `@UVRANGE` (165f77d). The branch is not merged into `main`, pushed or released, and no
+fix has run on a live server.
 
 | Finding | On 2.6.2 | On the branch |
 |---|---|---|

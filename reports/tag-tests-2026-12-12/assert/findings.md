@@ -12,7 +12,7 @@ those of a3209a7. The text of each finding describes 2.6.2, and the line "State"
 | ASSERT-4 Medium | fixed on `fix/choices-findings` (CHOICES-4) |
 | ASSERT-5 Low | fixed on `fix/assert-findings` |
 | ASSERT-6 Low | open, needs the user: the user guide promises the present reading |
-| ASSERT-7 Low | fixed, the first point on `fix/choices-findings`, the others on `fix/assert-findings` |
+| ASSERT-7 Low | fixed, the first point with CHOICES-7, the dialog with RANGE-5, the others on `fix/assert-findings` |
 | ASSERT-8 Info | left as documented |
 
 ### ASSERT-1 [High] [PROVEN] A person who may not open a form can read an exact value of it from yes/no answers
@@ -182,8 +182,8 @@ is compared with the text "UNK".
 
 ### ASSERT-7 [Low] [PROVEN] Wording that does not tell a person what to do
 
-**State:** fixed. The dialog of a held save lists only the fields that have to be fixed. It still gives labels without
-the message of each rule, which stands under the field.
+**State:** fixed. The dialog of a held save lists only the fields that have to be fixed (RANGE-5). It still gives labels
+without the message of each rule, which stands under the field.
 
 Printed by `php tests/rights_assert_config_php.php -v` and `rights_assert_events_php.php`.
 
