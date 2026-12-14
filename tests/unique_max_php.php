@@ -606,7 +606,16 @@ namespace {
     $pu = pageRule(pageOf(mk($UN), '1'), 'hun');
     $r = ask(mk($UN), 'hun', ['hun' => 'S'], '1', 'nurse');
     $rw = ask(mk($UN), 'hwn', ['hwn' => 'S'], '1', 'nurse');
+    // a survey is told the answer of a field the project shares, though not of one that cannot be read
+    \REDCap::$dictionary['hus'] = uvf('reg', '@UVUNIQUE={"when":"[vtype]<>\'1\'","max":5,"surveys":true} @UVUNIQUE={"message":"plain","surveys":true}');
+    $hus = mk($UN); $hus->projectSettings['shared-reference-fields'] = 'vtype';
+    $rs = surveyAsk($hus, 'hus', ['hus' => 'S'], '1');
     \REDCap::$repeating = null;
+    $hus = mk($UN); $hus->projectSettings['shared-reference-fields'] = 'vtype';
+    $once = surveyAsk($hus, 'hus', ['hus' => 'S'], '1');
+    unset(\REDCap::$dictionary['hus']);
+    check('branches: a survey gets no answer from a blank either, when a shared field cannot be read, and gets one when it can (got ' . json_encode([$rs, $once]) . ')',
+        isset($rs['error']) && !isset($once['error']));
     check('branches: a condition on a field that cannot be read defers both branches on the page (got ' . json_encode(array_column($pu['branches'] ?? [], 'deferred')) . ')',
         !empty($pu['branches'][0]['deferred']) && !empty($pu['branches'][1]['deferred']));
     check('branches: ...and the live check chooses no branch from a blank, and tells staff the condition was not worked out (got ' . json_encode($r) . ')',
@@ -641,6 +650,7 @@ namespace {
     mk($PG)->redcap_survey_page_top(149, '1', 'reg', 351, null, 'sv-hash', null, 1);
     preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', (string) ob_get_clean(), $mm);
     unset($_GET['__page__']);
+    $pl2 = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'pbl');
     $pg2 = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'pbx');
     unset($GLOBALS['__BY_SECTION']);
     check('branches: on page two of a survey, a comparison of a page-one field with a field the respondent cannot read defers the branches (got '
@@ -648,6 +658,8 @@ namespace {
         !empty($pg2['branches'][0]['deferred']) && !empty($pg2['branches'][1]['deferred']));
     check('branches: ...and the live check chooses no branch (got ' . json_encode($onPageTwo) . ')',
         isset($onPageTwo['error']) && !isset($onPageTwo['used']));
+    check('branches: ...and the page itself is told which branch a literal chooses (got ' . json_encode(array_column($pl2['branches'] ?? [], 'whenAst')) . ')',
+        array_column($pl2['branches'] ?? [], 'whenAst') === [['const', true]] && empty($pl2['branches'][0]['deferred']) && empty($pl2['branches'][1]['deferred']));
     check('branches: ...while one with a literal is settled from the saved page-one answer, not the value sent for it, and the branch of max 2 is chosen (got ' . json_encode($literal) . ')',
         verdict($literal) === want('free'));
 

@@ -1,6 +1,7 @@
 # @UVASSERT: findings on version 2.6.2 (a3209a7)
 
-Every finding below was run twice, the second time in a new process. Test files are in `tests/`. Line numbers are
+Every finding below was run twice, the second time in a new process. ASSERT-1, -2 and -3 were also
+seen on the live test project on 2026-12-14, as the test account without access to the third form. Test files are in `tests/`. Line numbers are
 those of a3209a7. The text of each finding describes 2.6.2, and the line "State" says what the branch
 `fix/assert-findings` does.
 
