@@ -4334,8 +4334,8 @@
             "reason": "not-a-number"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3241",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3246",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "soft-low, z -3.40",
             "reference": "who-wfa",
@@ -4354,8 +4354,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3242",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3247",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "ok, z -0.04",
             "reference": "who-wfa",
@@ -4374,8 +4374,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3243",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3248",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "ok, z -2.56",
             "reference": "who-wfa",
@@ -4394,8 +4394,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3244",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3249",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "hard-low, z -8.43",
             "reference": "who-wfa",
@@ -4414,8 +4414,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3245",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3250",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -4434,8 +4434,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3246",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3251",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "not-a-number",
             "reference": "who-wfa",
@@ -4454,8 +4454,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3247",
-            "tagLine": 3237,
+            "where": "docs/action_tag_validation_examples.md:3252",
+            "tagLine": 3242,
             "kind": "growth",
             "outcome": "not-positive",
             "reference": "who-wfa",
@@ -4474,8 +4474,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3335",
-            "tagLine": 3331,
+            "where": "docs/action_tag_validation_examples.md:3340",
+            "tagLine": 3336,
             "kind": "growth",
             "outcome": "ok, z -0.31",
             "reference": "who-lhfa",
@@ -4494,8 +4494,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3336",
-            "tagLine": 3331,
+            "where": "docs/action_tag_validation_examples.md:3341",
+            "tagLine": 3336,
             "kind": "growth",
             "outcome": "soft-low, z -3.26",
             "reference": "who-lhfa",
@@ -4514,8 +4514,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3337",
-            "tagLine": 3331,
+            "where": "docs/action_tag_validation_examples.md:3342",
+            "tagLine": 3336,
             "kind": "growth",
             "outcome": "soft-low, z -5.44",
             "reference": "who-lhfa",
@@ -4534,8 +4534,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3349",
-            "tagLine": 3345,
+            "where": "docs/action_tag_validation_examples.md:3354",
+            "tagLine": 3350,
             "kind": "growth",
             "outcome": "ok, z -0.13",
             "reference": "who-acfa",
@@ -4554,8 +4554,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3350",
-            "tagLine": 3345,
+            "where": "docs/action_tag_validation_examples.md:3355",
+            "tagLine": 3350,
             "kind": "growth",
             "outcome": "soft-low, z -3.09",
             "reference": "who-acfa",
@@ -4574,8 +4574,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3351",
-            "tagLine": 3345,
+            "where": "docs/action_tag_validation_examples.md:3356",
+            "tagLine": 3350,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-acfa",
@@ -4594,8 +4594,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3362",
-            "tagLine": 3358,
+            "where": "docs/action_tag_validation_examples.md:3367",
+            "tagLine": 3363,
             "kind": "growth",
             "outcome": "ok, z -0.06",
             "reference": "who2007-bfa",
@@ -4614,8 +4614,8 @@
             "x": "120"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3363",
-            "tagLine": 3358,
+            "where": "docs/action_tag_validation_examples.md:3368",
+            "tagLine": 3363,
             "kind": "growth",
             "outcome": "ok, z -2.40",
             "reference": "who2007-bfa",
@@ -4634,8 +4634,8 @@
             "x": "120"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3364",
-            "tagLine": 3358,
+            "where": "docs/action_tag_validation_examples.md:3369",
+            "tagLine": 3363,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who2007-bfa",
@@ -4654,8 +4654,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3390",
-            "tagLine": 3386,
+            "where": "docs/action_tag_validation_examples.md:3395",
+            "tagLine": 3391,
             "kind": "growth",
             "outcome": "ok, z 0.15",
             "reference": "who-bfa",
@@ -4674,8 +4674,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3391",
-            "tagLine": 3386,
+            "where": "docs/action_tag_validation_examples.md:3396",
+            "tagLine": 3391,
             "kind": "growth",
             "outcome": "ok, z -2.36",
             "reference": "who-bfa",
@@ -4694,8 +4694,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3392",
-            "tagLine": 3386,
+            "where": "docs/action_tag_validation_examples.md:3397",
+            "tagLine": 3391,
             "kind": "growth",
             "outcome": "soft-high, z 4.86",
             "reference": "who-bfa",
@@ -4714,8 +4714,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3417",
-            "tagLine": 3413,
+            "where": "docs/action_tag_validation_examples.md:3422",
+            "tagLine": 3418,
             "kind": "growth",
             "outcome": "ok, z -0.86",
             "reference": "who-wfa",
@@ -4734,8 +4734,8 @@
             "x": "31"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3418",
-            "tagLine": 3413,
+            "where": "docs/action_tag_validation_examples.md:3423",
+            "tagLine": 3418,
             "kind": "growth",
             "outcome": "ok, z -2.49",
             "reference": "who-wfa",
@@ -4754,8 +4754,8 @@
             "x": "59"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3419",
-            "tagLine": 3413,
+            "where": "docs/action_tag_validation_examples.md:3424",
+            "tagLine": 3418,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -4774,8 +4774,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3420",
-            "tagLine": 3413,
+            "where": "docs/action_tag_validation_examples.md:3425",
+            "tagLine": 3418,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -4794,8 +4794,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3461",
-            "tagLine": 3457,
+            "where": "docs/action_tag_validation_examples.md:3466",
+            "tagLine": 3462,
             "kind": "growth",
             "outcome": "ok, z -2.91",
             "reference": "who-lhfa",
@@ -4815,8 +4815,8 @@
             "position": "standing"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3462",
-            "tagLine": 3457,
+            "where": "docs/action_tag_validation_examples.md:3467",
+            "tagLine": 3462,
             "kind": "growth",
             "outcome": "soft-low, z -3.14",
             "reference": "who-lhfa",
@@ -4836,8 +4836,8 @@
             "position": "lying"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3463",
-            "tagLine": 3457,
+            "where": "docs/action_tag_validation_examples.md:3468",
+            "tagLine": 3462,
             "kind": "growth",
             "outcome": "soft-low, z -3.14",
             "reference": "who-lhfa",
@@ -4857,8 +4857,8 @@
             "position": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3464",
-            "tagLine": 3457,
+            "where": "docs/action_tag_validation_examples.md:3469",
+            "tagLine": 3462,
             "kind": "growth",
             "outcome": "soft-low, z -3.20",
             "reference": "who-lhfa",
@@ -4878,8 +4878,8 @@
             "position": "lying"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3550",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3555",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "soft-low, z -3.16",
             "reference": "who-wfl",
@@ -4899,8 +4899,8 @@
             "position": "standing"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3551",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3556",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "ok, z -2.98",
             "reference": "who-wfl",
@@ -4920,8 +4920,8 @@
             "position": "lying"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3552",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3557",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "ok, z -2.98",
             "reference": "who-wfl",
@@ -4941,8 +4941,8 @@
             "position": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3553",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3558",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "ok, z 0.00",
             "reference": "who-wfl",
@@ -4962,8 +4962,8 @@
             "position": "lying"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3554",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3559",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "ok, z -0.33",
             "reference": "who-wfl",
@@ -4983,8 +4983,8 @@
             "position": "standing"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3555",
-            "tagLine": 3546,
+            "where": "docs/action_tag_validation_examples.md:3560",
+            "tagLine": 3551,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfl",
@@ -5003,8 +5003,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3655",
-            "tagLine": 3651,
+            "where": "docs/action_tag_validation_examples.md:3660",
+            "tagLine": 3656,
             "kind": "growth",
             "outcome": "plausible-high",
             "reference": "who-wfa",
@@ -5023,8 +5023,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3656",
-            "tagLine": 3651,
+            "where": "docs/action_tag_validation_examples.md:3661",
+            "tagLine": 3656,
             "kind": "growth",
             "outcome": "plausible-low",
             "reference": "who-wfa",
@@ -5043,8 +5043,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3657",
-            "tagLine": 3651,
+            "where": "docs/action_tag_validation_examples.md:3662",
+            "tagLine": 3656,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -5063,8 +5063,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3658",
-            "tagLine": 3651,
+            "where": "docs/action_tag_validation_examples.md:3663",
+            "tagLine": 3656,
             "kind": "growth",
             "outcome": "soft-low, z -3.40",
             "reference": "who-wfa",
@@ -5083,8 +5083,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3681",
-            "tagLine": 3677,
+            "where": "docs/action_tag_validation_examples.md:3686",
+            "tagLine": 3682,
             "kind": "growth",
             "outcome": "soft-low, z -3.40",
             "reference": "who-wfa",
@@ -5103,8 +5103,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3682",
-            "tagLine": 3677,
+            "where": "docs/action_tag_validation_examples.md:3687",
+            "tagLine": 3682,
             "kind": "growth",
             "outcome": "ok, z -0.04",
             "reference": "who-wfa",
@@ -5123,8 +5123,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3704",
-            "tagLine": 3700,
+            "where": "docs/action_tag_validation_examples.md:3709",
+            "tagLine": 3705,
             "kind": "growth",
             "outcome": "ok, z -1.83",
             "reference": "who-wfa",
@@ -5143,8 +5143,8 @@
             "x": "64"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3705",
-            "tagLine": 3700,
+            "where": "docs/action_tag_validation_examples.md:3710",
+            "tagLine": 3705,
             "kind": "growth",
             "outcome": "soft-low, z -3.67",
             "reference": "who-wfa",
@@ -5163,8 +5163,8 @@
             "x": "120"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3706",
-            "tagLine": 3700,
+            "where": "docs/action_tag_validation_examples.md:3711",
+            "tagLine": 3705,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -5183,8 +5183,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3723",
-            "tagLine": 3719,
+            "where": "docs/action_tag_validation_examples.md:3728",
+            "tagLine": 3724,
             "kind": "growth",
             "outcome": "soft-low, z -3.40",
             "reference": "who-wfa",
@@ -5203,8 +5203,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3724",
-            "tagLine": 3719,
+            "where": "docs/action_tag_validation_examples.md:3729",
+            "tagLine": 3724,
             "kind": "growth",
             "outcome": "ok, z -2.56",
             "reference": "who-wfa",
@@ -5223,8 +5223,8 @@
             "x": "365"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:3725",
-            "tagLine": 3719,
+            "where": "docs/action_tag_validation_examples.md:3730",
+            "tagLine": 3724,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "who-wfa",
@@ -5243,8 +5243,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4164",
-            "tagLine": 4160,
+            "where": "docs/action_tag_validation_examples.md:4177",
+            "tagLine": 4173,
             "kind": "growth",
             "outcome": "ok, z 0.36",
             "reference": "example-hfa",
@@ -5263,8 +5263,8 @@
             "x": "66"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4165",
-            "tagLine": 4160,
+            "where": "docs/action_tag_validation_examples.md:4178",
+            "tagLine": 4173,
             "kind": "growth",
             "outcome": "ok, z 0.30",
             "reference": "example-hfa",
@@ -5283,8 +5283,8 @@
             "x": "66.5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4166",
-            "tagLine": 4160,
+            "where": "docs/action_tag_validation_examples.md:4179",
+            "tagLine": 4173,
             "kind": "growth",
             "outcome": "ok, z -1.65",
             "reference": "example-hfa",
@@ -5303,8 +5303,8 @@
             "x": "72"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4167",
-            "tagLine": 4160,
+            "where": "docs/action_tag_validation_examples.md:4180",
+            "tagLine": 4173,
             "kind": "growth",
             "outcome": "soft-low, z -3.01",
             "reference": "example-hfa",
@@ -5323,8 +5323,8 @@
             "x": "66"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4168",
-            "tagLine": 4160,
+            "where": "docs/action_tag_validation_examples.md:4181",
+            "tagLine": 4173,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "example-hfa",
@@ -5343,8 +5343,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4217",
-            "tagLine": 4213,
+            "where": "docs/action_tag_validation_examples.md:4230",
+            "tagLine": 4226,
             "kind": "growth",
             "outcome": "ok, z -1.60",
             "reference": "example-wfl",
@@ -5363,8 +5363,8 @@
             "x": "47.299999999999997"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4218",
-            "tagLine": 4213,
+            "where": "docs/action_tag_validation_examples.md:4231",
+            "tagLine": 4226,
             "kind": "growth",
             "outcome": "ok, z 0.02",
             "reference": "example-wfl",
@@ -5383,8 +5383,8 @@
             "x": "47.5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4219",
-            "tagLine": 4213,
+            "where": "docs/action_tag_validation_examples.md:4232",
+            "tagLine": 4226,
             "kind": "growth",
             "outcome": "soft-low, z -4.39",
             "reference": "example-wfl",
@@ -5403,8 +5403,8 @@
             "x": "47.5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4220",
-            "tagLine": 4213,
+            "where": "docs/action_tag_validation_examples.md:4233",
+            "tagLine": 4226,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "example-wfl",
@@ -5423,8 +5423,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4295",
-            "tagLine": 4291,
+            "where": "docs/action_tag_validation_examples.md:4308",
+            "tagLine": 4304,
             "kind": "growth",
             "outcome": "ok, z 0.00",
             "reference": "example-bwga",
@@ -5443,8 +5443,8 @@
             "x": "280"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4296",
-            "tagLine": 4291,
+            "where": "docs/action_tag_validation_examples.md:4309",
+            "tagLine": 4304,
             "kind": "growth",
             "outcome": "soft-low, z -2.82",
             "reference": "example-bwga",
@@ -5463,8 +5463,8 @@
             "x": "286"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4297",
-            "tagLine": 4291,
+            "where": "docs/action_tag_validation_examples.md:4310",
+            "tagLine": 4304,
             "kind": "growth",
             "outcome": "soft-high, z 3.56",
             "reference": "example-bwga",
@@ -5483,8 +5483,8 @@
             "x": "266"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4298",
-            "tagLine": 4291,
+            "where": "docs/action_tag_validation_examples.md:4311",
+            "tagLine": 4304,
             "kind": "growth",
             "outcome": "hard-low, z -5.77",
             "reference": "example-bwga",
@@ -5503,8 +5503,8 @@
             "x": "280"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4299",
-            "tagLine": 4291,
+            "where": "docs/action_tag_validation_examples.md:4312",
+            "tagLine": 4304,
             "kind": "growth",
             "outcome": "not evaluated",
             "reference": "example-bwga",
@@ -5523,8 +5523,8 @@
             "x": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4445",
-            "tagLine": 4441,
+            "where": "docs/action_tag_validation_examples.md:4458",
+            "tagLine": 4454,
             "kind": "growth",
             "outcome": "ok, z -0.23",
             "reference": "who-wfa",
@@ -5543,8 +5543,8 @@
             "x": "100"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4446",
-            "tagLine": 4441,
+            "where": "docs/action_tag_validation_examples.md:4459",
+            "tagLine": 4454,
             "kind": "growth",
             "outcome": "soft-low, z -3.83",
             "reference": "who-wfa",
@@ -5563,8 +5563,8 @@
             "x": "100"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4936",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4949",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5580,8 +5580,8 @@
             "change": "4"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4937",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4950",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5597,8 +5597,8 @@
             "change": "5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4938",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4951",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5614,8 +5614,8 @@
             "change": "5.01"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4939",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4952",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5631,8 +5631,8 @@
             "change": "-5.1"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4940",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4953",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5648,8 +5648,8 @@
             "change": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4941",
-            "tagLine": 4932,
+            "where": "docs/action_tag_validation_examples.md:4954",
+            "tagLine": 4945,
             "kind": "delta",
             "spec": {
                 "max": "5",
@@ -5665,8 +5665,8 @@
             "change": null
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4968",
-            "tagLine": 4964,
+            "where": "docs/action_tag_validation_examples.md:4981",
+            "tagLine": 4977,
             "kind": "delta",
             "spec": {
                 "max": null,
@@ -5682,8 +5682,8 @@
             "change": "10"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4969",
-            "tagLine": 4964,
+            "where": "docs/action_tag_validation_examples.md:4982",
+            "tagLine": 4977,
             "kind": "delta",
             "spec": {
                 "max": null,
@@ -5699,8 +5699,8 @@
             "change": "10.0001"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4970",
-            "tagLine": 4964,
+            "where": "docs/action_tag_validation_examples.md:4983",
+            "tagLine": 4977,
             "kind": "delta",
             "spec": {
                 "max": null,
@@ -5716,8 +5716,8 @@
             "change": "-50"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4971",
-            "tagLine": 4964,
+            "where": "docs/action_tag_validation_examples.md:4984",
+            "tagLine": 4977,
             "kind": "delta",
             "spec": {
                 "max": null,
@@ -5733,8 +5733,8 @@
             "change": "5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4980",
-            "tagLine": 4976,
+            "where": "docs/action_tag_validation_examples.md:4993",
+            "tagLine": 4989,
             "kind": "delta",
             "spec": {
                 "max": "2",
@@ -5750,8 +5750,8 @@
             "change": "1"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4981",
-            "tagLine": 4976,
+            "where": "docs/action_tag_validation_examples.md:4994",
+            "tagLine": 4989,
             "kind": "delta",
             "spec": {
                 "max": "2",
@@ -5767,8 +5767,8 @@
             "change": "2.5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4982",
-            "tagLine": 4976,
+            "where": "docs/action_tag_validation_examples.md:4995",
+            "tagLine": 4989,
             "kind": "delta",
             "spec": {
                 "max": "2",
@@ -5784,8 +5784,8 @@
             "change": "0.5"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4983",
-            "tagLine": 4976,
+            "where": "docs/action_tag_validation_examples.md:4996",
+            "tagLine": 4989,
             "kind": "delta",
             "spec": {
                 "max": "2",
@@ -5801,8 +5801,8 @@
             "change": "-0.1"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4992",
-            "tagLine": 4988,
+            "where": "docs/action_tag_validation_examples.md:5005",
+            "tagLine": 5001,
             "kind": "delta",
             "spec": {
                 "max": "0",
@@ -5818,8 +5818,8 @@
             "change": "-0.1"
         },
         {
-            "where": "docs/action_tag_validation_examples.md:4993",
-            "tagLine": 4988,
+            "where": "docs/action_tag_validation_examples.md:5006",
+            "tagLine": 5001,
             "kind": "delta",
             "spec": {
                 "max": "0",

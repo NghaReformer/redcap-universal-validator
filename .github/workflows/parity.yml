@@ -107,6 +107,7 @@ jobs:
         run: |
           node tests/range_js.cjs
           node tests/range_dom_js.cjs
+          node tests/rights_range_js.cjs
       - name: JS delta (@UVDELTA) verdict vs fixture, its DOM contract (live vs blocks, saved vs and calc never block, two comparisons, typing, scripted values), and the live run sheet's notes replayed through the engine
         run: |
           node tests/delta_js.cjs
@@ -407,6 +408,7 @@ jobs:
           php tests/growth_outputs_php.php
           php tests/growth_module_php.php
           php tests/growth_return_module_php.php
+          php tests/rights_range_php.php
           php tests/growth_curve_php.php
           php tests/growth_chart_module_php.php
           php tests/growth_chart_gaps_module_php.php
