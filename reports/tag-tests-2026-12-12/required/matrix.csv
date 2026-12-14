@@ -1,0 +1,680 @@
+case,person,surface,expected,actual,result,evidence
+"the six required rules on the page, record 1",P1 administrator,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P1 administrator,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P1 administrator,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P1 administrator,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P1 administrator,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P1 administrator,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P1 administrator,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P2 administrator viewing as a clerk,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P2 administrator viewing as a clerk,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P2 administrator viewing as a clerk,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P2 administrator viewing as a clerk,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P2 administrator viewing as a clerk,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P2 administrator viewing as a clerk,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P2 administrator viewing as a clerk,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P3 designer, no group",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P3 designer, no group",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P3 designer, no group",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P3 designer, no group",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P3 designer, no group",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P3 designer, no group",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P3 designer, no group",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P3 designer, no group, old levels",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P3 designer, no group, old levels",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P3 designer, no group, old levels",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P3 designer, no group, old levels",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P3 designer, no group, old levels",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P3 designer, no group, old levels",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P3 designer, no group, old levels",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P4 designer in a group,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P4 designer in a group,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P4 designer in a group,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P4 designer in a group,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P4 designer in a group,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P4 designer in a group,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P4 designer in a group,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P5 no design rights,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P5 no design rights,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P5 no design rights,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P5 no design rights,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P5 no design rights,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P5 no design rights,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P6 no design rights, in a group",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P6 no design rights, in a group",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P6 no design rights, in a group",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P6 no design rights, in a group",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P6 no design rights, in a group",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P6 no design rights, in a group",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P6 no design rights, in a group",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P7 role,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P7 role,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P7 role,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P7 role,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P7 role,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P7 role,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P7 role,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P8 role, in a group",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P8 role, in a group",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P8 role, in a group",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P8 role, in a group",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P8 role, in a group",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P8 role, in a group",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P8 role, in a group",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P8 role that takes ""secret"" away",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P8 role that takes ""secret"" away",page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P8 role that takes ""secret"" away",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P8 role that takes ""secret"" away",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P8 role that takes ""secret"" away",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P8 role that takes ""secret"" away",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P8 role that takes ""secret"" away",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P9 switched to the other group,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P9 switched to the other group,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P9 switched to the other group,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P9 switched to the other group,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P9 switched to the other group,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P9 switched to the other group,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P9 switched to the other group,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P11a no access to the tagged form,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P11a no access to the tagged form,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P11a no access to the tagged form,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P11a no access to the tagged form,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P11a no access to the tagged form,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P11a no access to the tagged form,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P11a no access to the tagged form,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P11a read only on the tagged form,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P11a read only on the tagged form,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P11a read only on the tagged form,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P11a read only on the tagged form,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P11a read only on the tagged form,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P11a read only on the tagged form,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P11a read only on the tagged form,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P11b no access to the form in when,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P11b no access to the form in when,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P11b no access to the form in when,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P11b no access to the form in when,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P11b no access to the form in when,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P11b no access to the form in when,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P11b no access to the form in when,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P11b no access, old level",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P11b no access, old level",page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P11b no access, old level",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P11b no access, old level",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P11b no access, old level",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P11b no access, old level",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P11b no access, old level",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P11b read only on the form in when,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P11b read only on the form in when,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P11b read only on the form in when,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P11b read only on the form in when,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P11b read only on the form in when,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P11b read only on the form in when,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P11b read only on the form in when,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P11b read only, old level",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P11b read only, old level",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P11b read only, old level",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P11b read only, old level",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P11b read only, old level",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P11b read only, old level",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P11b read only, old level",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P11b edit survey responses, old level",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P11b edit survey responses, old level",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P11b edit survey responses, old level",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P11b edit survey responses, old level",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P11b edit survey responses, old level",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P11b edit survey responses, old level",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P11b edit survey responses, old level",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 130+8 (138),page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 130+8 (138),page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 130+8 (138),page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 130+8 (138),audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 130+8 (138),audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 130+8 (138),audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 130+8 (138),ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 130+16 (146),page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 130+16 (146),page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 130+16 (146),page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 130+16 (146),audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 130+16 (146),audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 130+16 (146),audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 130+16 (146),ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 130+24 (154),page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 130+24 (154),page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 130+24 (154),page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 130+24 (154),audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 130+24 (154),audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 130+24 (154),audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 130+24 (154),ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 128+8 (136),page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 128+8 (136),page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 128+8 (136),page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 128+8 (136),audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 128+8 (136),audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 128+8 (136),audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 128+8 (136),ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 integer 130,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 integer 130,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 integer 130,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 integer 130,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 integer 130,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 integer 130,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 integer 130,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 integer 128,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 integer 128,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 integer 128,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 integer 128,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 integer 128,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 integer 128,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 integer 128,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 both codings mixed,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 both codings mixed,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 both codings mixed,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 both codings mixed,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 both codings mixed,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 both codings mixed,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 both codings mixed,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 unknown code 4,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 unknown code 4,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 unknown code 4,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 unknown code 4,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 unknown code 4,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 unknown code 4,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 unknown code 4,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 missing form key,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 missing form key,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 missing form key,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 missing form key,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 missing form key,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 missing form key,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 missing form key,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P12 empty form list,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P12 empty form list,page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P12 empty form list,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P12 empty form list,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P12 empty form list,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P12 empty form list,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P12 empty form list,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P13 no export rights,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P13 no export rights,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P13 no export rights,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P13 no export rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P13 no export rights,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P13 no export rights,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P13 no export rights,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P13 de-identified,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P13 de-identified,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P13 de-identified,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P13 de-identified,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P13 de-identified,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P13 de-identified,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P13 de-identified,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P13 identifiers removed,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P13 identifiers removed,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P13 identifiers removed,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P13 identifiers removed,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P13 identifiers removed,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P13 identifiers removed,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P13 identifiers removed,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1","P14 no create, rename or delete",page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,"P14 no create, rename or delete",page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,"P14 no create, rename or delete",page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,"P14 no create, rename or delete",audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,"P14 no create, rename or delete",audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,"P14 no create, rename or delete",audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,"P14 no create, rename or delete",ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P14 may lock and e-sign,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P14 may lock and e-sign,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P14 may lock and e-sign,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P14 may lock and e-sign,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P14 may lock and e-sign,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P14 may lock and e-sign,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P14 may lock and e-sign,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P15 no rights row (removed),page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P15 no rights row (removed),page,false,false,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P15 no rights row (removed),page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P15 no rights row (removed),audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P15 no rights row (removed),audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P15 no rights row (removed),audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P15 no rights row (removed),ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P20 capitals,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P20 capitals,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P20 capitals,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P20 capitals,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P20 capitals,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P20 capitals,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P20 capitals,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P20 e-mail form,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P20 e-mail form,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P20 e-mail form,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P20 e-mail form,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P20 e-mail form,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P20 e-mail form,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P20 e-mail form,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P20 accents,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P20 accents,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P20 accents,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P20 accents,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P20 accents,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P20 accents,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P20 accents,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"the six required rules on the page, record 1",P20 all digits,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""required/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+a live comparison holds the saved value only for somebody who may read that form,P20 all digits,page,true,true,pass,tests/rights_required_php.php
+no value the rules do not read is in the page,P20 all digits,page,false,false,pass,tests/rights_required_php.php
+the audit of a save by this person logs every blank required field,P20 all digits,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+...and no rule problem,P20 all digits,audit,[],[],pass,tests/rights_required_php.php
+the audit where the condition is false,P20 all digits,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+a made-up AJAX action for this tag answers nothing,P20 all digits,ajax,true,true,pass,"[{""error"":""unknown action""},null]"
+"no access to ""secret"": the page does not state that sec_hiv is 1",P11b no access to the form in when,page,false,true,fail,"config of q_sec: {""when"":""[sec_hiv]='1'"",""whenAst"":[""const"",true]}"
+survey: the page source does not state that a staff field is 1,P16 public respondent,survey,false,false,pass,"config of q_sec: {""when"":""(condition)"",""whenAst"":[""const"",true]}"
+the six required rules on a survey page,P16 public respondent,survey,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+"no value of another form, and no reason text, in the survey page",P16 public respondent,survey,"[false,false]","[false,false]",pass,tests/rights_required_php.php
+a finished response is audited,P16 public respondent,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+an open response is not audited,P16 public respondent,audit,[],[],pass,tests/rights_required_php.php
+the six required rules on a survey page,P16 survey in a browser where an administrator is signed in,survey,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+"no value of another form, and no reason text, in the survey page",P16 survey in a browser where an administrator is signed in,survey,"[false,false]","[false,false]",pass,tests/rights_required_php.php
+a finished response is audited,P16 survey in a browser where an administrator is signed in,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+an open response is not audited,P16 survey in a browser where an administrator is signed in,audit,[],[],pass,tests/rights_required_php.php
+"record in no group, saved by a person in a group",P10 record in no group,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+"record moved to another group while the page was open, and REDCap shows it no more: no blank is invented, one entry says nothing was checked",P10 record moved,audit,"[[],1]","[[],1]",pass,tests/rights_required_php.php
+"new record: conditions over another form are false, the rest holds",P10 new record,page,"{""q_plain"":""required/hard"",""q_sec"":""not required/off"",""q_secmsg"":""not required/off"",""q_mix"":""not required/off"",""q_and"":""not required/off"",""q_two"":""required/off/B""}","{""q_plain"":""required/hard"",""q_sec"":""not required/off"",""q_secmsg"":""not required/off"",""q_mix"":""not required/off"",""q_and"":""not required/off"",""q_two"":""required/off/B""}",pass,tests/rights_required_php.php
+rights that cannot be read: treated as none,P15 rights throw,page,"{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}","{""q_plain"":""required/hard"",""q_sec"":""required/off"",""q_secmsg"":""required/off"",""q_mix"":""deferred/off"",""q_and"":""required/off"",""q_two"":""required/off/A""}",pass,tests/rights_required_php.php
+rights that cannot be read: the audit still judges,P15 rights throw,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+the framework finds no such user: the page still carries the rules,P15 removed while the page is open,page,required/hard,required/hard,pass,tests/rights_required_php.php
+the framework finds no such user: the audit still judges,P15 removed while the page is open,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+an expired person (REDCap bars the page itself): the audit of a save still judges,P15 expired,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+"the saved record cannot be read: no blank is reported, an audit error is",P15 read fails,audit,"[[],true]","[[],true]",pass,tests/rights_required_php.php
+the saved record cannot be read: the page still holds a plain required field,P15 read fails,page,required/hard,required/hard,pass,tests/rights_required_php.php
+"...and a condition over another form is deferred, not false",P15 read fails,page,deferred/off,deferred/off,pass,tests/rights_required_php.php
+an import with the instrument named is audited,P17 import,import,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+an import with no instrument leaves required fields to the scan,P17 import,import,[],[],pass,tests/rights_required_php.php
+the scan lists every blank of the records this person may see,P17 scan by a designer who is no administrator,scan,"[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two"",""2:q_plain"",""2:q_two"",""3:q_and"",""3:q_mix"",""3:q_plain"",""3:q_sec"",""3:q_secmsg"",""3:q_two""]","[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two"",""2:q_plain"",""2:q_two"",""3:q_and"",""3:q_mix"",""3:q_plain"",""3:q_sec"",""3:q_secmsg"",""3:q_two""]",pass,tests/rights_required_php.php
+the scan lists every blank of the records this person may see,P1 administrator,scan,"[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two"",""2:q_plain"",""2:q_two"",""3:q_and"",""3:q_mix"",""3:q_plain"",""3:q_sec"",""3:q_secmsg"",""3:q_two""]","[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two"",""2:q_plain"",""2:q_two"",""3:q_and"",""3:q_mix"",""3:q_plain"",""3:q_sec"",""3:q_secmsg"",""3:q_two""]",pass,tests/rights_required_php.php
+the scan lists every blank of the records this person may see,P4 designer in a group,scan,"[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two""]","[""1:q_and"",""1:q_mix"",""1:q_plain"",""1:q_sec"",""1:q_secmsg"",""1:q_two""]",pass,tests/rights_required_php.php
+a person without design rights may not start a scan,P5 no design rights,scan,false,false,pass,tests/rights_required_php.php
+a designer who is no administrator may,P17 scan by a designer who is no administrator,scan,true,true,pass,tests/rights_required_php.php
+"double data entry, person 1 saves record 1--1",P18 person 1,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+"double data entry, person 2 saves record 1--2",P18 person 2,audit,"[""q_plain"",""q_two""]","[""q_plain"",""q_two""]",pass,tests/rights_required_php.php
+"double data entry, the merged record",P18 merged record,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+project in development: page and audit,P19 development,page,"[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]","[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]",pass,tests/rights_required_php.php
+project in production: page and audit,P19 production,page,"[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]","[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]",pass,tests/rights_required_php.php
+project in analysis: page and audit,P19 analysis,page,"[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]","[""required/hard"",[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]]",pass,tests/rights_required_php.php
+"@IF([role]='2', @HIDDEN, '') with role 1: the field is shown, so its blank is a finding",P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+"@IF([role]='2', @HIDDEN, '') with role 1: the field is shown, so its blank is a finding",P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
+"@IF([role]='2', @HIDDEN-FORM, '') with role 1: shown, a finding",P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+"@IF([role]='2', @HIDDEN-FORM, '') with role 1: shown, a finding",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+@HIDDEN hides,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+@HIDDEN hides,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+@READONLY blank: logged (documented),P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+@READONLY blank: logged (documented),P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"branching with a REDCap function: a rule problem, never a finding",P5 no design rights,audit,"[[],[""q""]]","[[],[""q""]]",pass,tests/rights_required_php.php
+"branching with a REDCap function: a rule problem, never a finding",P17 scan,scan,[],[],pass,tests/rights_required_php.php
+"branching with && : a rule problem, never a finding",P5 no design rights,audit,"[[],[""q""]]","[[],[""q""]]",pass,tests/rights_required_php.php
+"branching with && : a rule problem, never a finding",P17 scan,scan,[],[],pass,tests/rights_required_php.php
+a Missing Data Code answers the field,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+a Missing Data Code answers the field,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+zero is an answer,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+zero is an answer,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+rich text: an emptied editor saved as <p></p>,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+rich text: an emptied editor saved as <p></p>,P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
+rich text: an emptied editor saved as <p>&nbsp;</p>,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+rich text: an emptied editor saved as <p>&nbsp;</p>,P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
+"field type text, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type text, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type notes, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type notes, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type dropdown, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type dropdown, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type radio, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type radio, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type yesno, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type yesno, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type truefalse, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type truefalse, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type sql, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type sql, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"field type slider, blank",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"field type slider, blank",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+field type calc is refused with a message that names the type,"P3 designer, no group",page,true,true,pass,"@UVREQUIRED on ""q"": @UVREQUIRED does not support ""calc"" fields — a calc value is computed, the person entering data cannot fill it in."
+field type checkbox is refused with a message that names the type,"P3 designer, no group",page,true,true,pass,"@UVREQUIRED on ""q"": @UVREQUIRED does not support ""checkbox"" fields — it requires a scalar input the person can fill in."
+field type file is refused with a message that names the type,"P3 designer, no group",page,true,true,pass,"@UVREQUIRED on ""q"": @UVREQUIRED does not support ""file"" fields — it requires a scalar input the person can fill in."
+field type descriptive is refused with a message that names the type,"P3 designer, no group",page,true,true,pass,"@UVREQUIRED on ""q"": @UVREQUIRED does not support ""descriptive"" fields — it requires a scalar input the person can fill in."
+"repeating form, instance 2 saved: one entry, for instance 2",P5 no design rights,audit,"[[""q"",""2""]]","[[""q"",""2""]]",pass,tests/rights_required_php.php
+repeating form: the scan lists instances 1 and 2,P17 scan,scan,"[""q#1"",""q#2""]","[""q#1"",""q#2""]",pass,tests/rights_required_php.php
+record named O'Brien 12,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+"record named a ""b"" c",P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+record named RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+record named é-7,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+record named <img src=x onerror=alert(1)>,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+record named 007,P5 no design rights,audit,"[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]","[""q_and"",""q_mix"",""q_plain"",""q_sec"",""q_secmsg"",""q_two""]",pass,tests/rights_required_php.php
+form: @UVREQUIRED with [],"P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+form: @uvrequired with [],"P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+form: @UVREQUIRED\n with [],"P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+form: note before @UVREQUIRED note after with [],"P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+form: @UVREQUIRED={} with [],"P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED = {""blockSave"":""hard""} with []","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=\n{""blockSave"":""hard""} with []","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[a]='1'"" with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[a]='1'"" with {""a"":""0""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[a]='1'"" with {""a"":""""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED='[a]=""1""' with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a]='1' with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a]='1' and [b]<>'' with {""a"":""1"",""b"":""""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a]='1' and [b]<>'' with {""a"":""1"",""b"":""x""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a]='1' (ask the nurse) with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a] = 1 with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a] != '1' with {""a"":""0""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=[a] <> '1' with {""a"":""""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]>5"" with {""num"":""6""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]>5"" with {""num"":""5""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]>5"" with {""num"":""""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]<5"" with {""num"":""""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]>=5"" with {""num"":""5.0""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]<=5"" with {""num"":""05""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[num]>=5"" with {""num"":""10""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""not([num]>5)"" with {""num"":""3""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""not([num]>5)"" with {""num"":""""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[cb(1)]='1'"" with {""cb"":{""1"":""1"",""2"":""0""}}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[cb(1)]='0'"" with {""cb"":{""1"":""0"",""2"":""1""}}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[cb(1)]='1' or [cb(2)]='1'"" with {""cb"":{""1"":""0"",""2"":""1""}}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[day]>='2026-01-01'"" with {""day"":""2026-02-01""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[day]>='2026-01-01'"" with {""day"":""2025-12-31""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED=""[a]='1' AND ([b]='x' OR [b]='y') AND NOT [num]='3'"" with {""a"":""1"",""b"":""Y"",""num"":""4""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED={""when"":""[b]='yes'""} with {""b"":""YES""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED={""when"":""[b]='yes'"",""caseSensitive"":true} with {""b"":""YES""}","P3 designer, no group",page,false,false,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED={""when"":""[a]='1'"",""message"":""x"",""blockSave"":""off""} with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED={""when"":""[calc1]>10""} with {""calc1"":""12""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+"form: @UVREQUIRED={""when"":""[q]=''""} with []","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+refused: @UVREQUIRED=true,"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""true"" — field references are written in [brackets], text values in quotes."
+refused: @UVREQUIRED=hard,"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""hard"" — field references are written in [brackets], text values in quotes."
+"refused: @UVREQUIRED=""hard""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""hard"" — field references are written in [brackets], text values in quotes."
+refused: @UVREQUIRED={'blockSave':'hard'},"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED JSON does not parse (Syntax error) — use double quotes around keys and string values."
+"refused: @UVREQUIRED={""blockSave"":""hard"",}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED JSON does not parse (Syntax error) — use double quotes around keys and string values."
+"refused: @UVREQUIRED={""blockSave"":""hard""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED JSON does not parse (Syntax error) — use double quotes around keys and string values."
+"refused: @UVREQUIRED={""blockSave"":""HARD""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""blockSave"" must be off, confirm or hard."
+"refused: @UVREQUIRED={""blockSave"":""block""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""blockSave"" must be off, confirm or hard."
+"refused: @UVREQUIRED={""blockSave"":true}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""blockSave"" must be a string."
+"refused: @UVREQUIRED={""blockSave"":null}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""blockSave"" must be a string."
+"refused: @UVREQUIRED={""blocksave"":""hard""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": unknown @UVREQUIRED option(s): blocksave — valid: when, message, blockSave, caseSensitive, references."
+"refused: @UVREQUIRED={""blockSave"":""hard"",""blockSave"":""off""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED names ""blockSave"" twice. Only the last one would be read, so keep one."
+"refused: @UVREQUIRED={""when"":null}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""when"" must be a string."
+"refused: @UVREQUIRED={""when"":1}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""when"" must be a string."
+"refused: @UVREQUIRED={""when"":[""[a]=1""]}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""when"" must be a string."
+"refused: @UVREQUIRED={""message"":5}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""message"" must be a string."
+"refused: @UVREQUIRED={""message"":null}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""message"" must be a string."
+"refused: @UVREQUIRED={""message"":[""x""]}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}."
+"refused: @UVREQUIRED={""message"":{""fr"":""""}}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""message"" text for ""fr"" must be a non-empty string."
+"refused: @UVREQUIRED={""message"":{""fr"":""a"",""FR"":""b""}}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""message"" names language ""fr"" twice (language ids ignore case)."
+"refused: @UVREQUIRED={""caseSensitive"":""yes""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": ""caseSensitive"" must be true or false (unquoted)."
+"refused: @UVREQUIRED={""pattern"":""x""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": unknown @UVREQUIRED option(s): pattern — valid: when, message, blockSave, caseSensitive, references."
+"refused: @UVREQUIRED={""scope"":""dag""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": unknown @UVREQUIRED option(s): scope — valid: when, message, blockSave, caseSensitive, references."
+"refused: @UVREQUIRED=""[nope]='1'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition references ""[nope]"", which is not a field in this project."
+"refused: @UVREQUIRED=""[cb]='1'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": in the ""when"" condition, ""[cb]"" is a checkbox — reference one option as [cb(code)]; its codes are: 1, 2."
+"refused: @UVREQUIRED=""[cb(7)]='1'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": in the ""when"" condition, checkbox ""cb"" has no choice code ""7"" — its codes are: 1, 2."
+"refused: @UVREQUIRED=""[up]<>''""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition cannot reference ""[up]"" — file and descriptive fields have no comparable value."
+"refused: @UVREQUIRED=""[visit_complete]='2'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition references ""[visit_complete]"", which is not a field in this project. If it is the status of the form ""visit"" (its ""Complete?"" box), a condition cannot read a form status: compare a field of that form instead."
+"refused: @UVREQUIRED=""[a]='1' && [b]='x'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition uses ""&&"" — write ""and"" instead."
+"refused: @UVREQUIRED=""datediff([day],'today','d')>3""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition uses the function ""datediff(...)"", which is not supported — only [field] or [field(code)] comparisons combined with and/or/not and parentheses."
+"refused: @UVREQUIRED=""[record-name]='1'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets."
+"refused: @UVREQUIRED=""[enrolment_arm_1][a]='1'""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets."
+"refused: @UVREQUIRED=""[num]+1>3""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition uses arithmetic (+ - * / or abs), which is off for this project. Enable arithmetic in conditions in project settings first."
+refused: @UVREQUIRED=[a]='1' if [b] = 9,"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED reads as the condition ""[a]='1'"" followed by ""if [b] = 9"", which is neither part of a condition the module reads nor a note in plain words, so the rule is not cut short there. Put the whole condition in quotes, e.g. @UVREQUIRED=""[a]='1' and [b]='2'"". Arithmetic and functions are not read; a note is words only, with no [field], =, < or >."
+"refused: @IF([a]='1', @UVREQUIRED, '')","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": @UVREQUIRED sits inside @IF(...). The module does not read @IF, so the rule would apply whatever the condition says. Move the tag out of @IF and put the condition in the rule's ""when"" instead."
+"refused: @UVREQUIRED={""when"":""[a]='1' or [a]='1' or [a]='1' or [a]='1' or [a]='1' or [a]='1' or [a]","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition is limited to 500 characters."
+"two required fields on two forms, other words on each: saving ""enrol"" logs the blank on ""visit""",P5 no design rights,audit,"[""ae_term""]","[""ae_term""]",pass,tests/rights_required_shared_php.php
+"two required fields on two forms, other words on each: the scan lists it",P17 scan,scan,"[""ae_term""]","[""ae_term""]",pass,tests/rights_required_shared_php.php
+"two required fields on two forms, the same tag on both: saving ""enrol"" logs the blank on ""visit""",P5 no design rights,audit,"[""ae_term""]",[],fail,tests/rights_required_shared_php.php
+"two required fields on two forms, the same tag on both: the scan lists it",P17 scan,scan,"[""ae_term""]","[""ae_term""]",pass,tests/rights_required_shared_php.php
+"condition on another event: the person may read it, so the page knows it holds","P5 no design, full form rights",page,true,true,pass,tests/rights_required_events_php.php
+condition on another event: and that it does not hold,"P5 no design, full form rights",page,false,false,pass,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,"P5 no design, full form rights",page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,"P5 no design, full form rights",audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged","P5 no design, full form rights",audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,"P5 no design, full form rights",page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,"P5 no design, full form rights",audit,1,1,pass,tests/rights_required_events_php.php
+"condition on another event: the person may read it, so the page knows it holds","P5 no design, full form rights, REDCap 15.6 levels",page,true,true,pass,tests/rights_required_events_php.php
+condition on another event: and that it does not hold,"P5 no design, full form rights, REDCap 15.6 levels",page,false,false,pass,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,"P5 no design, full form rights, REDCap 15.6 levels",page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,"P5 no design, full form rights, REDCap 15.6 levels",audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged","P5 no design, full form rights, REDCap 15.6 levels",audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,"P5 no design, full form rights, REDCap 15.6 levels",page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,"P5 no design, full form rights, REDCap 15.6 levels",audit,1,1,pass,tests/rights_required_events_php.php
+"condition on another event: the person may read it, so the page knows it holds",P6 read only on the other form,page,true,true,pass,tests/rights_required_events_php.php
+condition on another event: and that it does not hold,P6 read only on the other form,page,false,false,pass,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,P6 read only on the other form,page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,P6 read only on the other form,audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged",P6 read only on the other form,audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,P6 read only on the other form,page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,P6 read only on the other form,audit,1,1,pass,tests/rights_required_events_php.php
+"condition on another event: the person may read it, so the page knows it holds","P6 read only on the other form, REDCap 15.6 levels",page,true,true,pass,tests/rights_required_events_php.php
+condition on another event: and that it does not hold,"P6 read only on the other form, REDCap 15.6 levels",page,false,false,pass,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,"P6 read only on the other form, REDCap 15.6 levels",page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,"P6 read only on the other form, REDCap 15.6 levels",audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged","P6 read only on the other form, REDCap 15.6 levels",audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,"P6 read only on the other form, REDCap 15.6 levels",page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,"P6 read only on the other form, REDCap 15.6 levels",audit,1,1,pass,tests/rights_required_events_php.php
+condition on another event: the page gets true or false and no value (documented),P11b no access to the other form,page,"[[""const"",true],[""const"",false],[""const"",false]]","[[""const"",true],[""const"",false],[""const"",false]]",pass,tests/rights_required_events_php.php
+"condition on another event: and not what was compared, which with ""true"" tells the value",P11b no access to the other form,page,false,true,fail,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,P11b no access to the other form,page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,P11b no access to the other form,audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged",P11b no access to the other form,audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,P11b no access to the other form,page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,P11b no access to the other form,audit,1,1,pass,tests/rights_required_events_php.php
+condition on another event: the page gets true or false and no value (documented),"P11b no access to the other form, REDCap 15.6 levels",page,"[[""const"",true],[""const"",false],[""const"",false]]","[[""const"",true],[""const"",false],[""const"",false]]",pass,tests/rights_required_events_php.php
+"condition on another event: and not what was compared, which with ""true"" tells the value","P11b no access to the other form, REDCap 15.6 levels",page,false,true,fail,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,"P11b no access to the other form, REDCap 15.6 levels",page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,"P11b no access to the other form, REDCap 15.6 levels",audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged","P11b no access to the other form, REDCap 15.6 levels",audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,"P11b no access to the other form, REDCap 15.6 levels",page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,"P11b no access to the other form, REDCap 15.6 levels",audit,1,1,pass,tests/rights_required_events_php.php
+condition on another event: the page gets true or false and no value (documented),"P3 design rights, no access to the other form",page,"[[""const"",true],[""const"",false],[""const"",false]]","[[""const"",true],[""const"",false],[""const"",false]]",pass,tests/rights_required_events_php.php
+condition on another event: the rule holds no save,"P3 design rights, no access to the other form",page,"""off""","""off""",pass,tests/rights_required_events_php.php
+condition on another event: the audit judges it whoever saves,"P3 design rights, no access to the other form",audit,"[[""a_val"",2]]","[[""a_val"",2]]",pass,tests/rights_required_events_php.php
+"condition on another event, false: nothing is logged","P3 design rights, no access to the other form",audit,"[0,0]","[0,0]",pass,tests/rights_required_events_php.php
+condition on the previous instance: the page knows it holds,"P3 design rights, no access to the other form",page,true,true,pass,tests/rights_required_events_php.php
+condition on the previous instance: the audit logs the blank,"P3 design rights, no access to the other form",audit,1,1,pass,tests/rights_required_events_php.php
+condition on another event: a survey page gets true or false and no value (documented),P16 survey respondent,survey,"[[""const"",true],[""const"",false],[""const"",false]]","[[""const"",true],[""const"",false],[""const"",false]]",pass,tests/rights_required_events_php.php
+condition on another event: the survey page leaves the condition text out,P16 survey respondent,survey,false,false,pass,tests/rights_required_events_php.php
+condition on another event: the audit judges a survey save,P16 survey respondent,audit,1,1,pass,tests/rights_required_events_php.php
+saving the form the condition reads logs the blank of every instance,"P5 no design, full form rights",audit,[2],[2],pass,tests/rights_required_events_php.php
+the scan finds the blank of instance 2 and nothing else,P3 design rights,scan,"[1,0]","[1,0]",pass,tests/rights_required_events_php.php
+"""any-instance"" in the condition is judged","P5 no design, full form rights",audit,1,1,pass,tests/rights_required_events_php.php
+the setting is off: the page says the rule is wrong,"P5 no design, full form rights",page,true,true,pass,tests/rights_required_events_php.php
+settings rule and tag give the same page rule: no condition,P1 administrator,page,"{""fields"":[""q""],""type"":""required""}","{""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: no condition,P1 administrator,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: no condition,P5 no design rights,page,"{""fields"":[""q""],""type"":""required""}","{""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: no condition,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: no condition,P11b no access to the other form,page,"{""fields"":[""q""],""type"":""required""}","{""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: no condition,P11b no access to the other form,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: no condition,P16 survey respondent,survey,"{""fields"":[""q""],""type"":""required""}","{""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: no condition,P16 survey respondent,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition,P1 administrator,page,"{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition,P1 administrator,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition,P5 no design rights,page,"{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition,P11b no access to the other form,page,"{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""fields"":[""q""],""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition,P11b no access to the other form,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition,P16 survey respondent,survey,"{""fields"":[""q""],""type"":""required"",""when"":""(condition)"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""fields"":[""q""],""type"":""required"",""when"":""(condition)"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition,P16 survey respondent,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"settings rule and tag give the same page rule: condition, message, ask",P1 administrator,page,"{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+"settings rule: the audit logs the blank: condition, message, ask",P1 administrator,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"settings rule and tag give the same page rule: condition, message, ask",P5 no design rights,page,"{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+"settings rule: the audit logs the blank: condition, message, ask",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"settings rule and tag give the same page rule: condition, message, ask",P11b no access to the other form,page,"{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""[a]='1'"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+"settings rule: the audit logs the blank: condition, message, ask",P11b no access to the other form,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"settings rule and tag give the same page rule: condition, message, ask",P16 survey respondent,survey,"{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""(condition)"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}","{""blockSave"":""confirm"",""fields"":[""q""],""message"":""Phone needed"",""type"":""required"",""when"":""(condition)"",""whenAst"":[""cmp"",""="",[""ref"",""a"",null],[""lit"",""1""]]}",pass,tests/rights_required_settings_php.php
+"settings rule: the audit logs the blank: condition, message, ask",P16 survey respondent,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: hold the save,P1 administrator,page,"{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}","{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: hold the save,P1 administrator,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: hold the save,P5 no design rights,page,"{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}","{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: hold the save,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: hold the save,P11b no access to the other form,page,"{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}","{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: hold the save,P11b no access to the other form,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: hold the save,P16 survey respondent,survey,"{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}","{""blockSave"":""hard"",""fields"":[""q""],""type"":""required""}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: hold the save,P16 survey respondent,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition on another form,P1 administrator,page,"{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}","{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition on another form,P1 administrator,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition on another form,P5 no design rights,page,"{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}","{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition on another form,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition on another form,P11b no access to the other form,page,"{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}","{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""sec""],""snapshotGate"":true,""type"":""required"",""when"":""[sec]='1'"",""whenAst"":[""const"",true]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition on another form,P11b no access to the other form,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+settings rule and tag give the same page rule: condition on another form,P16 survey respondent,survey,"{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""""],""snapshotGate"":true,""type"":""required"",""when"":""(condition)"",""whenAst"":[""const"",true]}","{""blockSave"":""hard"",""fields"":[""q""],""snapshotFields"":[""""],""snapshotGate"":true,""type"":""required"",""when"":""(condition)"",""whenAst"":[""const"",true]}",pass,tests/rights_required_settings_php.php
+settings rule: the audit logs the blank: condition on another form,P16 survey respondent,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"names typed by hand join the picked fields, each once",P5 no design rights,page,"[""q"",""q2""]","[""q"",""q2""]",pass,tests/rights_required_settings_php.php
+an unknown name typed by hand is said on the page,P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+a condition that does not parse is said on the page,P5 no design rights,page,config error,config error,pass,tests/rights_required_settings_php.php
+...and in the log of the save,P5 no design rights,audit,true,true,pass,tests/rights_required_settings_php.php
+"settings rule and tag on one field: the page says so or one of them works, never neither",P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+settings rule and tag on one field: the audit logs the blank or says the rules collide,P5 no design rights,audit,true,true,pass,tests/rights_required_settings_php.php
+settings rule: the scan finds the blank,P1 administrator,scan,1,1,pass,tests/rights_required_settings_php.php
+"beside @UVALIDATE={""algorithm"":""none"",""pattern"":""^[A-Z]{3}$""} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVASSERT={""assert"":""[q]<>'x'""} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @UVCONFIRM the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @UVWRITEONCE the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @UVCOUNTER the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @UVUNIQUE the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVCHOICES={""when"":""[a]='1'"",""hide"":[""9""]} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVWINDOW={""from"":""[d]"",""window"":[0,30]} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVRANGE={""soft"":[1,5],""hard"":[0,9]} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVDELTA={""than"":""previous-instance"",""max"":5} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVEXISTS={""in"":""[record_id]""} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @UVJUSTIFY={""reason"":""[q2]""} the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @DEFAULT='x' the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @SETVALUE='x' the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"beside @CALCDATE([d],1,'d') the blank is still logged once",P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @READONLY the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+beside @CHARLIMIT=10 @PLACEHOLDER='[a] @HIDDEN' the blank is still logged once,P5 no design rights,audit,"[""q""]","[""q""]",pass,tests/rights_required_settings_php.php
+"a choice rule that leaves nothing to pick on a required dropdown field is refused: ""hide"":[""1"",""2""]",P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+"a choice rule that leaves nothing to pick on a required dropdown field is refused: ""show"":[""1""]",P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+"a choice rule that leaves nothing to pick on a required radio field is refused: ""hide"":[""1"",""2""]",P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+"a choice rule that leaves nothing to pick on a required radio field is refused: ""show"":[""1""]",P5 no design rights,page,true,true,pass,tests/rights_required_settings_php.php
+"condition false: no notice, every button works",P5 no design rights,page,"["""", [[], [""submit-btn-saverecord""]]]","["""", [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
+condition true: the notice shows at once,P5 no design rights,page,"""✗ Phone is needed""","""✗ Phone is needed""",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-saverecord: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-savecontinue: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-savenextform: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-saveexitrecord: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-savenextrecord: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-savenextinstance: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-savecompresp: held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-cancel: never held",P5 no design rights,save,"[[], [""submit-btn-cancel""]]","[[], [""submit-btn-cancel""]]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-deleteform: never held",P5 no design rights,save,"[[], [""submit-btn-deleteform""]]","[[], [""submit-btn-deleteform""]]",pass,tests/rights_required_browser.py
+"blank hard required field, button submit-btn-deleteevent: never held",P5 no design rights,save,"[[], [""submit-btn-deleteevent""]]","[[], [""submit-btn-deleteevent""]]",pass,tests/rights_required_browser.py
+"REDCap calls dataEntrySubmit(button) itself (Enter key, Save and leave dialog): held",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+dataEntrySubmit by name: held,P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+Enter in another text box: held,P5 no design rights,save,[],[],pass,tests/rights_required_browser.py
+"double click on Save: held twice, nothing saved",P5 no design rights,save,[],[],pass,tests/rights_required_browser.py
+"the alert names the question, not the variable",P5 no design rights,save,"""Cannot save yet — please fix the flagged field(s):\n• Phone number""","""Cannot save yet — please fix the flagged field(s):\n• Phone number""",pass,tests/rights_required_browser.py
+after the alert the focus is on the blank field,P5 no design rights,page,"""q""","""q""",pass,tests/rights_required_browser.py
+a value a script wrote a moment ago counts at Save,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a value a script removed a moment ago counts at Save,P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,tests/rights_required_browser.py
+"the last open field is filled, then one click on Save saves: typed, Save pressed 60 ms after the last key",P5 no design rights,save,"[""submit-btn-saverecord""]",[],fail,tests/rights_required_browser.py
+"the last open field is filled, then one click on Save saves: written by a script (a Today button, a scanner, a date picker that fires no event)",P5 no design rights,save,"[""submit-btn-saverecord""]",[],fail,tests/rights_required_browser.py
+radio reset by REDCap's link: the condition is off at once,P5 no design rights,page,"["""", [[], [""submit-btn-saverecord""]]]","["""", [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
+"survey: Previous Page and Save & Return Later are not held, Next is",P16 public respondent,survey,"[[[], [""submit-btn-saveprevpage""]], [[""alert""], []], [[], [""submit-btn-savereturnlater""]]]","[[[], [""submit-btn-saveprevpage""]], [[""alert""], []], [[], [""submit-btn-savereturnlater""]]]",pass,tests/rights_required_browser.py
+survey: the generic message leaves the condition out,P16 public respondent,survey,false,false,pass,tests/rights_required_browser.py
+survey page 1: a required field of page 2 does not hold Next,P16 public respondent,survey,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+"confirm: asked, and No keeps the form open",P5 no design rights,save,"[[[""confirm""], []], ""These fields are still empty:\n• Site\n\nSave anyway?""]","[[[""confirm""], []], ""These fields are still empty:\n• Site\n\nSave anyway?""]",pass,tests/rights_required_browser.py
+confirm: Yes saves,P5 no design rights,save,"[[""confirm""], [""submit-btn-saverecord""]]","[[""confirm""], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+off: the notice shows and the save goes through,P5 no design rights,save,"[""✗ This field must not be left blank."", [[], [""submit-btn-saverecord""]]]","[""✗ This field must not be left blank."", [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: read-only text,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: disabled text,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: disabled radio,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: disabled drop-down,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: hidden row,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: SQL list with no entries,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[""alert""], []]",fail,tests/rights_required_browser.py
+a field nobody can fill never holds the save: drop-down whose every choice is disabled (@MAXCHOICE reached),P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[""alert""], []]",fail,tests/rights_required_browser.py
+a field nobody can fill never holds the save: radio whose every choice is disabled (@MAXCHOICE reached),P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+a field nobody can fill never holds the save: the number @UVCOUNTER writes at save,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,"[{""type"": ""required"", ""blockSave"": ""hard"", ""fields"": [""q""]}, {""type"": ""counter"", ""fields"": [""q""]}]"
+"beside @UVJUSTIFY: held without a reason, let through with one",P5 no design rights,save,"[[""alert""], []]","[[""alert""], []]",pass,"Cannot save yet — please fix the flagged field(s):
+• Phone (or give a reason in “Why not”)"
+beside @UVJUSTIFY: the reason lets the blank through,P5 no design rights,save,"[[], [""submit-btn-saverecord""]]","[[], [""submit-btn-saverecord""]]",pass,tests/rights_required_browser.py
+beside @UVCONFIRM and @UVWRITEONCE: a blank field is held and can be typed in,P5 no design rights,save,"[[""alert""], [], false]","[[""alert""], [], false]",pass,tests/rights_required_browser.py
+"hard rule over another form: shown, and the save goes through (documented)",P5 no design rights,save,"[""✗ Needed for this participant"", [[], [""submit-btn-saverecord""]]]","[""✗ Needed for this participant"", [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
+"hard rule over another form: the note names the field it was read from, as the guide says",P5 no design rights,page,true,false,fail,tests/rights_required_browser.py
+100 open fields: the message names 12 and counts the rest,P5 no design rights,save,"[14, ""… and 88 more""]","[14, ""… and 88 more""]",pass,tests/rights_required_browser.py
+100 open fields with two messages: the message lists them in the order of the form,P5 no design rights,save,"[""• Question 1"", ""• Question 2"", ""• Question 3"", ""• Question 4"", ""• Question 5"", ""• Question 6"", ""• Question 7"", ""• Question 8"", ""• Question 9"", ""• Question 10"", ""• Question 11"", ""• Question 12""]","[""• Question 1"", ""• Question 3"", ""• Question 5"", ""• Question 7"", ""• Question 9"", ""• Question 11"", ""• Question 13"", ""• Question 15"", ""• Question 17"", ""• Question 19"", ""• Question 21"", ""• Question 23""]",fail,tests/rights_required_browser.py
+...and the focus goes to the first open field of the form,P5 no design rights,page,"""q001""","""q001""",pass,tests/rights_required_browser.py
+a label of 110 characters that is cut shows that it was cut,P5 no design rights,save,true,false,fail,• What is the total amount of money that your household spent on health care in th
+typing in an unrelated box does not write the 10 standing notices again (a live region written again is read out again),P5 no design rights,page,0,30,fail,tests/rights_required_browser.py
+the notice is tied to the box for a screen reader,P5 no design rights,page,"[""true"", ""status"", ""polite"", true]","[""true"", ""status"", ""polite"", true]",pass,tests/rights_required_browser.py
+radio: a screen reader on the buttons is told of the notice,P5 no design rights,page,true,false,fail,tests/rights_required_browser.py
+radio: the focus goes to the first option after a held save,P5 no design rights,page,"""opt-q_1""","""opt-q_1""",pass,tests/rights_required_browser.py
+375 px: the notice makes the page no wider,P5 no design rights,page,375,375,pass,tests/rights_required_browser.py
+markup in a message or a label is text,P5 no design rights,page,"[null, true]","[null, true]",pass,tests/rights_required_browser.py
+two tags: one condition true shows its message; both true is a conflict that holds nothing,P5 no design rights,page,"[""✗ A"", true, [[], [""submit-btn-saverecord""]]]","[""✗ A"", true, [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
+"50 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""49 times""",fail,tests/rights_required_js.cjs
+50 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+50 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""50 times""",fail,tests/rights_required_js.cjs
+"500 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""499 times""",fail,tests/rights_required_js.cjs
+500 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+500 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""500 times""",fail,tests/rights_required_js.cjs
+"2000 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""1999 times""",fail,tests/rights_required_js.cjs
+2000 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+2000 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""2000 times""",fail,tests/rights_required_js.cjs
+ten standing notices: a branching pass that changes nothing writes none of them again,P5 no design rights,page,0,10,fail,tests/rights_required_js.cjs
+a blank list holds the save only when something can be picked: one choice is left,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+a blank list holds the save only when something can be picked: an SQL list with no entries,P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+a blank list holds the save only when something can be picked: every choice is disabled,P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+the save message names the fields in the order of the form,P5 no design rights,save,"[""• q1"",""• q2"",""• q3"",""• q4"",""• q5"",""• q6""]","[""• q1"",""• q3"",""• q5"",""• q2"",""• q4"",""• q6""]",fail,tests/rights_required_js.cjs
+a hard rule over another form: the notice names the field it was read from,P5 no design rights,page,true,false,fail,tests/rights_required_js.cjs
+a hard rule over another form: the save goes through,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a blank radio field: its buttons tell a screen reader of the notice,P5 no design rights,page,true,false,fail,tests/rights_required_js.cjs
+a blank radio field: the save is held,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+"live: the notice on every field type (text, notes, rich text, drop-down, autocomplete, radio, yes/no, true/false, slider, matrix, date, embedded)",P1 administrator,page,"shown while blank, gone when filled",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: a condition over a calculated field, a checkbox and another form",P1 administrator,page,turns on and off at once; the other form settles it at page load,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: the notice on every field type (text, notes, rich text, drop-down, autocomplete, radio, yes/no, true/false, slider, matrix, date, embedded)",P16 survey respondent,survey,"shown while blank, gone when filled",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: a condition over a calculated field, a checkbox and another form",P16 survey respondent,survey,turns on and off at once; the other form settles it at page load,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Save & Exit Form with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Save & Stay with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Save & Go To Next Form with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Save & Exit Record with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Save & Go To Next Record with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Enter in a text box with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: ""Save changes and leave"" in the leave dialog with a blank hard field",P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Cancel with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Delete data for this form only with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Delete record with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: after a held ""Save changes and leave"", a normal save stays on the form as asked",P1 administrator,save,no redirect left over (open item in reports/leave-page-save-bypass-2026-11-11.md),not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: lock and e-sign with a blank hard field,P14 may lock and e-sign,save,"REDCap saves first, so held",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: REDCap's own Required mark and a confirm rule on one field,P1 administrator,save,asked twice (documented),not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: an emptied rich text editor: what REDCap saves, and whether a hard rule holds",P1 administrator,save,"blank, held",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: text typed in a rich text editor, Save at once",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: a hard rule on a field nobody can fill: an SQL list with no entries,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: a hard rule on a field nobody can fill: a drop-down with every choice used up by @MAXCHOICE,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: a hard rule on a field nobody can fill: a radio field with every choice used up by @MAXCHOICE,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: a hard rule on a field nobody can fill: a radio field whose choices @HIDECHOICE all hides,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: a hard rule on a field nobody can fill: @CALCTEXT,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: a hard rule on a field nobody can fill: @READONLY text, radio and autocomplete",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: a hard rule on a field nobody can fill: @HIDDEN, @HIDDEN-SURVEY, branching, @IF with @HIDDEN",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: Next Page,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: Previous Page,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: Save & Return Later,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: Submit,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: public link,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: participant link,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: survey with one section per page: survey opened where an administrator is signed in,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: 500 required fields on one form, first 100 held",P1 administrator,page,message names 12 and counts 88; form usable,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: the log entry of a blank, and no second one for the same values",P1 administrator,audit,one required-blank entry,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+live: Data Import Tool with a blank required field,P17 import,import,REDCap takes it; the scan finds it,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
+"live: page, save and log with real rights","P3 designer, no group",page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P4 designer in a group,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P5 no design rights,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights","P6 no design rights, in a group",page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P7 role,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights","P8 role, in a group",page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P9 switched to the other group,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P10 record of another group,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P11a read only on the tagged form,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P11b no access to the form in when,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P13 no export rights,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights","P14 no create, rename or delete",page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: page, save and log with real rights",P15 expired,page,as in the local tests,not run,not-run,test_account is null: no approved account
+"live: ""View project as user""",P2 administrator viewing as a clerk,page,as in the local tests,not run,not-run,test_account is null: no approved account
+live: API import,P17 API,import,the scan finds the blank,not run,not-run,no API token; keys are not entered by a session
+live: mobile app sync,P17 mobile app,import,the scan finds the blank,not run,not-run,needs a device with the REDCap app
+live: validation scan started by a designer who is no administrator,P17 scan,scan,findings listed,not run,not-run,the scan is switched off on this server; known defect: raw text of getRights()
+live: double data entry,P18 person 1 and 2,page,as in the local tests,not run,not-run,the test project is not a double data entry project
+"live: production, draft changes, analysis, completed",P19 statuses,page,as in the local tests,not run,not-run,the project status was not changed
+a screen reader reads the notices,P16 survey respondent,page,each notice once,not run,not-run,no screen reader on this computer
+200 % zoom,P5 no design rights,page,nothing cut off,not run,not-run,not tried in this run
