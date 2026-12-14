@@ -62,7 +62,8 @@ elseif (!is_file($state)) {
 }
 $keep = function () use ($state) { file_put_contents($state, json_encode(W::$rows, JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE)); };
 foreach (W::$rows as $p => $rs) foreach ($rs as $r => $list) W::$rows[$p][$r] = array_map(function ($x) { return [(int) $x[0], $x[1], $x[2], $x[3] === null ? null : (int) $x[3]]; }, array_values($list));
-$keep();
+// Only a state just made is written. Written on every request, a late question of the page before brought its record back after fresh().
+if (!$saved) $keep();
 if (!empty($q['locked'])) W::$locked = ['149|' . $q['rec'] . '|351|result|1'];
 if ($uri === '/put') {   // somebody else saves a value
     foreach ($_POST as $f => $v) W::put(149, $q['rec'], 351, [$f => $v]);
