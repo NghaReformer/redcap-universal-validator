@@ -74,14 +74,15 @@ namespace ExternalModules {
             public function hasDesignRights() { return true; }
             public function isSuperUser() { return false; }
             public function getRights($pid = null) {
-                return ['forms' => ['enrol' => '1', 'lab_reg' => '1', 'rep_form' => '1', 'visit' => '1', 'result' => '1'],
-                        'group_id' => null, 'expiration' => ''];
+                return \raw_rights(['forms' => ['enrol' => '1', 'lab_reg' => '1', 'rep_form' => '1', 'visit' => '1', 'result' => '1'],
+                        'group_id' => null, 'expiration' => '']);
             }
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     $MODES = ['project', 'static', 'throws', 'odd', 'false', 'none'];
     $LAYOUTS = ['long', 'classic'];
 
@@ -142,7 +143,7 @@ namespace {
             return $rows;
         }
         public static function isLongitudinal() { return $GLOBALS['LONG']; }
-        public static function getGroupNames($unique = false, $g = null) { return ''; }
+        public static function getGroupNames($unique = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
         public static function getUserRights($u = null) { return []; }
     }

@@ -76,12 +76,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     /** getData honours records and a simple filterLogic ("[f] = 'v' and ..."). */
     class REDCap {
         public static $data = [];
@@ -112,7 +113,7 @@ namespace {
         }
         public static function getEventNames($unique = false, $assoc = false, $id = null) { return [351 => 'enrolment_arm_1']; }
         public static function getUserRights($u = null) { return self::$rights; }
-        public static function getGroupNames($unique = false, $g = null) { return ''; }
+        public static function getGroupNames($unique = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     /** REDCap's \Project: only the missing data codes are read here. */

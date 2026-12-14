@@ -45,6 +45,16 @@ namespace {
     // W5F-N4 reads the active findings back, which findings() shapes.
     require_once __DIR__ . '/../php/Scan/FindingRowMapper.php';
 
+    class REDCap {
+        public static $instruments = null;
+        public static function getInstrumentNames() { return self::$instruments; }
+    }
+    /** REDCap's own reader of the rights of a project: keyed by project, then by the name in lower case. */
+    class UserRights {
+        public static $rows = [];
+        public static function getPrivileges($pid, $name) { return [$pid => isset(self::$rows[$name]) ? [$name => self::$rows[$name]] : []]; }
+    }
+
     $n = 0; $fail = 0;
     function check($label, $cond) {
         global $n, $fail; $n++;
@@ -300,6 +310,101 @@ namespace INSPIRE\UniversalValidator\Scan {
         $des = $PVr::normalizeRights(['design' => true, 'forms' => ['fa' => '130', 'fb' => '129', 'fc' => '138'],
                                       'forms_export' => $full, 'group_id' => ''], new \ExternalModules\SuperUser(false));
         check('a designer as REDCap 17 describes one may start a scan', ScanAuthorization::mayStart($des, $ENT)['ok'] === true);
+
+        // The row the framework hands over (User::getRights()): the columns of
+        // redcap_user_rights, the levels per instrument as text. The gates read
+        // lists only, so every designer who is no administrator was refused:
+        // "your export level for this project reads as No Access" (REDCap
+        // 17.0.6, 2026-12-13).
+        $raw = function (array $over = []) {
+            return $over + ['username' => 'ann', 'design' => '1', 'data_export_tool' => '0', 'group_id' => null, 'expiration' => null,
+                            'data_entry' => '[fa,130][fb,129][fc,138]', 'data_export_instruments' => '[fa,1][fb,1][fc,1]'];
+        };
+        $asked = function ($row, $name = 'ann', $admin = false, $pid = 149) {
+            $user = new class($row, $name, $admin) {
+                private $row; private $name; private $admin;
+                public function __construct($row, $name, $admin) { $this->row = $row; $this->name = $name; $this->admin = $admin; }
+                public function getUsername() { return $this->name; }
+                public function isSuperUser() { return $this->admin; }
+                // From the row, as the framework does it: a name it finds no row for designs nothing.
+                public function hasDesignRights() {
+                    $r = $this->getRights();
+                    if (isset($r[149])) $r = $r[149];
+                    return $this->admin || (isset($r['design']) && (string) $r['design'] === '1');
+                }
+                // Keyed by the name in lower case and looked up as typed, as in REDCap.
+                public function getRights($pid = null) { return $this->name === strtolower($this->name) ? $this->row : null; }
+            };
+            $module = new class($user) {
+                private $user;
+                public function __construct($user) { $this->user = $user; }
+                public function getUser() { return $this->user; }
+                public function getProjectId() { return 149; }
+            };
+            return \INSPIRE\UniversalValidator\ScanPageView::scanScope($module, $pid);
+        };
+        $scope = $asked($raw());
+        check('the framework\'s own row: a designer with full export may start a scan (got '
+            . json_encode(ScanAuthorization::mayStart($scope['rights'], $ENT)) . ')',
+            $scope['ok'] && $scope['mayExport'] && $scope['valueCeiling'] === 'raw' && ScanAuthorization::mayStart($scope['rights'], $ENT)['ok'] === true);
+        check('...and one keyed by project id', ScanAuthorization::mayStart($asked([149 => $raw()])['rights'], $ENT)['ok'] === true);
+        foreach ([
+            'one instrument de-identified' => [['data_export_instruments' => '[fa,1][fb,2][fc,1]'], 'De-Identified (fb)'],
+            'one instrument not exported' => [['data_export_instruments' => '[fa,1][fb,1][fc,0]'], 'No Access (fc)'],
+            'one instrument not named for export' => [['data_export_instruments' => '[fa,1][fb,1]'], 'No Access (fc)'],
+            'no export at all' => [['data_export_instruments' => ''], 'No Access (fa)'],
+            'nothing written for export' => [['data_export_instruments' => null], 'No Access (fa)'],
+            'nothing written for export, beside an older full export' => [['data_export_instruments' => null, 'data_export_tool' => '1'], 'No Access (fa)'],
+            'one instrument closed' => [['data_entry' => '[fa,130][fb,128][fc,130]'], 'fb'],
+            'one instrument not named' => [['data_entry' => '[fa,130][fc,130]'], 'fb'],
+            'no instrument open' => [['data_entry' => ''], 'fa'],
+            'a level cut short' => [['data_entry' => '[fa,130][fb,130][fc,1'], 'fc'],
+        ] as $kind => list($over, $says)) {
+            $no = ScanAuthorization::mayStart($asked($raw($over))['rights'], $ENT);
+            check("the framework's own row, $kind: refused, and told why (got " . json_encode($no) . ')', $no['ok'] === false && strpos((string) $no['why'], $says) !== false);
+        }
+        check('...up to REDCap 12.1 the one level of the project counts',
+            ScanAuthorization::mayStart($asked(array_diff_key($raw(['data_export_tool' => '1']), ['data_export_instruments' => 1]))['rights'], $ENT)['ok'] === true
+            && ScanAuthorization::mayStart($asked(array_diff_key($raw(), ['data_export_instruments' => 1]))['rights'], $ENT)['ok'] === false);
+        check('...an administrator is bound by none of it',
+            ScanAuthorization::mayStart($asked($raw(['data_entry' => '[fa,128]', 'data_export_instruments' => '[fa,0]']), 'ann', true)['rights'], $ENT)['ok'] === true);
+        $day = function ($n) { return date('Y-m-d', time() + $n * 86400); };
+        check('rights that ended yesterday or end today run no scan, and say so',
+            !$asked($raw(['expiration' => $day(-1)]))['ok'] && strpos($asked($raw(['expiration' => $day(0)]))['why'], 'has expired') !== false);
+        check('...rights that end in a week do, and an administrator\'s do not end',
+            $asked($raw(['expiration' => $day(7)]))['ok'] && $asked($raw(['expiration' => $day(-1)]), 'ann', true)['ok']);
+        // The text may still name an instrument that is gone, and not yet a new one.
+        \REDCap::$instruments = ['fa' => 'A', 'fb' => 'B', 'fc' => 'C'];
+        foreach ([130, 128] as $lvl) {
+            $s = $asked($raw(['data_entry' => "[fa,130][fb,129][fc,138][gone,$lvl]"]));
+            check("a level $lvl left for an instrument that is gone stops no scan (got " . json_encode(ScanAuthorization::mayStart($s['rights'], $ENT)) . ')',
+                ScanAuthorization::mayStart($s['rights'], $ENT)['ok'] === true && !isset($s['rights']['forms']['gone']));
+        }
+        $s = $asked($raw(['data_export_instruments' => '[fa,1][fb,1][fc,1][gone,0]']));
+        check('...nor an export level left for one', ScanAuthorization::mayStart($s['rights'], $ENT)['ok'] === true);
+        \REDCap::$instruments += ['fresh' => 'New'];
+        $no = ScanAuthorization::mayStart($asked($raw())['rights'], $ENT);
+        check('an instrument of the project with no level yet grants nothing, and the refusal names it (got ' . json_encode($no) . ')',
+            $no['ok'] === false && strpos((string) $no['why'], 'No Access (fresh)') !== false);
+        check('...an administrator is not asked for one', ScanAuthorization::mayStart($asked($raw(), 'ann', true)['rights'], $ENT)['ok'] === true);
+        check('the instruments are those of the project of the request, no other', ScanAuthorization::mayStart($asked($raw(), 'ann', false, 150)['rights'], $ENT)['ok'] === true);
+        \REDCap::$instruments = null;
+        check('instruments that cannot be listed leave the levels as they are', ScanAuthorization::mayStart($asked($raw())['rights'], $ENT)['ok'] === true);
+        // Who is in which group, and who is not listed at all.
+        $s = $asked(null, 'ann', true);
+        check('an administrator who is not listed in the project may start a scan (got ' . json_encode([$s['ok'], $s['why']]) . ')',
+            $s['ok'] && $s['dag'] === null && ScanAuthorization::mayStart($s['rights'], $ENT)['ok'] === true);
+        $s = $asked(array_diff_key($raw(), ['group_id' => 1]));
+        check('a row that does not say which group gives no scan of the whole project (got ' . json_encode([$s['ok'], $s['why']]) . ')',
+            !$s['ok'] && strpos($s['why'], 'could not be established') !== false);
+        check('...an administrator is in none', $asked(array_diff_key($raw(), ['group_id' => 1]), 'ann', true)['ok'] === true);
+        check('a person with no design rights gets none', !$asked($raw(['design' => '0']))['ok'] && strpos($asked($raw(['design' => '0']))['why'], 'design rights') !== false);
+        \UserRights::$rows = ['ann' => $raw(), 'cat' => $raw(['design' => '0'])];
+        check('a name with a capital in it has the rights REDCap files in lower case',
+            ScanAuthorization::mayStart($asked($raw(), 'Ann')['rights'], $ENT)['ok'] === true);
+        check('...also the design rights it does not have', strpos((string) $asked($raw(), 'Cat')['why'], 'design rights') !== false);
+        check('...and a name REDCap has no rights for has none', $asked($raw(), 'Bob')['ok'] === false);
+        \UserRights::$rows = [];
 
         // A dependency whose owning form is unknown cannot be checked, so it is
         // refused rather than omitted from the entitlement set.

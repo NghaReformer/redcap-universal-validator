@@ -67,7 +67,7 @@ use INSPIRE\UniversalValidator\Scan\Schema;
     check('live: of 700 sessionless checks from two connections in one minute, the first 600 pass and the rest are refused (refused '
         . $refused . ', from check ' . json_encode($first) . ($same ? '' : ', the minute turned') . ')', !$same || ($refused === 100 && $first === 601));
     check('live: ...the cap is logged once (' . $logged(array($a, $b), 'uv-throttle-limit-reached') . ')',
-        $logged(array($a, $b), 'uv-throttle-limit-reached') === 1);
+        !$same || $logged(array($a, $b), 'uv-throttle-limit-reached') === 1);
     $hits = (int) $A->query("SELECT COALESCE(SUM(hits), 0) FROM $T WHERE project_id = $P AND bucket < 2147483648")->fetch_row()[0];
     check('live: ...and the counter holds every one of them (' . $hits . ')', $hits === 700);
 
