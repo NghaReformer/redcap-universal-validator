@@ -22,7 +22,7 @@
 ### Tests
 
 - `tests/hidden_answers_php.php` puts every tag with a `when` on a rule that reads a form the person may not open: the page source, the lookup answers and the notes after a save are the same whatever the field holds, for staff and respondents, within one event and over events, and the audit stays complete.
-- `tests/rights_assert_oracle_php.php` searches for a hidden saved value from the answers alone, in 18 ways. Version 2.6.2 gives it away in every one.
+- `tests/rights_assert_oracle_php.php` searches for a hidden saved value from the answers alone, in 22 ways. Version 2.6.2 gives it away in 20.
 - `tests/missing_codes_events_php.php` compares a code in another event, another instance, a named reference and a set of instances with the same comparison within one event, in the audit, the scan and the browser.
 - `tests/rights_assert_php.php` and five more suites run `@UVASSERT` for 20 kinds of person, with events and instances, branches, the settings dialog, every option with every wrong type, and page against audit against scan on random rules. `tests/rights_assert_fuzz_js.cjs` and `tests/rights_assert_fuzz_php.php` compare both runtimes with an oracle written from the guide, dates with and without a unit included.
 - `tests/assert_mutations.py`: 30 mutations. Suites that held the former answer for a barred form now hold that there is none.

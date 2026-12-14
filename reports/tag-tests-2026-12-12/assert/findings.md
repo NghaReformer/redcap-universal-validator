@@ -22,7 +22,7 @@ the rule, when it reads any field the person may not read. `TemporalRules::compi
 or instance, also through a named reference, its `match` and its `elapsedFrom`. The live lookup of `@UVUNIQUE` had the
 same gap in its branches and is fixed with it. Where an answer may be told on a survey (ASSERT-2), a comparison of two
 entries, or of one with a typed value, still gives none.
-`rights_assert_oracle_php.php` asks in 18 ways; before the fix every one gives the value away.
+`rights_assert_oracle_php.php` asks in 22 ways; 2.6.2 gives the value away in 20.
 
 **Who:** P11, and every person whose rights bar one form (P3 and P6 in the tests); P16 on a survey.
 

@@ -109,12 +109,13 @@ $cases['a shared field against what is typed, on a survey'] = ['P16', 'survey', 
 $cases['two events of a shared field, on a survey'] = ['P16', 'survey', $two('survey', null, null, '[enrol_arm_1][guess]>=[follow_arm_1][guess]', [], ['shared-reference-fields' => 'guess'])];
 $refs = function ($assert, array $references) use ($two) { return $two('survey', null, null, $assert, ['references' => $references], ['shared-reference-fields' => 'guess']); };
 $cases['two events of a shared field, one of them named, on a survey'] = ['P16', 'survey', $refs('[enrol_arm_1][guess]>={s}', ['s' => ['field' => 'guess', 'event' => 'follow_arm_1']])];
-$cases['a shared field of another event against what is typed, on a survey'] = ['P16', 'survey', function ($g) use ($J, $shown, $SECRET, $two) {
+$typed = function ($g) use ($J, $shown, $SECRET, $two) {
     $two('survey', null, null, "[h]='x'")($g);   // the events
     $m = ra_mod(ra_dict(['secret' => ['barred', '', 'integer'], 'h' => ['visit', $J(['assert' => '[h]>=[enrol_arm_1][secret]', 'message' => 'M']), 'integer']]),
         ['1' => [351 => ['record_id' => '1', 'secret' => (string) $SECRET], 353 => ['record_id' => '1', 'h' => (string) $g]]], null, null, ['enable-event-instance-refs' => true, 'shared-reference-fields' => 'secret']);
     return $shown(ra_page($m, 'visit', '1', 'survey', 353), (string) $g);
-}];
+};
+$cases['a shared field of another event against what is typed, on a survey'] = ['P16', 'survey', $typed];
 $byKey = function ($g) use ($J, $shown, $clerk) {
     // the saved key is 437: a guess that equals it finds the row, any other finds none
     REDCap::$events = [351 => 'enrol_arm_1', 352 => 'follow_arm_1']; REDCap::$eventMappings = []; $ef = [];
@@ -167,6 +168,7 @@ $match = ['r' => ['field' => 'res', 'event' => 'follow_arm_1', 'match' => ['key'
 $days = ['d' => ['field' => 'd_barred', 'event' => 'follow_arm_1', 'type' => 'date', 'elapsedFrom' => '[d_mine]', 'unit' => 'days']];
 ra_check('a row found by the value the clerk saved: the answer does not tell a right key from a wrong one', 'P11', 'page', 1,
     count(array_unique([$found($match, "{r}='1'", $clerk, ['guess' => 'K1']), $found($match, "{r}='1'", $clerk, ['guess' => 'K437'])])), $O);
+ra_check('a shared field of another event against what is typed, on a survey: the page says neither OK nor the message', 'P16', 'survey', ['nothing', 'nothing'], [$typed(436), $typed(437)], $O);
 ra_check('a shared field found by a key that is not shared: the answer does not tell a right key from a wrong one', 'P11', 'page', 1, count(array_unique([$byKey(436), $byKey(437), $byKey(438)])), $O);
 // a respondent who filled in the first of two entries of a shared date: the days between them would give the second away
 $between = function ($mine) use ($J, $shown, $two) {
