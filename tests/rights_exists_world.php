@@ -584,7 +584,14 @@ namespace {
 
     /** A lookup index that names the records holding the value, and one that does not. */
     final class UvxIndex {
+        /** Questions asked: candidates(), one value each, and candidatesOfEach(), many at once. */
+        public static $one = 0;
+        public static $each = 0;
         public function candidates($pid, array $marks, $value) {
+            self::$one++;
+            return $this->named($pid, $marks, $value);
+        }
+        private function named($pid, array $marks, $value) {
             $hit = [];
             $other = null;
             foreach ($marks as $f => $mark) {
@@ -598,8 +605,9 @@ namespace {
             return array_map('strval', array_keys($hit));
         }
         public function candidatesOfEach($pid, $field, $mark, array $values, $most) {
+            self::$each++;
             $out = [];
-            foreach ($values as $k => $v) { $r = $this->candidates($pid, [$field => $mark], $v); $out[$k] = count($r) > $most ? null : $r; }
+            foreach ($values as $k => $v) { $r = $this->named($pid, [$field => $mark], $v); $out[$k] = count($r) > $most ? null : $r; }
             return $out;
         }
         public function lastProblem() { return null; }

@@ -1051,10 +1051,20 @@ if (part('an import brings a value and no copied values')) {
         $r = W::scan(['noPrepare' => true]);
         $alone = count(W::$reads);
         W::forget();
+        UvxIndex::$one = UvxIndex::$each = 0;
         $b = W::scan();
+        if ($index === 'fake') t('import, scan: the value index is asked once for each of the two batches, not once for each value', 'P17', 'scan', [0, 2], [UvxIndex::$one, UvxIndex::$each]);
         echo "     index $index: ", count(W::$reads), " exports with one read for the batch, $alone with one a record\n";
         t("import, scan: 150 copies cost a few exports, not one each, and the same is found (index $index)", 'P17', 'scan', [['2100 got_dob returned-stale'], true, true],
             [$b['found'], $r['found'] === $b['found'], count(W::$reads) <= 12 && $alone >= 150]);
+    }
+    // As many entries as a save reads are compared. The index gives one record too many (it may), so its
+    // list is confirmed before the value is given up. One entry more: the save cannot answer, so nothing is said.
+    foreach ([[2000, ['9 got_dob returned-stale']], [2001, []]] as list($n, $want)) {
+        study(); W::$index = 'fake'; $reader();
+        for ($i = 1; $i <= $n; $i++) W::$rows[149]['M' . $i] = [[351, 'record_id', 'M' . $i, null], [351, 'spec', 'C-1', null], [351, 'dob', '2001-01-01', null]];
+        W::put(149, '9', 351, ['record_id' => '9', 'r_ret' => 'C-1', 'got_dob' => '2002-02-02', 'result_complete' => '2']);
+        t("import, scan: $n entries hold the value", 'P17', 'scan', $want, W::scan()['found']);
     }
     // Not read: said once, never taken for a difference.
     study(); $reader(); W::$index = 'off';
