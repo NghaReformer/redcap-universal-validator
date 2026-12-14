@@ -108,7 +108,7 @@ foreach ([false, true] as $event) {
         $err = array_column(ra_page(ra_mod($dict, $rows, 'admin', null, $set), 'visit', '1', 'form', $evt)['cfg']['rules'], 'configError');
         ra_check("$case: a rule without an error", 'P1', 'page', [], $err);
         foreach ($who as $person => list($P, $user, $rights, $ctx, $settings, $shows)) {
-            $pages = []; $answers = []; $told = [];
+            $pages = []; $answers = []; $told = []; $hints = [];
             foreach ($SECRETS as $secret) {
                 list($dict, $rows) = $project($tag, $when, $secret, $two, $event);
                 $m = ra_mod($dict, $rows, $user, $rights, $settings);
@@ -123,8 +123,13 @@ foreach ([false, true] as $event) {
                 $_SESSION = [];
                 list($bad, $un) = ra_save(ra_mod($dict, $rows, $user, $rights, $settings), 'visit', '1', $evt, 1, $ctx === 'survey' ? 'hash' : null);
                 $told[] = json_encode($notes());
-                $audit[$person][] = [ra_fields($bad), count($un)];
+                $hint = array_filter($un, function ($e) { return strpos($e['why'], 'Shared reference fields') !== false; });
+                $hints[] = array_map(function ($e) { return [$e['fields'], strpos($e['why'], '[arm]') !== false]; }, array_values($hint));
+                $audit[$person][] = [ra_fields($bad), count($un) - count($hint)];
             }
+            // the study team reads once, whatever the field holds, that the survey says nothing of this rule
+            ra_check("$case, $person: the log " . ($ctx === 'survey' && !$shows ? 'tells the designer which field keeps the rule from the survey page' : 'has no such line'), $P, 'audit',
+                [$ctx === 'survey' && !$shows ? [['h', true]] : []], array_values(array_unique($hints, SORT_REGULAR)));
             $sees = count(array_unique($pages));
             ra_check("$case, $person: " . ($shows ? 'the page follows the saved answer' : 'one page whatever the field holds'), $P, $ctx === 'form' ? 'page' : 'survey', $shows, $sees > 1, "$sees page(s)");
             if ($answers && !$shows) ra_check("$case, $person: one answer of the live lookup whatever the field holds", $P, 'ajax', 1, count(array_unique($answers)), implode(' ', array_unique($answers)));

@@ -500,6 +500,13 @@ class UniversalValidator extends AbstractExternalModule
                 $this->logMissingExtensions($missing, 'save');
                 return;
             }
+            // A rule the survey page says nothing about: told to the study
+            // team once, where they read rule problems (ASSERT-2).
+            if ($this->surveySave) {
+                foreach ($this->surveyUnansweredRules($rules, $project_id, $instrument) as $i => $note) {
+                    $this->logUnconfigurable($i, $note['fields'], $note['why'], $instrument, $event_id, $repeat_instance);
+                }
+            }
             // Two phases when a rule returns values to fields (@UVRANGE
             // "return"): those rules are judged first, on both paths (the
             // event/instance audit too), and what they return is written before
@@ -14518,6 +14525,43 @@ class UniversalValidator extends AbstractExternalModule
                 . implode(', ', $other) . ' on another page than the field it checks. The survey page then shows no verdict, or shows one '
                 . 'that does not hold the save, whatever "blockSave" says; the audit after a save still checks the value. '
                 . 'Put the fields in one section to check and hold the save on the page.'];
+        }
+        return $out;
+    }
+
+    /**
+     * The rules of $instrument whose condition reads a field of another form
+     * the project does not share, as rule index => ['fields' => the rule's
+     * fields on $instrument, 'why' => text]. The survey page gives no answer
+     * for such a rule (answerableFields), and nothing on it or on the data
+     * entry form tells the designer (ASSERT-2).
+     */
+    private function surveyUnansweredRules(array $rules, $pid, $instrument)
+    {
+        $out = [];
+        $dd = $this->dataDictionary($pid);
+        if (!$dd || !$instrument) return $out;
+        $shared = null;
+        foreach ($rules as $i => $r) {
+            if (!empty($r['configError']) || !isset($r['fields']) || !is_array($r['fields'])) continue;
+            // a mode that sends the page none of its keys (@UVCOUNTER) gives it no verdict anyway
+            $mode = ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '');
+            if ($mode !== null && !ModeRegistry::mode($mode)['clientKeys']) continue;
+            $own = [];
+            foreach ($r['fields'] as $f) if (is_string($f) && isset($dd[$f]['form_name']) && $dd[$f]['form_name'] === $instrument) $own[] = $f;
+            if (!$own) continue;
+            $read = [];
+            foreach (TemporalRules::conditionFields($r) as $f) {
+                if (isset($dd[$f]['form_name']) && $dd[$f]['form_name'] !== $instrument) $read[] = $f;
+            }
+            if (!$read) continue;
+            if ($shared === null) $shared = $this->sharedReferenceFields($pid);
+            $read = array_filter($read, function ($f) use ($shared) { return !isset($shared[$f]); });
+            if (!$read) continue;
+            $out[$i] = ['fields' => $own, 'why' => 'the condition of this rule reads [' . implode('], [', $read)
+                . '] on another form, so the survey page shows no verdict of it and holds no save, whatever "blockSave" says; '
+                . 'the audit after a save still checks the value. If every respondent may know whether the rule holds, list the field '
+                . 'under "Shared reference fields" in the project settings. A comparison with what the respondent types stays with the audit.'];
         }
         return $out;
     }

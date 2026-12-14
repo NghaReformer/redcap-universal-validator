@@ -147,7 +147,11 @@ foreach (['P16 respondent, nobody signed in' => ['user' => null], 'P16 browser w
         [uvp_rule($q['cfg'], 'far')['whenAst'], uvp_rule($q['cfg'], 'farno')['whenAst'], strpos($q['html'], 'SECRET') !== false]);
     row('page: a condition that mixes both forms is not checked', $who, 'survey', true, !empty(uvp_rule($p['cfg'], 'mixed')['deferred']));
     $log = uvp_save(uvp_mod($D, $DATA, $o), 't_main', '1', 1, true); sort($log);
-    row('save audit finds the 8 bad IDs', $who, 'survey', $AUDIT, $log);
+    // beside them, one line a rule tells the study team which rules the survey page says nothing about
+    $hint = array_values(array_filter($log, function ($l) { return strpos($l, 'Shared reference fields') !== false; }));
+    row('save audit finds the 8 bad IDs', $who, 'survey', $AUDIT, array_values(array_diff($log, $hint)));
+    row('the log names the rules the survey page says nothing about', $who, 'survey', ['far', 'farno', 'mixed', 'two'],
+        array_map(function ($l) { return preg_match('/^uvalidate-unconfigurable (\w+):/', $l, $x) ? $x[1] : $l; }, $hint));
 }
 // a survey that shows one section per page: the condition on the first page, the ID on the second
 $PG = ['record_id' => uvp_f('t_main'), 'kind' => uvp_f('t_main'), 'sid' => uvp_f('t_main', '@UVALIDATE={"when":"[kind]=\'1\'","blockSave":"hard"}', 'text', '', ['section_header' => 'Page two']), 'near' => uvp_f('t_main', '@UVALIDATE={"blockSave":"hard"}')];
