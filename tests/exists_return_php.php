@@ -842,7 +842,9 @@ namespace {
         save($m, null, 'hash');
         $inert = !\REDCap::$saves;
         check('a survey save (' . ($who === null ? 'no user' : 'a signed-in browser') . ') writes nothing: found ' . json_encode($found)
-            . ', blank ' . json_encode($blank) . ', no branch ' . json_encode($inert), $found && $blank && $inert && !unconfigurable($m));
+            . ', blank ' . json_encode($blank) . ', no branch ' . json_encode($inert), $found && $blank && $inert);
+        // the branch is chosen by a field of another form, which the survey page is not told (ASSERT-2)
+        check('...and the log names the field that keeps a branch silent there', count($w = unconfigurable($m)) === 1 && strpos($w[0], '[home]') !== false && strpos($w[0], 'Shared reference fields') !== false);
     }
     $m = mod();
     save($m, null, 'hash');
