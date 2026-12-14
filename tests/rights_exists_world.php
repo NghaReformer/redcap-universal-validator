@@ -109,6 +109,8 @@ namespace {
         /** @var mysqli|null */
         public static $db = null;
         public static $logRows = true;
+        /** @var bool on a MySQL server: ask the server's own lock tables (useDb with $locks) and not $locked */
+        public static $realLocks = false;
 
         public static function reset() {
             self::$p = self::$rights = self::$admins = self::$system = self::$rows = [];
@@ -260,6 +262,7 @@ namespace {
             if (strpos($sql, 'SELECT date_deleted FROM redcap_projects') !== false) {
                 return isset(self::$p[(int) $params[0]]) ? [[self::$p[(int) $params[0]]['deleted'] ?? null]] : [];
             }
+            if (self::$db && self::$realLocks && strpos($sql, 'redcap_locking_') !== false) return self::dbQuery($sql, $params);
             // Every lock of one record, as the write of returned values asks (entryLocks).
             if (strpos($sql, 'SELECT event_id, form_name, instance FROM redcap_locking_data') !== false) {
                 $of = $params[0] . '|' . $params[1] . '|';

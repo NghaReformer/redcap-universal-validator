@@ -16870,6 +16870,8 @@ class UniversalValidator extends AbstractExternalModule
      * question and 200 more in the save hook: 3 to 30 seconds on 400,000 records.
      */
     const EXISTS_CANDIDATES_MAX = 2000;
+    /** The most entries the scan reads for the copies of one batch (prepareScanBatch); a value past it is said not to be compared, so a batch fits in memory. Here, since a PHP 7.4 trait cannot hold a constant. */
+    const SCAN_COPIES_MAX = 20000;
     /** Why a lookup is unknown when EXISTS_CANDIDATES_MAX of them settled nothing. */
     const EXISTS_CANDIDATES_WHY = 'too many records hold this value to read them all for one answer';
     /** Candidates read looking for a holder in the caller's own group, once one outside it is known. */

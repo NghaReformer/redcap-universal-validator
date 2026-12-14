@@ -11,6 +11,7 @@
  * This suite checks the counter, and lints the shipped PHP: no catch block may
  * be empty, each Faults call names its place as Class::method, and each file
  * that calls Faults loads it, so a file a test loads on its own still works.
+ * No trait holds a constant, so a run on PHP 8 alone finds what 7.4 refuses.
  *
  * Run:  php tests/faults_php.php
  */
@@ -61,6 +62,7 @@ $files = array_merge([$root . '/UniversalValidator.php'], glob($root . '/php/*.p
 $empty = [];
 $badPlace = [];
 $unloaded = [];
+$traitConst = [];
 $calls = 0;
 foreach ($files as $f) {
     $src = file_get_contents($f);
@@ -82,6 +84,14 @@ foreach ($files as $f) {
         }
         if (!$statement) $empty[] = $rel . ':' . $t[$i][2];
     }
+    // A constant in a trait needs PHP 8.2: PHP 7.4 refuses the file, and with it the whole module.
+    $trait = false;
+    for ($i = 0; $i < $count; $i++) {
+        if (!is_array($t[$i])) continue;
+        if ($t[$i][0] === T_TRAIT) $trait = true;
+        elseif ($t[$i][0] === T_CLASS) $trait = false;
+        elseif ($trait && $t[$i][0] === T_CONST) $traitConst[] = $rel . ':' . $t[$i][2];
+    }
     if (preg_match_all('/Faults::swallow\(\$\w+, \'([^\']*)\'\)/', $src, $m)) {
         foreach ($m[1] as $place) {
             $calls++;
@@ -99,6 +109,7 @@ check('no catch block in the shipped PHP is empty (got ' . json_encode($empty) .
 check('the module hands caught exceptions to Faults (' . $calls . ' calls)', $calls >= 47);
 check('each Faults call names its place as Class::method (got ' . json_encode($badPlace) . ')', $badPlace === []);
 check('each file that calls Faults loads it (got ' . json_encode($unloaded) . ')', $unloaded === []);
+check('no trait holds a constant, which PHP 7.4 refuses (got ' . json_encode($traitConst) . ')', $traitConst === []);
 
 echo "faults_php: $n checks, $fail failure(s)\n";
 exit($fail ? 1 : 0);

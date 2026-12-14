@@ -1712,8 +1712,6 @@ trait ScanRuns
     private $scanCopies = [];
     /** @var array existsCopied's answers for the values of $scanCopies: [outcome or null, groups of the entries, filtered] */
     private $scanCopied = [];
-    /** The most entries read for one batch; a value past it is said not to be compared, so a batch fits in memory. */
-    const SCAN_COPIES_MAX = 20000;
 
     /**
      * Read, for a whole batch of records ($nodes: record => getData node),
