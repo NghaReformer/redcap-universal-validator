@@ -2878,6 +2878,19 @@ function QRID_whenQualifiedRefs(ast){
   return out;
 }
 
+/* Why a condition with a character outside printable ASCII is refused. Twin of Logic::asciiProblem. */
+function QRID_whenAsciiProblem(s){
+  var out = "must contain printable ASCII only";
+  var c = (/[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\x20-\x7E]/.exec(s) || [""])[0];
+  if(c){
+    var cp = c.length === 2 ? (c.charCodeAt(0) - 0xD800) * 0x400 + c.charCodeAt(1) - 0xDC00 + 0x10000 : c.charCodeAt(0);
+    var shown = (cp > 0xA0 && cp < 0x2000 && cp !== 0xAD) || (cp >= 0x2010 && cp < 0x2028) || (cp > 0x206F && cp < 0xD800);
+    var hex = cp.toString(16).toUpperCase();
+    while(hex.length < 4) hex = "0" + hex;
+    out += ": " + (shown ? '"' + c + '" (' : "the character ") + "U+" + hex + (shown ? ")" : "") + " is not";
+  }
+  return out + ". Compare the code a choice stores, not its label, and type quotes again if they were pasted from a document.";
+}
 function QRID_whenParse(expr, opts){
   if(typeof expr !== "string") return QRID_whenErr("must be a non-empty condition string.");
   /* trimmed by index, not /^ +| +$/: that regex retries " +$" from every
@@ -2887,7 +2900,7 @@ function QRID_whenParse(expr, opts){
   while(b > a && s.charCodeAt(b - 1) === 32) b--;
   s = s.slice(a, b);
   if(s === "") return QRID_whenErr("must be a non-empty condition string.");
-  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr("must contain printable ASCII only.");
+  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr(QRID_whenAsciiProblem(s));
   if(s.length > QRID_WHEN_MAX_LEN) return QRID_whenErr("is limited to " + QRID_WHEN_MAX_LEN + " characters.");
   var lex = QRID_whenLex(s, opts || {});
   if(lex.error) return QRID_whenErr(lex.error);
@@ -2922,7 +2935,7 @@ function QRID_whenLex(s, opts){
       }
       i += m[0].length;
       if(i < n && s.charAt(i) === "["){
-        return { error: "may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets." };
+        return { error: 'may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets. To read another event or instance in "assert" or "when", enable event and instance references in the project settings.' };
       }
       refs++;
       if(refs > QRID_WHEN_MAX_REFS){
@@ -3110,6 +3123,8 @@ function QRID_whenCmp(st, depth){
   st.p++;
   return { node: ["cmp", op, lhs.node, rhs.node, t[1]] };
 }
+/* Two operators in a row that mean one => the one to write. Twin of Logic::OP_SLIPS. */
+var QRID_WHEN_OP_SLIPS = { "==": "=", "=<": "<=", "=>": ">=" };
 /* operand := ref | string | number */
 function QRID_whenOperandTok(st){
   var t = QRID_whenPeek(st);
@@ -3119,6 +3134,10 @@ function QRID_whenOperandTok(st){
   if(t[0] === "qref" || t[0] === "binding"){ st.p++; return {node: t}; }
   if(t[0] === "ref"){ st.p++; return { node: ["ref", t[1], t[2]] }; }
   if(t[0] === "lit"){ st.p++; return { node: ["lit", t[1]] }; }
+  if(t[0] === "op" && st.p > 0 && st.t[st.p - 1][0] === "op"){
+    var two = st.t[st.p - 1][1] + t[1];
+    if(QRID_WHEN_OP_SLIPS[two]) return { error: 'uses "' + two + '" — write "' + QRID_WHEN_OP_SLIPS[two] + '" instead.' };
+  }
   var label = (t[0] === "op" || t[0] === "kw" || t[0] === "ar" || t[0] === "fn") ? t[1] : (t[0] === "neg" ? "-" : t[0]);
   return { error: 'has "' + label + '" where a [field] or quoted value was expected.' };
 }
@@ -5262,6 +5281,11 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        earlier must not come after it as a second one. */
     dropHold();
     if(!bad.length) return true;
+    /* Held by a compulsory rule: only its fields must be fixed, so only they are
+       named. A field that may be saved as it is (blockSave "confirm") stood in
+       the same list; it is asked about once the others are right (ASSERT-7). */
+    var hard = bad.some(function(el){ return el.__qridBlockMode === "hard"; });
+    if(hard) bad = bad.filter(function(el){ return el.__qridBlockMode === "hard"; });
     var label = QRID_guardLabel;
     /* one label a line (QRID_fieldLabel folds a label's own line breaks):
        a label may hold a comma, so a list joined by ", " reads as more
@@ -5279,7 +5303,6 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
     var listed = bad.length > QRID_SAVE_LIST_MAX ? bad.slice(0, QRID_SAVE_LIST_MAX) : bad;
     var names = listed.map(badLabel).map(function(t){ return "\n• " + t; }).join("")
       + (bad.length > listed.length ? "\n… and " + (bad.length - listed.length) + " more" : "");
-    var hard = bad.some(function(el){ return el.__qridBlockMode === "hard"; });
     if(hard){
       e.preventDefault();
       if(e.stopImmediatePropagation) e.stopImmediatePropagation();

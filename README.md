@@ -409,6 +409,9 @@ Semantics worth knowing before relying on it:
     or without those rights, the value is withheld and the rule is **deferred**
     (no verdict, never blocks — what that costs is spelled out under `@UVASSERT`
     below).
+  - Between two fields of **two other forms or events** it is settled here for a
+    person who may open both. For a person who may not open one of them, and on a
+    survey, the rule is **deferred**.
 
   So the page carries field names, your own literals, booleans — and, only in the
   live case, values you already have the right to read. A survey respondent never
@@ -768,7 +771,9 @@ enforced with the same message/confirm/block modes as everything else:
   page (SEC-005) and the rule is **deferred**: the browser shows no verdict and
   never blocks, so the save is **accepted**. A staff form says under the field that
   the rule reads an answer on a form the person may not open and is checked after
-  the save. `redcap_save_record` fires *after*
+  the save. This also holds for a comparison of two fields of two other forms or
+  events, when the person may not open one of them: its answer would let them work
+  out the hidden value, one saved guess after another. `redcap_save_record` fires *after*
   the write, so the audit logs the violation to the module log once it has
   happened, and the Validation scan can find it later. Deferring buys privacy at
   the cost of both live feedback and the block — someone has to read the log or

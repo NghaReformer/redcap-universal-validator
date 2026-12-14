@@ -1323,19 +1323,16 @@ trait LiveLookups
             // there, as on the page (surveyPageFields).
             $onPage = $this->fieldsOnInstrument($pid, $instrument);
             if ($onPage === null) { $limited = true; return null; }
-            // The fields of the survey's other pages are the respondent's to
-            // change (Logic::fold, $controlled), as on the page.
-            $controlled = [];
             if ($context === 'survey') {
                 foreach ($this->surveyPages($pid, $instrument) as $pageFields) {
                     if (isset($pageFields[$field])) {
-                        $controlled = array_diff_key($onPage, $pageFields);
                         $onPage = array_intersect_key($onPage, $pageFields);
                         break;
                     }
                 }
             }
             $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+            $controlled = $this->knownFields($pid, $context, array_keys($refs), $disclosable);
             // A field whose value could not be read is never baked in and
             // never evaluated: the page defers every branch of a rule whose
             // conditions name one, and so does this answer.

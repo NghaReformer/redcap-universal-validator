@@ -371,7 +371,7 @@ trait TemporalIntegration
             $dd=$this->dataDictionary($pid)?:[];$shape=$this->temporalShape($pid,$dd);$node=$this->temporalReadRecord($pid,$record,$extended,$shape,$event);
             $rights=$context==='survey'?null:$this->userFormRights($pid);
             $mayRead=function($form)use($rights){return self::mayReadForm($rights,$form);};
-            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[]];
+            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[],'anyone'=>self::formsNotNamed($rights,$dd)];
             $bucket=$shape->bucket($event,$instrument);
             if($bucket['state']==='ok') $ctx['values']=$bucket['bucket']===null?($node[$event]??[]):($node['repeat_instances'][$event][$bucket['bucket']][$instance]??[]);
             foreach($extended as $i=>$r){

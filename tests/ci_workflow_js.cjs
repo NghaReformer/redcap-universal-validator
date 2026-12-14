@@ -39,7 +39,7 @@ for (const { f, text } of workflows) {
 // Every suite in tests/ is named by some workflow. Included helpers, generators
 // and the min-engine preload are not suites.
 const named = workflows.map((w) => w.text).join('\n');
-const helpers = new Set(['use_engine_min.cjs']);
+const helpers = new Set(['use_engine_min.cjs', 'rights_assert_dom.cjs']);
 const suites = fs.readdirSync(__dirname).filter((f) =>
   (/_php\.php$/.test(f) || /\.cjs$/.test(f)) && !/^gen_/.test(f) && !helpers.has(f));
 const missing = suites.filter((f) => !named.includes('tests/' + f));

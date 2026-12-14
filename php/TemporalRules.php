@@ -361,6 +361,20 @@ final class TemporalRules
     public static function compile(array $rule,AddressResolver $resolver,ProjectShape $shape,array $context,$browser=false,?callable $mayRead=null)
     {
         $snapshot=false;$problems=[];$live=false;$denied=false;$matched=false;
+        // The saved entries the comparison being compiled reads: [which entry, whether the viewer may
+        // not read it]. A protected one compared with another entry the viewer may know or change
+        // gives them its value, one answer per save and page view, so it gives no answer at all, as a
+        // comparison with a live operand gives none ($mixed; Logic::fold, ASSERT-1). Which entry comes
+        // from the reference as it is written, never from what was found there. "anyone": true on a
+        // survey, or for a viewer whose rights cannot be read, who may have changed any entry; or the
+        // forms their rights do not name.
+        $read=[];$mixed=false;$anyone=$context['anyone']??[];
+        $reads=function($form,array $where,$hidden)use(&$read,$browser,$anyone){
+            if($browser)$read[]=[$form.'|'.json_encode($where),$hidden,!$hidden||$anyone===true||isset($anyone[(string)$form])];
+        };
+        $mixes=function()use(&$read,&$mixed){
+            foreach($read as list($entry,$hidden))if($hidden)foreach($read as list($other,,$known))if($other!==$entry&&$known)$mixed=true;
+        };
         // Inside a condition, a value that cannot be resolved is an unknown the and/or may
         // still decide around: "[flag]='1' or [result][previous-instance]='1'" is true on
         // instance 1 when flag is 1 (wargame C5). Its reason waits in $pending and becomes a
@@ -401,12 +415,14 @@ final class TemporalRules
             }
             $members=[];foreach($r['members'] as $m)$members[]=$member($m);return ['set',$quantifier,$members];
         };
-        $operand=function(array $op)use(&$operand,$rule,$resolver,$context,$member,$collection,$browser,$mayRead,$shape,&$snapshot,&$live,&$denied,&$problems,&$matched,$unresolved,$protected){
+        $operand=function(array $op)use(&$operand,$rule,$resolver,$context,$member,$collection,$browser,$mayRead,$shape,&$snapshot,&$live,&$denied,&$problems,&$matched,$unresolved,$protected,$reads){
             if($op[0]==='lit')return $op;
             if($op[0]==='binding'){
                 $b=$rule['references'][$op[1]]??null;if(!is_array($b)){$problems[]='invalid';return ['unknown'];}
                 $type=$b['type']??null;$from=$b['elapsedFrom']??null;$unit=$b['unit']??null;unset($b['type'],$b['elapsedFrom'],$b['unit']);
                 $r=$resolver->resolveBinding($b,$context);
+                $form=$shape->field($b['field'])['form']??null;
+                if(($r['state']??null)!=='ok'||!empty($b['match'])||empty($r['self']))$reads($form,array_diff_key($b,['field'=>1,'code'=>1]),$protected($form));
                 // Only a plain read of the entry being typed is not about the protected entries:
                 // a collection or an aggregate has no "self", and a match chose among them.
                 if($protected($shape->field($b['field'])['form']??null)&&($r['state']!=='ok'||!empty($b['match'])||empty($r['self']))){
@@ -429,14 +445,17 @@ final class TemporalRules
                 else $node=$member($r,$type);
                 if($from!==null){$p=Logic::parse($from."=''",['qualified'=>true]);if(empty($p['ok'])||!in_array($p['ast'][2][0],['ref','qref'],true)){$problems[]='invalid';return ['unknown'];}
                     $fr=$resolver->resolve($p['ast'][2],$context);
+                    $ff=$shape->field($p['ast'][2][1])['form']??null;
+                    if($fr['state']!=='ok'||empty($fr['self']))$reads($ff,array_slice($p['ast'][2],3),$protected($ff));
                     if($fr['state']!=='ok'&&$protected($shape->field($p['ast'][2][1])['form']??null)){$denied=true;$fr=['state'=>'unresolved'];}
                     $node=['elapsed',$unit,$member($fr,$type),$node];}
                 // The row a "match" chooses was found among the saved entries, even when it is this one.
                 if($browser&&!empty($b['match']))$matched=true;
-                $guards=[];foreach($b['match']??[] as $source){preg_match('/^\[([a-z][a-z0-9_]*)\]$/D',$source,$m);if(isset($m[1])){$v=$resolver->resolve(['ref',$m[1],null],$context);if($browser && empty($v['self']) && $mayRead && isset($v['location']) && !$mayRead($v['location']['instrument']))$denied=true;if($browser&&!empty($v['self'])){$live=true;$guards[]=[$m[1],$v['value']];}}}
+                $guards=[];foreach($b['match']??[] as $source){preg_match('/^\[([a-z][a-z0-9_]*)\]$/D',$source,$m);if(isset($m[1])){$v=$resolver->resolve(['ref',$m[1],null],$context);if(empty($v['self'])){$mf=$shape->field($m[1])['form']??null;$reads($mf,[],$protected($mf));}if($browser && empty($v['self']) && $mayRead && isset($v['location']) && !$mayRead($v['location']['instrument']))$denied=true;if($browser&&!empty($v['self'])){$live=true;$guards[]=[$m[1],$v['value']];}}}
                 return $guards?['guard',$guards,$node]:$node;
             }
             $r=$resolver->resolve($op,$context);
+            if($r['state']!=='ok'||empty($r['self'])){$form=$shape->field($op[1])['form']??null;$reads($form,array_slice($op,3),$protected($form));}
             if(($r['state']!=='ok'||isset($r['members']))&&$protected($shape->field($op[1])['form']??null)){$denied=true;if($r['state']!=='ok')$r=['state'=>'unresolved'];}
             // Which entries the set holds was read when the page was built, as for a binding.
             if(isset($r['members'])){if($browser)$snapshot=true;return $collection($r,$r['quantifier']);}
@@ -444,8 +463,8 @@ final class TemporalRules
         };
         // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
         // where the walk used to hand it on uncompiled. A comparison with arithmetic marks its operands.
-        $walk=function(array $ast)use(&$walk,$operand,&$inArith){
-            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;}}
+        $walk=function(array $ast)use(&$walk,$operand,&$inArith,&$read,$mixes){
+            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';$read=[];try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;$mixes();}}
             if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c);return [$ast[0],$out];}
             if($ast[0]==='not')return ['not',$walk($ast[1])];
             return Logic::mapOperands($ast,$operand);   // a const; any other kind throws
@@ -517,12 +536,14 @@ final class TemporalRules
             }
         }
         // A survey/no-rights comparison with no live operands may disclose only its Boolean result.
-        // With a live operand nothing is sent, and the one reason given is the same whatever
-        // the protected entries hold (wargame S1).
+        // With a live operand, or one of another entry the viewer may know or change ($mixed),
+        // nothing is sent, and the one reason given is the same whatever the protected entries
+        // hold (wargame S1).
+        if($mixed)$denied=true;
         if($browser&&$denied){
             // It read saved entries, even where a match found only the one being typed.
             $snapshot=true;
-            if($live)$problems=['unauthorized'];
+            if($live||$mixed)$problems=['unauthorized'];
             else foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast'])){$limited=false;$v=TemporalLogic::evaluate($compiled[$key.'Ast'],function(){return '';},in_array($key,ModeRegistry::condKeys('test'),true),self::textMode($rule,$key),$charge,false,$limited);$compiled[$key.'Ast']=$v===null?['unknown']:['const',$v];if($v===null)$problems[]=self::unknownProblem($resolver,$limited);}
         }
         // Withheld from this viewer alone: the audit, which reads every form, does check it.

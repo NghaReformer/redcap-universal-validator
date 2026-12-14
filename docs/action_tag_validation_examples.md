@@ -1121,7 +1121,8 @@ that has one, `<`, `>`, `<=` and `>=` compare text with its letter case too.
 ```
 
 `message` is optional but **strongly recommended**: only you can word what an arbitrary
-relationship means. Without it the module shows a generic line.
+relationship means. Without it the module shows a generic line. The text is shown as
+written: a `[field]` in it is not replaced by the field's value.
 
 ### Level 4 — enforcement
 
@@ -6322,7 +6323,8 @@ and `where` on `@UVEXISTS`, which takes no event or instance references. It is a
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `[field]` and `[checkbox(code)]` references                                                   | Arbitrary functions (`datediff(...)`, etc.)             |
 | Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Piping (a `[field]` inside quotes); `==` (write `=`); letters outside printable ASCII, such as `'Yaoundé'` (compare the code a choice field stores) |
-| Dates as `'2026-03-01'`, times as `'08:30'`, numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | A date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text, two compared fields of different kinds, and the unquoted numbers `.5`, `5.`, `+5` and `1e5` |
+| Dates as `'2026-03-01'`, times as `'08:30'`, numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | A date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text, two compared fields of different kinds (a date and a number), and the unquoted numbers `.5`, `5.`, `+5` and `1e5` |
+| Two dates, with a time or without, at the part both hold, or by the unit named: `[a]>=[b] by day` (`year`, `month`, `day`, `hour`, `minute`, `second`) | A unit one side does not hold (`by hour` on a date), and `by` after text, a number or arithmetic |
 | With arithmetic enabled: `+` `-` `*` `/` and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)) | Arithmetic while it is off, and in `from`, `vs`, `elapsedFrom` and the field keys of `@UVRANGE` (`sex`, `age`, `by` and the field of `measured`) |
 | `and` / `or` / `not` in any letter case, and parentheses                                      | `&&`, `\|\|` and `!`: write `and`, `or`, `not`          |
 | With extended references enabled: `[event][field]`, instance selectors and `{alias}` bindings | Unsupported smart variables such as `[record-name]`     |
@@ -6440,6 +6442,13 @@ Semantics:
     **deferred**: no verdict, never blocks, and **the save is accepted**. The audit runs
     after the write and logs it; the Validation scan finds it later. Detection, not
     prevention.
+  - Two fields of **two other instruments**, or of two other events, compared with each
+    other (`[guess]>=[result]`, neither on this form): the answer is worked out on the
+    server for a person who may open both. For a person who may not open one of them, and
+    on a survey, the rule is deferred. Up to 2.7.0 such a person got the answer, and could
+    read the hidden value from it: save a guess on the form they may edit, open this form,
+    and halve the range each time. Two fields of one other form are still answered, since
+    whoever may change the one reads the other there.
 
   Either way the page carries field names, your literals and booleans — plus, for the
   live case, values you already have the right to read. A survey respondent never

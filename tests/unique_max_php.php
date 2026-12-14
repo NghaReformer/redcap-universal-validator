@@ -563,6 +563,26 @@ namespace {
     check('branches: ...but not on a survey, whose page defers the rule for everyone (got ' . json_encode($onSurvey) . ')',
         strpos($onSurvey, 'error') === 0);
 
+    // The guess can be a saved one too: on a third form that the caller may
+    // open, with the rule on this one. Neither field is on the page then, and
+    // the answer followed the saved guess (ASSERT-1).
+    \REDCap::$dictionary['sguess'] = uvf('mine');
+    \REDCap::$dictionary['by'] = uvf('reg', '@UVUNIQUE={"when":"[sguess]=[secret_code]","max":2} @UVUNIQUE');
+    \REDCap::$rights['nurse']['forms']['mine'] = '1';
+    $saved = function ($guess, $user) {
+        $m = mk(['1' => [351 => ['record_id' => '1', 'secret_code' => 'K7', 'sguess' => $guess]], '2' => [351 => ['record_id' => '2', 'by' => 'S']]], $user);
+        $b = pageRule(pageOf($m, '1'), 'by')['branches'] ?? [];
+        return [!empty($b[0]['deferred']), verdict(ask($m, 'by', ['by' => 'S'], '1', $user))];
+    };
+    $got = [$saved('A1', 'nurse'), $saved('K7', 'nurse')];
+    \REDCap::$rights['nurse']['forms']['secret'] = '1';
+    $may = [$saved('A1', 'nurse'), $saved('K7', 'nurse')];
+    unset(\REDCap::$rights['nurse']['forms']['secret'], \REDCap::$rights['nurse']['forms']['mine']);
+    check('branches: a guess saved on a form the caller may open gets the same refusal, right or wrong, and the page defers the branches (got ' . json_encode($got) . ')',
+        $got[0] === $got[1] && $got[0][0] === true && strpos($got[0][1], 'error') === 0);
+    check('branches: ...while a caller who may read both forms is answered from the saved values (got ' . json_encode($may) . ')',
+        $may === [[false, 'used'], [false, want('free')]]);
+
     // A condition on a field the server could not read, here one of a form
     // that repeats on its own (which instance is meant cannot be told), is
     // never worked out from a blank: the page defers every branch, and the

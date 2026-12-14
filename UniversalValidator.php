@@ -810,6 +810,11 @@ class UniversalValidator extends AbstractExternalModule
                     }
                 }
                 if (isset($dependents[$ruleIndex]) && $dependents[$ruleIndex] === 'only') continue;
+                // A rule with no field on the saved form is not this save's. It
+                // was judged all the same, and a pair on a repeating form, which
+                // cannot be read from here, was logged as not checked though it
+                // was correct (ASSERT-5, WINDOW-2).
+                if ($onForm !== null && !array_intersect_key(array_fill_keys(array_map('strval', (array) ($rule['fields'] ?? [])), true), $onForm)) continue;
                 // 'page': where the saved values were entered, for the tags
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
@@ -9412,13 +9417,9 @@ class UniversalValidator extends AbstractExternalModule
         // told, the fields on the page are unknown, as with an unknown form:
         // nothing is live and every rule with a condition is deferred (AST-6).
         $unknownPage = false;
-        // The fields of the survey's other pages: not live here, but the
-        // respondent's to change by going back (Logic::fold, $controlled).
-        $controlled = [];
         if (!$unknownForm && $context === 'survey') {
             $page = $this->surveyPageFields($pid, $instrument);
             if ($page !== null) {
-                $controlled = array_diff_key($live, $page);
                 $live = array_intersect_key($live, $page);
             } elseif ($this->surveyPageUnknown($pid, $instrument)) {
                 $unknownPage = true;
@@ -9451,6 +9452,7 @@ class UniversalValidator extends AbstractExternalModule
         // may be baked into the shipped condition so a cross-form comparison
         // stays LIVE instead of freezing at page-load truth (see Logic::fold).
         $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+        $controlled = $this->knownFields($pid, $context, array_keys($refs), $disclosable);
 
         // Conditions that read a field this person may not read. Such a
         // comparison is sent as its answer, true or false; beside the text of
@@ -9847,6 +9849,42 @@ class UniversalValidator extends AbstractExternalModule
         } catch (\Throwable $e) {
             return [];   // fail closed
         }
+    }
+
+    /**
+     * The fields of $refs whose saved value the person at this page may know
+     * or change, as (field => its form), for Logic::fold's $controlled. A
+     * person at a data-entry form knows the fields they may read
+     * ($disclosable), and may change those of a form they may edit. On a
+     * survey nobody can say who is at the page: the respondent may have
+     * filled in another survey of the record, and a member of staff may have
+     * opened the link. Every field counts there, and so it does when the
+     * person's rights cannot be read. A form that the rights do not name is
+     * one nothing is known about, so its fields count too.
+     */
+    private function knownFields($pid, $context, array $refs, array $disclosable)
+    {
+        if (!$refs) return [];
+        $dd = $this->dataDictionary($pid) ?: [];
+        $unnamed = self::formsNotNamed($context === 'form' ? $this->userFormRights($pid) : null, $dd);
+        $out = [];
+        foreach ($refs as $f) {
+            $form = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : '';
+            if ($unnamed === true || isset($unnamed[$form]) || isset($disclosable[$f])) $out[$f] = $form;
+        }
+        return $out;
+    }
+
+    /**
+     * The forms of the dictionary $dd that the rights $rights (see
+     * userFormRights) do not name, as (form => true), or TRUE, every form,
+     * when there are no rights to go by.
+     */
+    private static function formsNotNamed($rights, array $dd)
+    {
+        if ($rights === null) return true;
+        if (!is_array($rights)) return [];   // an administrator, who reads every form
+        return array_diff_key(array_fill_keys(array_map('strval', array_column($dd, 'form_name')), true), $rights);
     }
 
     /**

@@ -84,6 +84,8 @@ jobs:
         run: |
           node tests/choices_dom_js.cjs
           node tests/rights_choices_steps_js.cjs
+      - name: JS random @UVASSERT conditions against an oracle written from the guide
+        run: node tests/rights_assert_fuzz_js.cjs
       - name: JS window (@UVWINDOW) verdict vs fixture, its DOM contract (server clock, snapshot, midnight), and the page's glue vs the server's
         run: |
           node tests/window_js.cjs
@@ -329,6 +331,19 @@ jobs:
           php tests/rights_choices_php.php
           php tests/rights_choices_findings_php.php
           php tests/rights_choices_memory_php.php
+      - name: PHP @UVASSERT for every kind of person, what its answers give away, the 2026-12-12 findings, and page, audit and scan on random rules
+        run: |
+          php tests/rights_assert_php.php
+          php tests/rights_assert_oracle_php.php
+          php tests/rights_assert_findings_php.php
+          php tests/rights_assert_events_php.php
+          php tests/rights_assert_rules_php.php
+          php tests/rights_assert_channels_php.php
+          php tests/rights_assert_config_php.php
+          php tests/rights_assert_page_php.php
+          php tests/rights_assert_fuzz_php.php
+      - name: '@UVASSERT mutations (what the answer of a comparison may tell a person without rights, and which rules a save checks)'
+        run: PHP_BIN=php python3 tests/assert_mutations.py
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
           php tests/window_php.php

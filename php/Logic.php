@@ -583,13 +583,31 @@ class Logic
             && preg_match('/^\(?\s*(?:x|times|plus|minus|mod|modulo|div|divided\s+by|multiplied\s+by|over)\s*\(?\s*[0-9.]/i', $line) !== 1;
     }
 
+    /**
+     * Why a condition with a character outside printable ASCII is refused:
+     * the first such character, its code (an invisible one shows nothing
+     * else), and what to write. Twin: QRID_whenAsciiProblem.
+     */
+    private static function asciiProblem($s)
+    {
+        $out = 'must contain printable ASCII only';
+        if (preg_match('/[^\x20-\x7E]/u', $s, $m)) {   // false for bytes that are not UTF-8
+            $b = array_values(unpack('C*', $m[0]));
+            $cp = count($b) === 1 ? $b[0] : ($b[0] & (0x7F >> count($b)));
+            foreach (array_slice($b, 1) as $x) $cp = ($cp << 6) | ($x & 0x3F);
+            $shown = ($cp > 0xA0 && $cp < 0x2000 && $cp !== 0xAD) || ($cp >= 0x2010 && $cp < 0x2028) || ($cp > 0x206F && $cp < 0xD800);
+            $out .= ': ' . ($shown ? '"' . $m[0] . '" (' : 'the character ') . sprintf('U+%04X', $cp) . ($shown ? ')' : '') . ' is not';
+        }
+        return $out . '. Compare the code a choice stores, not its label, and type quotes again if they were pasted from a document.';
+    }
+
     private static function parseText($expr, array $opts)
     {
         $s = strtr($expr, "\t\r\n", '   ');
         $s = trim($s, ' ');
         if ($s === '') return self::err('must be a non-empty condition string.');
         if (preg_match('/[^\x20-\x7E]/', $s)) {
-            return self::err('must contain printable ASCII only.');
+            return self::err(self::asciiProblem($s));
         }
         if (strlen($s) > self::MAX_EXPR_LEN) {
             return self::err('is limited to ' . self::MAX_EXPR_LEN . ' characters.');
@@ -765,10 +783,11 @@ class Logic
      * with no live ref at all cannot react anyway, so folding it is both
      * correct and leak-minimal.
      *
-     * $controlled names fields the caller can change though they are not
-     * live here: on a survey shown one section per page, the fields of its
-     * other pages. A comparison of one with a field the caller may not read
-     * is settled as no answer and sets $frozen, as a live side would.
+     * $controlled names the off-page fields whose value the caller may know or
+     * change, each with its form: for staff the fields they may read, on a
+     * survey every one (UniversalValidator::knownFields). A comparison of one
+     * with a field of another form that the caller may not read is settled as
+     * no answer and sets $frozen, as a live side would.
      *
      * ARITHMETIC. Every [field] inside an arithmetic operand counts, as a
      * whole operand does: [a]+[off]>10 with [off] on another form mixes a
@@ -874,22 +893,23 @@ class Logic
                     $frozen = true;   // a live side existed but had to be given up
                     return ['const', $blank];   // no saved value chooses it (RT-S1)
                 }
-                // A field the caller can change though it is not live here (a
-                // field of another page of the survey, $controlled) is a side
-                // they choose, as a live one is. Compared with a field they
-                // may not read it is settled as no answer, never from the
-                // saved values: the constant would tell them, page after
-                // page, whether the value they saved matches it (RT-S1).
+                // A field the caller may know or change though it is not live
+                // here ($controlled) is a side they choose, as a live one is:
+                // they save it on its own form and open this one again.
+                // Compared with a field they may not read it is settled as no
+                // answer, never from the saved values: the constant told
+                // them, page after page, whether the value they saved matches
+                // it, and ten pages gave a number below 1,024 (RT-S1,
+                // ASSERT-1). Two fields of one form are no such pair: who may
+                // change the one reads the other there.
                 if ($controlled && $live === 0) {
-                    $theirs = false;
-                    $hidden = false;
                     foreach ($offFields as $f) {
-                        if (isset($controlled[$f])) $theirs = true;
-                        elseif (!isset($disclosable[$f])) $hidden = true;
-                    }
-                    if ($theirs && $hidden) {
-                        $frozen = true;
-                        return ['const', $blank];
+                        if (isset($disclosable[$f])) continue;
+                        foreach ($offFields as $g) {
+                            if (!isset($controlled[$g]) || $controlled[$g] === ($controlled[$f] ?? null)) continue;
+                            $frozen = true;
+                            return ['const', $blank];
+                        }
                     }
                 }
                 // Otherwise the browser could never resolve it: settle it here.
@@ -1146,7 +1166,8 @@ class Logic
                 $i += strlen($m[0]);
                 if ($i < $n && $s[$i] === '[') {
                     return ['error' => 'may only use plain [field] or [field(code)] references — '
-                        . 'no [event][field] prefixes, smart variables, or empty brackets.'];
+                        . 'no [event][field] prefixes, smart variables, or empty brackets. '
+                        . 'To read another event or instance in "assert" or "when", enable event and instance references in the project settings.'];
                 }
                 $refs++;
                 if ($refs > self::MAX_REFS) {
@@ -1386,6 +1407,9 @@ class Logic
         return ['node' => ['cmp', $op, $lhs['node'], $rhs['node'], $t[1]]];
     }
 
+    /** Two operators in a row that mean one, as other languages write it => the one to write. Twin: QRID_WHEN_OP_SLIPS. */
+    const OP_SLIPS = ['==' => '=', '=<' => '<=', '=>' => '>='];
+
     /** operand := ref | string | number */
     private static function parseOperand(array &$st)
     {
@@ -1396,6 +1420,10 @@ class Logic
         if ($t[0] === 'qref' || $t[0] === 'binding') { $st['p']++; return ['node' => $t]; }
         if ($t[0] === 'ref') { $st['p']++; return ['node' => ['ref', $t[1], $t[2]]]; }
         if ($t[0] === 'lit') { $st['p']++; return ['node' => ['lit', $t[1]]]; }
+        if ($t[0] === 'op' && $st['p'] > 0 && $st['t'][$st['p'] - 1][0] === 'op') {
+            $two = $st['t'][$st['p'] - 1][1] . $t[1];
+            if (isset(self::OP_SLIPS[$two])) return ['error' => 'uses "' . $two . '" — write "' . self::OP_SLIPS[$two] . '" instead.'];
+        }
         $label = ($t[0] === 'op' || $t[0] === 'kw' || $t[0] === 'ar' || $t[0] === 'fn') ? $t[1] : ($t[0] === 'neg' ? '-' : $t[0]);
         return ['error' => 'has "' . $label . '" where a [field] or quoted value was expected.'];
     }
