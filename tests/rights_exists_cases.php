@@ -754,7 +754,7 @@ if (part('project states and what cannot be read')) {
     study(); W::$user = 'clerk'; W::$rights[149]['clerk'] = may(); W::$rightsThrow = true;
     t('unread: rights that throw bar the lookup', 'P15', 'ajax', 'unknown: your rights to the forms this lookup reads could not be read just now', say(W::ask('r_plain', ['r_plain' => 'S-2'], '1', 'result')));
     study(); W::$user = 'clerk'; W::$rights[149]['clerk'] = may([], null, ['expiration' => '2020-01-01']);
-    t('expired: a person whose rights in this project have ended is not answered', 'P15', 'ajax', 'unknown: your rights to the forms this lookup reads could not be read just now', say(W::ask('r_plain', ['r_plain' => 'S-2'], '1', 'result')));
+    t('expired: a person whose rights in this project have ended is not answered', 'P15', 'ajax', BARRED, say(W::ask('r_plain', ['r_plain' => 'S-2'], '1', 'result')));
     study(); W::$user = 'clerk'; W::$rights[149]['clerk'] = may(['enrol' => '7']);
     t('unknown level: refused, and told that the module must be updated', 'P12', 'ajax', 'unknown: this module cannot read form rights as this version of REDCap writes them; please tell your REDCap administrator', say(W::ask('r_plain', ['r_plain' => 'S-2'], '1', 'result')));
     // The data table cannot be read: getData answers instead, confined or not.
@@ -951,18 +951,39 @@ if (part('the same tag on two forms')) {
 }
 
 if (part('the answer of "when" on a form the person may not open')) {
-    $seen = [];
-    foreach (['1', '2'] as $hiv) {
-        study();
-        W::$p[149]['dict']['r_plain']['field_annotation'] = '@UVEXISTS={"in":"[spec]","when":"[hiv] = \'1\'"}';
-        W::$user = 'clerk'; W::$rights[149]['clerk'] = may(['private' => '0']);
-        W::put(149, '1', 351, ['hiv' => $hiv]);
-        $cfg = W::config(W::page('1', 'result'));
-        $seen[] = array_values(array_filter($cfg['rules'], function ($r) { return $r['fields'] === ['r_plain']; }))[0] ?? [];
+    // The user's rule of 2026-12-14 (ASSERT-2): whether a condition on a form the person may
+    // not open holds is told nowhere: not in the page source, not by the live check, not by
+    // the notice after a save. Everything is asked with [hiv] = 1 and with [hiv] = 2.
+    $when = '"when":"[hiv] = \'1\'"';
+    $tags = [
+        'one rule' => '@UVEXISTS={"in":"[spec]",' . $when . '}',
+        'two branches' => '@UVEXISTS={"in":"[spec]",' . $when . '} @UVEXISTS={"in":"[note]","when":"[hiv] = \'2\'"}',
+    ];
+    foreach ($tags as $how => $tag) foreach ([['P11', 'barred from the form of [hiv]', ['private' => '0'], false], ['P5', 'with every right', [], true]] as list($p, $who, $forms, $told)) {
+        $page = $live = $notice = $log = [];
+        foreach (['1', '2'] as $hiv) {
+            study();
+            W::$p[149]['dict'] = dict(W::$p[149]['dict'] + ['note' => fld('enrol')]);
+            W::$p[149]['dict']['r_plain']['field_annotation'] = $tag;
+            W::$user = 'clerk'; W::$rights[149]['clerk'] = may($forms); $_SESSION = [];
+            W::put(149, '1', 351, ['hiv' => $hiv]);
+            $cfg = W::config(W::page('1', 'result'));
+            $page[] = array_values(array_filter($cfg['rules'], function ($r) { return $r['fields'] === ['r_plain']; }));
+            $live[] = say(W::ask('r_plain', ['r_plain' => 'NOWHERE'], '1', 'result')) . ' / ' . say(W::ask('r_plain', ['r_plain' => 'S-2'], '1', 'result'));
+            W::save('1', 'result', ['r_plain' => 'NOWHERE']);
+            $notice[] = W::notice();
+            $log[] = count(W::logged('invalid-id-saved'));
+        }
+        t("when ($how): $who: the page is the same whether the condition holds or not", $p, 'page', !$told, $page[0] === $page[1]);
+        // One rule without branches: the page itself applies "when", so the answer is the same for everybody.
+        t("when ($how): $who: the live check answers the same whether the condition holds or not", $p, 'ajax', !$told || $how === 'one rule', $live[0] === $live[1]);
+        t("when ($how): $who: the notice after the save is the same whether the condition holds or not", $p, 'page', !$told || $how === 'two branches', $notice[0] === $notice[1]);
+        t("when ($how): $who: the save logs what is wrong for the study team", $p, 'audit', $how === 'one rule' ? [1, 0] : [1, 1], $log);
+        if ($told) continue;
+        t("when ($how): $who: the source holds neither the field nor the code", $p, 'page', false, (bool) preg_match('/hiv/', json_encode($page)));
+        t("when ($how): $who: the live check says why it does not answer", $p, 'ajax', WHEN_UNREAD . ' / ' . WHEN_UNREAD, $live[0]);
+        t("when ($how): $who: the notice says nothing", $p, 'page', '', $notice[0]);
     }
-    // The page needs the answer; what was asked is not said (CHOICES-3).
-    t('when: a person barred from the form of [hiv] finds neither the field nor the code it is compared with in the page source', 'P11', 'page', [['(an answer on a form you may not open)', ['const', true]], ['(an answer on a form you may not open)', ['const', false]]],
-        array_map(function ($r) { return [$r['when'] ?? null, $r['whenAst'] ?? null]; }, $seen));
 }
 
 if (part('an import brings a value and no copied values')) {

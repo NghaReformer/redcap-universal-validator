@@ -9,7 +9,6 @@
  *   php tests/rights_exists_php.php            every case
  *   php tests/rights_exists_php.php scan       the parts whose name holds "scan"
  *
- * UV_WAITS=0 counts the cases that wait for another branch as failures too.
  * With UV_MATRIX=<file> each case is also written there as a line of matrix.csv.
  */
 if (PHP_SAPI !== 'cli') {
@@ -23,28 +22,14 @@ $only = $argv[1] ?? '';
 $matrix = getenv('UV_MATRIX') ?: null;
 if ($matrix) file_put_contents($matrix, '');
 $pass = $fail = 0;
-/**
- * Cases that fail until another branch is merged: what they wait for => the
- * start of their name. They are counted apart and do not fail the run. Empty
- * this list when the branches are in.
- */
-$waits = [
-    'the rights of the other project are read as text (fix/view-as-no-account)' => 'other project: ',
-    'EXISTS-7, rights that have expired (fix/view-as-no-account)' => 'expired: ',
-];
-$waiting = [];
-if (getenv('UV_WAITS') === '0') $waits = [];
 /** One case. $person: P1..P20. $surface: page, ajax, save, audit, scan, survey, import. */
 function t($case, $person, $surface, $expected, $actual, $evidence = '') {
-    global $pass, $fail, $matrix, $waits, $waiting;
+    global $pass, $fail, $matrix;
     $e = is_string($expected) ? $expected : json_encode($expected, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $a = is_string($actual) ? $actual : json_encode($actual, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $ok = $e === $a;
-    $for = null;
-    foreach ($ok ? [] : $waits as $what => $start) if (strpos($case, $start) === 0) $for = $what;
-    if ($for !== null) $waiting[$for] = ($waiting[$for] ?? 0) + 1;
-    else $ok ? $pass++ : $fail++;
-    if (!$ok && $for === null) echo "FAIL [$person $surface] $case\n     expected $e\n     got      $a\n";
+    $ok ? $pass++ : $fail++;
+    if (!$ok) echo "FAIL [$person $surface] $case\n     expected $e\n     got      $a\n";
     if ($matrix) {
         $h = fopen($matrix, 'a');
         fputcsv($h, [$case, $person, $surface, $e, $a, $ok ? 'pass' : 'fail', $evidence !== '' ? $evidence : 'tests/rights_exists_php.php'], ',', '"', '');
@@ -71,6 +56,8 @@ function say($a) {
         . (isset($a['values']) ? ' values ' . json_encode($a['values'], JSON_UNESCAPED_UNICODE) : '');
 }
 const BARRED = 'unknown: you do not have access to every form this lookup reads';
+/** What a person is told who may not know what a "when" reads. */
+const WHEN_UNREAD = 'error: not checked: a "when" condition was not worked out (it reads a field that could not be read here or that you may not open, a number in its arithmetic is too long, or the evaluation budget is spent), so no branch could be chosen';
 
 if (session_status() !== PHP_SESSION_ACTIVE) @session_start();
 
@@ -103,6 +90,5 @@ function study() {
 
 require __DIR__ . '/rights_exists_cases.php';
 
-foreach ($waiting as $what => $n) echo "$n cases wait: $what\n";
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
