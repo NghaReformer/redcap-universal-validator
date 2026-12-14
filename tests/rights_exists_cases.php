@@ -1088,6 +1088,9 @@ if (part('a value many records hold')) {
         W::forget();
         $a = say(W::ask('w', ['w' => 'C1'], '1', 'result'));
         $ask = $count();
+        // ...and confirms no more than it can read: 500 a statement, all 4,000 were 8 statements (and 40,000, 5 seconds)
+        t("many holders: one question over $n records confirms them in few statements", 'P5', 'ajax', true, W::$queries <= ($n === 400 ? 6 : 9), 'docs (No request reads without a bound)');
+        echo "     statements for the question: ", W::$queries, "\n";
         W::forget();
         W::save('1', 'result', ['w' => 'C1']);
         echo "     $n records hold the value: the answer is \"$a\"; records read through REDCap: $ask for the question, ", $count(), " for the save\n";

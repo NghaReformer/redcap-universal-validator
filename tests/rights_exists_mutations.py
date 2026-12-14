@@ -50,6 +50,8 @@ MUTATIONS = [
     # EXISTS-11
     ('no end to the records one lookup reads', UV,
      'if ($read >= self::EXISTS_CANDIDATES_MAX) {', 'if (false) {', MANY),
+    ('every record that holds the value is confirmed before 2,000 are read', UV,
+     '$value, $event, $accept, self::EXISTS_CANDIDATES_MAX);', '$value, $event, $accept);', MANY),
     # EXISTS-12
     ('the line for too many checks says nothing of the save', 'js/engine.js',
      '(throttled ? " You can save the form.', '(false ? " You can save the form.', DOM),

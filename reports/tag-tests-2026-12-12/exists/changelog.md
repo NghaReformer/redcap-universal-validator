@@ -4,7 +4,7 @@ Fixes the findings of the 2026-12-12 test. Entries marked "all tags" are in code
 
 ### Added
 
-- **The Validation scan reports a copied field that is out of date (EXISTS-8).** REDCap runs no save hook for a Data Import Tool import (seen on 17.0.6), so a specimen ID imported over another one kept the date copied from the other one, and nothing said so. The scan now compares the fields a rule fills (`return`) with the entries found and reports one that the next save would change as "Returned value out of date", as it does for `@UVRANGE`. It also reports a copy whose source entry was corrected later. It does not compare fields copied from another project, or a value that more than 2,000 records hold, and it compares nothing while the project setting "@UVEXISTS returned values" keeps the save from writing. Where the entry is in another Data Access Group than the record, blank fields pass.
+- **The Validation scan reports a copied field that is out of date (EXISTS-8).** REDCap runs no save hook for a Data Import Tool import (seen on 17.0.6), so a specimen ID imported over another one kept the date copied from the other one, and nothing said so. The scan now compares the fields a rule fills (`return`) with the entries found and reports one that the next save would change as "Returned value out of date", as it does for `@UVRANGE`. It also reports a copy whose source entry was corrected later. It does not compare fields copied from another project, or a value that more than 2,000 records hold, and it compares nothing while the project setting "@UVEXISTS returned values" keeps the save from writing. Where the entry is in another Data Access Group than the record, blank fields pass. It asks the value index once for each batch of records: a scan of 5,000 records that copy values took 138 statements on the four test databases.
 
 ### Fixed
 
@@ -26,7 +26,7 @@ Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` fold
 
 ### Tests
 
-- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan, after an import and in another project: 1,180 checks on PHP 8.3 and 7.4.
-- `tests/rights_exists_js.cjs` boots the page with each answer. `tests/rights_exists_mutations.py` breaks 18 of the fixes again, one at a time; the suites notice each one.
+- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan, after an import and in another project: 1,183 checks on PHP 8.3 and 7.4.
+- `tests/rights_exists_js.cjs` boots the page with each answer. `tests/rights_exists_mutations.py` breaks 22 of the fixes again, one at a time; the suites notice each one.
 - `tests/cli_guard_php.php` accepts, for two named files that serve the browser test, a guard that lets PHP's own development server in. Every other server still gets 404 from them.
 - Not in CI, since they need a database server or a browser: `rights_exists_index.php`, `rights_exists_scale.php`, `rights_exists_fixes_db.php`, `rights_exists_browser.py`, `rights_exists_page_perf.py`.

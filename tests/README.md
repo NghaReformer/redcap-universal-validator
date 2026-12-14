@@ -700,7 +700,7 @@ holds the cases and `rights_exists_world.php` the stand-in for REDCap: rights in
 the raw text REDCap 17 hands out, and a save that is refused as a whole for one
 field on a locked form. An argument runs the parts whose name holds it
 (`php tests/rights_exists_php.php locks`). `rights_exists_js.cjs` boots the page
-with each answer. `rights_exists_mutations.py` breaks 18 of the fixes of the
+with each answer. `rights_exists_mutations.py` breaks 22 of the fixes of the
 2026-12-12 test again, one at a time.
 
 Not in CI, since they need a database server or a browser:

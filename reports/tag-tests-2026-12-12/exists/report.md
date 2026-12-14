@@ -10,19 +10,42 @@
 | EXISTS-11, no end to the records one question reads | stops at 2,000 |
 | EXISTS-6, Double Data Entry | documented, the module is unchanged |
 | EXISTS-12, messages | fixed |
-| EXISTS-1, 3, 4, 9, 10 | fixed by the sessions of @UVUNIQUE, @UVCHOICES and @UVALIDATE, merged here |
-| EXISTS-7, expired rights | open, on `fix/view-as-no-account` |
+| EXISTS-1, 3, 4, 7, 9, 10 | fixed by other sessions (2.7.1 to 2.8.0), merged here, and the checks of this suite pass |
 
-The branch holds `fix/unique-findings` (55e1497) and `integrate/2.7.3` (165f77d). The checks run on it:
+The branch holds `integrate/2.8.0` (dabf92e). Only the two generated files conflicted (`js/engine.min.js`, `tests/docs_expect_fixture.json`); both were made again.
 
-- `tests/rights_exists_php.php`: 1,135 checks pass on PHP 8.3 and on 7.4.33. 24 more wait for `fix/view-as-no-account`: 23 about another project, 1 about expired rights. On 2.6.2 the suite had 814 passes and 244 failures.
-- `tests/rights_exists_mutations.py`: 18 of 18 fixes broken again are noticed.
-- The CI list on a37c2e7: 143 of 154 steps pass. One fails, `cli_guard_php.php`, for five files of @UVUNIQUE and @UVRANGE that lack the guard. Ten steps with mutation runners of other tags were stopped, because the computer had 4 GB of memory left; each of their 1,608 anchors still occurs once in the code.
-- PHP 7.4 found a defect in the fix of EXISTS-8 that PHP 8.3 did not show, a constant in a trait. It is corrected (bc0ba6e), and `tests/faults_php.php` now looks for it on every version.
-- The four database servers: not yet. `tests/rights_exists_fixes_db.php` is written and waits for a `db` slot. It checks the new lock query against tables like REDCap's, the stop at 2,000 records, and the scan of copied fields.
-- Chromium: not yet. `tests/rights_exists_browser.py` waits for the `browser` slot; its four cases of the lost click should now pass.
+### Know before the update
 
-Nothing of this has run on the live server: it has 2.6.2. After a deploy, repeat on pid 167 records 10 and 17 (EXISTS-2), record 12 (EXISTS-5), an import over record 13 followed by a scan (EXISTS-8), and the click on Save (EXISTS-10). The rows for P3 to P15 with the test account are owed as well.
+1. **The first scan can show new findings**, "Returned value out of date". They were there before; no version looked for them. Open the form and save it, or import the copied fields too.
+2. **People in no Data Access Group now get the full check at the save** when the record is in a group. A wrong value that was never logged is logged, and a copied field that kept an old date gets the right one with the next save.
+3. **A value that more than 2,000 records hold can answer "could not check"** in a rule with `match`, `where` or `return`. That never holds a save. Put the field that tells records apart in `in`.
+4. **`@UVEXISTS=record` does not serve Double Data Entry** before the two entries are merged. The module is unchanged there; the guide now says so.
+5. From 2.8.0, for all tags: a person who may not open the form a `when` reads gets no answer from the live check, only from the log after the save.
+
+### Checks on the branch
+
+- `tests/rights_exists_php.php`: 1,183 checks pass on PHP 8.3 and 7.4.33, and none waits any more. On 2.6.2 the suite had 814 passes and 244 failures.
+- `tests/rights_exists_mutations.py`: 22 of 22. `exists_where`, `lookup_edge` and `lookup_index` mutations: MUTATION_RESULT. The 1,787 anchors of all mutation lists occur exactly once.
+- Every `tests/*_php.php` ran once after the merge. One failed. `exists_php.php` gave the person who saves no group, and yet confined their reads to one, which REDCap does not do. The test is corrected.
+- The four database servers (MySQL 5.7 and 8.0, MariaDB 10.5 and 10.11): `rights_exists_fixes_db.php` 124 of 124 on each, `rights_exists_index.php` 1,398 of 1,398 on each, the case `lookup_index` of the database suite 245 of 245 on each.
+- Chromium: BROWSER_RESULT
+- Live on 2.6.2 (pid 167): a survey respondent with no login gets *found* and *not found* with no record named, no answer for a rule without `surveys` or for a field of another form, and 30 new values a minute.
+
+The databases showed one defect of my own fix of EXISTS-8, corrected in 827f808: the scan asked the value index once for each value, five statements a record. A scan of 5,000 records with copied fields took 19 to 23 seconds and 25,013 statements. It asks once a batch now: 138 statements, 1.3 to 1.8 seconds.
+
+### Not run
+
+- Live rows for people who are not administrators (P2 to P15, P18, P20 in `matrix.csv`, marked *not-run*): they need the test account. The coordinating session asked to leave them open.
+- The fixes on the live server, which has 2.6.2. Repeat on pid 167 after a deployment:
+  - records 10 and 17 for EXISTS-2, and record 12 for EXISTS-5
+  - an import over record 13 followed by a scan for EXISTS-8
+  - a number registered while the form is open for EXISTS-3
+  - a click on Save right after typing for EXISTS-10
+- E-signatures, a project in production with draft changes, the mobile app and the API.
+
+### Files of the results
+
+`matrix.csv` and `perf.csv` hold the test of 2.6.2. `matrix_fix.csv` and `perf_fix.csv` hold the same on this branch.
 
 What follows is the report of the test of 2.6.2, as it was written on 2026-12-13.
 
@@ -51,10 +74,8 @@ What follows is the report of the test of 2.6.2, as it was written on 2026-12-13
 
 ## Not run
 
-- Live survey answers for a respondent with no login in the same browser. Without cookies REDCap refuses the question itself. The page source was read that way.
-- Live rights of people who are not administrators: there is no test account.
-- Valid times. All times in `perf.csv` were taken without the `bench` slot, most of them while memory was low. The counts of statements, exports and bytes are exact. When the slot opened again, 6 GB of memory were free, and the limit for a new run is 8 GB.
-- A second Chromium run, for the same reason. `tests/rights_exists_page_perf.py` was not run; the page times come from the built-in browser.
+- Live rights of people who are not administrators.
+- Valid times. All times in `perf.csv` were taken without the `bench` slot, most of them while memory was low. The counts of statements, exports and bytes are exact. `perf_fix.csv` holds the times taken with the slot.
 - Two open tabs, the mobile app, the API, e-signatures, Multi-Language Management beyond the choice of the message.
 
 ## Needs the user
@@ -70,4 +91,4 @@ These were the questions of 2026-12-13. Each was settled by its recommendation; 
 
 `tests/rights_exists_world.php`, `_php.php`, `_cases.php`, `_js.cjs`, `_index.php`, `_scale.php`, `_server.php`, `_browser.py`, `_page_perf.py`. They are committed with the fixes, together with `_mutations.py` and `_fixes_db.php`.
 
-Left on the server in pid 167: the test dictionary, 14 made-up records, a repeating form, a second event, the survey on `intake`, and a lock on form `result` of record 12.
+The server still holds in pid 167 the test dictionary, 14 made-up records, a repeating form, a second event, the survey on `intake`, and a lock on form `result` of record 12.

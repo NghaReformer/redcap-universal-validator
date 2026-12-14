@@ -17033,7 +17033,9 @@ class UniversalValidator extends AbstractExternalModule
      * never), in event $event (null: any), less $skip; read from the data
      * table (Scan\FieldValues) or the lookup index, neither of which REDCap
      * confines to the user's Data Access Group. Null when neither can be
-     * read; $via as for collisionCandidates.
+     * read; $via as for collisionCandidates. Where the index names them, not
+     * all are given of a value more than EXISTS_CANDIDATES_MAX records hold:
+     * no caller reads more.
      */
     private function existsCandidates($pid, $field, $value, $fold, $mark, array $codes, $event, $skip = null, $via = 'any')
     {
@@ -17048,7 +17050,7 @@ class UniversalValidator extends AbstractExternalModule
             return Logic::lookupKey($t, $fold, $mark) === $key;
         };
         $this->liveReadSkipped = false;
-        $recs = $via === 'table' ? null : $this->indexedRecords($pid, [$field], [$field => $mark], $value, $event, $accept);
+        $recs = $via === 'table' ? null : $this->indexedRecords($pid, [$field], [$field => $mark], $value, $event, $accept, self::EXISTS_CANDIDATES_MAX);
         if ($recs === null && $via !== 'index') $recs = $this->wholeFieldRecords($pid, [$field], $event, $accept);
         if ($recs === null || $skip === null || $skip === '') return $recs;
         $skip = (string) $skip;
@@ -17182,9 +17184,9 @@ class UniversalValidator extends AbstractExternalModule
      * cannot answer (Scan\LookupIndex) or is turned off, and the caller reads
      * the whole field instead. The confirmed list is the one the whole-field
      * read gives, restricted to records the index names, and the index names
-     * every record that holds the value.
+     * every record that holds the value. $enough as for recordsAmong.
      */
-    private function indexedRecords($pid, array $fields, array $marks, $value, $eventId, callable $accept)
+    private function indexedRecords($pid, array $fields, array $marks, $value, $eventId, callable $accept, $enough = 0)
     {
         $idx = $this->lookupIndex();
         if ($idx === null) return null;
@@ -17192,7 +17194,7 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($fields as $f) $fm[(string) $f] = isset($marks[$f]) ? $marks[$f] : null;
         $cand = $idx->candidates($pid, $fm, $value);
         if ($cand === null) return null;
-        return $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $cand, $accept);
+        return $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $cand, $accept, $enough);
     }
 
     /**

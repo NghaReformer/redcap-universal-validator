@@ -167,6 +167,8 @@ foreach (['with the index', 'index turned off'] as $how) {
         foreach (W::$reads as $q) $reads += count($q['records'] ?? []);
         t("many holders, $how: $n records hold the value, " . ($passing ? "number $passing passes \"where\"" : 'none passes "where"'), 'P5', 'ajax', $want, $got);
         t("many holders, $how: $n records hold the value: at most 2,000 are read", 'P5', 'ajax', true, $reads <= 2000);
+        // the index, the confirmation of 2,001 to 2,500 records and no more: 51 statements for 20,000 until 2026-12-14
+        t("many holders, $how: $n records hold the value: few statements", 'P5', 'ajax', true, W::$queries <= 18);
         printf("PERF,a value %d records hold (%s),%d,%.0f,%.0f,%d,0,records read %d\n", $n, $how, $n, $took, $took, W::$queries, $reads);
     }
 }
