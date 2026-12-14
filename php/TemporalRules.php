@@ -375,11 +375,11 @@ final class TemporalRules
         // $denied: the rule reads a saved value this viewer may not read. $barred: not even whether it
         // holds may be told, so the rule gives no answer on the page (Logic::fold, ASSERT-2). The one
         // exception is a comparison of fields whose answer may be told ("answerable": on a survey, its
-        // own fields and the ones the project shares) that reads a single entry: a second entry, of
-        // another event, instance or form, is one the viewer may have changed to test the answer with
-        // (ASSERT-1, $several). $read holds the entries the comparison being compiled reads, as the
-        // references are written, never as they were found.
-        $read=[];$barred=false;$several=false;$answerable=$context['answerable']??[];
+        // own fields and the ones the project shares) that reads a single entry and nothing live: a
+        // second entry, of another event, instance or form, is one the viewer may have changed to test
+        // the answer with, as they may type a live one (ASSERT-1). $read holds the entries the
+        // comparison being compiled reads, as the references are written, never as they were found.
+        $read=[];$barred=false;$answerable=$context['answerable']??[];
         $reads=function($field,array $where)use(&$read,$browser,$shape){
             if($browser)$read[json_encode([$shape->field($field)['form']??null,$where])]=true;
         };
@@ -471,25 +471,43 @@ final class TemporalRules
             if(isset($r['members'])){if($browser)$snapshot=true;return $collection($r,$r['quantifier']);}
             return $member($r);
         };
+        // Long exact arithmetic spends the same budget as the reads that fed it.
+        $charge=function($units)use($resolver){return $resolver->charge($units);};$case=false;
         // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
         // where the walk used to hand it on uncompiled. A comparison with arithmetic marks its operands.
-        $walk=function(array $ast)use(&$walk,$operand,&$inArith,&$read,&$several){
-            if($ast[0]==='cmp'){$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';$read=[];try{return Logic::mapOperands($ast,$operand);}finally{$inArith=false;if(count($read)>1)$several=true;}}
-            if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c);return [$ast[0],$out];}
-            if($ast[0]==='not')return ['not',$walk($ast[1])];
+        // $blank and $mixed are the polarities of TemporalLogic::evaluate, flipped by each "not" as it flips them.
+        $walk=function(array $ast,$blank,$mixed=false)use(&$walk,$operand,$resolver,$charge,$unresolved,&$case,&$inArith,&$read,&$live,&$denied,&$barred,&$problems){
+            if($ast[0]==='cmp'){
+                $before=[$live,$denied];$live=$denied=false;$read=[];$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';
+                try{
+                    $node=Logic::mapOperands($ast,$operand);
+                    if($denied){
+                        // Its answer, where that may be told, and never a value.
+                        if($live||count($read)>1)$barred=true;
+                        if($barred)$node=['const',false];
+                        else{
+                            $limited=false;$v=TemporalLogic::evaluate($node,function(){return '';},$blank,$case,$charge,$mixed,$limited);
+                            $node=$v===null?['unknown']:['const',$v];
+                            // unknown: the and/or may still decide around it; past a limit it is a problem
+                            if($v===null){$why=self::unknownProblem($resolver,$limited);if($why==='unresolved')$unresolved($why);else $problems[]=$why;}
+                        }
+                    }
+                    return $node;
+                }finally{$inArith=false;$live=$live||$before[0];$denied=$denied||$before[1];}
+            }
+            if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c,$blank,$mixed);return [$ast[0],$out];}
+            if($ast[0]==='not')return ['not',$walk($ast[1],!$blank,!$mixed)];
             return Logic::mapOperands($ast,$operand);   // a const; any other kind throws
         };
-        // Long exact arithmetic spends the same budget as the reads that fed it.
-        $charge=function($units)use($resolver){return $resolver->charge($units);};
         $compiled=$rule;
         foreach(ModeRegistry::condKeys() as $key)if(isset($rule[$key])){
             if(!$browser && in_array($key,ModeRegistry::condKeys('test'),true) && ($compiled['when']??null)==='1=0' && !$problems)continue;
             $p=Logic::parse($rule[$key],ModeRegistry::condOptions($key,['qualified'=>true,'arith'=>true]));if(empty($p['ok'])){$problems[]='invalid';continue;}
-            $cond=true;$pending=[];$tree=$walk($p['ast']);$cond=false;
-            $test=in_array($key,ModeRegistry::condKeys('test'),true);
+            $test=in_array($key,ModeRegistry::condKeys('test'),true);$case=self::textMode($rule,$key);
+            $cond=true;$pending=[];$tree=$walk($p['ast'],$test);$cond=false;
             // The browser evaluates its own tree; only saved-data callers need the verdict here.
             $limited=false;
-            $value=$browser?null:TemporalLogic::evaluate($tree,function($f,$c)use($context){$v=$context['values'][$f]??'';return $c===null?$v:(is_array($v)&&($v[$c]??'0')==='1'?'1':'0');},$test,self::textMode($rule,$key),$charge,false,$limited);
+            $value=$browser?null:TemporalLogic::evaluate($tree,function($f,$c)use($context){$v=$context['values'][$f]??'';return $c===null?$v:(is_array($v)&&($v[$c]??'0')==='1'?'1':'0');},$test,$case,$charge,false,$limited);
             if(!$browser){if($key==='assert')$compiled['_temporalAssertLabel']=$rule[$key];if($value===null){$problems=array_merge($problems,$pending);$problems[]=self::unknownProblem($resolver,$limited);}$compiled[$key]=$value?'1=1':'1=0';unset($compiled[$key.'Ast']);}
             elseif($pending){
                 // The page decides around the unknown with its live values. A tree with none
@@ -497,10 +515,12 @@ final class TemporalRules
                 // one decided whatever they hold is sent as its answer. Either way the
                 // unknown part may change once its entry is saved, so the rule reads a snapshot.
                 $snapshot=true;
-                $settled=TemporalLogic::evaluate($tree,function(){return null;},$test,self::textMode($rule,$key),$charge);
+                $settled=TemporalLogic::evaluate($tree,function(){return null;},$test,$case,$charge);
                 if($settled===null&&!self::readsLive($tree))$problems=array_merge($problems,$pending);
                 $compiled[$key.'Ast']=$settled===null?['temporal',$tree]:['const',$settled];
             }
+            // answers alone: one answer
+            elseif($denied&&!self::readsLive($tree))$compiled[$key.'Ast']=['const',TemporalLogic::evaluate($tree,function(){return '';},$test,$case,$charge)===true];
             else $compiled[$key.'Ast']=['temporal',$tree];
         }
         // An operand is a VALUE the verdict reads, not a comparison, so it never folds to a
@@ -546,14 +566,12 @@ final class TemporalRules
             }
         }
         // A rule that reads a saved value this viewer may not read sends nothing, and the one reason
-        // given is the same whatever the protected entries hold (wargame S1, ASSERT-2). Only where
-        // every one of those values is one whose answer may be told, and no comparison sets it against
-        // a live operand or another entry, does the page get the Boolean result.
+        // given is the same whatever the protected entries hold (wargame S1, ASSERT-2). Where the answer
+        // may be told, each comparison was sent as its answer ($walk).
         if($browser&&$denied){
             // It read saved entries, even where a match found only the one being typed.
             $snapshot=true;
-            if($live||$barred||$several)$problems=['unauthorized'];
-            else foreach(ModeRegistry::condKeys() as $key)if(isset($compiled[$key.'Ast'])){$limited=false;$v=TemporalLogic::evaluate($compiled[$key.'Ast'],function(){return '';},in_array($key,ModeRegistry::condKeys('test'),true),self::textMode($rule,$key),$charge,false,$limited);$compiled[$key.'Ast']=$v===null?['unknown']:['const',$v];if($v===null)$problems[]=self::unknownProblem($resolver,$limited);}
+            if($barred)$problems=['unauthorized'];
         }
         // Withheld from this viewer alone: the audit, which reads every form, does check it.
         if($browser&&$problems&&array_values(array_unique($problems))===['unauthorized'])$compiled['deferredChecked']=true;

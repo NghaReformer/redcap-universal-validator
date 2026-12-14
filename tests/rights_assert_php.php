@@ -45,6 +45,7 @@ $secrets = function ($html) { $o = []; foreach ([SECRET_DATE, SECRET_TEXT, SECRE
 $role = ['role_id' => 5, 'role_name' => 'Data entry', 'unique_role_name' => 'U-527D39JXAC'];
 $F = function ($e, $v = '130', $l = '130') { return ['enrol' => $e, 'visit' => $v, 'lab' => $l]; };
 $open = 'reads'; $shut = 'barred';
+$none = 'no rule';   // REDCap refuses the page, or the rights cannot be read: the page is sent no rule at all
 /* label => [P number, username, rights row or null, options, reads the enrol form?] */
 $PEOPLE = [
     'administrator' => ['P1', 'admin', null, [], $open],
@@ -63,10 +64,10 @@ $PEOPLE = [
     'role in a group' => ['P8', 'clerk', ra_person($F('130'), 8, $role), ['group' => 8], $open],
     'role in a group, role has no access (old direct rights had)' => ['P8', 'clerk', ra_person($F('128'), 8, $role + ['old_forms' => $F('130')]), ['group' => 8], $shut],
     'two groups, switched to north' => ['P9', 'clerk', ra_person($F('130'), 7), ['group' => 7], $open],
-    'two groups, switched to south with the page open' => ['P9', 'clerk', ra_person($F('130'), 8), ['group' => 7], $open],
-    'record in another group' => ['P10', 'clerk', ra_person($F('130'), 8), ['group' => 8, 'dag' => 'north'], $open],
-    'record in no group' => ['P10', 'clerk', ra_person($F('130'), 7), ['group' => 7, 'dag' => ''], $open],
-    'record in another group, no access to enrol' => ['P10', 'clerk', ra_person($F('128'), 8), ['group' => 8, 'dag' => 'north'], $shut],
+    'two groups, switched to south with the page open' => ['P9', 'clerk', ra_person($F('130'), 8), ['group' => 7], $none],
+    'record in another group' => ['P10', 'clerk', ra_person($F('130'), 8), ['group' => 8, 'dag' => 'north'], $none],
+    'record in no group' => ['P10', 'clerk', ra_person($F('130'), 7), ['group' => 7, 'dag' => ''], $none],
+    'record in another group, no access to enrol' => ['P10', 'clerk', ra_person($F('128'), 8), ['group' => 8, 'dag' => 'north'], $none],
     'form rights: enrol read only' => ['P11', 'clerk', ra_person($F('129')), [], $open],
     'form rights: enrol edit survey responses' => ['P11', 'clerk', ra_person($F('138')), [], $open],
     'form rights: enrol delete' => ['P11', 'clerk', ra_person($F('146')), [], $open],
@@ -90,10 +91,10 @@ $PEOPLE += [
     'no create, rename or delete' => ['P14', 'clerk', ra_person($F('130'), null, ['record_create' => '0']), [], $open],
     'may lock records' => ['P14', 'clerk', ra_person($F('130'), null, ['lock_record' => '2']), [], $open],
     'form locked: fields read only' => ['P14', 'clerk', ra_person($F('130')), ['locked' => true], $open],
-    'expired person' => ['P15', 'clerk', ra_person($F('130'), null, ['expiration' => '2020-01-01']), [], $open],
-    'person removed from the project' => ['P15', 'clerk', null, [], $shut],
-    'rights cannot be read' => ['P15', 'clerk', ra_person($F('130')), ['throws' => true], $shut],
-    'nobody signed in' => ['P15', null, null, [], $shut],
+    'expired person' => ['P15', 'clerk', ra_person($F('130'), null, ['expiration' => '2020-01-01']), [], $shut],
+    'person removed from the project' => ['P15', 'clerk', null, [], $none],
+    'rights cannot be read' => ['P15', 'clerk', ra_person($F('130')), ['throws' => true], $none],
+    'nobody signed in' => ['P15', null, null, [], $none],
     'username with capitals' => ['P20', 'Clerk.One', ra_person($F('130')), [], $open],
     'username in e-mail form' => ['P20', 'a.b@site.org', ra_person($F('130')), [], $open],
     'username with accents' => ['P20', 'ngué_é', ra_person($F('130')), [], $open],
@@ -103,7 +104,7 @@ $PEOPLE += [
 
 REDCap::$admins = ['admin']; REDCap::$designers = ['designer'];
 foreach ($PEOPLE as $kind => list($P, $user, $rights, $opt, $want)) {
-    $row = $BAD + ['redcap_data_access_group' => $opt['dag'] ?? 'north'];
+    $row = $BAD + ['redcap_data_access_group' => $opt['dag'] ?? (($opt['group'] ?? 7) === 8 ? 'south' : 'north')];
     $mk = function () use ($DICT, $row, $user, $rights, $opt) {
         $m = ra_mod($DICT, ['1' => [351 => $row]], $user, $rights);
         REDCap::$rightsThrows = !empty($opt['throws']); REDCap::$rightsByPid = !empty($opt['byPid']);
@@ -112,20 +113,23 @@ foreach ($PEOPLE as $kind => list($P, $user, $rights, $opt, $want)) {
     $g = $opt['group'] ?? null;
     $m = $mk();
     $p = ra_page($m, 'visit', '1', 'form', 351, 1, $g);
-    $can = $want === $open;
+    $can = $want === $open; $off = $want === $none;
     ra_check("$kind: saved values of the other form in the page source", $P, 'page', $can ? [SECRET_DATE, SECRET_TEXT, SECRET_NUM] : [], $secrets($p['html']));
-    ra_check("$kind: the rule across forms is " . ($can ? 'checked live' : 'left unchecked'), $P, 'page', !$can, !empty(ra_rule($p, 'x_date')['deferred']));
+    if ($off) ra_check("$kind: the page is sent no rule", $P, 'page', [], $p['cfg']['rules'] ?? []);
+    else foreach (['x_date' => 'compared with what is typed', 'x_gate' => 'compared with a fixed value, in "when"', 'x_vgate' => 'compared with a field of this form, in "when"', 'x_third' => 'compared with a third form'] as $f => $how)
+        ra_check("$kind: the rule across forms, $how, is " . ($can ? 'checked live' : 'left to the save'), $P, 'page', !$can, !empty(ra_rule($p, $f)['deferred']));
     $els = $ELS;
     if (!empty($opt['locked']) || !empty($opt['visitRO'])) foreach ($els as &$e) { $e += [2 => 'text', 3 => 'input', 4 => false]; $e[5] = true; } unset($e);
     $dom = ra_dom($p['cfg'], $els, [['set' => ['high' => '9']]], true);
     $inv = array_keys(array_filter($dom[0]['fields'], function ($d) { return $d['invalid'] === 'true'; })); sort($inv);
-    ra_check("$kind: fields the page marks", $P, 'page', $can ? $ALL : ['high', 'x_gate'], $inv);   // x_third compares two other forms, one barred: no verdict (ASSERT-1)
-    ra_check("$kind: Save held by the broken rule on this form", $P, 'save', empty($opt['locked']) && empty($opt['visitRO']), $dom[0]['saveHeld']);
+    ra_check("$kind: fields the page marks", $P, 'page', $can ? $ALL : ($off ? [] : ['high']), $inv);   // a barred form: no verdict, also where the field is compared with a fixed value (ASSERT-2)
+    ra_check("$kind: Save held by the broken rule on this form", $P, 'save', empty($opt['locked']) && empty($opt['visitRO']) && !$off, $dom[0]['saveHeld']);
     ra_check("$kind: Save free once only the rules across forms are broken", $P, 'save', false, $dom[1]['saveHeld']);
     ra_check("$kind: a value of the other form in a message", $P, 'page', [], $secrets(json_encode($dom)));
-    if (!$can) {
+    if ($want === $shut) {
         // The docs (USER_GUIDE, "Deferred means detection"): the check is left to the audit. Does the person learn that?
-        ra_check("$kind: the page says the check is left to the save", $P, 'page', true, strpos((string) $dom[0]['fields']['x_date']['msg'], 'hidden') === false && ra_text($dom[0]['fields']['x_date']['msg']) !== '');
+        $told = array_keys(array_filter($dom[0]['fields'], function ($d) { return strpos((string) ra_text($d['msg']), 'checked after the record is saved') !== false; })); sort($told);
+        ra_check("$kind: the page says which checks are left to the save", $P, 'page', ['x_date', 'x_gate', 'x_text', 'x_third', 'x_vgate'], $told);
     }
     $m = $mk();
     list($ai, $au, $al) = ra_save($m, 'visit', '1', 351, 1, null, $g);

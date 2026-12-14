@@ -74,7 +74,8 @@ foreach (ra_doms($jobs) as $k => $st) {
     if ($read !== null) ra_check("$k: the saved value of the other entry in the page source", $P, $surface, $bar === false && $read !== '14' || $bar === false, $bar === false ? ($inPage || $read !== null && strpos(json_encode($rule), $read) !== false) : $inPage);
     if ($bad !== null) ra_check("$k: the page's verdict", $P, $surface, $bar === false ? ($bad ? 'true' : 'false') : null, $f['invalid']);
     ra_check("$k: never held (another entry is a snapshot)", $P, 'save', false, $st[0]['saveHeld']);
-    if ($bar !== false && $bar !== 'survey') ra_check("$k: the person is told it is left to the save", $P, 'page', true, strpos((string) ra_text($f['msg']), 'checked after the record is saved') !== false, (string) ra_text($f['msg']));
+    if ($bar === 'throws') ra_check("$k: the page is sent no rule (its notice says that no check runs)", $P, 'page', null, $rule);
+    if ($bar === true) ra_check("$k: the person is told it is left to the save", $P, 'page', true, strpos((string) ra_text($f['msg']), 'checked after the record is saved') !== false, (string) ra_text($f['msg']));
     if ($bar === 'survey') ra_check("$k: no field or event name shown to a respondent", $P, 'survey', false, (bool) preg_match('/arm_1|base_w|instance/', (string) $f['msg']));
 }
 // the yes/no channel of RT-S1, over events: [w] of the first event is the clerk's, [base_w] is barred

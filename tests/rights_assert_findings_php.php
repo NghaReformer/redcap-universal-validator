@@ -1,9 +1,8 @@
 <?php
 /**
  * rights_assert_findings_php.php - one block per finding of the @UVASSERT report, each
- * with its control. A block fails while the defect is there. ASSERT-2 and ASSERT-6 are
- * open questions: the guide promises what the module does, so their blocks hold that
- * behaviour, and a change of either answer has to change its block and the guide.
+ * with its control. A block fails while the defect is there. ASSERT-2 and ASSERT-6 were
+ * questions about what the guide promised; the user decided both on 2026-12-14.
  *
  *   php tests/rights_assert_findings_php.php
  */
@@ -25,8 +24,11 @@ foreach (['1', '2'] as $arm) {
     $m = ra_mod(ra_dict($spec), ['1' => [351 => ['record_id' => '1', 'arm' => $arm, 'h' => 'x']]], 'clerk', $clerk);
     $saw[] = ra_text($says($m)['fields']['h']['msg']);
 }
-// Open question: the README, the guide and EVENT-INSTANCE-REFERENCES.md say that such a comparison is settled on the server and sent as true or false.
-ra_check('ASSERT-2, as documented: a clerk who may not open the form sees whether a comparison with a fixed value holds', 'P11', 'page', 2, count(array_unique($saw)), json_encode($saw, JSON_UNESCAPED_UNICODE));
+ra_check('ASSERT-2: a clerk who may not open the form does not see whether a comparison with a fixed value holds', 'P11', 'page', 1, count(array_unique($saw)), json_encode($saw, JSON_UNESCAPED_UNICODE));
+ra_check('ASSERT-2: the clerk reads that the check is made after the save', 'P11', 'page', true, strpos((string) $saw[0], 'checked after the record is saved') !== false, (string) $saw[0]);
+ra_check('ASSERT-2 control: the audit logs the broken rule', 'P11', 'audit', [['h'], []], array_map(function ($arm) use ($spec, $clerk) {
+    return ra_fields(ra_save(ra_mod(ra_dict($spec), ['1' => [351 => ['record_id' => '1', 'arm' => $arm, 'h' => 'x']]], 'clerk', $clerk), 'visit')[0]);
+}, ['1', '2']));
 
 // ---- ASSERT-3: the check is left to the save, and nobody says so ---------------------------------
 $spec = ['low' => ['barred', '', 'integer'], 'h' => ['visit', $J(['assert' => '[h]>=[low]', 'message' => 'Too low', 'blockSave' => 'hard']), 'integer']];
