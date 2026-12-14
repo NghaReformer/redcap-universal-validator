@@ -47,6 +47,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** pid => field => branchingOf() answer, from a dictionary that was read. */
     private $branchingCache = [];
+    /** pid => field => hideTagsOf() answer, from a dictionary that was read. */
+    private $hideTagsCache = [];
 
     /** Per-request HMAC key cache: false = unresolved, null = unavailable. */
     private $hmacKey = false;
@@ -4193,6 +4195,10 @@ class UniversalValidator extends AbstractExternalModule
      * A field an action tag hides is not required either, as on the page
      * (hiddenByTag, REQ-2). $meta['page'] is the page the save came from,
      * 'form' or 'survey'; the scan and a save of another form pass none.
+     *
+     * Markup that shows nothing is a blank in a field with the rich text
+     * editor (@RICHTEXT): a space typed there is saved as "<p>&nbsp;</p>"
+     * (isBlankMarkup, REQUIRED-5).
      */
     private function findingsRequired(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
@@ -4202,10 +4208,13 @@ class UniversalValidator extends AbstractExternalModule
             if ($onForm !== null && !isset($onForm[$field])) continue;
             $value = isset($values[$field]) ? $values[$field] : null;
             if (is_array($value)) continue; // non-scalar (checkbox map) — not a required target
-            if ($value !== null && !Logic::isBlank((string) $value)) continue;
-            if ($this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null)) continue;
+            if ($value !== null && !Logic::isBlank((string) $value)
+                && !(strpos((string) $value, '<') !== false && $this->isRichText($project_id, $field) && self::isBlankMarkup($value))) continue;
+            $hidden = $this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null, $values, $resolution);
+            if ($hidden === true) continue;
             $shown = $this->branchingShows($project_id, $field, $values, $resolution);
             if ($shown === false) continue;
+            if (is_string($hidden) && !is_string($shown)) $shown = $hidden;
             if (is_string($shown)) {
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => $shown];
                 continue;
@@ -4229,15 +4238,31 @@ class UniversalValidator extends AbstractExternalModule
      * field one of the two pages still shows is reported, because somebody
      * can fill it there. @HIDDEN-APP and @HIDDEN-PDF hide nothing on either
      * page. A tag name inside another tag's value is text (maskValues).
+     *
+     * A tag inside REDCap's @IF(...) hides the field only when the condition
+     * picks it, so the condition is read as branching logic is, with the saved
+     * values. Both of its branches used to count, and
+     * @IF([role]='2', @HIDDEN, '') took the field out of the audit and the
+     * scan for every role (REQUIRED-2).
+     *
+     * @return bool|string a sentence when the condition cannot be read and the
+     *         answer depends on it
      */
-    private function hiddenByTag($pid, $field, $page = null)
+    private function hiddenByTag($pid, $field, $page = null, array $values = [], array $resolution = [])
     {
-        $dd = $this->dataDictionary($pid);
-        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
-        if (stripos($ann, '@HIDDEN') === false) return false;
-        if (!preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($ann), $m)) return false;
-        $on = [];
-        foreach ($m[1] as $suffix) $on[strtoupper((string) $suffix)] = true;
+        $tree = $this->hideTagsOf($pid, $field);
+        if ($tree === null) return false;
+        $sure = [];      // the tags that apply
+        $maybe = [];     // those, and the tags of a branch that may apply
+        $why = null;
+        $this->collectHideTags($pid, $field, $tree, $values, $resolution, true, $sure, $maybe, $why);
+        $hidden = $this->tagsHide($pid, $field, $page, $sure);
+        return $why === null || $this->tagsHide($pid, $field, $page, $maybe) === $hidden ? $hidden : $why;
+    }
+
+    /** Whether the tags in $on ('' for @HIDDEN, '-FORM', '-SURVEY' => true) hide $field on $page. See hiddenByTag(). */
+    private function tagsHide($pid, $field, $page, array $on)
+    {
         if (isset($on[''])) return true;
         $form = isset($on['-FORM']);
         $survey = isset($on['-SURVEY']);
@@ -4245,8 +4270,96 @@ class UniversalValidator extends AbstractExternalModule
         if ($page === 'survey') return $survey;
         if ($form && $survey) return true;
         if (!$form) return false;
+        $dd = $this->dataDictionary($pid);
         $instrument = isset($dd[$field]['form_name']) ? (string) $dd[$field]['form_name'] : '';
         return $this->instrumentIsSurvey($pid, $instrument) === false;
+    }
+
+    /**
+     * The tags of $field's annotation that can hide it, or null when it has
+     * none: ['tags' => ['' | '-FORM' | '-SURVEY' => true], 'ifs' => a list of
+     * ['logic' => the condition as redcapLogic() gives it, 'yes' => tree,
+     * 'no' => tree]]. Read once per project and field.
+     */
+    private function hideTagsOf($pid, $field)
+    {
+        $pid = (int) $pid;
+        $field = (string) $field;
+        if (isset($this->hideTagsCache[$pid]) && array_key_exists($field, $this->hideTagsCache[$pid])) {
+            return $this->hideTagsCache[$pid][$field];
+        }
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        $out = stripos($ann, '@HIDDEN') === false ? null : self::hideTagTree($ann);
+        // Only a dictionary that was read is an answer worth keeping.
+        if ($dd) $this->hideTagsCache[$pid][$field] = $out;
+        return $out;
+    }
+
+    /** hideTagsOf() for one text: an annotation, or a branch of an @IF in it. */
+    private static function hideTagTree($text)
+    {
+        $parts = AnnotationRules::ifParts($text);
+        $out = ['tags' => [], 'ifs' => []];
+        preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($parts['rest']), $m);
+        foreach ($m[1] as $suffix) $out['tags'][strtoupper((string) $suffix)] = true;
+        foreach ($parts['ifs'] as $if) {
+            if (stripos($if[1] . ' ' . $if[2], '@HIDDEN') === false) continue;
+            $out['ifs'][] = ['logic' => self::redcapLogic($if[0]), 'yes' => self::hideTagTree($if[1]), 'no' => self::hideTagTree($if[2])];
+        }
+        return $out;
+    }
+
+    /** Add the tags of $tree to $maybe, and those that apply for certain to $sure. $why says why an @IF could not be read. */
+    private function collectHideTags($pid, $field, array $tree, array $values, array $resolution, $certain, array &$sure, array &$maybe, &$why)
+    {
+        $maybe += $tree['tags'];
+        if ($certain) $sure += $tree['tags'];
+        foreach ($tree['ifs'] as $if) {
+            $holds = $this->redcapLogicHolds($pid, $if['logic'], 'the @IF condition of [' . $field . ']', $values, $resolution);
+            if (is_string($holds)) {
+                // a tag of both branches applies whatever the condition says
+                if ($why === null) $why = $holds;
+                $yes = $no = [];
+                $this->collectHideTags($pid, $field, $if['yes'], $values, $resolution, $certain, $yes, $maybe, $why);
+                $this->collectHideTags($pid, $field, $if['no'], $values, $resolution, $certain, $no, $maybe, $why);
+                $sure += array_intersect_key($yes, $no);
+                continue;
+            }
+            $this->collectHideTags($pid, $field, $if[$holds ? 'yes' : 'no'], $values, $resolution, $certain, $sure, $maybe, $why);
+        }
+    }
+
+    /** The conditions of every @IF in a hideTagsOf() tree, as redcapLogic() gives them. */
+    private static function hideTagLogic(array $tree)
+    {
+        $out = [];
+        foreach ($tree['ifs'] as $if) {
+            $out[] = $if['logic'];
+            foreach (array_merge(self::hideTagLogic($if['yes']), self::hideTagLogic($if['no'])) as $more) $out[] = $more;
+        }
+        return $out;
+    }
+
+    /** Whether $field has REDCap's rich text editor (@RICHTEXT). */
+    private function isRichText($pid, $field)
+    {
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        return stripos($ann, '@RICHTEXT') !== false && preg_match('/@RICHTEXT(?![\w-])/i', AnnotationRules::maskValues($ann)) === 1;
+    }
+
+    /**
+     * Whether markup shows nothing: no text, no picture, film, sound, frame,
+     * table or rule. Twin of QRID_isBlankMarkup (js/engine.js).
+     */
+    private static function isBlankMarkup($html)
+    {
+        $html = (string) $html;
+        if (preg_match('/<(img|video|audio|iframe|object|embed|svg|table|hr|input)\b/i', $html)) return false;
+        $text = preg_replace(['/<!--[\s\S]*?-->/', '/<\/?[a-z][^>]*>/i'], '', $html);
+        if ($text === null) return false;
+        return Logic::isBlank((string) preg_replace('/&(nbsp|ensp|emsp|thinsp|zwnj|zwj|shy|#160|#xa0|#8203|#x200b|#65279|#xfeff);/i', ' ', $text));
     }
 
     /**
@@ -4278,15 +4391,23 @@ class UniversalValidator extends AbstractExternalModule
     private function branchingShows($project_id, $field, array $values, array $resolution)
     {
         $b = $this->branchingOf($project_id, $field);
-        if ($b === null) return true;
-        $name = '[' . $field . ']';
+        return $b === null ? true : $this->redcapLogicHolds($project_id, $b, 'the branching logic of [' . $field . ']', $values, $resolution);
+    }
+
+    /**
+     * branchingShows() for any condition REDCap evaluates itself: $b as
+     * redcapLogic() gives it, $name what the sentence calls it. The @IF
+     * condition of an action tag is read here too (hiddenByTag).
+     */
+    private function redcapLogicHolds($project_id, array $b, $name, array $values, array $resolution)
+    {
         if (!is_array($b['ast'])) {
-            return 'the branching logic of ' . $name . ' ' . $b['error']
+            return $name . ' ' . $b['error']
                  . ' The module cannot tell whether REDCap shows the field, so the requirement is not checked here.';
         }
         foreach (Logic::referencedFields($b['ast']) as $ref) {
             $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
-            if ($state !== 'ok') return 'the branching logic of ' . $name . ' ' . self::resolutionProblem($state, $ref[0]);
+            if ($state !== 'ok') return $name . ' ' . self::resolutionProblem($state, $ref[0]);
         }
         $numbers = $this->conditionNumbers($project_id);
         $first = null;
@@ -4294,7 +4415,7 @@ class UniversalValidator extends AbstractExternalModule
             $shown = Logic::evaluate($b['ast'], $values, $reading[0], $reading[1], $numbers);
             if ($first === null) { $first = $shown; continue; }
             if ($shown !== $first) {
-                return 'the branching logic of ' . $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
+                return $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
                      . 'differs only by letter case, and REDCap may read that differently from the module. The module cannot '
                      . 'tell whether REDCap shows the field, so the requirement is not checked here.';
             }
@@ -4327,16 +4448,19 @@ class UniversalValidator extends AbstractExternalModule
         }
         $dd = $this->dataDictionary($pid);
         $text = ($dd && isset($dd[$field]['branching_logic'])) ? trim((string) $dd[$field]['branching_logic']) : '';
-        $out = null;
-        if ($text !== '') {
-            $p = Logic::parse($text);
-            $out = empty($p['ok'])
-                ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
-                : ['text' => $text, 'ast' => $p['ast']];
-        }
+        $out = $text === '' ? null : self::redcapLogic($text);
         // Only a dictionary that was read is an answer worth keeping.
         if ($dd) $this->branchingCache[$pid][$field] = $out;
         return $out;
+    }
+
+    /** A condition REDCap evaluates itself, parsed in the condition dialect; the shape branchingOf() gives. */
+    private static function redcapLogic($text)
+    {
+        $p = Logic::parse($text);
+        return empty($p['ok'])
+            ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
+            : ['text' => $text, 'ast' => $p['ast']];
     }
 
     /**
@@ -4344,7 +4468,9 @@ class UniversalValidator extends AbstractExternalModule
      * for the audit's and the scan's read sets, and of both fields of a
      * @UVCONFIRM pair, whose "missing" judges a blank second entry as
      * @UVREQUIRED judges a blank (findingsConfirm). Other modes judge a
-     * value, and a hidden field has none once REDCap erased it.
+     * value, and a hidden field has none once REDCap erased it. The @IF
+     * conditions that decide whether a tag hides a required field are read
+     * with them (hiddenByTag).
      *
      * @return string[]
      */
@@ -4356,9 +4482,13 @@ class UniversalValidator extends AbstractExternalModule
         if ($mode === 'confirm' && ($of = self::confirmOfOf($r)) !== null) $fields[] = $of;
         $out = [];
         foreach ($fields as $f) {
-            $b = $this->branchingOf($pid, $f);
-            if ($b === null || !is_array($b['ast'])) continue;
-            foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            $logic = [$this->branchingOf($pid, $f)];
+            $tree = $mode === 'required' ? $this->hideTagsOf($pid, $f) : null;
+            if ($tree !== null) $logic = array_merge($logic, self::hideTagLogic($tree));
+            foreach ($logic as $b) {
+                if ($b === null || !is_array($b['ast'])) continue;
+                foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            }
         }
         return array_keys($out);
     }
@@ -15323,7 +15453,7 @@ class UniversalValidator extends AbstractExternalModule
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
         'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
-        'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
+        'conditionNumbersCache', 'branchingCache', 'hideTagsCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
