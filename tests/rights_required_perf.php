@@ -1,10 +1,10 @@
 <?php
 /**
- * rights_required_perf_php.php - time of the page build, the save audit and the
+ * rights_required_perf.php - time of the page build, the save audit and the
  * scan of @UVREQUIRED by number of fields (tag test 2026-12-12).
  * Uses the stubs of tests/rights_required_php.php. getData() is a stub, so a
  * time here is the module's own work; "reads" counts the calls it makes.
- * Run:  php tests/rights_required_perf_php.php [--csv=<file>]
+ * Run:  php tests/rights_required_perf.php [--csv=<file>]
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $src = file_get_contents(__DIR__ . '/rights_required_php.php');

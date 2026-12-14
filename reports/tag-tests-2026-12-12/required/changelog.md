@@ -42,4 +42,4 @@ For `CHANGELOG.md`. Written by the `@UVREQUIRED` session; the coordinating sessi
 - New in CI: `tests/rights_required_js.cjs`, `rights_required_php.php` (also with `UV_RIGHTS=lists`),
   `rights_required_config_php.php`, `rights_required_settings_php.php`, `rights_required_events_php.php` and
   `rights_required_shared_php.php`.
-- Run by hand: `tests/rights_required_browser.py` (a real Chromium) and `tests/rights_required_perf_php.php`.
+- Run by hand: `tests/rights_required_browser.py` (a real Chromium) and `tests/rights_required_perf.php`.
