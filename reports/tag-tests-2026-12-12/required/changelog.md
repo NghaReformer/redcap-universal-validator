@@ -16,7 +16,9 @@ For `CHANGELOG.md`. Written by the `@UVREQUIRED` session; the coordinating sessi
   the module took one nobody had touched for a read-only field.
 - **`@UVREQUIRED`: large forms (REQUIRED-6).** A click on a condition many required fields share, a save and the start of
   the form read every row first and write after. Before, the browser worked out the styles of the form again for every
-  field: 501 times for one click with 500 fields, now once.
+  field: 501 times for one click with 500 fields, now once. The names of the page are read once when the form opens and once
+  at a save, for every tag. In Chromium one click went from 97 to 44 ms with 500 fields; with 2,000, a save with every field
+  blank went from 1.1 seconds to 33 ms and the start of the form from 2.2 seconds to 89 ms.
 - **`@UVREQUIRED`: an embedded field (`{field}` in a label) shows its notice when the form opens (REQUIRED-17).** It came
   with the first change on the form.
 - **`@UVREQUIRED`: screen readers.** The buttons of a radio, yes/no or true/false field name the notice (REQUIRED-9). A

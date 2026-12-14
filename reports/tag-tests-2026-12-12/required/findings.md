@@ -3,7 +3,7 @@
 17 findings. Each was run twice, the second time in a new process. "Scratch copy" means a copy of the module outside the
 repository, changed to prove a cause. Line numbers are those of a3209a7.
 
-- Real Chromium runs: 2026-12-12 22:42 and 23:27, 2026-12-13 05:56 and 07:08.
+- Real Chromium runs: 2026-12-12 22:42 and 23:27, 2026-12-13 05:56 and 07:08, 2026-12-14 05:53 to 06:15.
 - Live server (REDCap 17.0.6, module 2.6.2, project 171): 2026-12-13, 06:50 to 07:15, as administrator, as a survey
   respondent, and with the test account `uvtag_tester` in five sets of rights.
 
@@ -112,26 +112,31 @@ session, REQUIRED-7 and the sentence of REQUIRED-8 by the `@UVALIDATE` session. 
 - **Cause 1:** each field's `check()` writes its notice, and the next field's `check()` reads `getComputedStyle`
   (`QRID_fieldHidden`, `js/engine.js:2013`). `QRID_onBranching` (`js/engine.js:2041`) was changed to read all rows first.
   The condition's own event and the save (`__qridRecheck`) were not.
-- **Cause 2:** each `getElementsByName` walks the whole page, about five times a field when the rules bind and once a field
-  for each check. This is what grows with the square of the number of fields.
-- **Tests that fail:** `tests/rights_required_js.cjs`, the eight checks on 50, 500 and 2,000 fields.
+- **Cause 2:** each `getElementsByName` walks the whole page: about five times a field when the rules bind, once a field for
+  each check, and twice a field when the save guard asks whether the field is locked (`QRID_fieldLocked`). This is what grows
+  with the square of the number of fields. A save with 2,000 blank fields took about one second, and once
+  20 seconds. Why it was 20 that time was not looked into: the same run after the fix took 21 and 32 ms.
+- **Tests that fail:** `tests/rights_required_js.cjs`, the checks on 50, 500 and 2,000 fields.
 - **Fixed:** the condition's event, the save and the start of the form read every row first and write after
   (`QRID_probeAll`, `QRID_firstCheck`). The names of the page are read once while the rules bind (`QRID_byName`), a pass
-  looks a condition's field up once (`QRID_WHEN.inPass`), and a required field is asked for its value directly. One click
-  with 500 fields makes one style pass. Times after the fix are in `report.md`.
+  looks a condition's field up once (`QRID_WHEN.inPass`), and a required field is asked for its value directly. The save
+  guard reads the names once too (`QRID_namesPass`). One click with 500 fields makes one style pass. Times after the fix are
+  in `perf_after.csv`.
 
-### REQUIRED-7 [Low] [PROVEN] The click on Save is lost when the notice goes away under the mouse
+### REQUIRED-7 [Low] [PROVEN] The click on Save is lost when a script has just filled the last open field
 
 - **Who:** everybody who saves with the mouse at the foot of the form or on a survey page.
-- **Steps:** fill the last open field and press Save within 150 ms of the last key, or let a script write the value
-  without an event. The mouse press leaves the field, the notice goes, the button moves up, and the release lands
+- **Steps:** a script writes the value of the last open field without an event (a scanner, a Today button), and the person
+  presses Save within 0.4 seconds. The press leaves the field, the notice goes, the button moves up, and the release lands
   below it.
 - **Expected:** the form saves.
-- **Actual:** nothing happens and nothing is said. A second click saves.
-- **Cause:** `QRIDRequiredInit` (`js/engine.js:9690`) checks again on `blur` and hides the notice at once;
-  `QRID_DEBOUNCE_MS` (`:1786`) is 150 ms.
-- **Tests that fail:** `tests/rights_required_browser.py`, two checks "the last open field is filled, then one click".
+- **Actual on 2.6.2:** nothing happens and nothing is said. A second click saves.
+- **Corrected 2026-12-14:** this file first said the same of a typed answer. That was wrong. The notice of a typed answer goes
+  6 ms after the first key, so the button stands still when the person presses it. My two checks pressed the old place.
+- **Cause:** `QRIDRequiredInit` checks again on `blur` and hides the notice while the mouse is down.
+- **Test that fails on 2.6.2:** `tests/rights_required_browser.py`, "written by a script ... just before the press".
 - **Fixed:** by the `@UVALIDATE` session for every tag, in 2.7.2: the engine gives the click to the button that moved away.
+  Seen to work for `@UVREQUIRED` in real Chromium.
 
 ### REQUIRED-8 [Low] [PROVEN] A hard rule over another form does not say that it will not hold the save
 
