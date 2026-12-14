@@ -3,6 +3,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $from = dirname(__DIR__);
 $to = '/tmp/uq';
+if (is_dir($to)) passthru('rm -rf ' . escapeshellarg($to));   // "cp -r" would put a second copy inside the first
 mkdir($to);
 foreach (['UniversalValidator.php', 'config.json', 'php', 'js', 'tests/support', 'tests/mysql', 'tests/rights_unique_world.php', 'tests/rights_unique_db.php', 'tests/rights_unique_perf.php', 'tests/rights_unique_probe.php'] as $p) {
     if (!file_exists("$from/$p")) continue;
