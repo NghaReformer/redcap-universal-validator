@@ -118,7 +118,7 @@ Each field shows a visible error and checks nothing:
 |---|---|---|
 | G1 | On XE-1, save `uw_uniq_dmy` = 15-03-2026 | Saved; stored value is 2026-03-15 |
 | G2 | On XE-2, type 15-03-2026 in `uw_uniq_dmy` and leave the field | "This value is already recorded (record XE-1)." Before this release the answer was "Not used before." |
-| G3 | On XE-2, type 16-03-2026 | "Not used before." |
+| G3 | On XE-2, type 16-03-2026 | "No other record holds this value." |
 
 ## Section H: clock margin, stored dates in conditions, time zones
 

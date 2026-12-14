@@ -26,7 +26,7 @@
  *      records, one that answers nothing, one that pages strangers, and
  *      without the data table. Every answer must be the one an oracle gives
  *      that reads the records one by one.
- *   5. The endpoints' limits (1024 bytes, 8 values), "max" at its edges,
+ *   5. The endpoints' limits (65,535 bytes a value, 8 values), "max" at its edges,
  *      a "with" naming the record ID field (LKE-5), and what a count reads
  *      among 3,000 holders.
  *
@@ -395,8 +395,10 @@ namespace {
     // 2. Hostile values: the trim and the key
     // ============================================================================
     // The trim, written out again from its contract (space, tab, CR, LF, NUL,
-    // vertical tab and U+00A0 off each end, a no-break space only whole).
+    // vertical tab and U+00A0 off each end, a no-break space only whole; a
+    // line break inside, CR LF or CR, is one LF).
     $refTrim = function ($s) {
+        $s = implode("\n", preg_split("/\r\n|\r/", $s));
         $sp = [' ' => 1, "\t" => 1, "\r" => 1, "\n" => 1, "\0" => 1, "\x0B" => 1];
         $i = 0;
         $len = strlen($s);
@@ -883,23 +885,31 @@ namespace {
         $DB = [];
         foreach (['1', '2', '3'] as $id) $DB[$id] = ['group' => 0, 'vals' => ['ua' => 'S', 'uc' => 'S', 'uk' => 'S', 'ul' => 'S']];
         $toData();
-        // 1024 bytes is the longest value, counted in bytes, not characters.
-        foreach ([str_repeat('a', 1024), str_repeat("\xC3\xA9", 512), str_repeat("\xE6\x97\xA5", 341) . 'a', str_repeat("\xF0\x9F\x98\x80", 256),
-                  str_repeat(' ', 1024)] as $v) {
+        // 65,535 bytes is the longest value, what REDCap saves in a field,
+        // counted in bytes, not characters. It was 1,024 (UNIQUE-6).
+        $top = UniversalValidator::LOOKUP_VALUE_MAX;
+        foreach ([str_repeat('a', 1025), str_repeat('a', $top), str_repeat("\xC3\xA9", 32767) . 'a', str_repeat("\xE6\x97\xA5", 21845),
+                  str_repeat("\xF0\x9F\x98\x80", 16383) . 'abc', str_repeat(' ', $top)] as $v) {
             $r1 = $u('ua', ['ua' => $v], '9', false, $mode);
             $r2 = $x('xa', ['xa' => $v], '9', $mode);
             $blank = trim($v) === '';
-            check("[$mode] a value of exactly 1024 bytes (" . mb_strlen($v, 'UTF-8') . ' characters) is looked up (got ' . json_encode([$r1, $r2]) . ')',
+            check("[$mode] a value of " . strlen($v) . ' bytes (' . mb_strlen($v, 'UTF-8') . ' characters) is looked up (got ' . json_encode([$r1, $r2]) . ')',
                 ($r1['used'] ?? null) === false && ($blank ? $r2 === ['error' => 'nothing to look up'] : ($r2['state'] ?? null) === 'not-found'));
         }
-        foreach ([str_repeat('a', 1025), str_repeat("\xC3\xA9", 512) . 'a', str_repeat("\xF0\x9F\x98\x80", 256) . 'a', str_repeat(' ', 1025)] as $v) {
+        $why = UniversalValidator::TOO_LONG_WHY;
+        foreach ([str_repeat('a', $top + 1), str_repeat("\xC3\xA9", 32768), str_repeat("\xF0\x9F\x98\x80", 16384), str_repeat(' ', $top + 1)] as $v) {
             $r1 = $u('ua', ['ua' => $v], '9', false, $mode);
             $r2 = $x('xa', ['xa' => $v], '9', $mode);
-            check("[$mode] a value of 1025 bytes is refused as too long, whatever its characters (got " . json_encode([$r1, $r2]) . ')',
-                $r1 === ['error' => 'value too long'] && $r2 === ['error' => 'value too long']);
+            check("[$mode] a value of " . strlen($v) . ' bytes is refused as too long, whatever its characters, and the person is told why (got ' . json_encode([$r1, $r2]) . ')',
+                $r1 === ['error' => 'value too long', 'why' => $why] && ($r2['state'] ?? null) === 'unknown' && ($r2['why'] ?? null) === $why);
         }
-        $r = $u('ud', ['ud' => 'S', 'site' => str_repeat('s', 1025)], '9', false, $mode);
-        check("[$mode] a \"with\" value over 1024 bytes is refused as well (got " . json_encode($r) . ')', $r === ['error' => 'value too long']);
+        $r = $u('ud', ['ud' => 'S', 'site' => str_repeat('s', $top + 1)], '9', false, $mode);
+        check("[$mode] a \"with\" value over that is refused as well (got " . json_encode($r) . ')', $r === ['error' => 'value too long', 'why' => $why]);
+        $much = ['ua' => 'S'];
+        for ($i = 1; $i <= 7; $i++) $much['f' . $i] = str_repeat('x', $top);
+        $r = [$u('ua', $much, '9', false, $mode), $u('ua', $much + ['f8' => 'x'], '9', false, $mode)];
+        check("[$mode] a lookup with seven of them is answered, and one with nine values is not (got " . json_encode($r) . ')',
+            ($r[0]['used'] ?? null) === true && $r[1] === ['error' => 'too many values']);
         $eight = ['ua' => 'S'];
         for ($i = 1; $i <= 7; $i++) $eight['f' . $i] = 'x';
         $r = $u('ua', $eight, '9', false, $mode);

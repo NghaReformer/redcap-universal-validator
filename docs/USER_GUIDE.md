@@ -1329,8 +1329,8 @@ in the Configure dialog) checks the value against every other record when it is
 entered or changed, with optional composite keys (`with`), project/DAG/event
 scopes, and a real save block. When the check cannot be made, staff see "Could
 not check" with the reason, and the save goes through; the limit on lookups
-(120 values a minute that the session has not asked about before) is no
-exception. The live check is advisory: an answer is as old as the check that
+(120 values a minute that the session has not asked about before and the
+record does not hold) is no exception. The live check is advisory: an answer is as old as the check that
 gave it. Save never asks the server; it goes by the answer the page has. Only a
 lookup already on its way holds the save, with no dialog, for at most 1.5
 seconds, and the save goes on by itself; nobody is asked to wait and save again.

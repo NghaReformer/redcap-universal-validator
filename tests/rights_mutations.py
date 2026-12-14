@@ -88,9 +88,9 @@ MUTATIONS = [
     ('the export is not asked where there is no table', LL, "return $rd['dag'] === $mine ? '' : $other;", "return '';", SCOPE),
     ('the group of a record is read for each lookup', LL, "if (!isset($this->groupRefusals[$k])) $this", "$this", SCOPE),
     ('a new record whose id another group took is refused', LL,
-     "return ($why !== null && self::drawnAsNew($payload)) ? [$group, null, null] : [$group, $record, $why];", "return [$group, $record, $why];", SCOPE),
+     "        if (self::drawnAsNew($payload)) return [$group, null, null];\n", '', SCOPE),
     ('a page that is not new asks without its record', LL,
-     "($why !== null && self::drawnAsNew($payload)) ? [$group, null, null]", "($why !== null) ? [$group, null, null]", SCOPE),
+     "if (self::drawnAsNew($payload)) return [$group, null, null];", 'return [$group, null, null];', SCOPE),
     ('the branch of a rule is chosen before the refusal', LL,
      "                if ($why !== null) {\n                    return ['error' => $why === self::RIGHTS_UNREAD_WHY",
      "                if ($why !== null && $this->uniqueRuleFor($this->getRules($project_id, [$field]), $field, $project_id, $record, $event_id, $instrument, $repeat_instance, true, $live, $limitedBranch, 'form') === null) return ['error' => $refused];\n"

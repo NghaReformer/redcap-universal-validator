@@ -318,30 +318,33 @@ function one(value, extra, cfgExtra) {
   check('save: an older "not found" still blocks, and Save asks nothing', !saved(env) && t.stub.calls.length === 1);
   clockShift += 20 * 60000;
   check('save: twenty minutes on, the same', !saved(env) && t.stub.calls.length === 1);
-  // Leaving the field again does not ask either: nothing on the page changed.
+  // Leaving the field asks again behind an answer this old (UNIQUE-3): the
+  // value may have been saved since. The answer stands until the new one lands.
   t.spec.fire('blur');
-  check('blur with the same value asks nothing', t.stub.calls.length === 1);
+  check('blur with an old answer asks again', t.stub.calls.length === 2 && /not saved/.test(msg.innerHTML));
+  t.spec.fire('blur');
+  check('blur with a fresh answer asks nothing', t.stub.calls.length === 2);
   t.stub.next = { state: 'found', record: null };
   t.spec.value = 'SP-1B'; t.spec.fire('input'); t.spec.fire('change');
-  check('save: a changed value is asked, and "found" lets the save through', saved(env) && t.stub.calls.length === 2
+  check('save: a changed value is asked, and "found" lets the save through', saved(env) && t.stub.calls.length === 3
     && /Found/.test(msg.innerHTML));
   clockShift += 31000;
-  check('save: an older "found" is not asked again', saved(env) && t.stub.calls.length === 2);
+  check('save: an older "found" is not asked again', saved(env) && t.stub.calls.length === 3);
   t.spec.value = 'SP-1C'; t.spec.fire('input'); t.spec.fire('change');
   t.stub.next = { state: 'not-found' };
   for (const v of ['S', 'SP', 'SP-', 'SP-2']) { t.spec.value = v; t.spec.fire('input'); }
   check('typing: the verdict is cleared at once', msg.style.display === 'none' && t.spec.getAttribute('aria-invalid') === null);
   flush();
-  check('typing: no request per keystroke, even after the pause', t.stub.calls.length === 3);
+  check('typing: no request per keystroke, even after the pause', t.stub.calls.length === 4);
   t.stub.next = { state: 'found', record: null };
   t.spec.fire('change');
-  check('change: one request with the finished value', t.stub.calls.length === 4 && t.stub.calls[3].payload.values.spec === 'SP-2');
+  check('change: one request with the finished value', t.stub.calls.length === 5 && t.stub.calls[4].payload.values.spec === 'SP-2');
   flush();
-  check('the registry echo of the same change asks nothing more', t.stub.calls.length === 4);
+  check('the registry echo of the same change asks nothing more', t.stub.calls.length === 5);
   t.spec.value = 'SP-3'; t.spec.fire('input');
   t.stub.next = { state: 'not-found' };
   t.spec.fire('blur');
-  check('blur asks too', t.stub.calls.length === 5 && /not saved/.test(msg.innerHTML));
+  check('blur asks too', t.stub.calls.length === 6 && /not saved/.test(msg.innerHTML));
 }
 {
   // Typed, then Save at once: the click's blur is the first moment anyone asks.

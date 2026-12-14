@@ -2201,7 +2201,7 @@ namespace {
     check('ajax: record id shown inside the user\'s DAG', $r['used'] === true && $r['record'] === '2');
     \REDCap::$groupNames = [];
     // payload hygiene
-    check('ajax: overlong value refused', isset(ajaxCall($m, ['field' => 'pid', 'values' => ['pid' => str_repeat('x', 1200)]])['error']));
+    check('ajax: overlong value refused', isset(ajaxCall($m, ['field' => 'pid', 'values' => ['pid' => str_repeat('x', 65536)]])['error']));
     check('ajax: bad field name refused', isset(ajaxCall($m, ['field' => 'pid; DROP', 'values' => []])['error']));
     check('ajax: unknown action refused', isset($m->redcap_module_ajax('other', [], 149, '3', 'uf', 351, 1, null, null, null, '', '', 'u', null)['error']));
 

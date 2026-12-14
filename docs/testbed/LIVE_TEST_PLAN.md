@@ -131,7 +131,7 @@ On Record B, Modes Test:
    tab out → *"checking…"* then the custom message naming **Record A's id**;
    Save blocked. Console must show no errors; the Network tab shows one
    module-AJAX POST (CSRF token present).
-2. **Free value.** Type `UNIQ-2002` → green *"Not used before."*; save allowed.
+2. **Free value.** Type `UNIQ-2002` → green *"No other record holds this value."*; save allowed.
    Retype the same value → **no second network request** (answer cache).
 3. **Self-match.** Reopen Record A: its own `umt_pid` = `UNIQ-1001` must show
    green (a record never collides with itself).

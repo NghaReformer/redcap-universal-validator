@@ -119,7 +119,7 @@ const GOOD = { start: '2024-01-01', end: '2024-01-05', pid: 'FREE-1', spec: 'SP-
 for (const [what, extra] of [['no "quietOk"', {}], ['"quietOk": false', { quietOk: false }], ['"quietOk": "yes" (not true)', { quietOk: 'yes' }]]) {
   const env = boot(GOOD, extra);
   check(what + ': a passing constraint says OK', /OK\./.test(env.seen('end')), env.seen('end'));
-  check(what + ': a free value says "Not used before"', /Not used before/.test(env.seen('pid')), env.seen('pid'));
+  check(what + ': a free value says that no other record holds it', /No other record holds this value/.test(env.seen('pid')), env.seen('pid'));
 }
 // ---- quiet mode ------------------------------------------------------------------------
 {

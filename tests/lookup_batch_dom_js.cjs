@@ -154,7 +154,7 @@ function boot(fields, stub, readyState) {
     && c.payload.items.map((it) => it.payload.field).join(',') === 'a,b,s,t'
     && c.payload.items[1].payload.values.b === 'USED-2', c.payload.items);
   check('1 each field shows its own answer',
-    /Not used before/.test(env.msg('a')) && /already recorded/.test(env.msg('b'))
+    /No other record holds this value/.test(env.msg('a')) && /already recorded/.test(env.msg('b'))
     && /Found/.test(env.msg('s')) && /not/i.test(env.msg('t')) && !/Found/.test(env.msg('t')),
     [env.msg('a'), env.msg('b'), env.msg('s'), env.msg('t')]);
   // After the start a field asks alone.
@@ -180,7 +180,7 @@ function boot(fields, stub, readyState) {
   const env = boot([['a', 'FREE-1', 'unique'], ['b', 'USED-2', 'unique'], ['s', 'SP-1', 'exists']], stub);
   check('3 the item with no answer says it could not be checked, and is not asked again',
     /Could not check/.test(env.msg('b')) && stub.calls.length === 1, env.msg('b'));
-  check('3 the other fields show their answers', /Not used before/.test(env.msg('a')) && /Found/.test(env.msg('s')));
+  check('3 the other fields show their answers', /No other record holds this value/.test(env.msg('a')) && /Found/.test(env.msg('s')));
 }
 // ---- 4) a server that does not know the action ---------------------------------------
 for (const [what, batch] of [
@@ -193,7 +193,7 @@ for (const [what, batch] of [
   check('4 ' + what + ': each field is asked again alone',
     stub.calls.map((c) => c.action).join(',') === BATCH + ',unique-check,unique-check,exists-check', stub.calls.map((c) => c.action));
   check('4 ' + what + ': and shows its answer',
-    /Not used before/.test(env.msg('a')) && /already recorded/.test(env.msg('b')) && /Found/.test(env.msg('s')));
+    /No other record holds this value/.test(env.msg('a')) && /already recorded/.test(env.msg('b')) && /Found/.test(env.msg('s')));
 }
 // ---- 5) more lookups than one batch carries ------------------------------------------
 {
@@ -204,7 +204,7 @@ for (const [what, batch] of [
   check('5 45 lookups: a batch of 40 and a batch of 5',
     stub.calls.length === 2 && stub.calls[0].payload.items.length === 40 && stub.calls[1].payload.items.length === 5,
     stub.calls.map((c) => c.payload.items && c.payload.items.length));
-  check('5 the last field has its answer', /Not used before/.test(env.msg('u44')));
+  check('5 the last field has its answer', /No other record holds this value/.test(env.msg('u44')));
 }
 // ---- 6) a page still loading ---------------------------------------------------------
 {
@@ -214,7 +214,7 @@ for (const [what, batch] of [
   env.doc.fire('DOMContentLoaded', {});
   check('6 its start asks in one request',
     stub.calls.length === 1 && stub.calls[0].action === BATCH && stub.calls[0].payload.items.length === 2, stub.calls.map((c) => c.action));
-  check('6 and the fields show their answers', /Not used before/.test(env.msg('a')) && /Found/.test(env.msg('s')));
+  check('6 and the fields show their answers', /No other record holds this value/.test(env.msg('a')) && /Found/.test(env.msg('s')));
   env.els.a.value = 'FREE-9'; env.els.a.fire('input'); env.els.a.fire('change');
   check('6 a field left later asks alone', stub.calls.length === 2 && stub.calls[1].action === 'unique-check');
 }
