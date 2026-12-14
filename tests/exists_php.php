@@ -82,12 +82,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] + ['group_id' => \REDCap::$group] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     /**
      * getData honours project_id, records, events and a simple filterLogic
      * ("[f] = 'v' and ..."). $narrowLies makes a FILTERED read wrongly come back
@@ -98,6 +99,7 @@ namespace {
         public static $data = [];
         public static $dictionary = [];
         public static $rights = [];
+        public static $group = null;         // the group of the person asking, in their own rights as in REDCap
         public static $events = [351 => 'enrolment_arm_1', 352 => 'visit_arm_1'];
         public static $groups = [7 => 'north', 8 => 'south'];
         public static $calls = [];
@@ -182,7 +184,7 @@ namespace {
         }
         public static function getEventNames($unique = false, $assoc = false, $id = null) { return self::$events; }
         public static function getUserRights($u = null) { return self::$rights; }
-        public static function getGroupNames($unique = false, $g = null) { return isset(self::$groups[$g]) ? self::$groups[$g] : ''; }
+        public static function getGroupNames($unique = false, $g = null) { return $g === null ? self::$groups : (isset(self::$groups[$g]) ? self::$groups[$g] : ''); }
         public static function getRecordIdField() { return 'record_id'; }
     }
 
@@ -289,6 +291,7 @@ namespace {
         \REDCap::$dictionary = $dict === null ? $DICT : $dict;
         \REDCap::$data = $DATA;
         \REDCap::$rights = $rights === null ? $FULL : $rights;
+        \REDCap::$group = null;
         \REDCap::reset();
         return $m;
     }
@@ -312,6 +315,7 @@ namespace {
     }
     /** Staff call: signed in as $GLOBALS['__TEST_USER'], on the result form of $record. */
     function ask($m, $field, array $values, $record = '1', $group = null, $event = 351) {
+        \REDCap::$group = $group;
         return $m->redcap_module_ajax('exists-check', ['field' => $field, 'values' => $values],
             149, $record, 'result', $event, 1, null, null, null, '', '', $GLOBALS['__TEST_USER'], $group);
     }
@@ -785,6 +789,7 @@ namespace {
     // ---- 7) review fixes (2.3.0) --------------------------------------------------------
     /** Any live call, with an optional "cond" part. */
     $call = function ($m, $action, $field, array $values, array $extra = [], $record = '1', $group = null, $user = 'nurse', $hash = null) {
+        \REDCap::$group = $group;
         return $m->redcap_module_ajax($action, ['field' => $field, 'values' => $values] + $extra,
             149, $record, 'result', 351, 1, $hash, null, null, '', '', $user, $group);
     };

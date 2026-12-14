@@ -49,7 +49,7 @@ $DATA = ['1' => [351 => ['record_id' => '1', 'flag' => '1', 'txt' => 'a', 'num' 
 $r = function ($secret, $main = '1', $other = '1') {
     return ['forms' => ['t_main' => $main, 't_other' => $other, 't_secret' => $secret], 'group_id' => null];
 };
-// person => [options of the page, may open the form that holds "kind"]
+// person => [options of the page, may open the form that holds "kind"; null: their rights cannot be read, so no rule is in the page]
 $WHO = [
     'P1 administrator' => [['user' => 'admin', 'super' => true, 'rights' => null], true],
     'P6 full rights, REDCap before 15.6' => [['user' => 'clerk', 'rights' => $r('1')], true],
@@ -61,7 +61,7 @@ $WHO = [
     'P11 edit survey responses, since 15.6' => [['user' => 'clerk', 'rights' => $r('138', '130', '130')], true],
     'P11 no access, since 15.6' => [['user' => 'clerk', 'rights' => $r('128', '130', '130')], false],
     'P12 a level nobody knows' => [['user' => 'clerk', 'rights' => $r('77')], false],
-    'P15 removed from the project' => [['user' => 'clerk'], false],
+    'P15 removed from the project' => [['user' => 'clerk'], null],
 ];
 $names = function ($p) {
     $x = uvp_rule($p['cfg'], 'it');
@@ -80,6 +80,10 @@ foreach ($TAGS as $tag => $own) {
     $near = $dict($tag, [$rule("[flag]='1'")]);
     foreach ($WHO as $who => list($o, $may)) {
         $want = $may ? ['kind'] : [''];
+        if ($may === null) {
+            foreach ([$far, $two, $near] as $d) check("$tag, $who: no rule in the page", 'no rule', $names(uvp_page(uvp_mod($d, $DATA, $o), 't_main')));
+            continue;
+        }
         check("$tag, $who: one rule", $want, $names(uvp_page(uvp_mod($far, $DATA, $o), 't_main')));
         check("$tag, $who: two branches", [$want, $want], $names(uvp_page(uvp_mod($two, $DATA, $o), 't_main')));
         check("$tag, $who: over this form alone", null, $names(uvp_page(uvp_mod($near, $DATA, $o), 't_main')));

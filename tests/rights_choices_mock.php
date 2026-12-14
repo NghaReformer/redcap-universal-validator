@@ -48,19 +48,20 @@ namespace ExternalModules {
         public function getRights($pid = null) {
             if (!empty($this->p['rightsThrow'])) throw new \RuntimeException('rights table locked');
             if (!empty($this->p['super']) && !isset($this->p['forms'])) return null;
-            if (array_key_exists('rights', $this->p)) return $this->p['rights'];
+            if (array_key_exists('rights', $this->p)) return \raw_rights($this->p['rights']);
             $r = ['username' => $this->p['user'], 'design' => empty($this->p['design']) ? '0' : '1',
                   'group_id' => isset($this->p['dag']) ? $this->p['dag'] : '', 'role_id' => isset($this->p['role']) ? $this->p['role'] : null,
                   'data_export_tool' => isset($this->p['export']) ? $this->p['export'] : '1',
                   'record_create' => isset($this->p['create']) ? $this->p['create'] : '1',
                   'expiration' => isset($this->p['expiration']) ? $this->p['expiration'] : ''];
             if (array_key_exists('forms', $this->p)) $r['forms'] = $this->p['forms'];
-            return !empty($this->p['keyedByPid']) ? [$pid => $r] : $r;
+            return \raw_rights(!empty($this->p['keyedByPid']) ? [$pid => $r] : $r);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.cache_limiter', '');
     ini_set('session.save_path', sys_get_temp_dir());

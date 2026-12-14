@@ -22,7 +22,7 @@ $dict = function (array $over = []) use ($ref) {
 };
 $row = ['record_id' => '1', 'sex' => '1', 'dob' => '2025-01-10', 'edate' => '2026-01-10', 'visit_date' => '2026-01-10', 'weight' => '6.6'];
 $data = ['1' => ['351' => $row]];
-$r = function ($v, $e) { return ['forms' => ['visit' => $v, 'enrol' => $e]]; };
+$r = function ($v, $e) { return ['forms' => ['visit' => $v, 'enrol' => $e], 'group_id' => null]; };
 $page = [['op' => 'page'], ['op' => 'save']];
 $survey = [['op' => 'survey'], ['op' => 'save', 'hash' => 'HASH']];
 $hb = '@UVRANGE={"soft":[13.5,17.5],"when":"[sex]=\'1\'"}';

@@ -698,8 +698,7 @@ trait LiveLookups
     {
         $p = $this->groupOfPerson($pid, $user_id);
         if ($p !== null && ($p['told'] || $p['group'] !== null)) return $p['group'];
-        if ($group_id !== null && $group_id !== '') return (string) $group_id;
-        return $p === null ? false : null;
+        return ($group_id !== null && $group_id !== '') ? (string) $group_id : false;
     }
 
     /**
@@ -721,12 +720,17 @@ trait LiveLookups
      * Why a signed-in caller in Data Access Group $group_id is not answered
      * about $record, or null when they are: it is in another group, in none,
      * or its group cannot be read. The live lookups read that record's saved
-     * values ("match" and "with" fields, "scope":"dag"). A record not saved
-     * yet is fine: REDCap creates it in the caller's group.
+     * values ("match" and "with" fields, "scope":"dag"), and so does the page
+     * (recordIsTheirs). A record not saved yet is fine: REDCap creates it in
+     * the caller's group.
+     *
+     * The record is asked for without the space around it: REDCap trims the
+     * ID in a page's address, and " 2" must not pass for a record not saved.
      */
     private function recordGroupRefusal($pid, $record, $group_id)
     {
-        if ($group_id === null || $group_id === '' || $record === null || $record === '') return null;
+        $record = trim((string) $record);
+        if ($group_id === null || $group_id === '' || $record === '') return null;
         $k = (int) $pid . "\0" . $group_id . "\0" . $record;
         if (!isset($this->groupRefusals[$k])) $this->groupRefusals[$k] = $this->readGroupRefusal($pid, $record, $group_id);
         return $this->groupRefusals[$k] === '' ? null : $this->groupRefusals[$k];
@@ -746,7 +750,7 @@ trait LiveLookups
         $rd = $this->recordDagOf($pid, $record);
         if (is_array($rd) && !$rd['found']) return '';
         $mine = ScanPageView::dagNameOf($group_id);
-        if ($rd === false || $mine === null) return 'the Data Access Group of this record could not be read just now';
+        if ($rd === false || $mine === null) return self::RECORD_GROUP_UNREAD_WHY;
         return $rd['dag'] === $mine ? '' : $other;
     }
 
@@ -914,10 +918,11 @@ trait LiveLookups
     private function callerFormRights($pid, $user_id)
     {
         $r = $this->userFormRights($pid);
-        if ($r !== null || $this->currentUsername() !== null || $user_id === null || $user_id === '') return $r;
+        if ($r !== null || $this->currentUsername() !== null || $user_id === null || $user_id === '' || ScanPageView::viewedAs() !== null) return $r;
         try {
             if (is_callable(['\REDCap', 'getUserRights'])) {
                 $row = self::rightsRowOf(\REDCap::getUserRights((string) $user_id), $user_id);
+                if (ScanPageView::rightsExpired($row)) return [];
                 if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {

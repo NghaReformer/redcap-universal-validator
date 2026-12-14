@@ -37,6 +37,7 @@ namespace {
         http_response_code(404);
         exit;
     }
+    require_once __DIR__ . '/support/raw_rights.php';
 
     $n = 0; $fail = 0;
     function check($label, $cond) {
@@ -126,7 +127,7 @@ namespace ExternalModules {
         private $r;
         public function __construct(array $r) { $this->r = $r; }
         public function hasDesignRights() { return !empty($this->r['design']); }
-        public function getRights($pid = null) { return $this->r; }
+        public function getRights($pid = null) { return \raw_rights($this->r); }
         public function isSuperUser() { return false; }
     }
 }

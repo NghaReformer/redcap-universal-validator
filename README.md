@@ -415,6 +415,16 @@ Semantics worth knowing before relying on it:
   receives one, nor does a user without rights to that instrument unless the
   project lists the field as a shared reference field. A brand-new record
   has no saved values yet, so such refs resolve as `''`.
+
+  The `true`/`false` of a comparison with a literal goes to everyone who opens
+  the form, also to a person without rights to the other instrument, because the
+  rule has to act for them too. Do not write a condition on another instrument
+  whose outcome must itself stay secret from the people who fill in this form.
+
+  REDCap refuses the form of a record in another Data Access Group to a person
+  in a group, and the page it shows in its place carries nothing of the module.
+  Up to 2.6.2 the source of that page held the values and the outcomes above,
+  read from that record.
 - **On a survey shown one section per page**, a field answered on another page
   is off-page in the same way: REDCap renders only the current page's fields, so
   a comparison over that field is settled on the server from the saved response

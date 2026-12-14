@@ -41,11 +41,12 @@ namespace ExternalModules {
         public function hasDesignRights() { return $this->isSuperUser() || in_array($this->n, \REDCap::$designers, true); }
         public function getRights($pid = null) {
             if (\REDCap::$rightsThrow) throw new \RuntimeException('rights could not be read');
-            return \REDCap::$rights[$this->n] ?? null;
+            return \raw_rights(\REDCap::$rights[$this->n] ?? null);
         }
     }
 }
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $bySection = null;   // a form whose survey shows one section per page
         public static $who = null, $administrators = [], $designers = [], $rights = [], $rightsThrow = false, $data = [], $dictionary = [], $missing = '', $calls = [], $identifiers = [], $repeats = [], $events = [351 => 'enrolment_arm_1'];

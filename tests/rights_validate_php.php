@@ -72,6 +72,8 @@ $PAGE = ['sid' => 'hard', 'near' => 'hard when ["cmp","=",["ref","flag",null],["
     'farno' => 'hard, saved value read when ["const",false]', 'mixed' => 'hard, saved value read when ["cmp","<>",["lit","SECRET-77"],["ref","flag",null]]',
     'two' => 'branches, saved value read when ["const",true]', 'saved value of the other form in the page' => true, 'scan buttons' => 'far farno good hid mixed near pool ro sid two'];
 $BARRED = ['mixed' => 'not checked here (says why)', 'saved value of the other form in the page' => false] + $PAGE;
+// A record of another group, or a person whose rights cannot be read: no rule of the module is in the page.
+$NONE = ['saved value of the other form in the page' => false, 'scan buttons' => ''] + array_fill_keys(array_keys($PAGE), 'no rule');
 
 $levels = ['before 15.6' => ['none' => '0', 'read' => '2', 'edit' => '1', 'resp' => '3'], '15.6 and later' => ['none' => '128', 'read' => '129', 'edit' => '130', 'resp' => '138'],
     '15.6 as numbers' => ['none' => 128, 'read' => 129, 'edit' => 130, 'resp' => 138], '15.6 with delete' => ['none' => '128', 'read' => '129', 'edit' => '146', 'resp' => '154']];
@@ -91,7 +93,7 @@ foreach ($levels as $gen => $L) {
         'P6 no design rights, in a group' => [['user' => 'clerk', 'rights' => $r([], 7)], $PAGE],
         'P7 role, no group' => [['user' => 'clerk', 'rights' => $r([], null, $role)], $PAGE],
         'P8 role in a group, role bars the other form' => [['user' => 'clerk', 'rights' => $r(['t_secret' => $L['none']], 7, $role)], $BARRED],
-        'P9 several groups, switched to the other' => [['user' => 'clerk', 'rights' => $r([], 8)], $PAGE],
+        'P9 several groups, switched to the other' => [['user' => 'clerk', 'rights' => $r([], 8)], $NONE],
         'P11a this form read only' => [['user' => 'clerk', 'rights' => $r(['t_main' => $L['read']])], $PAGE],
         'P11a this form with edit survey responses' => [['user' => 'clerk', 'rights' => $r(['t_main' => $L['resp']])], $PAGE],
         'P11c when-form: none' => [['user' => 'clerk', 'rights' => $r(['t_secret' => $L['none']])], $BARRED],
@@ -103,9 +105,9 @@ foreach ($levels as $gen => $L) {
         'P13 no export rights' => [['user' => 'clerk', 'rights' => ['data_export_tool' => '0', 'data_export_instruments' => ['t_secret' => '0']] + $r()], $PAGE],
         'P14 locked form' => [['user' => 'clerk', 'rights' => $r(), 'locked' => true], $PAGE],
         'P14 locked record' => [['user' => 'clerk', 'rights' => $r(), 'recordLocked' => true], $PAGE],
-        'P15 rights expired' => [['user' => 'clerk', 'rights' => ['expiration' => '2020-01-01'] + $r()], $PAGE],
-        'P15 removed from the project' => [['user' => 'clerk'], $BARRED],
-        'P15 rights unreadable' => [['user' => 'clerk', 'rightsThrow' => true], $BARRED],
+        'P15 rights expired' => [['user' => 'clerk', 'rights' => ['expiration' => '2020-01-01'] + $r()], $BARRED],
+        'P15 removed from the project' => [['user' => 'clerk'], $NONE],
+        'P15 rights unreadable' => [['user' => 'clerk', 'rightsThrow' => true], $NONE],
         "P20 o'brien" => [['user' => "o'brien", 'rights' => $r()], $PAGE],
         'P20 e-mail address as name' => [['user' => 'a.b+c@x.org', 'rights' => $r()], $PAGE],
         'P20 mixed case' => [['user' => 'ClerK', 'rights' => $r()], $PAGE],

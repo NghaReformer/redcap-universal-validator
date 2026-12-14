@@ -116,12 +116,15 @@ namespace ExternalModules {
         public function getRights($pid = null) {
             if (!empty($GLOBALS['__RIGHTS_THROW'])) throw new \RuntimeException('rights table unreadable just now');
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            $r = \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
+            if ($this->n === 'untold') unset($r['group_id']);
+            return $r;
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
