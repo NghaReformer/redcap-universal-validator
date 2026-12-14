@@ -595,10 +595,12 @@ final class LookupIndex
      * after a partial restore of a backup an entry stays marked as built, and
      * every lookup in it found nothing until the weekly rebuild. An entry has
      * a key for each record that holds its field, so the records are counted
-     * on both sides, one range of an index each. A field short of more than
-     * LOST_SLACK records is reset, and the next cron pass builds it again; a
-     * composite, which has no key for a value its event does not show, when
-     * it holds less than half of them.
+     * on both sides, one range of an index each. An entry that holds less
+     * than half of them is reset, and so is a field short of more than
+     * LOST_SLACK records (not a composite, which has no key for a value its
+     * event does not show); the next cron pass builds it again. A small field
+     * with many saves since the last sync is built again for nothing, which
+     * reads its few rows.
      *
      * $after is where the last call ended, '' to start: the entries are read
      * in (project, name) order. 'next' is null when all have been looked at.
@@ -655,7 +657,7 @@ final class LookupIndex
         // of nothing.
         $data = $count($src['data'], $slot, ' AND `value` IS NOT NULL');
         $have = $count(Schema::table('lookup_key'), $name, '');
-        if ($data - $have <= self::LOST_SLACK || ($composite && $have * 2 >= $data)) return false;
+        if ($have * 2 >= $data && ($composite || $data - $have <= self::LOST_SLACK)) return false;
         if (!$this->lock($pid, self::CRON_LOCK_WAIT)) return false;
         try {
             // Built again since, or being built: that build is not undone.

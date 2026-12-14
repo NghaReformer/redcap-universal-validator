@@ -1,6 +1,6 @@
 # Release note of branch fix/unique-findings (for the next version's CHANGELOG)
 
-Based on 2.7.0 with `fix/choices-findings` merged (c51abdb). UNIQUE-1 is fixed by
+Based on 2.7.1 with the `@UVALIDATE` and `@UVRANGE` fixes merged (165f77d). UNIQUE-1 is fixed by
 `fix/validate-findings` (c6194d1) and UNIQUE-5 and UNIQUE-17 by `fix/choices-findings`; their notes
 are in those branches.
 
@@ -65,11 +65,11 @@ are in those branches.
 
 ### Tests
 
-- `tests/unique_scope_php.php` grew from 471 to 689 checks over its three runs,
-  `tests/lookup_answer_dom_js.cjs` (51) and `tests/rights_unique_shared_php.php` (6) are new, and
+- `tests/unique_scope_php.php` grew from 597 to 692 checks over its three runs,
+  `tests/lookup_answer_dom_js.cjs` (53) and `tests/rights_unique_shared_php.php` (6) are new, and
   `tests/rights_unique_js.cjs` (46) plays the kinds of person on the page.
 - `tests/mysql/cases/lookup_index.php` and `uniqueness.php` hold the SQL: texts of several lines in
   entries of 2.6 and later, the daily look, and the scan of a double data entry project.
-- 26 new mutations in `tests/unique_max_mutations.py` and 8 in `tests/lookup_index_mutations.py`.
+- 26 new mutations in `tests/unique_max_mutations.py` and 9 in `tests/lookup_index_mutations.py`.
 - `tests/rights_unique_db.php` runs each rule as 20 kinds of person against a database. It needs a
   server, so CI does not run it.

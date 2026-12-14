@@ -78,12 +78,13 @@ namespace ExternalModules {
             // succeeds where production would throw.
             if (\REDCap::$rightsThrows) throw new \RuntimeException('simulated rights failure');
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -98,7 +99,7 @@ namespace {
             if (self::$rightsThrows) throw new \RuntimeException('simulated rights failure');
             return self::$rights;
         }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
 

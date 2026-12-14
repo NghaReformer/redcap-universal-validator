@@ -13,7 +13,7 @@ MUTATIONS = [
      "        return ($ref[3] === null ? '' : '[' . $ref[3] . ']') . '[' . $ref[1]",
      "        return $ref[1];\n        return ($ref[3] === null ? '' : '[' . $ref[3] . ']') . '[' . $ref[1]",
      'tests/qualified_php.php'),
-    ('unauthorized literal', 'php/TemporalRules.php', "if($browser&&$mayRead&&!$mayRead($loc['instrument']))$denied=true;", "if($browser&&$mayRead&&!$mayRead($loc['instrument']))$denied=false;",
+    ('unauthorized literal', 'php/TemporalRules.php', "$protected=function($field)use($browser,$mayRead){return $browser&&$mayRead&&!$mayRead($field);};", "$protected=function($field){return false;};",
      'tests/temporal_integration_php.php'),
     ('absent as blank', 'php/AddressResolver.php', "return ['state'=>$state];",
      "return ['state'=>$state==='absent'?'ok':$state,'value'=>''];", 'tests/qualified_php.php'),

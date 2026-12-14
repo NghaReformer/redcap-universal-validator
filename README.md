@@ -396,25 +396,41 @@ Semantics worth knowing before relying on it:
   check for this is in [`docs/TESTING.md`](docs/TESTING.md).
 - **Fields on other instruments** are resolved on the server against the record's
   saved values, since such a field cannot change while this page is open. What
-  the page then receives depends on the comparison:
+  the page then receives depends on who opens it and on the comparison. For a
+  person who may open the other form (read only counts):
   - Against a **literal** (`[baseline_eligible]='1'`) there is no live side, so
-    the whole comparison is settled here and sent as a `true`/`false` — correct
-    as of page load, and nothing on this page can change it.
+    the whole comparison is settled here and sent as a `true`/`false`, correct
+    as of page load. Nothing on this page can change it.
   - Against a field **on this instrument** (`[end_date]>=[start_date]`) the
     comparison is kept **live** (1.6.0): the off-page value is baked in and the
-    browser re-checks as you type. This requires you to be entitled to read that
-    instrument — authenticated data entry, with REDCap rights to it — or the
-    field to be listed in the project setting **Shared reference fields**
-    (signed-in data entry only, never on a survey). On a survey,
-    or without those rights, the value is withheld and the rule is **deferred**
-    (no verdict, never blocks — what that costs is spelled out under `@UVASSERT`
-    below).
+    browser re-checks as you type.
+  - Between two fields of **other forms or events** it is settled here, as against
+    a literal.
 
-  So the page carries field names, your own literals, booleans — and, only in the
-  live case, values you already have the right to read. A survey respondent never
-  receives one, nor does a user without rights to that instrument unless the
-  project lists the field as a shared reference field. A brand-new record
+  For a person who may **not** open the other form, and for a survey respondent,
+  the rule is **deferred**: the page gives no verdict and holds no save, staff
+  read that the rule is checked after the save, and the check after the save does
+  check it. That holds for every tag with a `when` and for every kind of
+  comparison, the literal included, because whether `[hiv]='1'` holds says what
+  the form answers. Up to 2.7.6 the `true`/`false` of a comparison with a literal
+  went to everyone who opened the page.
+
+  A project that wants such a rule to act for everybody lists the field under
+  **Shared reference fields** in the project settings. A data-entry form is then
+  sent the field's value, whoever opens it. A survey page is told only whether
+  the condition holds, never the value, so a comparison with what the respondent
+  types stays deferred there. Fields of the survey itself, on its other pages,
+  need no listing. The module log names the survey rules that stay silent for
+  this reason (`uvalidate-unconfigurable`, one line a rule).
+
+  So the page carries field names, your own literals, booleans, and values the
+  person has the right to read or the project shares. A brand-new record
   has no saved values yet, so such refs resolve as `''`.
+
+  REDCap refuses the form of a record in another Data Access Group to a person
+  in a group, and the page it shows in its place carries nothing of the module.
+  Up to 2.6.2 the source of that page held the values and the outcomes above,
+  read from that record.
 - **On a survey shown one section per page**, a field answered on another page
   is off-page in the same way: REDCap renders only the current page's fields, so
   a comparison over that field is settled on the server from the saved response
@@ -716,7 +732,8 @@ enforced with the same message/confirm/block modes as everything else:
   `[city]='Yaoundé'` is refused; compare the code a choice field stores instead.
   A field marked with a Missing Data Code gives no answer to `<`, `>`, `<=` and
   `>=`, as a blank field gives none, so `[end_date]>=[start_date]` with the start
-  marked `UNK` is no violation. `=` and `<>` read the code as written. The
+  marked `UNK` is no violation. `=` and `<>` read the code as written. The same
+  holds for a field of another event or instance. The
   field the tag sits on is not judged while it holds a Missing Data Code.
 - **An empty field is inert** — requiring a value is `@UVREQUIRED`'s job, not a
   constraint's. Confirm-a-value ("type it twice") takes `"exact":true`:
@@ -764,11 +781,15 @@ enforced with the same message/confirm/block modes as everything else:
 - **Rules whose fields are all on THIS instrument are unaffected** and still block
   exactly as before — both sides are live in the form, so nothing is a snapshot.
 - **Deferred means detection, not prevention.** On a **survey**, or for a user
-  **without rights** to the referenced instrument, the value is never sent to the
-  page (SEC-005) and the rule is **deferred**: the browser shows no verdict and
-  never blocks, so the save is **accepted**. A staff form says under the field that
-  the rule reads an answer on a form the person may not open and is checked after
-  the save. `redcap_save_record` fires *after*
+  **without rights** to the referenced instrument, neither the value nor the
+  answer of the rule is sent to the page (SEC-005) and the rule is **deferred**:
+  the browser shows no verdict and never blocks, so the save is **accepted**. A
+  staff form says under the field that the rule reads an answer on a form the
+  person may not open and is checked after the save; a survey says nothing. This
+  holds for a comparison with a fixed value too, whose answer is the hidden
+  value, and for one between two fields of other forms or events, whose answer
+  would give it away one saved guess after another. List the field under **Shared
+  reference fields** where the rule must act for everybody. `redcap_save_record` fires *after*
   the write, so the audit logs the violation to the module log once it has
   happened, and the Validation scan can find it later. Deferring buys privacy at
   the cost of both live feedback and the block — someone has to read the log or
@@ -777,6 +798,7 @@ enforced with the same message/confirm/block modes as everything else:
 - **A survey page's source carries no rule detail.** The link is public, so the
   page config of a survey states no condition text, no field a value was read
   from and no reason a rule is not checked: a comparison settled on the server
+  (of a shared reference field, or of an answer on another page of the survey)
   arrives as its answer only, next to the placeholder `(condition)`, and a rule
   deferred as a whole arrives with a fixed constant. Of the configuration
   errors, a survey page gets only those of its own fields (of the current page,
@@ -826,9 +848,21 @@ the two things it lacks: a **condition** and a **real block**:
   the notice but never blocks the save). Whether a field can be edited is asked
   when Save is pressed, so a field that was read-only when the form opened and
   can be changed later is held like any other.
+- **A field with nothing to pick never holds the save.** When the query of an
+  SQL field found no row, or every choice of a list or of radio buttons is
+  disabled or hidden (`@MAXCHOICE` has used them up), nobody can answer: the
+  notice stands and the save goes through. The audit still logs the blank. The
+  hold is back as soon as one choice can be picked.
+- **Beside `@UVCOUNTER`** there is no notice, since the module writes the number
+  at the save.
+- **In a Notes field with `@RICHTEXT`** the page reads the editor. Markup that
+  shows nothing, such as the `<p>&nbsp;</p>` a typed space leaves, is a blank on
+  the page, in the audit and in the scan; a picture or a table is an answer.
 - **Not on checkbox, file upload or signature fields**, nor on descriptive
   fields: the tag there is a configuration error shown under the field, and
   nothing is required. Use REDCap's own Required flag for those types.
+- `@UVREQUIRED=` and `@UVREQUIRED=""`, with nothing after the `=`, are a
+  configuration error. Write the tag alone to ask for an answer always.
 - **A read-only field is still reported.** The page never holds the save for
   it, but the audit logs its blank and the scan lists it: both judge the saved
   record, and a `@READONLY` field is normally filled by `@DEFAULT`, `@SETVALUE`
@@ -844,7 +878,10 @@ the two things it lacks: a **condition** and a **real block**:
   `@HIDDEN-SURVEY` hide the field on one kind of page: the audit skips it when
   the save came from that page, and the scan, which has no page, skips it only
   when no page of its instrument shows it (both tags, or `@HIDDEN-FORM` on an
-  instrument that is not a survey).
+  instrument that is not a survey). One of these tags inside REDCap's `@IF(...)`
+  counts only when its condition picks it. The condition is read as branching
+  logic is, with the saved values: one the module cannot read leaves the blank
+  unchecked, and the log says so as a rule problem.
   The audit and the scan read the field's branching logic in the condition
   dialect above and skip a blank field while that logic is false. Branching
   logic outside the dialect (functions, arithmetic, smart variables,
@@ -864,7 +901,8 @@ the two things it lacks: a **condition** and a **real block**:
   broken rule, holds the saves only (the buttons REDCap names
   `submit-btn-save...`). REDCap's Cancel button and its "delete data for this
   form" and "delete this event" actions go through. A save message names at
-  most 12 fields and counts the rest.
+  most 12 fields, in the order of the form, and counts the rest. A label longer
+  than 80 characters is cut and ends in "…".
 - Several `@UVREQUIRED` tags with different `when` conditions **branch**; two
   conditions true at once is a visible conflict that never blocks.
 - **On a survey shown one section per page**, a condition over a field of
@@ -1025,10 +1063,10 @@ enforcement:
   answer), so the server picks the branch as the page does. The page gets a
   condition on fields it does not show settled on the server (SEC-005). A
   comparison of a field on the page with a field of a form the user may open
-  stays live there, that field's saved value written in; with a field the
-  user may not read (and on a survey, with any field of another form) it is
-  settled as no answer, never worked out from the saved value (RT-S1), and
-  the page checks no branch of the rule. A condition on a field whose value
+  stays live there, that field's saved value written in. A condition on a field the
+  user may not read (and on a survey, on any field of another form the project
+  does not share) is settled as no answer, never worked out from the saved value
+  (RT-S1), and the page checks no branch of the rule. A condition on a field whose value
   could not be read (a form that repeats on its own, a failed read) is treated
   the same way, and on a survey shown one section per page a field of another
   page is off-page. That field is the respondent's to change by going back,
@@ -1329,9 +1367,8 @@ that it is not after today or not before it:
   not checked on this page and that a date outside it is logged after the
   save (no line in quiet mode). To check the window live for every signed-in
   user, list the `from` field in the project setting "Shared reference
-  fields" (see [Keeping data entry fast](#keeping-data-entry-fast)); a survey
-  never reads it, and a `from` written with an event still needs rights to
-  its form. With event and instance references
+  fields" (see [Keeping data entry fast](#keeping-data-entry-fast)), also where
+  the `from` is written with an event; a survey is never sent it. With event and instance references
   enabled, `from` may name another event: `[baseline_arm_1][visit_date]`. Its
   window part is advisory on the page, and `notFuture` and `notPast` keep their
   `blockSave`. A
@@ -1661,8 +1698,7 @@ slip:
   user without rights to that form, are not sent those values, and staff see
   a note that the z-score is checked when the record is saved. An input
   listed in the project setting "Shared reference fields" is sent to every
-  signed-in user's data-entry form (never a survey, and not an input written
-  with an event or instance).
+  signed-in user's data-entry form (never a survey).
 - **Returning the z-score, the percentile, the bounds or a reference value.** A growth rule can write
   what it worked out into Text fields of the same form, so the result is on
   the record and in exports:
@@ -1894,7 +1930,7 @@ and flags a change larger than its limit:
   shows a red note but never blocks. A user without rights to that form is
   not sent the value, and the note says the change is checked when the
   record is saved, unless the project setting "Shared reference fields"
-  lists the `vs` field (not one written with an event or instance).
+  lists the `vs` field.
   A calc never blocks. A survey gets only a
   `vs` on its own page, which the page reads by name. Of a `vs` on another
   form, event or instance, a survey's page source names neither the field nor
@@ -2895,13 +2931,18 @@ staff form:
 - **Shared reference fields** (project setting). A rule that reads a field on
   another form (`@UVWINDOW={"from":"[icf_date]", ...}`) is checked live only
   for a person who may open that form; anyone else gets a grey line saying the
-  window is not checked on this page, and the check after the save. List the
-  field in this setting and every data-entry form of the record may read it,
-  whatever the person's form rights. Its value can be worked out from the
-  messages on those forms, so list only fields every project user may know.
-  Up to 50 field names. Only a signed-in user reads them, and surveys never
-  do. A reference to another event or instance (`[event][field]`) still needs
-  rights to its form.
+  window is not checked on this page, and the check after the save. The same
+  holds for every condition that reads the other form, such as
+  `"when":"[hiv]='1'"`. List the field in this setting and every data-entry
+  form of the record may read it, in any event or instance, whatever the
+  person's form rights. Its value can be worked out from the messages on those
+  forms, so list only fields every project user may know. Up to 50 field names.
+  **Surveys** use the list too: a survey page is told whether a condition on a
+  listed field holds, so the rule acts for respondents, and is never sent the
+  value. A window, a change or a growth rule that counts from the listed field,
+  and a comparison with what the respondent types, stay with the check after the
+  save. A respondent can tell from the rule what the field holds, so list for a
+  survey only what every respondent may know.
 - **Notice after a save.** A lookup never keeps a save back, so the audit after
   the save can be the first to find a value already recorded elsewhere, or one
   that was not found, or was found only in an entry the field does not accept.
@@ -3328,6 +3369,12 @@ php  tests/unique_scope_php.php      # @UVUNIQUE: "dag" scope with ungrouped rec
 php  tests/survey_shape_php.php      # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/choices_php.php           # @UVCHOICES parser and branches
 node tests/choices_dom_js.cjs        # @UVCHOICES filter on the page (dropdown, radio, checkbox, a hidden selection kept)
+node tests/rights_required_js.cjs   # @UVREQUIRED: style passes per click and save with 50 to 2,000 fields, nothing to pick, sliders, rich text
+php  tests/rights_required_php.php   # @UVREQUIRED for 20 kinds of person: page, save audit, scan, made-up requests
+php  tests/rights_required_config_php.php    # @UVREQUIRED: forms of the tag that work, and those refused with words that help
+php  tests/rights_required_settings_php.php  # @UVREQUIRED: the settings dialog against the tag, and beside every other tag
+php  tests/rights_required_events_php.php    # @UVREQUIRED with events, arms and repeating forms
+php  tests/rights_required_shared_php.php    # @UVREQUIRED: one tag on fields of two forms
 node tests/rights_choices_steps_js.cjs  # @UVCHOICES: lookups one change costs with 100, 200 and 500 filtered dropdowns
 php  tests/rights_choices_php.php    # @UVCHOICES for 20 kinds of person: what is offered, what the page gives away, audit, scan
 php  tests/rights_choices_findings_php.php  # @UVCHOICES: one block for each server-side finding of 2026-12-12
@@ -3363,6 +3410,7 @@ node tests/dispatch_notice_js.cjs   # dispatcher config-error routing
 node tests/gen_pooled_fixture.cjs   # regenerate pooled_fixture.json after a parser change
 node tests/package_contents_js.cjs  # the release archive holds no test, tool or development file
 php  tests/cli_guard_php.php        # every PHP script under tests/, tools/ and data/ refuses a web request
+php  tests/return_in_loop_php.php   # no loop over a call's array returns an array variable (PHP frees the array too early)
 ```
 
 The block lists a selection of the suites. Every suite is a file under

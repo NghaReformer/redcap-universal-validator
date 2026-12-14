@@ -206,8 +206,7 @@ trait TemporalIntegration
         if(($rule['uniqueScope']??null)==='record'&&!$prepared['problems']){
             $tests=[];
             if ($browser && $mayRead) foreach (TemporalRules::fields($rule) as $requiredField) {
-                $owner = $shape->field($requiredField)['form'] ?? null;
-                if (!$owner || !$mayRead($owner)) return ['rule'=>$rule,'problems'=>['unauthorized']];
+                if (!$mayRead($requiredField)) return ['rule'=>$rule,'problems'=>['unauthorized']];
             }
             $results=[];
             // Values compare as @UVEXISTS compares them (Logic::lookupKey): letter case
@@ -369,9 +368,12 @@ trait TemporalIntegration
         $this->temporalBegin($pid);
         try{
             $dd=$this->dataDictionary($pid)?:[];$shape=$this->temporalShape($pid,$dd);$node=$this->temporalReadRecord($pid,$record,$extended,$shape,$event);
-            $rights=$context==='survey'?null:$this->userFormRights($pid);
-            $mayRead=function($form)use($rights){return self::mayReadForm($rights,$form);};
-            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[]];
+            // The two exceptions of a page without an event reference (foldRuleConditions) hold here too: the
+            // fields the project shares, and on a survey the fields whose answer may be told.
+            $mayRead=$this->fieldReader($pid,$context);$named=[];
+            foreach($extended as $r)foreach(TemporalRules::fields($r) as $f)$named[$f]=$f;
+            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[],
+                'answerable'=>$this->answerableFields($pid,$context,array_values($named),$instrument)];
             $bucket=$shape->bucket($event,$instrument);
             if($bucket['state']==='ok') $ctx['values']=$bucket['bucket']===null?($node[$event]??[]):($node['repeat_instances'][$event][$bucket['bucket']][$instance]??[]);
             foreach($extended as $i=>$r){

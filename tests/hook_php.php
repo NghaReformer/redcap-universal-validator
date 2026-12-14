@@ -253,11 +253,13 @@ namespace {
         }
         public static $groupNames = [];   // group_id => unique DAG name
         public static function getGroupNames($unique = false, $group_id = null) {
+            if ($group_id === null) return self::$groupNames;
             return isset(self::$groupNames[$group_id]) ? self::$groupNames[$group_id] : '';
         }
         public static function getRecordIdField() { return 'record_id'; }
         /** Forms each username may NOT open; everyone else opens every dictionary form. */
         public static $formsWithheld = [];
+        public static $groupOf = null;       // the group of the person asking, in their own row as in REDCap
         /** REDCap's static rights read, keyed by username. Only a named user has a row. */
         public static function getUserRights($username = null) {
             if ($username === null || $username === '') return [];
@@ -267,7 +269,7 @@ namespace {
                 $f = (string) $meta['form_name'];
                 $forms[$f] = in_array($f, self::$formsWithheld[$username] ?? [], true) ? '0' : '1';
             }
-            return [$username => ['forms' => $forms]];
+            return [$username => ['forms' => $forms, 'group_id' => self::$groupOf]];
         }
     }
 
@@ -1343,13 +1345,20 @@ namespace {
     check('no whenValues snapshot is emitted at all', $p && !isset($p['cfg']['whenValues']));
     $r = ruleFor($p, 'sid');
     check('the rule ships a folded whenAst', $r && isset($r['whenAst']) && is_array($r['whenAst']));
+    // Nobody is signed in here, so no one may be told what [elig] holds: the
+    // rule is left to the check after the save (ASSERT-2).
+    $enc = json_encode($r['whenAst'] ?? null);
+    check('a condition on a field nobody here may read: the rule is left to the save', !empty($r['deferred']) && $enc === '["const",true]');
+    check('off-form ref is GONE from the shipped AST', strpos($enc, '"elig"') === false);
+    // With the field shared by the project a survey page is told its answer.
     // [stype] and [consent(1)] are on this form -> stay live refs (the browser
     // reads them); [elig] is not -> folded to the boolean it evaluates to.
-    $enc = json_encode($r['whenAst'] ?? null);
+    $p = pageCfg(newModule($foldRule, $whenDict, $foldData, 149, false, ['log-values' => '', 'shared-reference-fields' => 'elig']), 'survey', '2', 'f');
+    $enc = json_encode(ruleFor($p, 'sid')['whenAst'] ?? null);
     check('on-form refs stay live in the folded AST',
         strpos($enc, '["ref","stype",null]') !== false && strpos($enc, '["ref","consent","1"]') !== false);
     check('off-form comparison is folded to a constant', strpos($enc, '["const",true]') !== false);
-    check('off-form ref is GONE from the shipped AST', strpos($enc, '"elig"') === false);
+    check('the shared field\'s name and value are not in the page', strpos($enc, '"elig"') === false && $p && strpos($p['html'], $SECRET) === false);
 
     // survey pages carry the same folded shape and no values either
     $p = pageCfg(newModule($foldRule, $whenDict, $foldData, 149), 'survey', '2', 'f');
@@ -1366,7 +1375,7 @@ namespace {
     }
 
     // a brand-new record: nothing to read, off-form comparisons fold against ''
-    $p = pageCfg(newModule($foldRule, $whenDict, $foldData, 149), 'form', null, 'f');
+    $p = pageCfg(newModule($foldRule, $whenDict, $foldData, 149, false, ['log-values' => '', 'shared-reference-fields' => 'elig']), 'survey', null, 'f');
     $r = ruleFor($p, 'sid');
     check('null record: still no whenValues', $p && !isset($p['cfg']['whenValues']));
     check('null record: off-form comparison folds to false (empty value)',
@@ -1496,8 +1505,8 @@ namespace {
     $offData = [2 => [351 => ['sid' => '2XYZ-K93B7I', 'elig' => 'SEEKRET']]];
     $m = newModule($offRules, $whenDict, $offData, 149);
     $r = injectedRuleFor($m, 'sid');
-    check('off-form branch condition is folded to a constant',
-        $r && json_encode($r['branches'][0]['whenAst']) === '["const",false]');
+    check('off-form branch condition nobody here may read: no branch is chosen, whatever it holds (got ' . json_encode($r) . ')',
+        $r && !empty($r['deferred']) && json_encode($r['branches'][0]['whenAst']) === '["const",true]');
     ob_start();
     $m2 = newModule($offRules, $whenDict, $offData, 149);
     $m2->redcap_data_entry_form_top(149, '2', 'f', 351, null, 1);
@@ -2163,6 +2172,7 @@ namespace {
                         'redcap_data_access_group' => 'south']],
     ];
     function ajaxCall($m, $payload, $record = '3', $survey = null, $user = 'staff1', $gid = null) {
+        \REDCap::$groupOf = $gid;
         return $m->redcap_module_ajax('unique-check', $payload, 149, $record, 'uf', 351, 1,
             $survey, null, null, 'DataEntry/index.php', '', $user, $gid);
     }
@@ -3594,6 +3604,7 @@ namespace {
                         'redcap_data_access_group' => 'north']],
     ];
     function alCall($m, $field, $value, $record = '9', $survey = null, $user = 'staff1', $gid = null, array $more = []) {
+        \REDCap::$groupOf = $gid;
         return $m->redcap_module_ajax('unique-check', ['field' => $field, 'values' => [$field => $value] + $more], 149, $record,
             'reg', 351, 1, $survey, null, null, 'DataEntry/index.php', '', $user, $gid);
     }
@@ -3841,6 +3852,7 @@ namespace {
         'sv_near'=> ['field_type' => 'text', 'form_name' => 'reg', 'field_annotation' => ''],
     ];
     $sxCall = function ($m, $field, array $values, $record = '1', $event = 351, $user = 'staff1', $gid = null, $survey = null) {
+        \REDCap::$groupOf = $gid;
         return $m->redcap_module_ajax('unique-check', ['field' => $field, 'values' => $values], 149, $record,
             'reg', $event, 1, $survey, null, null, 'DataEntry/index.php', '', $user, $gid);
     };

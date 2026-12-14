@@ -1831,6 +1831,13 @@ function QRID_debounced(fn){
    .labelrc cell is not the label on a survey with question numbers: that cell
    is the empty number column, so the dialog named "block_hard" to the
    respondent. Empty cells are skipped. */
+var QRID_LABEL_MAX = 80;
+/* A label on one line, at most QRID_LABEL_MAX characters, with "…" where it
+   was cut (REQUIRED-13). */
+function QRID_shortLabel(t){
+  t = String(t).replace(/\s+/g, " ").trim();
+  return t.length > QRID_LABEL_MAX ? t.slice(0, QRID_LABEL_MAX - 1).replace(/[\s\uD800-\uDBFF]+$/, "") + "…" : t;
+}
 function QRID_fieldLabel(input, fieldName){
   function text(el){
     var t = el && el.textContent ? el.textContent : "";
@@ -1840,19 +1847,18 @@ function QRID_fieldLabel(input, fieldName){
        label; the save dialog named "Reason for change Mark field as:[Clear
        value]Unknown (UNK)" (live run 2026-10-30, LIVE-D3). */
     if(t && el.querySelectorAll){
-      var icons = el.querySelectorAll(".rc-field-icons");
+      var icons = el.querySelectorAll(".rc-field-icons, .requiredlabel");   /* and REDCap's "* must provide value" (REQUIRED-16) */
       for(var k = 0; k < icons.length; k++){
         var it = icons[k].textContent || "";
         var at = it ? t.indexOf(it) : -1;
         if(at >= 0) t = t.slice(0, at) + " " + t.slice(at + it.length);
       }
     }
-    t = t.replace(/\s+/g, " ").trim();
-    return t ? t.slice(0, 80) : "";
+    return QRID_shortLabel(t);
   }
   try {
     var t = input.getAttribute && input.getAttribute("aria-label");
-    if (t && t.replace(/\s+/g, "").length) return t.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (t && t.replace(/\s+/g, "").length) return QRID_shortLabel(t);
     if (document.getElementById) {
       t = text(document.getElementById("label-" + fieldName));
       if (t) return t;
@@ -1916,8 +1922,35 @@ function QRID_findField(name){
    or the hidden mirror <input> REDCap keeps for radio/yes-no/true-false, and
    falls back to a radio/checkbox input as a last resort. The field's own VALUE
    is read separately via QRID_WHEN.readRef, which knows the same conventions. */
+/* The elements of one name. Each getElementsByName walks the whole page, so
+   while the rules bind, which asks for about five names a field, and while the
+   save guard judges its items, which asks for two, the names of the page are
+   read once (QRID_namesPass): a form with 2,000 required fields took over a
+   second to open, and a save as long again (REQUIRED-6). The engine adds
+   nothing that has a name, so the list stays right to the end of a pass. */
+var QRID_named = null, QRID_namesDepth = 0;
+function QRID_namesOpen(){ if(QRID_namesDepth++ === 0) QRID_named = null; }
+function QRID_namesClose(){ if(QRID_namesDepth > 0 && --QRID_namesDepth === 0) QRID_named = null; }
+function QRID_namesPass(fn){
+  QRID_namesOpen();
+  try { return fn(); } finally { QRID_namesClose(); }
+}
+function QRID_byName(name){
+  if(!document.getElementsByName) return [];
+  if(QRID_namesDepth < 1 || typeof document.querySelectorAll !== "function") return document.getElementsByName(name);
+  if(!QRID_named){
+    var els = document.querySelectorAll("[name]"), list = Object.create(null);
+    for(var i = 0; i < els.length; i++){
+      var n = els[i].getAttribute ? els[i].getAttribute("name") : els[i].name;
+      if(n) (list[n] = list[n] || []).push(els[i]);
+    }
+    QRID_named = els.length ? list : null;
+    if(!QRID_named) return document.getElementsByName(name);
+  }
+  return QRID_named[name] || [];
+}
 function QRID_findAnchor(name){
-  var els = document.getElementsByName ? document.getElementsByName(name) : [];
+  var els = QRID_byName(name);
   var fallback = null;
   /* A REDCap field may have a hidden mirror before its visible select. */
   for(var si = 0; si < els.length; si++){
@@ -2002,9 +2035,9 @@ function QRID_fieldLocked(anchor, fieldName, codes){
   if(!document.getElementsByName) return false;
   var seen = 0, locked = 0, els, i;
   function count(el){ seen++; if(QRID_cannotEdit(el)) locked++; }
-  els = document.getElementsByName(fieldName + "___radio");
+  els = QRID_byName(fieldName + "___radio");
   for(i = 0; i < els.length; i++) count(els[i]);
-  els = document.getElementsByName("__chkn__" + fieldName);
+  els = QRID_byName("__chkn__" + fieldName);
   for(i = 0; i < els.length; i++) count(els[i]);
   for(i = 0; codes && document.getElementById && i < codes.length; i++){
     var box = document.getElementById("id-__chk__" + fieldName + "_RC_" + codes[i]);
@@ -2065,6 +2098,13 @@ function QRID_fieldHidden(anchor){
    browser work the styles out again for each field, on every doBranching()
    call (REQ-7). */
 var QRID_BRANCHING = { fns: [], probes: [], armed: false, timer: null };
+/* Run the __qridProbe of each entry that has one: it reads what the entry's
+   check needs from the page, before any check of the pass writes (REQUIRED-6). */
+function QRID_probeAll(list){
+  for(var i = 0; i < list.length; i++){
+    if(list[i] && typeof list[i].__qridProbe === "function"){ try { list[i].__qridProbe(); } catch(e){} }
+  }
+}
 var QRID_BRANCHING_SETTLE_MS = 450;
 function QRID_onBranching(fn, probe){
   QRID_BRANCHING.fns.push(fn);
@@ -2072,9 +2112,11 @@ function QRID_onBranching(fn, probe){
   if(QRID_BRANCHING.armed) return;
   QRID_BRANCHING.armed = true;
   function run(){
-    var i;
-    for(i = 0; i < QRID_BRANCHING.probes.length; i++){ try { QRID_BRANCHING.probes[i](); } catch(e){} }
-    for(i = 0; i < QRID_BRANCHING.fns.length; i++){ try { QRID_BRANCHING.fns[i](); } catch(e2){} }
+    QRID_WHEN.inPass(function(){
+      var i;
+      for(i = 0; i < QRID_BRANCHING.probes.length; i++){ try { QRID_BRANCHING.probes[i](); } catch(e){} }
+      for(i = 0; i < QRID_BRANCHING.fns.length; i++){ try { QRID_BRANCHING.fns[i](); } catch(e2){} }
+    });
   }
   function wrap(){
     var orig = window.doBranching;
@@ -2091,11 +2133,18 @@ function QRID_onBranching(fn, probe){
     window.doBranching = wrapped;
     return true;
   }
-  if(wrap() || document.readyState === "complete") return;
-  if(document.readyState === "loading" && typeof document.addEventListener === "function"){
+  var wrapped = wrap();
+  if(document.readyState === "complete") return;
+  if(!wrapped && document.readyState === "loading" && typeof document.addEventListener === "function"){
     document.addEventListener("DOMContentLoaded", wrap);
   }
-  if(typeof window.addEventListener === "function") window.addEventListener("load", wrap);
+  /* REDCap moves an embedded field ({field} in a label) out of its own hidden
+     row after the rules bound, and no event says so: the page is judged once
+     more when it has loaded (REQUIRED-17). */
+  if(typeof window.addEventListener === "function") window.addEventListener("load", function(){
+    if(!wrapped) wrap();
+    setTimeout(run, QRID_BRANCHING_SETTLE_MS);
+  });
 }
 /* ---- "when" conditions: parser/evaluator twins (module feature) ------------
    A rule may carry {when: "[specimen_type]='2'"} — the rule then validates
@@ -2310,17 +2359,21 @@ function QRID_temporalDate(value,type,format){
 function QRID_temporalBlank(v){ return v!==null&&typeof v!=='object'&&QRID_whenTrim(v)===''; }
 /* raw: read a field as the form shows it. Only a "date" node asks for that (it
    parses the value with the field's own format); anywhere else a comparison sees
-   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does. */
-function QRID_temporalValue(op,read,raw){
+   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does.
+   ordered: the value is compared with < > <= or >=, where a live field that
+   holds a Missing Data Code has no answer and is read as a blank
+   (QRID_whenCodeCompared; a saved one is baked in as a blank by
+   TemporalRules::compile, ASSERT-6). */
+function QRID_temporalValue(op,read,raw,ordered){
   if(op[0]==='lit')return op[1];if(op[0]==='unknown')return null;
-  if(op[0]==='ref'){var rv=read(op[1],op[2]);return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
+  if(op[0]==='ref'){var rv=read(op[1],op[2]);if(ordered===true&&op[2]==null&&typeof read.isMissing==='function'&&read.isMissing(rv))return '';return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
   if(op[0]==='guard'){
     /* the match key as REDCap stores it, as the server saved it into the guard */
     for(var g=0;g<op[1].length;g++){var gv=read(op[1][g][0],null);if(typeof read.logicValue==='function')gv=read.logicValue(op[1][g][0],gv);if(String(gv)!==op[1][g][1])return null;}
-    return QRID_temporalValue(op[2],read,raw);
+    return QRID_temporalValue(op[2],read,raw,ordered);
   }
   if(op[0]==='date'){
-    var dv=QRID_temporalValue(op[3],read,true);if(dv===null||typeof dv==='object')return null;
+    var dv=QRID_temporalValue(op[3],read,true,ordered);if(dv===null||typeof dv==='object')return null;
     /* A saved blank is a RESOLVED answer ("not entered yet"), not an unknown: it
        takes the caller's blank polarity, as a legacy comparison does. Twin of
        TemporalLogic::value. */
@@ -2329,7 +2382,7 @@ function QRID_temporalValue(op,read,raw){
     var dt=QRID_temporalDate(dv,op[1],op[2]);if(dt!==null&&op[1]==='datetime')dt.value=dt.value.slice(0,16);return dt;
   }
   if(op[0]==='elapsed'){
-    var a=QRID_temporalValue(op[2],read,raw),b=QRID_temporalValue(op[3],read,raw),units=Object.create(null);
+    var a=QRID_temporalValue(op[2],read,raw,ordered),b=QRID_temporalValue(op[3],read,raw,ordered),units=Object.create(null);
     units.days=86400;units.hours=3600;units.minutes=60;units.seconds=1;   /* no inherited keys: "constructor" is not a unit */
     if(a===null||b===null)return null;
     if(a===''||b==='')return '';   /* elapsed from/to a date not entered yet is itself blank */
@@ -2340,7 +2393,7 @@ function QRID_temporalValue(op,read,raw){
     /* a live member: a Missing Data Code was not entered, and a decimal comma is read
        with it (9,5 as 9.5), as the server's resolver reads saved members (RT-E1, RT-E7) */
     var values=op[2].map(function(x){
-      var v=QRID_temporalValue(x,read,raw);
+      var v=QRID_temporalValue(x,read,raw,ordered);
       if(op[0]==='aggregate'&&x[0]==='ref'&&x[2]==null&&typeof v==='string'){
         if(typeof read.isMissing==='function'&&read.isMissing(v))return '';
         if(typeof read.arithComma==='function'&&read.arithComma(x[1])){var n=QRID_deltaNumber(v,true);if(typeof n==='string'&&n!=='')return n;}
@@ -2399,7 +2452,8 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
   }
   if(ast[0]==='cmp'){
     if(ast[2][0]==='arith'||ast[3][0]==='arith')return QRID_temporalArithCompare(ast,read,blank,mixed);
-    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed,ast[4]);
+    var ordered=QRID_WHEN_ORDERED[ast[1]]===true;
+    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read,false,ordered),QRID_temporalValue(ast[3],read,false,ordered),blank,cs,mixed,ast[4]);
   }
   return null;
 }
@@ -2906,6 +2960,19 @@ function QRID_whenQualifiedRefs(ast){
   return out;
 }
 
+/* Why a condition with a character outside printable ASCII is refused. Twin of Logic::asciiProblem. */
+function QRID_whenAsciiProblem(s){
+  var out = "must contain printable ASCII only";
+  var c = (/[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\x20-\x7E]/.exec(s) || [""])[0];
+  if(c){
+    var cp = c.length === 2 ? (c.charCodeAt(0) - 0xD800) * 0x400 + c.charCodeAt(1) - 0xDC00 + 0x10000 : c.charCodeAt(0);
+    var shown = (cp > 0xA0 && cp < 0x2000 && cp !== 0xAD) || (cp >= 0x2010 && cp < 0x2028) || (cp > 0x206F && cp < 0xD800);
+    var hex = cp.toString(16).toUpperCase();
+    while(hex.length < 4) hex = "0" + hex;
+    out += ": " + (shown ? '"' + c + '" (' : "the character ") + "U+" + hex + (shown ? ")" : "") + " is not";
+  }
+  return out + ". Compare the code a choice stores, not its label, and type quotes again if they were pasted from a document.";
+}
 function QRID_whenParse(expr, opts){
   if(typeof expr !== "string") return QRID_whenErr("must be a non-empty condition string.");
   /* trimmed by index, not /^ +| +$/: that regex retries " +$" from every
@@ -2915,7 +2982,7 @@ function QRID_whenParse(expr, opts){
   while(b > a && s.charCodeAt(b - 1) === 32) b--;
   s = s.slice(a, b);
   if(s === "") return QRID_whenErr("must be a non-empty condition string.");
-  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr("must contain printable ASCII only.");
+  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr(QRID_whenAsciiProblem(s));
   if(s.length > QRID_WHEN_MAX_LEN) return QRID_whenErr("is limited to " + QRID_WHEN_MAX_LEN + " characters.");
   var lex = QRID_whenLex(s, opts || {});
   if(lex.error) return QRID_whenErr(lex.error);
@@ -2950,7 +3017,7 @@ function QRID_whenLex(s, opts){
       }
       i += m[0].length;
       if(i < n && s.charAt(i) === "["){
-        return { error: "may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets." };
+        return { error: 'may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets. To read another event or instance in "assert" or "when", enable event and instance references in the project settings.' };
       }
       refs++;
       if(refs > QRID_WHEN_MAX_REFS){
@@ -3138,6 +3205,8 @@ function QRID_whenCmp(st, depth){
   st.p++;
   return { node: ["cmp", op, lhs.node, rhs.node, t[1]] };
 }
+/* Two operators in a row that mean one => the one to write. Twin of Logic::OP_SLIPS. */
+var QRID_WHEN_OP_SLIPS = { "==": "=", "=<": "<=", "=>": ">=" };
 /* operand := ref | string | number */
 function QRID_whenOperandTok(st){
   var t = QRID_whenPeek(st);
@@ -3147,6 +3216,10 @@ function QRID_whenOperandTok(st){
   if(t[0] === "qref" || t[0] === "binding"){ st.p++; return {node: t}; }
   if(t[0] === "ref"){ st.p++; return { node: ["ref", t[1], t[2]] }; }
   if(t[0] === "lit"){ st.p++; return { node: ["lit", t[1]] }; }
+  if(t[0] === "op" && st.p > 0 && st.t[st.p - 1][0] === "op"){
+    var two = st.t[st.p - 1][1] + t[1];
+    if(QRID_WHEN_OP_SLIPS[two]) return { error: 'uses "' + two + '" — write "' + QRID_WHEN_OP_SLIPS[two] + '" instead.' };
+  }
   var label = (t[0] === "op" || t[0] === "kw" || t[0] === "ar" || t[0] === "fn") ? t[1] : (t[0] === "neg" ? "-" : t[0]);
   return { error: 'has "' + label + '" where a [field] or quoted value was expected.' };
 }
@@ -4661,11 +4734,22 @@ var QRID_WHEN = (function(){
     /* a callback that changes another field fires that one inside this pass */
     var outer = pass;
     if(!outer) pass = Object.create(null);
+    /* Whether its row is shown is read for every callback first: one that read
+       it after the one before had written its notice made the browser work out
+       the styles again for every field, 501 times for a condition 500 required
+       fields share (REQUIRED-6). QRID_onBranching does the same. */
+    QRID_probeAll(cbs);
     /* the field that changed goes along (QRID_afterTyping reads it) */
     for(var i = 0; i < cbs.length; i++){
       try { cbs[i](f); } catch(e){}
     }
     pass = outer;
+  }
+  /* Run fn as one pass: what it looks up by name is found once (findValueEl). */
+  function inPass(fn){
+    var outer = pass;
+    if(!outer) pass = Object.create(null);
+    try { return fn(); } finally { pass = outer; }
   }
   /* A value REDCap writes from script raises no event at all on 17.x: a calc
      result, the number of a slider, @CALCTEXT/@SETVALUE output. The input
@@ -4731,7 +4815,7 @@ var QRID_WHEN = (function(){
   /* Bind the recheck trigger to every element carrying this target name.
      Returns true once at least one element is hooked (or was already). */
   function tryBind(t){
-    var els = t.id ? [document.getElementById(t.id)] : (document.getElementsByName ? document.getElementsByName(t.name) : []);
+    var els = t.id ? [document.getElementById(t.id)] : QRID_byName(t.name);
     var bound = false;
     for(var i = 0; i < els.length; i++){
       var el = els[i];
@@ -4796,11 +4880,11 @@ var QRID_WHEN = (function(){
   function bindTarget(t){
     if(!tryBind(t)) return false;
     if(t.siblings){
-      var els = document.getElementsByName(t.name), select = false;
+      var els = QRID_byName(t.name), select = false;
       for(var i = 0; i < els.length; i++){
         if((els[i].tagName || "").toLowerCase() === "select") select = true;
       }
-      if(select || !document.getElementsByName(t.siblings.radio.name).length) t.siblings.radio.dead = true;
+      if(select || !QRID_byName(t.siblings.radio.name).length) t.siblings.radio.dead = true;
       if(!select) t.siblings.ac.dead = true;
     }
     return true;
@@ -4912,7 +4996,7 @@ var QRID_WHEN = (function(){
       }
     };
   }
-  return { gateFor: gateFor, readRef: readRef, has: has };
+  return { gateFor: gateFor, readRef: readRef, has: has, inPass: inPass };
 })();
 /* The values this page reads for the fields its branch conditions test, sent
    with a live lookup (unique-check, exists-check) so the server answers from
@@ -5084,7 +5168,18 @@ function QRID_cannotEdit(input){
   if(input.disabled && input.__qridLockSetDisabled !== true) return true;
   if(!input.readOnly || input.__qridLockSetRO === true) return false;
   var slider = QRID_sliderOf(input);
-  return slider ? QRID_sliderDisabled(slider) && slider.__qridLockSetDisabled !== true : true;
+  return slider ? QRID_sliderDisabled(slider) && slider.__qridLockSetDisabled !== true && !QRID_sliderWaits(input, slider) : true;
+}
+/* A slider nobody has touched yet: REDCap 17 draws the widget disabled and
+   switches it on at the first press (enableSldr, on the cell around it). Read
+   as locked, a blank slider never held the save of a @UVREQUIRED rule (live
+   run 2026-12-13, REQUIRED-15). One that is @READONLY says so on its row. */
+function QRID_sliderWaits(input, slider){
+  if(String(input.value == null ? "" : input.value) !== "") return false;
+  var cell = slider.parentNode, row = document.getElementById(input.name + "-tr");
+  if(!cell || !cell.getAttribute || !/enableSldr/.test(cell.getAttribute("onmousedown") || "")) return false;
+  var cls = " " + (row && row.className || "") + " ";
+  return cls.indexOf(" @READONLY ") < 0 && cls.indexOf(QRID_IS_SURVEY ? " @READONLY-SURVEY " : " @READONLY-FORM ") < 0;
 }
 /* REDCap draws a slider's number box readonly (class "sldrnum") on every
    form, and the person moves the slider widget (#slider-<field>) beside it,
@@ -5199,6 +5294,21 @@ function QRID_lockReadsAfterStart(){
   }
   take();
 }
+/* Guard items in the order their fields stand on the page. They are added
+   rule by rule, so on a form with two messages the save message named
+   questions 1, 3, 5 ... and left out 2 (REQUIRED-11). One walk over the
+   page's boxes gives each its place; an item whose box is not on the page
+   keeps its place at the end. */
+function QRID_inPageOrder(items){
+  if(items.length < 2 || typeof document === "undefined" || typeof document.querySelectorAll !== "function") return items;
+  var boxes = document.querySelectorAll("input,select,textarea"), i;
+  for(i = 0; i < boxes.length; i++) boxes[i].__qridAt = i;
+  return items.map(function(el, at){
+    var box = el.__qridLabelEl || (el.getAttribute ? el : null);
+    var on = box && boxes[box.__qridAt] === box;
+    return { el: el, box: on ? box.__qridAt : boxes.length, at: at };
+  }).sort(function(a, b){ return a.box - b.box || a.at - b.at; }).map(function(x){ return x.el; });
+}
 function QRID_registerBlocker(input, fieldName, blockMode, mode){
   /* A field the user cannot edit must never trap the save: readonly/disabled
      inputs (e.g. @READONLY) keep their message but are exempt from blocking
@@ -5251,10 +5361,13 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        stale flag behind: a save blocked on a field that was already fine, or let
        through on one that no longer was. Items that can re-judge themselves do
        so before the guard reads them. */
+    QRID_WHEN.inPass(function(){
+    QRID_probeAll(UV_guard.items);
     for(var ri = 0; ri < UV_guard.items.length; ri++){
       var item = UV_guard.items[ri];
       if(item && typeof item.__qridRecheck === "function"){ try { item.__qridRecheck(); } catch(_r){} }
     }
+    });
     /* Asked again here, not only at bind: a field the person cannot change
        (REDCap may apply @READONLY after the engine bound it, REQ-2) or cannot
        see (its row hidden by branching logic or @HIDDEN, REQ-1) never holds
@@ -5265,9 +5378,11 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        (pend, below), and a reason never adds a hold. A survey save that does
        not finish the response skips the modes that wait for a complete one
        (REQ-7). */
-    var bad = live.filter(function(el){
-      if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;
-      return QRID_itemHolds(el) && !QRID_justified(el);
+    var bad = QRID_namesPass(function(){
+      return live.filter(function(el){
+        if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;
+        return QRID_itemHolds(el) && !QRID_justified(el);
+      });
     });
     if(passing){
       bad = bad.filter(function(el){ return el.__qridBlockMode === "hard"; });
@@ -5299,6 +5414,7 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        earlier must not come after it as a second one. */
     dropHold();
     if(!bad.length) return true;
+    bad = QRID_inPageOrder(bad);
     var label = QRID_guardLabel;
     /* one label a line (QRID_fieldLabel folds a label's own line breaks):
        a label may hold a comma, so a list joined by ", " reads as more
@@ -5633,6 +5749,19 @@ function QRID_attachMsgRegion(input, fieldName, mode){
     if(!dup) input.setAttribute("aria-describedby", desc ? desc + " " + id : id);
   }
   return msg;
+}
+/* The buttons of a radio, yes/no or true/false field name the region too. The
+   anchor is the hidden box that carries the answer, so a person who reached
+   the buttons after "Cannot save yet" heard the option and nothing else
+   (REQUIRED-9). Only for a mode that empties its region when it clears it: a
+   hidden region is read out with the text it still holds. */
+function QRID_describeOptions(input, fieldName, msg){
+  var els = QRID_rowButtons(input, fieldName);
+  for(var i = 0; i < els.length; i++){
+    if(!els[i].setAttribute || !els[i].getAttribute) continue;
+    var desc = els[i].getAttribute("aria-describedby") || "";
+    if((" " + desc + " ").indexOf(" " + msg.id + " ") < 0) els[i].setAttribute("aria-describedby", desc ? desc + " " + msg.id : msg.id);
+  }
 }
 /* QRID_attachMsgRegion for a field found by QRID_fieldAnchor, after $at when
    given (an autocomplete's text box), else after the anchor. A checkbox
@@ -9884,6 +10013,7 @@ function QRIDCounterInit(QRID_CONFIG){
     if(el.setAttribute) el.setAttribute("data-qrid-bound-k", "1");
     if((el.tagName || "").toLowerCase() !== "input") return true;
     el.readOnly = true;
+    el.__qridCounter = true;                    /* @UVREQUIRED asks nobody for its number (REQUIRED-14) */
     if(el.setAttribute) el.setAttribute("aria-readonly", "true");
     if(String(el.value == null ? "" : el.value) === "" && el.getAttribute && !el.getAttribute("placeholder")){
       el.setAttribute("placeholder", PENDING);
@@ -9926,6 +10056,66 @@ function QRIDCounterInit(QRID_CONFIG){
    CLEARS the notice rather than showing a green OK — green would falsely
    suggest the value itself was validated. tests/required_dom_js.cjs locks this
    contract; UniversalValidator::auditRule (type "required") is the server twin. */
+/* The radio buttons of a field, looked for in its own row: asking the whole
+   page by name costs a walk over the page for every field (PRF-4). An
+   embedded field is drawn outside its row, so there the page is asked. */
+function QRID_rowButtons(input, fieldName){
+  var name = fieldName + "___radio", out = [];
+  if((input.tagName || "").toLowerCase() !== "input") return out;
+  var row = (document.getElementById && document.getElementById(fieldName + "-tr")) || input.parentNode;
+  var inRow = row && !(typeof row.contains === "function" && !row.contains(input));
+  var els = !inRow ? (document.getElementsByName ? document.getElementsByName(name) : [])
+    : typeof row.querySelectorAll === "function" ? row.querySelectorAll("input") : (row.children || []);
+  for(var i = 0; i < els.length; i++) if(els[i].name === name) out.push(els[i]);
+  return out;
+}
+/* Whether a choice field offers nothing to pick now: an SQL field whose query
+   found no row, or a list or buttons whose every choice is disabled (as when
+   @MAXCHOICE has used them up) or taken away. Nobody can answer it, so it
+   never holds the save (REQUIRED-1). REDCap 17 draws a used-up radio button
+   disabled and with no name, and one @HIDECHOICE hides not at all; the box
+   that carries the answer ("hiddenradio") then stands alone (live run
+   2026-12-13). False for a field that is not a choice. */
+function QRID_nothingToPick(input, fieldName){
+  function gone(el){ return el.disabled || el.__qridHidden === true || (el.style && el.style.display === "none"); }
+  if((input.tagName || "").toLowerCase() === "select"){
+    for(var i = 0; input.options && i < input.options.length; i++){
+      var o = input.options[i];
+      if(String(o.value) !== "" && !gone(o) && !(o.parentNode && (o.parentNode.tagName || "").toLowerCase() === "optgroup" && o.parentNode.disabled)) return false;
+    }
+    return !!input.options;
+  }
+  var radios = QRID_rowButtons(input, fieldName);
+  for(var r = 0; r < radios.length; r++){
+    if(!gone(radios[r]) && !(radios[r].parentNode && gone(radios[r].parentNode))) return false;
+  }
+  return radios.length > 0 || /(^|\s)hiddenradio(\s|$)/.test(input.className || "");
+}
+/* The rich text editor (@RICHTEXT, TinyMCE) over a Notes field, or null. The
+   editor keeps its own copy of the text and writes it into the field when
+   REDCap saves, after the save guard has read the field (REQUIRED-5). */
+function QRID_richEditor(input){
+  var T = typeof window !== "undefined" ? (window.tinymce || window.tinyMCE) : null;
+  if(!T || (input.tagName || "").toLowerCase() !== "textarea") return null;
+  try {
+    var all = T.editors || (typeof T.get === "function" ? T.get() : null) || [];
+    if(!all.length && typeof T.get === "function") all = T.get() || [];
+    for(var i = 0; i < all.length; i++){
+      var ed = all[i], el = ed && (ed.targetElm || (typeof ed.getElement === "function" ? ed.getElement() : null));
+      if(el === input) return ed;
+    }
+  } catch(e){}
+  return null;
+}
+/* Whether markup shows nothing: no text, no picture, film, sound, frame, table
+   or rule. An emptied editor leaves "<p></p>", "<p>&nbsp;</p>" or
+   "<p><br></p>". Twin of UniversalValidator::isBlankMarkup. */
+function QRID_isBlankMarkup(v){
+  var s = String(v === null || v === undefined ? "" : v);
+  if(/<(img|video|audio|iframe|object|embed|svg|table|hr|input)\b/i.test(s)) return false;
+  s = s.replace(/<!--[\s\S]*?-->/g, "").replace(/<\/?[a-z][^>]*>/gi, "");
+  return QRID_isBlank(s.replace(/&(nbsp|ensp|emsp|thinsp|zwnj|zwj|shy|#160|#xa0|#8203|#x200b|#65279|#xfeff);/gi, " "));
+}
 function QRIDRequiredInit(QRID_CONFIG){
   function styleMsg(el){
     el.style.cssText = "display:block;margin:4px 0;padding:6px 10px;border-radius:4px;" +
@@ -9973,14 +10163,47 @@ function QRIDRequiredInit(QRID_CONFIG){
                 focus: function(){ try { QRID_focusTarget(input, fieldName).focus(); } catch(e){} },
                 /* re-judged at save: a "when" over a calc flipped without an
                    event must not let a blank field through (REQ-3) */
-                __qridRecheck: function(){ check(); } };
+                __qridProbe: probe, __qridRecheck: function(){ check(); } };
       QRID_registerBlocker(GITEM, fieldName, VS.firstBlock, "required");
     }
     function setGuard(invalid, mode){ if(GITEM){ GITEM.__qridInvalid = invalid; GITEM.__qridBlockMode = invalid ? (mode || "off") : "off"; } }
-    function clear(){ msg.style.display = "none"; QRID_setModeState(input, "r", null); setGuard(false); }
-    /* Whether the row is hidden, read ahead of one check by the branching
-       pass (QRID_onBranching's probe); null when the check reads it itself. */
+    /* What the region says now, and the autocomplete box it was said for: the
+       same notice is not written again, since a screen reader reads out a live
+       region each time it is written (REQUIRED-10). */
+    var said = null, saidFor = null;
+    /* The text goes too: the box still names the region (aria-describedby), and
+       a hidden element named that way is read out. */
+    function clear(){
+      setGuard(false);
+      if(said === "" && saidFor === input.__qridCompanion) return;
+      msg.style.display = "none"; msg.innerHTML = "";
+      QRID_setModeState(input, "r", null);
+      said = ""; saidFor = input.__qridCompanion;
+    }
+    /* Whether the row is hidden, read ahead of one check by the pass that
+       runs it (QRID_probeAll, QRID_onBranching); null when the check reads it
+       itself. */
     var rowHidden = null;
+    function probe(){ rowHidden = QRID_fieldHidden(input); }
+    /* The field is blank: what its box holds, or what the rich text editor
+       over it holds (REQUIRED-5). */
+    var editor = null;
+    /* Asked of the box itself while it is on the page: a lookup by name walks
+       the page, once for each field and pass (REQUIRED-6). */
+    function ownValue(){
+      var ty = (input.type || "").toLowerCase();
+      if(input.isConnected === false || input.name !== fieldName || ty === "radio" || ty === "checkbox") return QRID_WHEN.readRef(fieldName, null);
+      return input.value == null ? "" : String(input.value);
+    }
+    function isBlank(){
+      var ed = QRID_richEditor(input);
+      if(!ed) return QRID_isBlank(ownValue());
+      if(ed !== editor && typeof ed.on === "function"){
+        editor = ed;
+        try { ed.on("input change undo redo", debounced); ed.on("blur", function(){ if(debounced.cancel) debounced.cancel(); check(); }); } catch(e){}
+      }
+      try { return QRID_isBlankMarkup(ed.getContent()); } catch(e2){ return QRID_isBlankMarkup(input.value); }
+    }
     function check(){
       /* an autocomplete dropdown's text box may render after the bind: the
          notice goes beside it, and it carries the outline and the aria
@@ -9992,8 +10215,11 @@ function QRIDRequiredInit(QRID_CONFIG){
          so it is not required while hidden (REQ-1). */
       var hidden = rowHidden === null ? QRID_fieldHidden(input) : rowHidden;
       rowHidden = null;
-      if(hidden){ clear(); return; }
+      /* a counter (@UVCOUNTER) writes its number at the save: the box says so,
+         and nobody can type it (REQUIRED-14) */
+      if(hidden || input.__qridCounter === true){ clear(); return; }
       var act = QRID_activeVariants(VS);
+      if(act.length !== 1 || act[0].deferred) said = null;    /* these write the region themselves */
       if(!act.length){
         /* no requirement in force — unless no branch could be CHOSEN at all,
            which is a rule problem and has to be said out loud (M-01). */
@@ -10021,13 +10247,16 @@ function QRIDRequiredInit(QRID_CONFIG){
         }
         QRID_setModeState(input, "r", null); setGuard(false); return;
       }
-      var blank = QRID_isBlank(QRID_WHEN.readRef(fieldName, null));
-      if(!blank){ clear(); return; }                    /* satisfied — no green OK on purpose */
+      if(!isBlank()){ clear(); return; }                /* satisfied — no green OK on purpose */
+      /* with nothing to pick the notice stands and the save goes on (REQUIRED-1) */
+      setGuard(true, QRID_nothingToPick(input, fieldName) ? "off" : V.blockSave);
+      var say = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
+        : "This field must not be left blank" + (V.when && !QRID_IS_SURVEY ? " while: " + QRID_escapeHtml(V.when) : "") + ".") + V.snapshotNote;
+      if(say === said && saidFor === input.__qridCompanion) return;
       styleMsg(msg);
       QRID_setModeState(input, "r", "bad");
-      setGuard(true, V.blockSave);
-      msg.innerHTML = "&#10007; " + (V.message ? QRID_ruleHtml(V, "message")
-        : "This field must not be left blank" + (V.when && !QRID_IS_SURVEY ? " while: " + QRID_escapeHtml(V.when) : "") + ".") + V.snapshotNote;
+      msg.innerHTML = say;
+      said = say; saidFor = input.__qridCompanion;
     }
     var debounced = QRID_debounced(function(){ check(); });
     if(input.addEventListener){
@@ -10039,14 +10268,17 @@ function QRIDRequiredInit(QRID_CONFIG){
        "[field]<>''" gate is never evaluated for the verdict (readRef+trim is),
        it exists purely so requestField wires the ___radio / select / hidden-
        mirror listeners this factory would otherwise have to duplicate. */
+    function watched(){ check(); }
+    watched.__qridProbe = probe;
     var selfWatch = QRID_WHEN.gateFor("[" + fieldName + "]<>''", null);
-    if(selfWatch) selfWatch.onChange(function(){ check(); });
+    if(selfWatch) selfWatch.onChange(watched);
     for(var gi = 0; gi < VS.all.length; gi++){
-      if(VS.all[gi].gate) VS.all[gi].gate.onChange(function(){ check(); });
+      if(VS.all[gi].gate) VS.all[gi].gate.onChange(watched);
     }
     /* the row is shown or hidden by REDCap's doBranching, with no event */
-    QRID_onBranching(function(){ check(); }, function(){ rowHidden = QRID_fieldHidden(input); });
-    check();
+    QRID_onBranching(function(){ check(); }, probe);
+    QRID_describeOptions(input, fieldName, msg);
+    QRID_firstCheck(watched);
     return true;
   }
   /* per-field registry (namespace .validators — testing / power users) */
@@ -10934,7 +11166,7 @@ var QRID_uniqueTransport = QRID_ajaxTransport;
    tests/lookup_batch_dom_js.cjs locks this. */
 var QRID_LOOKUP_BATCH_ACTION = "lookup-batch";
 var QRID_LOOKUP_BATCH_MAX = 40;   /* twin of UniversalValidator::LOOKUP_BATCH_MAX */
-var QRID_lookups = { depth: 0, queue: [] };
+var QRID_lookups = { depth: 0, queue: [], first: [] };
 function QRID_lookupSend(t, action, payload, ok, err){
   try {
     var p = t.ajax(action, payload);
@@ -10960,9 +11192,26 @@ function QRID_lookupsFlush(){
   }
   while(queue.length) send(queue.splice(0, QRID_LOOKUP_BATCH_MAX));
 }
-function QRID_lookupsOpen(){ QRID_lookups.depth++; }
+function QRID_lookupsOpen(){ QRID_lookups.depth++; QRID_namesOpen(); }
+/* The first check of a field, put off to the end of the pass that binds the
+   page's fields, so every row is read before the first notice is written
+   (REQUIRED-6). Outside a pass it runs at once. $check may carry a
+   __qridProbe. */
+function QRID_firstCheck(check){
+  if(QRID_lookups.depth > 0) QRID_lookups.first.push(check);
+  else { QRID_probeAll([check]); check(); }
+}
 function QRID_lookupsClose(){
+  if(QRID_lookups.depth === 1 && QRID_lookups.first.length){
+    var first = QRID_lookups.first;
+    QRID_lookups.first = [];
+    QRID_WHEN.inPass(function(){
+      QRID_probeAll(first);
+      for(var i = 0; i < first.length; i++){ try { first[i](); } catch(e){} }
+    });
+  }
   if(QRID_lookups.depth > 0) QRID_lookups.depth--;
+  QRID_namesClose();
   if(QRID_lookups.depth === 0 && QRID_lookups.queue.length) QRID_lookupsFlush();
 }
 /* Ask the server one lookup; ok(response) or err(why) is called once. */

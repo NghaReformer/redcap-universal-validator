@@ -121,12 +121,15 @@ namespace ExternalModules {
         public function getRights($pid = null) {
             if (!empty($GLOBALS['__RIGHTS_THROW'])) throw new \RuntimeException('rights table unreadable just now');
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            $r = \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
+            if ($this->n === 'untold') unset($r['group_id']);
+            return $r;
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
@@ -1250,6 +1253,8 @@ namespace {
     $GLOBALS['__DDE'] = false;
     $r = ask(mk($own, 'coord'), 'spec', ['spec' => 'N1'], '100--2', 'reg', 351, 'coord', null);
     check('no double data entry: "100--1" and "100--2" are two records (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true);
+    $r = ask(mk(array_intersect_key($own, ['100--1' => 1]), 'coord'), 'spec', ['spec' => 'N1'], '100', 'reg', 351, 'coord', null);
+    check('no double data entry: ...and "100" is a third (got ' . json_encode($r) . ')', $r === ['used' => true, 'record' => '100--1']);
 
     // UNIQUE-7: a page reads a Notes field with LF, REDCap saves it with CR LF.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'addr' => ['field_type' => 'notes'] + uvf('reg', '@UVUNIQUE')];

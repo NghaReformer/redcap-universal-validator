@@ -717,8 +717,7 @@ trait LiveLookups
     {
         $p = $this->groupOfPerson($pid, $user_id);
         if ($p !== null && ($p['told'] || $p['group'] !== null)) return $p['group'];
-        if ($group_id !== null && $group_id !== '') return (string) $group_id;
-        return $p === null ? false : null;
+        return ($group_id !== null && $group_id !== '') ? (string) $group_id : false;
     }
 
     /**
@@ -760,12 +759,17 @@ trait LiveLookups
      * Why a signed-in caller in Data Access Group $group_id is not answered
      * about $record, or null when they are: it is in another group, in none,
      * or its group cannot be read. The live lookups read that record's saved
-     * values ("match" and "with" fields, "scope":"dag"). A record not saved
-     * yet is fine: REDCap creates it in the caller's group.
+     * values ("match" and "with" fields, "scope":"dag"), and so does the page
+     * (recordIsTheirs). A record not saved yet is fine: REDCap creates it in
+     * the caller's group.
+     *
+     * The record is asked for without the space around it: REDCap trims the
+     * ID in a page's address, and " 2" must not pass for a record not saved.
      */
     private function recordGroupRefusal($pid, $record, $group_id)
     {
-        if ($group_id === null || $group_id === '' || $record === null || $record === '') return null;
+        $record = trim((string) $record);
+        if ($group_id === null || $group_id === '' || $record === '') return null;
         $k = (int) $pid . "\0" . $group_id . "\0" . $record;
         if (!isset($this->groupRefusals[$k])) $this->groupRefusals[$k] = $this->readGroupRefusal($pid, $record, $group_id);
         return $this->groupRefusals[$k] === '' ? null : $this->groupRefusals[$k];
@@ -785,7 +789,7 @@ trait LiveLookups
         $rd = $this->recordDagOf($pid, $record);
         if (is_array($rd) && !$rd['found']) return '';
         $mine = ScanPageView::dagNameOf($group_id);
-        if ($rd === false || $mine === null) return 'the Data Access Group of this record could not be read just now';
+        if ($rd === false || $mine === null) return self::RECORD_GROUP_UNREAD_WHY;
         return $rd['dag'] === $mine ? '' : $other;
     }
 
@@ -987,10 +991,11 @@ trait LiveLookups
     private function callerFormRights($pid, $user_id)
     {
         $r = $this->userFormRights($pid);
-        if ($r !== null || $this->currentUsername() !== null || $user_id === null || $user_id === '') return $r;
+        if ($r !== null || $this->currentUsername() !== null || $user_id === null || $user_id === '' || ScanPageView::viewedAs() !== null) return $r;
         try {
             if (is_callable(['\REDCap', 'getUserRights'])) {
                 $row = self::rightsRowOf(\REDCap::getUserRights((string) $user_id), $user_id);
+                if (ScanPageView::rightsExpired($row)) return [];
                 if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
@@ -1350,10 +1355,8 @@ trait LiveLookups
             if (($r['uniqueScope'] ?? null) === 'record') return null;
             if (TemporalRules::extended($r) && !empty($r['branches'])) {
                 if (!$allowTemporalRead || $record === null || $record === '') return null;
-                $dd=$this->dataDictionary($pid) ?: [];$rights=$this->userFormRights($pid);
-                foreach (TemporalRules::fields($r) as $source) {
-                    if (!isset($dd[$source]['form_name']) || !self::mayReadForm($rights,$dd[$source]['form_name'])) return null;
-                }
+                $dd=$this->dataDictionary($pid) ?: [];$mayRead=$this->fieldReader($pid,$context);
+                foreach (TemporalRules::fields($r) as $source) if (!$mayRead($source)) return null;
                 $shape=$this->temporalShape($pid,$dd);$node=$this->temporalReadRecord($pid,$record,[$r]);
                 $this->temporalBegin($pid);
                 $p=$this->temporalPrepared($r,$shape,$node,['event'=>$event_id,'instrument'=>$instrument,'instance'=>$repeat_instance,'values'=>[]]);
@@ -1385,12 +1388,12 @@ trait LiveLookups
             // (foldRuleConditions): a comparison that reads only fields of
             // the rendered instrument takes the values the page sent; one
             // that also reads another form's field takes them only when the
-            // caller may read that field (its saved value baked in). With a
-            // field the caller may not read it has no answer on the page
-            // (Logic::fold, RT-S1), which defers every branch there, and no
-            // branch is chosen here either. Taking the sent value there let a
-            // caller choose the on-page side of a comparison with a field
-            // they cannot read, and test value after value against it.
+            // caller may read that field (its saved value baked in). Any
+            // comparison with a field the caller may not read has no answer
+            // on the page (Logic::fold, RT-S1, ASSERT-2), which defers every
+            // branch there, and no branch is chosen here either: the answer
+            // of this action would tell which one. Taking the sent value there
+            // let a caller test value after value against the field.
             //
             // The page could not tell what it shows when the instrument is
             // unknown, and deferred every branch: so does this answer. A
@@ -1399,19 +1402,16 @@ trait LiveLookups
             // there, as on the page (surveyPageFields).
             $onPage = $this->fieldsOnInstrument($pid, $instrument);
             if ($onPage === null) { $limited = true; return null; }
-            // The fields of the survey's other pages are the respondent's to
-            // change (Logic::fold, $controlled), as on the page.
-            $controlled = [];
             if ($context === 'survey') {
                 foreach ($this->surveyPages($pid, $instrument) as $pageFields) {
                     if (isset($pageFields[$field])) {
-                        $controlled = array_diff_key($onPage, $pageFields);
                         $onPage = array_intersect_key($onPage, $pageFields);
                         break;
                     }
                 }
             }
             $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+            $answerable = $this->answerableFields($pid, $context, array_keys($refs), $instrument);
             // A field whose value could not be read is never baked in and
             // never evaluated: the page defers every branch of a rule whose
             // conditions name one, and so does this answer.
@@ -1439,10 +1439,9 @@ trait LiveLookups
                 $blocked = [];
                 $snapshot = [];
                 $folded = Logic::fold($ast, $values, $onPage, $disclosable, $frozen, $unresolved, $blocked, $snapshot, Logic::BLANK_INERT, $cs, $numbers, $codes,
-                    false, $charge, $arithMemo, $controlled);
+                    false, $charge, $arithMemo, $answerable);
                 // A condition the page could not settle (a field not read, or
-                // a live side given up for a field the caller may not read)
-                // defers every branch there, so no branch is chosen here.
+                // one the caller may not read) defers every branch there, so no branch is chosen here.
                 // Staff are told the condition was not worked out.
                 if ($blocked || $frozen) { $limited = true; return null; }
                 if (!$branched) return $r;

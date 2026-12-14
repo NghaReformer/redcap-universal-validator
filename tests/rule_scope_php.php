@@ -60,12 +60,13 @@ namespace ExternalModules {
         public function isSuperUser() { return false; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
@@ -86,7 +87,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($u = null) { return self::$rights; }
-        public static function getGroupNames($a = false, $b = null) { return ''; }
+        public static function getGroupNames($a = false, $b = null) { return $b === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
         public static function getInstrumentEventMappings($pid = null) { return null; }
         public static function getInstrumentNames($f = null, $pid = null) { return []; }

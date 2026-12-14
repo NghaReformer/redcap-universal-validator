@@ -75,7 +75,9 @@ jobs:
       - name: JS constraint (@UVASSERT) DOM contract (assert test, compose, branches)
         run: node tests/constraint_dom_js.cjs
       - name: JS required (@UVREQUIRED) DOM contract (blank, when-gate, compose)
-        run: node tests/required_dom_js.cjs
+        run: |
+          node tests/required_dom_js.cjs
+          node tests/rights_required_js.cjs
       - name: JS unique (@UVUNIQUE) DOM contract (transport, fail-open, cache)
         run: |
           node tests/unique_dom_js.cjs
@@ -93,6 +95,8 @@ jobs:
         run: |
           node tests/choices_dom_js.cjs
           node tests/rights_choices_steps_js.cjs
+      - name: JS random @UVASSERT conditions against an oracle written from the guide
+        run: node tests/rights_assert_fuzz_js.cjs
       - name: JS window (@UVWINDOW) verdict vs fixture, its DOM contract (server clock, snapshot, midnight), and the page's glue vs the server's
         run: |
           node tests/window_js.cjs
@@ -346,11 +350,36 @@ jobs:
         run: php tests/messages_fixture_php.php
       - name: PHP @UVCHOICES choices parser + branching
         run: php tests/choices_php.php
+      - name: PHP @UVREQUIRED for every kind of person, its forms, the settings dialog, events and repeats
+        run: |
+          php tests/rights_required_php.php
+          UV_RIGHTS=lists php tests/rights_required_php.php
+          php tests/rights_required_config_php.php
+          php tests/rights_required_settings_php.php
+          php tests/rights_required_events_php.php
+          php tests/rights_required_shared_php.php
       - name: PHP @UVCHOICES for every kind of person, the 2026-12-12 findings, and the memory of a page
         run: |
           php tests/rights_choices_php.php
           php tests/rights_choices_findings_php.php
           php tests/rights_choices_memory_php.php
+      - name: PHP @UVASSERT for every kind of person, what its answers give away, the 2026-12-12 findings, and page, audit and scan on random rules
+        run: |
+          php tests/rights_assert_php.php
+          php tests/rights_assert_oracle_php.php
+          php tests/rights_assert_findings_php.php
+          php tests/rights_assert_events_php.php
+          php tests/rights_assert_rules_php.php
+          php tests/rights_assert_channels_php.php
+          php tests/rights_assert_config_php.php
+          php tests/rights_assert_page_php.php
+          php tests/rights_assert_fuzz_php.php
+      - name: PHP no tag tells what a form a person may not open holds, and a Missing Data Code in another event
+        run: |
+          php tests/hidden_answers_php.php
+          php tests/missing_codes_events_php.php
+      - name: '@UVASSERT mutations (what an answer may tell a person without rights, codes in another event, and which rules a save checks)'
+        run: PHP_BIN=php python3 tests/assert_mutations.py
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
           php tests/window_php.php
@@ -478,6 +507,8 @@ jobs:
         run: php tests/faults_php.php
       - name: Every PHP script under tests/, tools/ and data/ refuses a web request
         run: php tests/cli_guard_php.php
+      - name: PHP no loop over a call returns an array variable (PHP frees the array too early)
+        run: php tests/return_in_loop_php.php
       - name: The module reads its classes on first use, and the loader finds each one
         run: php tests/autoload_php.php
       - name: A project with no rule reads no dictionary, and the parse cache is keyed on content and sealed

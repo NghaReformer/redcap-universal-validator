@@ -7,7 +7,11 @@
  *   repeats, mappings, locked, lockedRecords, arms, completed, codes, events, get
  */
 namespace ExternalModules {
-    if (PHP_SAPI !== 'cli') exit;
+    if (PHP_SAPI !== 'cli') {
+        // A test or a tool, never a page: answer a web request with 404 and stop.
+        http_response_code(404);
+        exit;
+    }
     class AbstractExternalModule {
         public $PREFIX = 'universal_validator';
         public $logCalls = []; public $projectSettings = []; public $systemSettings = []; public $sub = [];
@@ -52,23 +56,14 @@ namespace ExternalModules {
         public function getRights($pid = null) {
             $r = \REDCap::$spec['rights'] ?? null;
             if ($r === 'throws') throw new \Exception('rights cannot be read');
-            return getenv('OLDSHAPE') ? $r : \raw_row($r);
+            return getenv('OLDSHAPE') ? $r : \raw_rights($r);
         }
     }
 }
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     error_reporting(E_ALL);
     /** The framework's User::getRights() gives REDCap's raw row: levels as text "[visit,130][enrol,128]" (seen on 17.0.6, 2026-12-13). */
-    function raw_row($row) {
-        if (!is_array($row)) return $row;
-        foreach (['forms' => 'data_entry', 'forms_export' => 'data_export_instruments'] as $list => $col) {
-            if (!isset($row[$list]) || !is_array($row[$list])) continue;
-            $t = ''; foreach ($row[$list] as $f => $l) $t .= '[' . $f . ',' . (is_scalar($l) ? $l : '') . ']';
-            unset($row[$list]); $row[$col] = $t;
-        }
-        foreach ($row as $k => $v) if (is_int($k) && is_array($v)) $row[$k] = raw_row($v);
-        return $row;
-    }
     class REDCap {
         public static $spec = []; public static $data = []; public static $dictionary = []; public static $saves = []; public static $queries = 0; public static $gets = 0;
         public static function getRepeatingFormsEvents($pid = null) { return self::$spec['repeats'] ?? []; }

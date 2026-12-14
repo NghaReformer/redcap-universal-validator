@@ -1772,11 +1772,27 @@ $KEY = uv_lix_secret();
     check('verify: a combined entry is looked at by the records of its first field', $ready() === array('#' => 0, 'addr' => 1));
     $lix()->maintain(time() + 60);
     check('verify: ...and built again', $three() === $one);
+    // A field of few records: all of its keys gone is no more than the slack.
+    foreach (array(1, 2, 3) as $i) {
+        $put($P14, 'L' . $i, 'few', 'F' . $i);
+        $log($P14, 'L' . $i, 'redcap_data', null, $old);
+    }
+    $few = function () use ($lix, $P14) { return $lix()->candidates($P14, array('few' => null), 'f2'); };
+    $few();
+    check('verify: a field of three records is built', $few() === array('L2') && $ready()['few'] === 1);
+    $A->query("DELETE FROM $kt WHERE project_id = $P14 AND field_name = 'few' AND record = 'L1'");
+    $lix()->verify(time() + 60, $from);
+    check('verify: ...one key short, it stays', $ready()['few'] === 1);
+    $A->query("DELETE FROM $kt WHERE project_id = $P14 AND field_name = 'few'");
+    check('verify: ...with every key gone it finds nothing', $few() === array());
+    $lix()->verify(time() + 60, $from);
+    check('verify: ...and is reset like a large one', $ready()['few'] === 0);
+    $lix()->maintain(time() + 60);
+    check('verify: ...and built again', $few() === array('L2') && $ready()['few'] === 1);
     $r = $lix()->verify(time() - 1, $from);
     check('verify: out of time, it says where to go on (got ' . json_encode($r) . ')', $r['looked'] === 0 && $r['next'] === $from);
-    $r = $lix()->verify(time() + 60, $P14 . ':addr');
     $mod->log = array();
-    $lix()->verify(time() + 60, $P14 . ':addr');
+    $lix()->verify(time() + 60, $P14 . ':few');
     check('verify: and goes on after it', array_filter($statements('SELECT COUNT(DISTINCT record) FROM ' . $kt), function ($q) use ($P14) { return (int) $q[1][0] === $P14; }) === array());
     $r = (new LookupIndex($mod, array()))->verify(time() + 60);
     check('verify: with no secret nothing is looked at', $r === array('next' => null, 'looked' => 0, 'lost' => 0));

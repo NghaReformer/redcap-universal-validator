@@ -124,12 +124,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
@@ -668,7 +669,8 @@ namespace {
         $t = Logic::lookupTrim($typed);
         if ($t === '' || isset($CODES[$t])) return null;
         $dag = null;
-        if ($r['scope'] === 'dag') $dag = ((string) $record !== '' && isset($DB[(string) $record])) ? $DB[(string) $record]['group'] : (int) $userGroup;
+        // A page drawn for a new record is about no saved one, also when somebody took its id since.
+        if ($r['scope'] === 'dag') $dag = (!$new && (string) $record !== '' && isset($DB[(string) $record])) ? $DB[(string) $record]['group'] : (int) $userGroup;
         $holders = [];
         foreach ($DB as $rec => $row) {
             $rec = (string) $rec;

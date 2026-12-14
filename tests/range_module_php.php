@@ -61,12 +61,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -77,7 +78,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
 
@@ -382,11 +383,17 @@ namespace {
     });
     check('audit: two true conditions are a rule problem, not a finding', !isset($by['hb_cf']) && count($cf) === 1);
 
-    // A survey gets the branch already chosen from the saved selector: each
-    // branch's answer is a constant, and the snapshot makes it advisory. The
-    // page source states neither the condition nor the field read (AST-5):
-    // next to the constant, "[sex]='1'" would give the saved sex away.
+    // A survey gets no branch chosen by a field of another form (ASSERT-2).
     $ps = page(mod($DICT, $DATA, $FULL, 'nurse'), 'survey', '2', 'labs_form');
+    check('survey: no branch is chosen by a field of another form, and the page tells none of them (got ' . json_encode(ruleFor($ps, 'hb')['branches'] ?? null) . ')',
+        !empty(ruleFor($ps, 'hb')['deferred']) && array_column(ruleFor($ps, 'hb')['branches'], 'whenAst') === [['const', true], ['const', true]]);
+    // Once the project shares that field it gets the branch already chosen
+    // from the saved selector: each branch's answer is a constant, and the
+    // snapshot makes it advisory. The page source states neither the
+    // condition nor the field read (AST-5): next to the constant,
+    // "[sex]='1'" would give the saved sex away.
+    $sharing = mod($DICT, $DATA, $FULL, 'nurse'); $sharing->projectSettings['shared-reference-fields'] = 'sex';
+    $ps = page($sharing, 'survey', '2', 'labs_form');
     $pins = [];
     foreach ((ruleFor($ps, 'hb')['branches'] ?? []) as $x) $pins[] = [$x['when'] ?? null, $x['whenAst'] ?? null, $x['snapshotFields'] ?? null];
     usort($pins, function ($a, $b) { return strcmp(json_encode($b), json_encode($a)); });

@@ -47,6 +47,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** pid => field => branchingOf() answer, from a dictionary that was read. */
     private $branchingCache = [];
+    /** pid => field => hideTagsOf() answer, from a dictionary that was read. */
+    private $hideTagsCache = [];
 
     /** Per-request HMAC key cache: false = unresolved, null = unavailable. */
     private $hmacKey = false;
@@ -232,10 +234,13 @@ class UniversalValidator extends AbstractExternalModule
      * Only to a person who may open the form of the field and of every field
      * the finding tells about ('reads': what a lookup compared or searched).
      * The live lookup answers nobody else (firstUnreadableField), and a note
-     * that did told the answer one save later (UNIQUE-2). The log entry of
-     * the finding stays, for the study team.
+     * that did told the answer one save later (UNIQUE-2). Nor to a person
+     * who may not know what the conditions of the rule read ($conditions,
+     * TemporalRules::conditionFields): a finding says that the rule applies,
+     * which the page keeps from them (ASSERT-2; fieldReader). The log entry
+     * of the finding stays, for the study team.
      */
-    private function noteAfterSave($pid, $record, $instrument, array $finding)
+    private function noteAfterSave($pid, $record, $instrument, array $finding, array $conditions = [])
     {
         try {
             $type = isset($finding['type']) ? (string) $finding['type'] : '';
@@ -248,6 +253,7 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->getProjectSetting('after-save-notice-off', $pid)) return;
             $reads = (isset($finding['reads']) && is_array($finding['reads'])) ? $finding['reads'] : [];
             if ($this->firstUnreadableField($pid, $this->currentUsername(), array_merge([(string) $finding['field']], $reads)) !== null) return;
+            if ($conditions && count(array_filter($conditions, $this->fieldReader($pid, 'form'))) < count($conditions)) return;
             $key = self::afterSaveKey($pid);
             $notes = (isset($_SESSION[$key]) && is_array($_SESSION[$key])) ? $_SESSION[$key] : [];
             if (count($notes) >= self::AFTER_SAVE_MAX) return;
@@ -493,6 +499,13 @@ class UniversalValidator extends AbstractExternalModule
             if ($missing) {
                 $this->logMissingExtensions($missing, 'save');
                 return;
+            }
+            // A rule the survey page says nothing about: told to the study
+            // team once, where they read rule problems (ASSERT-2).
+            if ($this->surveySave) {
+                foreach ($this->surveyUnansweredRules($rules, $project_id, $instrument) as $i => $note) {
+                    $this->logUnconfigurable($i, $note['fields'], $note['why'], $instrument, $event_id, $repeat_instance);
+                }
             }
             // Two phases when a rule returns values to fields (@UVRANGE
             // "return"): those rules are judged first, on both paths (the
@@ -822,6 +835,11 @@ class UniversalValidator extends AbstractExternalModule
                     }
                 }
                 if (isset($dependents[$ruleIndex]) && $dependents[$ruleIndex] === 'only') continue;
+                // A rule with no field on the saved form is not this save's. It
+                // was judged all the same, and a pair on a repeating form, which
+                // cannot be read from here, was logged as not checked though it
+                // was correct (ASSERT-5, WINDOW-2).
+                if ($onForm !== null && !array_intersect_key(array_fill_keys(array_map('strval', (array) ($rule['fields'] ?? [])), true), $onForm)) continue;
                 // 'page': where the saved values were entered, for the tags
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
@@ -898,6 +916,8 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
         }
+        // What the conditions read: of the rule as written, where an event rule comes prepared without them.
+        $conditions = $f['invalid'] ? TemporalRules::conditionFields(isset($meta['returnOwner']) ? $meta['returnOwner'] : $rule) : [];
         foreach ($f['invalid'] as $v) {
             $extra = [];
             if (isset($v['asOf'])) $extra['as_of'] = (string) $v['asOf'];
@@ -923,7 +943,7 @@ class UniversalValidator extends AbstractExternalModule
             $this->logInvalid($logMode, $project_id, $record, $v['field'], $v['value'], $v['algo'], $v['type'], $instrument, $event_id, $repeat_instance, $v['reason'],
                 $extra, $justified ? 'uvalidate-justified' : 'invalid-id-saved');
             // The person who saved is told on the next page (a reason given with @UVJUSTIFY settles it).
-            if (!$justified) $this->noteAfterSave($project_id, $record, $instrument, $v);
+            if (!$justified) $this->noteAfterSave($project_id, $record, $instrument, $v, $conditions);
         }
         foreach ((isset($f['unevaluated']) ? $f['unevaluated'] : []) as $u) {
             $this->logNotEvaluated($logMode, $project_id, $record, $ruleIndex, $u, $instrument, $event_id, $repeat_instance);
@@ -1137,7 +1157,8 @@ class UniversalValidator extends AbstractExternalModule
             // a different repeating instrument, a failed read) would otherwise be
             // evaluated against a '' that was never read, silently turning the
             // rule off — or on — for the wrong reason. Surface it instead.
-            foreach (Logic::referencedFields($whenAst) as $ref) {
+            $read = Logic::referencedFields($whenAst);   // kept in a variable: see collisionIn
+            foreach ($read as $ref) {
                 $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
                 if ($state !== 'ok') {
                     $out['unconfigurable'][] = ['fields' => $rule['fields'],
@@ -2718,7 +2739,8 @@ class UniversalValidator extends AbstractExternalModule
             if (!is_array($node)) continue;
             $rdag = self::dagOfRecordNode($node);
             if ($scope === 'dag' && $rdag !== $dag) continue;
-            foreach (self::recordContexts($node) as $ctx) {
+            $contexts = self::recordContexts($node);   // kept in a variable: see collisionIn
+            foreach ($contexts as $ctx) {
                 if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
                 if ($skip !== null && self::existsEntrySkipped($skip, $rec, $ctx)) continue;
                 if ($only !== null && $rdag !== $only) {
@@ -3187,6 +3209,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** Why a caller is refused when what they may do could not be read (LiveLookups::signedInCaller). */
     const RIGHTS_UNREAD_WHY = 'your rights to the forms this lookup reads could not be read just now';
+    /** ...and where the group of the record open could not be read (recordGroupRefusal). */
+    const RECORD_GROUP_UNREAD_WHY = 'the Data Access Group of this record could not be read just now';
 
     /**
      * What a live lookup answers staff when a "when" of the field's rule was
@@ -3549,16 +3573,11 @@ class UniversalValidator extends AbstractExternalModule
             $u = is_callable([$this, 'getUser']) ? $this->getUser() : null;
             if ($u && ScanPageView::isAdministrator($u)) {
                 $out = ['forms' => true, 'group' => null, 'groupTold' => true];
-            } elseif ($u && is_callable([$u, 'getRights'])) {
-                $r = $u->getRights($pid);
-                if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) {
-                    $exp = isset($r['expiration']) ? trim((string) $r['expiration']) : '';
-                    // REDCap ends access ON the expiration date.
-                    if ($exp === '' || $exp > date('Y-m-d')) {
-                        $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
-                        $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
-                    }
+            } elseif ($u) {
+                $r = ScanPageView::withFormLevels(ScanPageView::rightsRow($u, $pid));
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms']) && !ScanPageView::rightsExpired($r)) {
+                    $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
+                    $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
                 }
             }
         } catch (\Throwable $e) {
@@ -3581,18 +3600,21 @@ class UniversalValidator extends AbstractExternalModule
     private function groupOfPerson($pid, $user = null)
     {
         $r = $this->userRightsIn($pid);
-        if ($r !== null) return ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        $own = $r === null ? null : ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        if ($own !== null && $own['told']) return $own;
         $name = $this->currentUsername();
-        if ($name === null) $name = $user;
-        if ($name === null || $name === '' || $this->isOtherProject($pid)) return null;
+        // Somebody is viewed as and REDCap does not say who: $user is then no
+        // answer either, it can be the administrator looking.
+        if ($name === null && ScanPageView::viewedAs() === null) $name = $user;
+        if ($name === null || $name === '' || $this->isOtherProject($pid)) return $own;
         try {
-            if (!is_callable(['\REDCap', 'getUserRights'])) return null;
+            if (!is_callable(['\REDCap', 'getUserRights'])) return $own;
             $row = self::rightsRowOf(\REDCap::getUserRights((string) $name), $name);
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::groupOfPerson');
-            return null;
+            return $own;
         }
-        if ($row === null) return null;
+        if ($row === null) return $own;
         $g = (isset($row['group_id']) && is_scalar($row['group_id'])) ? (string) $row['group_id'] : '';
         return ['told' => array_key_exists('group_id', $row), 'group' => $g === '' ? null : $g];
     }
@@ -3964,15 +3986,16 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->crossUnreadable($b, $rule, $rights['forms']) !== null) {
                 return 'you do not have access to every form this lookup reads in the other project';
             }
-            if ($rights['group'] !== null) {
-                $confine = $this->groupNameIn($b, $rights['group']);
+            // Rights that do not say which group are not those of a person in none.
+            if ($rights['group'] !== null || !$rights['groupTold']) {
+                $confine = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
                 if ($confine === null) return 'your Data Access Group in the other project could not be read';
             }
             return null;
         }
         if ($this->crossIdentifier($b, $rule) !== null) return 'a field searched is an Identifier in the other project';
-        if ($rights !== null && $rights['group'] !== null) {
-            $callerDag = $this->groupNameIn($b, $rights['group']);
+        if ($rights !== null && ($rights['group'] !== null || !$rights['groupTold'])) {
+            $callerDag = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
             if ($callerDag === null) return 'your Data Access Group in the other project could not be read';
         }
         return null;
@@ -4096,7 +4119,8 @@ class UniversalValidator extends AbstractExternalModule
         if (!is_array($data) || !$data || !$this->callerInGroup($pid)) return $data;
         foreach ($data as $node) {
             if (!is_array($node)) continue;
-            foreach (self::rowNodes($node) as $row) {
+            $rows = self::rowNodes($node);   // kept in a variable: see collisionIn
+            foreach ($rows as $row) {
                 if (array_key_exists('redcap_data_access_group', $row)) return $data;
             }
         }
@@ -4229,6 +4253,10 @@ class UniversalValidator extends AbstractExternalModule
      * A field an action tag hides is not required either, as on the page
      * (hiddenByTag, REQ-2). $meta['page'] is the page the save came from,
      * 'form' or 'survey'; the scan and a save of another form pass none.
+     *
+     * Markup that shows nothing is a blank in a field with the rich text
+     * editor (@RICHTEXT): a space typed there is saved as "<p>&nbsp;</p>"
+     * (isBlankMarkup, REQUIRED-5).
      */
     private function findingsRequired(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
@@ -4238,10 +4266,13 @@ class UniversalValidator extends AbstractExternalModule
             if ($onForm !== null && !isset($onForm[$field])) continue;
             $value = isset($values[$field]) ? $values[$field] : null;
             if (is_array($value)) continue; // non-scalar (checkbox map) — not a required target
-            if ($value !== null && !Logic::isBlank((string) $value)) continue;
-            if ($this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null)) continue;
+            if ($value !== null && !Logic::isBlank((string) $value)
+                && !(strpos((string) $value, '<') !== false && $this->isRichText($project_id, $field) && self::isBlankMarkup($value))) continue;
+            $hidden = $this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null, $values, $resolution);
+            if ($hidden === true) continue;
             $shown = $this->branchingShows($project_id, $field, $values, $resolution);
             if ($shown === false) continue;
+            if (is_string($hidden) && !is_string($shown)) $shown = $hidden;
             if (is_string($shown)) {
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => $shown];
                 continue;
@@ -4265,15 +4296,31 @@ class UniversalValidator extends AbstractExternalModule
      * field one of the two pages still shows is reported, because somebody
      * can fill it there. @HIDDEN-APP and @HIDDEN-PDF hide nothing on either
      * page. A tag name inside another tag's value is text (maskValues).
+     *
+     * A tag inside REDCap's @IF(...) hides the field only when the condition
+     * picks it, so the condition is read as branching logic is, with the saved
+     * values. Both of its branches used to count, and
+     * @IF([role]='2', @HIDDEN, '') took the field out of the audit and the
+     * scan for every role (REQUIRED-2).
+     *
+     * @return bool|string a sentence when the condition cannot be read and the
+     *         answer depends on it
      */
-    private function hiddenByTag($pid, $field, $page = null)
+    private function hiddenByTag($pid, $field, $page = null, array $values = [], array $resolution = [])
     {
-        $dd = $this->dataDictionary($pid);
-        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
-        if (stripos($ann, '@HIDDEN') === false) return false;
-        if (!preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($ann), $m)) return false;
-        $on = [];
-        foreach ($m[1] as $suffix) $on[strtoupper((string) $suffix)] = true;
+        $tree = $this->hideTagsOf($pid, $field);
+        if ($tree === null) return false;
+        $sure = [];      // the tags that apply
+        $maybe = [];     // those, and the tags of a branch that may apply
+        $why = null;
+        $this->collectHideTags($pid, $field, $tree, $values, $resolution, true, $sure, $maybe, $why);
+        $hidden = $this->tagsHide($pid, $field, $page, $sure);
+        return $why === null || $this->tagsHide($pid, $field, $page, $maybe) === $hidden ? $hidden : $why;
+    }
+
+    /** Whether the tags in $on ('' for @HIDDEN, '-FORM', '-SURVEY' => true) hide $field on $page. See hiddenByTag(). */
+    private function tagsHide($pid, $field, $page, array $on)
+    {
         if (isset($on[''])) return true;
         $form = isset($on['-FORM']);
         $survey = isset($on['-SURVEY']);
@@ -4281,8 +4328,96 @@ class UniversalValidator extends AbstractExternalModule
         if ($page === 'survey') return $survey;
         if ($form && $survey) return true;
         if (!$form) return false;
+        $dd = $this->dataDictionary($pid);
         $instrument = isset($dd[$field]['form_name']) ? (string) $dd[$field]['form_name'] : '';
         return $this->instrumentIsSurvey($pid, $instrument) === false;
+    }
+
+    /**
+     * The tags of $field's annotation that can hide it, or null when it has
+     * none: ['tags' => ['' | '-FORM' | '-SURVEY' => true], 'ifs' => a list of
+     * ['logic' => the condition as redcapLogic() gives it, 'yes' => tree,
+     * 'no' => tree]]. Read once per project and field.
+     */
+    private function hideTagsOf($pid, $field)
+    {
+        $pid = (int) $pid;
+        $field = (string) $field;
+        if (isset($this->hideTagsCache[$pid]) && array_key_exists($field, $this->hideTagsCache[$pid])) {
+            return $this->hideTagsCache[$pid][$field];
+        }
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        $out = stripos($ann, '@HIDDEN') === false ? null : self::hideTagTree($ann);
+        // Only a dictionary that was read is an answer worth keeping.
+        if ($dd) $this->hideTagsCache[$pid][$field] = $out;
+        return $out;
+    }
+
+    /** hideTagsOf() for one text: an annotation, or a branch of an @IF in it. */
+    private static function hideTagTree($text)
+    {
+        $parts = AnnotationRules::ifParts($text);
+        $out = ['tags' => [], 'ifs' => []];
+        preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($parts['rest']), $m);
+        foreach ($m[1] as $suffix) $out['tags'][strtoupper((string) $suffix)] = true;
+        foreach ($parts['ifs'] as $if) {
+            if (stripos($if[1] . ' ' . $if[2], '@HIDDEN') === false) continue;
+            $out['ifs'][] = ['logic' => self::redcapLogic($if[0]), 'yes' => self::hideTagTree($if[1]), 'no' => self::hideTagTree($if[2])];
+        }
+        return $out;
+    }
+
+    /** Add the tags of $tree to $maybe, and those that apply for certain to $sure. $why says why an @IF could not be read. */
+    private function collectHideTags($pid, $field, array $tree, array $values, array $resolution, $certain, array &$sure, array &$maybe, &$why)
+    {
+        $maybe += $tree['tags'];
+        if ($certain) $sure += $tree['tags'];
+        foreach ($tree['ifs'] as $if) {
+            $holds = $this->redcapLogicHolds($pid, $if['logic'], 'the @IF condition of [' . $field . ']', $values, $resolution);
+            if (is_string($holds)) {
+                // a tag of both branches applies whatever the condition says
+                if ($why === null) $why = $holds;
+                $yes = $no = [];
+                $this->collectHideTags($pid, $field, $if['yes'], $values, $resolution, $certain, $yes, $maybe, $why);
+                $this->collectHideTags($pid, $field, $if['no'], $values, $resolution, $certain, $no, $maybe, $why);
+                $sure += array_intersect_key($yes, $no);
+                continue;
+            }
+            $this->collectHideTags($pid, $field, $if[$holds ? 'yes' : 'no'], $values, $resolution, $certain, $sure, $maybe, $why);
+        }
+    }
+
+    /** The conditions of every @IF in a hideTagsOf() tree, as redcapLogic() gives them. */
+    private static function hideTagLogic(array $tree)
+    {
+        $out = [];
+        foreach ($tree['ifs'] as $if) {
+            $out[] = $if['logic'];
+            foreach (array_merge(self::hideTagLogic($if['yes']), self::hideTagLogic($if['no'])) as $more) $out[] = $more;
+        }
+        return $out;
+    }
+
+    /** Whether $field has REDCap's rich text editor (@RICHTEXT). */
+    private function isRichText($pid, $field)
+    {
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        return stripos($ann, '@RICHTEXT') !== false && preg_match('/@RICHTEXT(?![\w-])/i', AnnotationRules::maskValues($ann)) === 1;
+    }
+
+    /**
+     * Whether markup shows nothing: no text, no picture, film, sound, frame,
+     * table or rule. Twin of QRID_isBlankMarkup (js/engine.js).
+     */
+    private static function isBlankMarkup($html)
+    {
+        $html = (string) $html;
+        if (preg_match('/<(img|video|audio|iframe|object|embed|svg|table|hr|input)\b/i', $html)) return false;
+        $text = preg_replace(['/<!--[\s\S]*?-->/', '/<\/?[a-z][^>]*>/i'], '', $html);
+        if ($text === null) return false;
+        return Logic::isBlank((string) preg_replace('/&(nbsp|ensp|emsp|thinsp|zwnj|zwj|shy|#160|#xa0|#8203|#x200b|#65279|#xfeff);/i', ' ', $text));
     }
 
     /**
@@ -4314,15 +4449,23 @@ class UniversalValidator extends AbstractExternalModule
     private function branchingShows($project_id, $field, array $values, array $resolution)
     {
         $b = $this->branchingOf($project_id, $field);
-        if ($b === null) return true;
-        $name = '[' . $field . ']';
+        return $b === null ? true : $this->redcapLogicHolds($project_id, $b, 'the branching logic of [' . $field . ']', $values, $resolution);
+    }
+
+    /**
+     * branchingShows() for any condition REDCap evaluates itself: $b as
+     * redcapLogic() gives it, $name what the sentence calls it. The @IF
+     * condition of an action tag is read here too (hiddenByTag).
+     */
+    private function redcapLogicHolds($project_id, array $b, $name, array $values, array $resolution)
+    {
         if (!is_array($b['ast'])) {
-            return 'the branching logic of ' . $name . ' ' . $b['error']
+            return $name . ' ' . $b['error']
                  . ' The module cannot tell whether REDCap shows the field, so the requirement is not checked here.';
         }
         foreach (Logic::referencedFields($b['ast']) as $ref) {
             $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
-            if ($state !== 'ok') return 'the branching logic of ' . $name . ' ' . self::resolutionProblem($state, $ref[0]);
+            if ($state !== 'ok') return $name . ' ' . self::resolutionProblem($state, $ref[0]);
         }
         $numbers = $this->conditionNumbers($project_id);
         $first = null;
@@ -4330,7 +4473,7 @@ class UniversalValidator extends AbstractExternalModule
             $shown = Logic::evaluate($b['ast'], $values, $reading[0], $reading[1], $numbers);
             if ($first === null) { $first = $shown; continue; }
             if ($shown !== $first) {
-                return 'the branching logic of ' . $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
+                return $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
                      . 'differs only by letter case, and REDCap may read that differently from the module. The module cannot '
                      . 'tell whether REDCap shows the field, so the requirement is not checked here.';
             }
@@ -4363,16 +4506,19 @@ class UniversalValidator extends AbstractExternalModule
         }
         $dd = $this->dataDictionary($pid);
         $text = ($dd && isset($dd[$field]['branching_logic'])) ? trim((string) $dd[$field]['branching_logic']) : '';
-        $out = null;
-        if ($text !== '') {
-            $p = Logic::parse($text);
-            $out = empty($p['ok'])
-                ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
-                : ['text' => $text, 'ast' => $p['ast']];
-        }
+        $out = $text === '' ? null : self::redcapLogic($text);
         // Only a dictionary that was read is an answer worth keeping.
         if ($dd) $this->branchingCache[$pid][$field] = $out;
         return $out;
+    }
+
+    /** A condition REDCap evaluates itself, parsed in the condition dialect; the shape branchingOf() gives. */
+    private static function redcapLogic($text)
+    {
+        $p = Logic::parse($text);
+        return empty($p['ok'])
+            ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
+            : ['text' => $text, 'ast' => $p['ast']];
     }
 
     /**
@@ -4380,7 +4526,9 @@ class UniversalValidator extends AbstractExternalModule
      * for the audit's and the scan's read sets, and of both fields of a
      * @UVCONFIRM pair, whose "missing" judges a blank second entry as
      * @UVREQUIRED judges a blank (findingsConfirm). Other modes judge a
-     * value, and a hidden field has none once REDCap erased it.
+     * value, and a hidden field has none once REDCap erased it. The @IF
+     * conditions that decide whether a tag hides a required field are read
+     * with them (hiddenByTag).
      *
      * @return string[]
      */
@@ -4392,9 +4540,13 @@ class UniversalValidator extends AbstractExternalModule
         if ($mode === 'confirm' && ($of = self::confirmOfOf($r)) !== null) $fields[] = $of;
         $out = [];
         foreach ($fields as $f) {
-            $b = $this->branchingOf($pid, $f);
-            if ($b === null || !is_array($b['ast'])) continue;
-            foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            $logic = [$this->branchingOf($pid, $f)];
+            $tree = $mode === 'required' ? $this->hideTagsOf($pid, $f) : null;
+            if ($tree !== null) $logic = array_merge($logic, self::hideTagLogic($tree));
+            foreach ($logic as $b) {
+                if ($b === null || !is_array($b['ast'])) continue;
+                foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            }
         }
         return array_keys($out);
     }
@@ -4543,7 +4695,8 @@ class UniversalValidator extends AbstractExternalModule
         // for correct data on every save and every scan (H-01/H-04/M-01).
         // Surface it instead — the module's rule is that nothing fails
         // silently (M-05).
-        foreach (Logic::referencedFields($a['ast']) as $ref) {
+        $read = Logic::referencedFields($a['ast']);   // kept in a variable: see collisionIn
+        foreach ($read as $ref) {
             $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
             if ($state !== 'ok') {
                 $out['unconfigurable'][] = ['fields' => $rule['fields'],
@@ -5848,7 +6001,7 @@ class UniversalValidator extends AbstractExternalModule
                         continue;
                     }
                     $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
-                    $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance, $place, $queue);
+                    $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance, $place, $queue, TemporalRules::conditionFields($r));
                 } catch (\Throwable $e) {
                     if (Scan\DbError::isMissingTable($e)) {
                         // The ledger is not there: once per request, and no counter goes on.
@@ -6262,7 +6415,7 @@ class UniversalValidator extends AbstractExternalModule
      * not give is reported, not replaced), the module log told, the person
      * who saved told on the next page, a paused counter said.
      */
-    private function counterOutcome($logMode, $ruleIndex, $field, $form, array $res, array $in, $pid, $record, $instrument, $event_id, $instance, array $place, array &$queue)
+    private function counterOutcome($logMode, $ruleIndex, $field, $form, array $res, array $in, $pid, $record, $instrument, $event_id, $instance, array $place, array &$queue, array $conditions = [])
     {
         $o = $res['outcome'];
         if (!empty($res['retired'])) {
@@ -6302,7 +6455,7 @@ class UniversalValidator extends AbstractExternalModule
         $this->logCounter($logMode, $pid, $record, $field, $o, $o === 'repeat' ? $res['repeatOf'] : $res['seq'], $text, $instrument, $event_id, $instance, $form);
         if ($o === 'numbered' || $o === 'repeat') {
             $this->noteAfterSave($pid, $record, $instrument, ['field' => $field, 'type' => 'counter',
-                'reason' => $text === null ? 'repeat-blank' : $o, 'value' => (string) $text]);
+                'reason' => $text === null ? 'repeat-blank' : $o, 'value' => (string) $text], $conditions);
         }
     }
 
@@ -7686,7 +7839,8 @@ class UniversalValidator extends AbstractExternalModule
      * Project setting shared-reference-fields as a set (field => true): the
      * fields whose saved value a data-entry page may read for a rule on
      * another form, whatever the person's rights for the form that holds
-     * them (disclosableFields). Names are separated by commas, spaces or new
+     * them (disclosableFields), and of which a survey page may tell whether a
+     * rule holds (answerableFields). Names are separated by commas, spaces or new
      * lines; square brackets around a name are allowed. A name that is not a
      * field name is left out, and so is everything past
      * SHARED_REFERENCE_FIELDS_MAX. Unreadable or blank: none.
@@ -8635,6 +8789,51 @@ class UniversalValidator extends AbstractExternalModule
         return $rules;
     }
 
+    /**
+     * Whether the record of a data-entry page is one the signed-in person may
+     * open, as far as Data Access Groups go.
+     *
+     * REDCAP CALLS THE HOOK FOR A PAGE IT REFUSES. A person in a group who
+     * opens a record of another group, or of none, by its address gets
+     * "belongs to another Data Access Group" and no form, and the hook runs
+     * above it (seen live on REDCap 17.0.6). Whatever the rules read of the
+     * record on its other forms was in the source of that page. Nothing is
+     * sent now: there is no form for a rule to check.
+     *
+     * @throws \RuntimeException when the record's group cannot be read, so
+     *         the page says that its checks did not load (runPageHook) rather
+     *         than show values that may not be theirs, or no word at all
+     */
+    private function recordIsTheirs($pid, $record)
+    {
+        if ($record === null || $record === '') return true;
+        $group = $this->callerGroup($pid, null, null);
+        if ($group === null) return true;
+        if ($group === false) {
+            // Their group is not known. A project with no groups has no record
+            // of another one, and a record not saved yet has nothing to tell.
+            if ($this->projectHasNoGroups()) return true;
+            $rd = $this->recordDagOf($pid, trim((string) $record));
+            if (is_array($rd) && !$rd['found']) return true;
+            throw new \RuntimeException(self::RIGHTS_UNREAD_WHY);
+        }
+        $why = $this->recordGroupRefusal($pid, $record, $group);
+        if ($why === self::RECORD_GROUP_UNREAD_WHY) throw new \RuntimeException($why);
+        return $why === null;
+    }
+
+    /** Whether REDCap says that the project of this request has no Data Access Group. False when it does not say. */
+    private function projectHasNoGroups()
+    {
+        try {
+            $g = is_callable(['\REDCap', 'getGroupNames']) ? \REDCap::getGroupNames(true) : null;
+            return $g === [] || $g === false;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::projectHasNoGroups');
+            return false;
+        }
+    }
+
     /** Build the engine's config object from module settings. */
     private function buildClientConfig($pid = null, $context = 'form', $record = null, $instrument = null, $event_id = null, $repeat_instance = 1)
     {
@@ -8652,6 +8851,7 @@ class UniversalValidator extends AbstractExternalModule
         // Validation scan still cover every rule on every form.
         $designer = $context !== 'survey' && $this->currentUserDesigns();
         $rules = $this->rulesOnInstrument($rules, $pid, $instrument, $context === 'survey', $designer);
+        if ($rules && $context !== 'survey' && !$this->recordIsTheirs($pid, $record)) return ['rules' => []];
 
         $config = array_merge($this->defaults(), [
             'singleFields' => [],
@@ -9450,13 +9650,9 @@ class UniversalValidator extends AbstractExternalModule
         // told, the fields on the page are unknown, as with an unknown form:
         // nothing is live and every rule with a condition is deferred (AST-6).
         $unknownPage = false;
-        // The fields of the survey's other pages: not live here, but the
-        // respondent's to change by going back (Logic::fold, $controlled).
-        $controlled = [];
         if (!$unknownForm && $context === 'survey') {
             $page = $this->surveyPageFields($pid, $instrument);
             if ($page !== null) {
-                $controlled = array_diff_key($live, $page);
                 $live = array_intersect_key($live, $page);
             } elseif ($this->surveyPageUnknown($pid, $instrument)) {
                 $unknownPage = true;
@@ -9489,12 +9685,12 @@ class UniversalValidator extends AbstractExternalModule
         // may be baked into the shipped condition so a cross-form comparison
         // stays LIVE instead of freezing at page-load truth (see Logic::fold).
         $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+        $answerable = $this->answerableFields($pid, $context, array_keys($refs), $instrument);
 
         // Conditions that read a field this person may not read. Such a
-        // comparison is sent as its answer, true or false; beside the text of
-        // the condition that answer is the saved value ("[status]='1'", true).
-        // clientShape() sends words in place of the text (CHOICES-10). A survey
-        // page never carries a text.
+        // comparison has no answer on the page (Logic::fold, ASSERT-2), and
+        // clientShape() sends words in place of its text (CHOICES-10). A
+        // survey page never carries a text.
         $closed = [];   // condition text => true
         if ($context !== 'survey') {
             foreach ($asts as $w => $ast) {
@@ -9538,14 +9734,14 @@ class UniversalValidator extends AbstractExternalModule
             $b = [];
             $sn = [];
             $folded[$w] = [];
-            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             // Freshness diagnostics come from reference resolution and liveness
             // alone, never from a verdict, so the pass above already recorded
             // them; this one discards its own.
             $fCs = false;
             $bCs = [];
             $snCs = [];
-            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             $frozen[$w] = $f || $unknownForm;
             $blocked[$w] = $b;
             $snapshot[$w] = $sn;
@@ -9565,7 +9761,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f2 = false;
                 $b2 = [];
                 $sn2 = [];
-                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             }
         }
         // The message of a rule that rests on these fields names them. One on a
@@ -9588,9 +9784,9 @@ class UniversalValidator extends AbstractExternalModule
         // rule for a field its own condition never mentions, and told the rule
         // whose problem it actually was nothing at all.
         $notes = [];    // rule index => [reason, ...]
-        // A condition that compares what is typed here with an answer this
-        // person may not read. The rule is off on this page for them alone, and
-        // the audit does check it. It used to be off without a word (CHOICES-3).
+        // A condition that reads an answer this person may not read. The rule
+        // is off on this page for them alone, and the audit does check it. It
+        // used to be off without a word (CHOICES-3).
         $held = function ($cond) use ($frozen, $blocked, $context, $unknownForm) {
             return $context !== 'survey' && !$unknownForm && !empty($frozen[$cond]) && empty($blocked[$cond]);
         };
@@ -9858,41 +10054,74 @@ class UniversalValidator extends AbstractExternalModule
         try {
             $dd = $this->dataDictionary($pid);
             if (!$dd) return [];
+            $mayRead = $this->fieldReader($pid, $context);
             $out = [];
-            // SHARED REFERENCE FIELDS (project setting shared-reference-fields):
-            // fields the project named as readable by every signed-in person
-            // at a data-entry form of the record, whatever their rights for
-            // the form that holds them - a consent date every later form
-            // counts its windows from. Gates 1 and 2 still hold: never a
-            // survey page, and only a REDCap-authenticated user. Gate 3 is
-            // what the project waived for these fields, and only these.
-            if ($this->currentUsername() !== null) {
-                $shared = $this->sharedReferenceFields($pid);
-                foreach ($refs as $f) {
-                    if (!isset($shared[$f]) || !isset($dd[$f]['form_name'])) continue;
-                    if ($instrument !== null && $dd[$f]['form_name'] === $instrument) continue;  // already live
-                    $out[$f] = true;
-                }
-            }
-            $forms = $this->userFormRights($pid);
-            if ($forms === null) return $out;
-            $allForms = ($forms === true);
             foreach ($refs as $f) {
-                if (!isset($dd[$f]['form_name'])) continue;          // unknown field -> no
-                $form = $dd[$f]['form_name'];
-                if ($instrument !== null && $form === $instrument) continue;  // already live
-                // An administrator reads every instrument, so there is no map
-                // to consult and nothing to bar.
-                if (!$allForms && !array_key_exists($form, $forms)) continue;   // no entry -> no
-                // A level that lets the user read the form, in either of the
-                // ways REDCap writes one (ScanPageView::FORM_LEVELS).
-                if (!$allForms && !ScanPageView::formLevelReads($forms[$form])) continue;
-                $out[$f] = true;
+                if ($instrument !== null && isset($dd[$f]['form_name']) && $dd[$f]['form_name'] === $instrument) continue;  // already live
+                if ($mayRead($f)) $out[$f] = true;
             }
             return $out;
         } catch (\Throwable $e) {
             return [];   // fail closed
         }
+    }
+
+    /**
+     * The test "may the person at this page be sent the saved value of this
+     * field?", as field name => bool, for every reader of this question: the
+     * conditions of a rule (disclosableFields), its references to other events
+     * and instances (TemporalRules::compile), its live lookup and the note
+     * after a save.
+     *
+     * By their rights for the form that holds it (mayReadForm), or because the
+     * project shares it: SHARED REFERENCE FIELDS (setting
+     * shared-reference-fields) are fields the project named as readable by
+     * every signed-in person at a data-entry form of the record, whatever
+     * their rights for the form that holds them - a consent date every later
+     * form counts its windows from. Never on a survey page, which is told only
+     * whether a rule on such a field holds (answerableFields). A field the
+     * dictionary does not know is never readable.
+     */
+    private function fieldReader($pid, $context)
+    {
+        if ($context !== 'form') return function () { return false; };
+        $dd = $this->dataDictionary($pid) ?: [];
+        $rights = $this->userFormRights($pid);
+        $shared = $this->currentUsername() !== null ? $this->sharedReferenceFields($pid) : [];
+        return function ($field) use ($dd, $rights, $shared) {
+            if (!isset($dd[$field]['form_name'])) return false;
+            return isset($shared[$field]) || self::mayReadForm($rights, (string) $dd[$field]['form_name']);
+        };
+    }
+
+    /**
+     * The fields of $refs a survey page may tell the ANSWER of, whether a
+     * comparison of them holds, though never their value, as (field => its
+     * form), for Logic::fold's $answerable and TemporalRules::compile:
+     *   - the fields of the survey itself ($instrument), which the respondent
+     *     answers on its other pages;
+     *   - the fields the project shares (setting shared-reference-fields).
+     * Every other field of the record is one the respondent may not know, and
+     * the page says nothing of a rule that reads it (ASSERT-2). The value of a
+     * shared field stays on the server here: a data-entry page is sent it
+     * (disclosableFields), but the source of a survey page is read by people
+     * outside the project, so a comparison with what the respondent types is
+     * left to the check after the save.
+     *
+     * [] on a data-entry form, where a field is either read or not. Any doubt
+     * about the form of a field leaves it out, which costs a live check.
+     */
+    private function answerableFields($pid, $context, array $refs, $instrument = null)
+    {
+        if ($context !== 'survey' || !$refs) return [];
+        $dd = $this->dataDictionary($pid) ?: [];
+        $shared = $this->sharedReferenceFields($pid);
+        $out = [];
+        foreach ($refs as $f) {
+            $form = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : '';
+            if ($form !== '' && ($form === $instrument || isset($shared[$f]))) $out[$f] = $form;
+        }
+        return $out;
     }
 
     /**
@@ -9908,6 +10137,12 @@ class UniversalValidator extends AbstractExternalModule
      * dead in v1.4.0 (see the is_callable/method_exists note above), so the
      * framework-native User::getRights($pid) is tried FIRST and the static is
      * only a fallback, called with no arguments and filtered here by username.
+     *
+     * On a real REDCap the framework's row holds the levels as text
+     * (ScanPageView::withFormLevels), so the static is what answers. The text
+     * is read where the static says nothing, as for another project.
+     *
+     * Rights that have expired open no form.
      *
      * TRI-STATE, and every caller must handle all three:
      *   array  the per-instrument rights map
@@ -9941,21 +10176,12 @@ class UniversalValidator extends AbstractExternalModule
         }
 
         // 1. Framework-native: an unambiguous, project-scoped signature.
+        $r = null;
         try {
             if (is_callable([$this, 'getUser'])) {
-                $u = $this->getUser();
-                if ($u && is_callable([$u, 'getRights'])) {
-                    $r = $u->getRights($pid);
-                    // Some framework builds key rights BY PROJECT ID. Read
-                    // through that shape, not past it: $r['forms'] on a pid-keyed
-                    // array is simply unset, which reads here as "rights could
-                    // not be established" - safe, but it silently disables the
-                    // feature on those builds. ScanPageView::scanScope() already
-                    // reads through it for group_id; this is the same shape, one
-                    // helper over.
-                    if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                    if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
-                }
+                $r = ScanPageView::rightsRow($this->getUser(), $pid);
+                if (ScanPageView::rightsExpired($r)) return [];
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
@@ -9966,15 +10192,18 @@ class UniversalValidator extends AbstractExternalModule
         //    the project of the REQUEST whatever $pid is, so it is not asked
         //    about any other project (rights elsewhere: userRightsIn()).
         try {
-            if ($this->isOtherProject($pid)) return null;
-            if (is_callable(['\REDCap', 'getUserRights'])) {
+            if (!$this->isOtherProject($pid) && is_callable(['\REDCap', 'getUserRights'])) {
                 $row = self::rightsRowOf(\REDCap::getUserRights(), $user);
+                if (ScanPageView::rightsExpired($row)) return [];
                 if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
         }
-        return null;   // fail closed
+
+        // 3. The framework's own text, or null: fail closed.
+        $r = ScanPageView::withFormLevels($r);
+        return (is_array($r) && isset($r['forms']) && is_array($r['forms'])) ? $r['forms'] : null;
     }
 
     /**
@@ -9995,6 +10224,14 @@ class UniversalValidator extends AbstractExternalModule
      * respondent, cron, API). Tries the External Modules user object first and
      * falls back to REDCap's USERID constant; both are guarded because neither
      * exists in every context this module runs in.
+     *
+     * The framework has no user object for a name without a REDCap account,
+     * and an administrator can view the project as one: a name listed under
+     * User Rights before that person ever signed in. USERID is then the
+     * administrator, and the page was drawn and answered by the
+     * administrator's rights in place of the other person's (seen live on
+     * REDCap 17.0.6), so the name viewed as takes its place
+     * (ScanPageView::viewedAs).
      */
     private function currentUsername()
     {
@@ -10011,7 +10248,11 @@ class UniversalValidator extends AbstractExternalModule
         }
         if (defined('USERID')) {
             $name = constant('USERID');
-            if (is_string($name) && $name !== '') return $name;
+            if (is_string($name) && $name !== '') {
+                $as = ScanPageView::viewedAs();
+                if ($as === null) return $name;
+                return $as === '' ? null : $as;
+            }
         }
         return null;
     }
@@ -14319,6 +14560,43 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * The rules of $instrument whose condition reads a field of another form
+     * the project does not share, as rule index => ['fields' => the rule's
+     * fields on $instrument, 'why' => text]. The survey page gives no answer
+     * for such a rule (answerableFields), and nothing on it or on the data
+     * entry form tells the designer (ASSERT-2).
+     */
+    private function surveyUnansweredRules(array $rules, $pid, $instrument)
+    {
+        $out = [];
+        $dd = $this->dataDictionary($pid);
+        if (!$dd || !$instrument) return $out;
+        $shared = null;
+        foreach ($rules as $i => $r) {
+            if (!empty($r['configError']) || !isset($r['fields']) || !is_array($r['fields'])) continue;
+            // a mode that sends the page none of its keys (@UVCOUNTER) gives it no verdict anyway
+            $mode = ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '');
+            if ($mode !== null && !ModeRegistry::mode($mode)['clientKeys']) continue;
+            $own = [];
+            foreach ($r['fields'] as $f) if (is_string($f) && isset($dd[$f]['form_name']) && $dd[$f]['form_name'] === $instrument) $own[] = $f;
+            if (!$own) continue;
+            $read = [];
+            foreach (TemporalRules::conditionFields($r) as $f) {
+                if (isset($dd[$f]['form_name']) && $dd[$f]['form_name'] !== $instrument) $read[] = $f;
+            }
+            if (!$read) continue;
+            if ($shared === null) $shared = $this->sharedReferenceFields($pid);
+            $read = array_filter($read, function ($f) use ($shared) { return !isset($shared[$f]); });
+            if (!$read) continue;
+            $out[$i] = ['fields' => $own, 'why' => 'the condition of this rule reads [' . implode('], [', $read)
+                . '] on another form, so the survey page shows no verdict of it and holds no save, whatever "blockSave" says; '
+                . 'the audit after a save still checks the value. If every respondent may know whether the rule holds, list the field '
+                . 'under "Shared reference fields" in the project settings. A comparison with what the respondent types stays with the audit.'];
+        }
+        return $out;
+    }
+
+    /**
      * The survey page each field of $instrument is on (field => page, from
      * 1), or [] when the instrument is no survey that shows one section per
      * page or the dictionary cannot be read. Split as surveyPageFields
@@ -15421,7 +15699,7 @@ class UniversalValidator extends AbstractExternalModule
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
         'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
-        'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
+        'conditionNumbersCache', 'branchingCache', 'hideTagsCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
@@ -15713,8 +15991,7 @@ class UniversalValidator extends AbstractExternalModule
     private function currentUserDesigns()
     {
         try {
-            $user = $this->getUser();
-            return $user && is_callable([$user, 'hasDesignRights']) && $user->hasDesignRights();
+            return ScanPageView::designs($this->getUser(), $this->getProjectId());
         } catch (\Throwable $e) {
             return false;
         }
@@ -16238,8 +16515,8 @@ class UniversalValidator extends AbstractExternalModule
     {
         if ($groupId !== null && $groupId !== '') return true;
         if ($this->currentUsername() === null) return false;
-        $rights = $this->userRightsIn($pid);
-        return $rights === null || $rights['group'] !== null;
+        $p = $this->groupOfPerson($pid);
+        return $p === null || !$p['told'] || $p['group'] !== null;
     }
 
     /**
@@ -17255,7 +17532,14 @@ class UniversalValidator extends AbstractExternalModule
             // Compare against MERGED contexts (base event row + each repeat
             // instance), not raw rows, so a composite spanning an event field and a
             // repeat-instrument field is detected — the same view the scan uses (H-03).
-            foreach (self::recordContexts($node) as $ctx) {
+            // Kept in a variable instead of looping over the call itself: PHP
+            // frees a call's array before a "return $array" inside the loop
+            // has ended, and a cleanup of cycles that starts in that return
+            // writes into the freed memory. PHP 8.3 crashed on it in
+            // tests/lookup_edge_php.php; tests/return_in_loop_php.php finds
+            // such loops.
+            $contexts = self::recordContexts($node);
+            foreach ($contexts as $ctx) {
                 $row = $ctx['values'];
                 $match = true;
                 foreach ($target as $f => $tv) {

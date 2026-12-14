@@ -38,7 +38,7 @@ namespace ExternalModules {
         public function hasDesignRights() { return $this->admin || $this->design; }
         public function getRights($pid = null) {
             if ($this->rights === 'throws') throw new \RuntimeException('rights cannot be read');
-            return $this->rights;
+            return \raw_rights($this->rights);
         }
     }
 }
@@ -113,6 +113,7 @@ namespace {
         public static function isLongitudinal() { return count(\Project::$events) > 1; }
     }
 
+    require_once __DIR__ . '/support/raw_rights.php';
     require_once __DIR__ . '/../UniversalValidator.php';
     require_once __DIR__ . '/support/scan_facade.php';
     require_once __DIR__ . '/support/ArrayScanStore.php';

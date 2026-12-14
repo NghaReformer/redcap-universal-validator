@@ -139,6 +139,8 @@ namespace ExternalModules {
         }
         public function getUser() {
             $u = isset($GLOBALS['__TEST_USER']) ? $GLOBALS['__TEST_USER'] : null;
+            // As the framework does for a name REDCap has no account for.
+            if ($u !== null && in_array($u, \REDCap::$noAccount, true)) throw new \Exception("The user $u was not found");
             return $u === null ? null : new TestUser($u);
         }
     }
@@ -147,14 +149,21 @@ namespace ExternalModules {
         public function __construct($n) { $this->n = $n; }
         public function getUsername() { return $this->n; }
         public function hasDesignRights() { return $this->isSuperUser() || !in_array($this->n, \REDCap::$notDesigners, true); }
-        public function isSuperUser() { return in_array($this->n, \REDCap::$administrators, true); }
+        public function isSuperUser() {
+            if (\REDCap::$adminUnread) throw new \Exception('the account could not be read');
+            return in_array($this->n, \REDCap::$administrators, true);
+        }
         public function getRights($pid = null) {
-            return isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null;
+            $r = isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null;
+            $r = \raw_rights($r);
+            if (\REDCap::$rowWithoutGroup) unset($r['group_id']);
+            return $r;
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
@@ -166,6 +175,8 @@ namespace {
         public static $rightsBy = [];
         public static $administrators = [];  // usernames
         public static $notDesigners = [];    // usernames with no design rights; everyone else here has them
+        public static $noAccount = [];       // names listed under User Rights that REDCap has no account for
+        public static $adminUnread = false;  // whether a person is an administrator cannot be read
         public static $calls = [];
         public static $saves = [];
         public static $rowsOut = 0;          // records handed back over all reads
@@ -290,9 +301,23 @@ namespace {
         public static $repeats = [];         // event id => form => label, as REDCap lists what repeats
         public static function getRepeatingFormsEvents($pid = null) { return self::$repeats; }
         public static function getEventNames($unique = false, $assoc = false, $id = null) { return [351 => 'enrolment_arm_1']; }
-        public static function getGroupNames($unique = false, $g = null) { return [7 => 'north', 8 => 'south'][$g] ?? ''; }
+        public static $groupNames = [7 => 'north', 8 => 'south', 9 => 'east'];
+        public static function getGroupNames($unique = false, $g = null) { return $g === null ? self::$groupNames : (self::$groupNames[$g] ?? ''); }
         public static function getRecordIdField() { return 'record_id'; }
-        public static function getUserRights($u = null) { return []; }
+        /** Everyone of the request's project, as REDCap lists them: an account is not asked for. */
+        public static function getUserRights($u = null) { return self::$listSilent || !isset(self::$rightsBy[149]) ? [] : self::$rightsBy[149]; }
+        public static $listSilent = false;   // the list names nobody; the framework's row is all there is
+        public static $rowWithoutGroup = false;
+    }
+    /** REDCap's "View project as user": the name viewed as, null for nobody. */
+    class UserRights {
+        public static $as = null;
+        public static $broken = false;
+        public static function isImpersonatingUser() {
+            if (self::$broken) throw new \Exception('no session');
+            return self::$as !== null;
+        }
+        public static function getUsernameImpersonating() { return self::$as; }
     }
     class Project {
         public $longitudinal = false;
@@ -933,7 +958,8 @@ namespace {
     // every rights check, so a pass as one says nothing of anybody else: from
     // 2.3.0-rc.3 to 2.6.1 only the first line of this table held on REDCap
     // 15.6 and later. tests/form_rights_php.php runs it with those levels too.
-    // REDCap itself turns away a person whose rights have expired.
+    // REDCap turns away a person whose rights have expired before it draws a
+    // page; a lookup asked for by hand must not answer them either.
     $DW = ['record_id' => f('enrol'), 'spec' => f('enrol'), 'code' => f('enrol'), 'dob' => f('enrol', '', 'date_ymd'),
            'home' => f('lab_reg'),
            'u_spec' => f('result', '@UVUNIQUE'),
@@ -954,10 +980,11 @@ namespace {
     // A person whose rights come from a role: the role's levels, with the role beside them.
     $role = ['role_id' => 5, 'role_name' => 'Data entry', 'unique_role_name' => 'U-527D39JXAC'];
     $full = ['u' => ['used by 3', 'used by 2', 'free'], 'x' => ['found 3 1993-03-03', 'found 2 1992-02-02', 'not-found'],
-             'compares' => true, 'read only' => false, 'written' => '1993-03-03'];
+             'page' => true, 'compares' => true, 'read only' => false, 'written' => '1993-03-03'];
     $north = ['u' => ['used by 3', 'used by one not named', 'free'], 'x' => ['found 3 1993-03-03', 'found', 'not-found']] + $full;
     $barred = array_fill(0, 3, 'unknown: you do not have access to every form this lookup reads');
     $unread = 'your rights to the forms this lookup reads could not be read just now';
+    $expired = ['u' => str_replace('unknown', 'refused', $barred), 'x' => $barred, 'compares' => false, 'written' => ''] + $full;
     $elsewhere = 'this record is not in your Data Access Group';
     // kind => [username, rights, the record open, what they get]
     $PEOPLE = [
@@ -972,8 +999,18 @@ namespace {
         // the value of the record open, which is no duplicate of itself.
         'a person of two groups, switched to the other' => ['clerk', $person([], 8), '2',
             ['u' => ['used by one not named', 'free', 'free'], 'x' => ['found', 'found 2 1992-02-02', 'not-found'], 'written' => ''] + $full],
+        // A record REDCap opens no form of for this person: it calls the page
+        // hook all the same, and the saved date was in that page's source.
         '...who still has a page of the first one open' => ['clerk', $person([], 8), '1',
-            ['u' => array_fill(0, 3, 'refused: ' . $elsewhere), 'x' => array_fill(0, 3, 'unknown: ' . $elsewhere), 'written' => ''] + $full],
+            ['u' => array_fill(0, 3, 'refused: ' . $elsewhere), 'x' => array_fill(0, 3, 'unknown: ' . $elsewhere),
+             'page' => false, 'compares' => false, 'written' => ''] + $full],
+        'a person in a group, with a record in no group' => ['clerk', $person([], 7), '4',
+            ['u' => array_fill(0, 3, 'refused: ' . $elsewhere), 'x' => array_fill(0, 3, 'unknown: ' . $elsewhere),
+             'page' => false, 'compares' => false] + $north],
+        'a person in no group, with a record in no group' => ['clerk', $person(), '4', $full],
+        'a person in a group of no record' => ['clerk', $person([], 9), '1',
+            ['u' => array_fill(0, 3, 'refused: ' . $elsewhere), 'x' => array_fill(0, 3, 'unknown: ' . $elsewhere),
+             'page' => false, 'compares' => false, 'written' => ''] + $full],
         'a person who may not open the form read' => ['clerk', $person(['enrol' => '0']), '1',
             ['x' => $barred, 'compares' => false, 'written' => ''] + $full],
         'a person in a group who may not open the form read' => ['clerk', $person(['enrol' => '0'], 7), '1',
@@ -981,12 +1018,18 @@ namespace {
         'a person who may only read the form read' => ['clerk', $person(['enrol' => '2']), '1', $full],
         'a person who may only read this form' => ['clerk', $person(['result' => '2']), '1', ['read only' => true, 'written' => ''] + $full],
         'a person who may edit survey responses' => ['clerk', $person(['result' => '3']), '1', $full],
+        'a person whose rights ended yesterday' => ['clerk', ['expiration' => date('Y-m-d', time() - 86400)] + $person(), '1', $expired],
+        'a person whose rights end today' => ['clerk', ['expiration' => date('Y-m-d')] + $person(), '1', $expired],
+        'a person whose rights end in a week' => ['clerk', ['expiration' => date('Y-m-d', time() + 7 * 86400)] + $person(), '1', $full],
+        'a person in a group whose rights ended yesterday' => ['clerk', ['expiration' => date('Y-m-d', time() - 86400)] + $person([], 7), '1', $expired],
         'a person whose rights are not there' => ['clerk', null, '1',
-            ['u' => array_fill(0, 3, 'refused: ' . $unread), 'x' => array_fill(0, 3, 'unknown: ' . $unread), 'compares' => false, 'written' => ''] + $full],
+            ['u' => array_fill(0, 3, 'refused: ' . $unread), 'x' => array_fill(0, 3, 'unknown: ' . $unread),
+             'page' => false, 'compares' => false, 'written' => ''] + $full],
     ];
-    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) {
-        $new = function () use ($DW, $DATA_P, $user, $r) {
-            $m = mod($user, $DW, $DATA_P, $r === null ? [] : [$user => $r]);
+    // $others: the rights of more people of the project (username => rights).
+    $asks = function ($user, $r, $record, array $others = []) use ($DW, $DATA_P) {
+        $new = function () use ($DW, $DATA_P, $user, $r, $others) {
+            $m = mod($user, $DW, $DATA_P, ($r === null ? [] : [$user => $r]) + $others);
             \REDCap::$administrators = ['admin'];
             \REDCap::$notDesigners = ['clerk'];
             return $m;
@@ -1010,14 +1053,122 @@ namespace {
         \REDCap::$data[149][$record][351] = ['y_spec' => 'S-3', 'home' => 'C', 'result_complete' => '2'] + \REDCap::$data[149][$record][351];
         $m->redcap_save_record(149, $record, 'lab_reg', 351, $g, null, null, 1);
         $written = \REDCap::$data[149][$record][351]['y_dob'] ?? '';
-        $got = ['u' => [$unique('U-3'), $unique('U-2'), $unique('U-9')], 'x' => [$exists('S-3'), $exists('S-2'), $exists('S-9')],
+        return ['u' => [$unique('U-3'), $unique('U-2'), $unique('U-9')], 'x' => [$exists('S-3'), $exists('S-2'), $exists('S-9')],
+                'page' => $cfg !== null,
                 'compares' => strpos(json_encode(ruleOf($cfg, 'visit')), $DATA_P[$record][351]['dob']) !== false,
                 'read only' => !empty($cfg['formReadOnly']),
                 'written' => $written];
+    };
+    $holds = function ($kind, $record, array $got, array $want) {
         foreach ($got as $what => $is) {
             check("people: $kind, on record $record: \"$what\" is " . json_encode($want[$what]) . ' (got ' . json_encode($is) . ')', $is === $want[$what]);
         }
+    };
+    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) $holds($kind, $record, $asks($user, $r, $record), $want);
+    // The same people where only the framework's row of text tells their rights.
+    \REDCap::$listSilent = true;
+    // Of one that has expired nothing is taken, the group included: it is
+    // known only where the request names it, and a page has no such request.
+    $none = ['u' => array_fill(0, 3, 'refused: ' . $unread), 'x' => array_fill(0, 3, 'unknown: ' . $unread), 'page' => false] + $expired;
+    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) {
+        $holds("$kind, by the framework's row alone", $record, $asks($user, $r, $record), $want !== $expired ? $want : ($r['group_id'] === null ? $none : ['page' => false] + $want));
     }
+    \REDCap::$listSilent = false;
+    // ...and where that row does not say which group: the list does.
+    \REDCap::$rowWithoutGroup = true;
+    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) $holds("$kind, by a row without the group", $record, $asks($user, $r, $record), $want);
+    \REDCap::$rowWithoutGroup = false;
+    // The page of a record REDCap refuses, whole: not a word of the module in
+    // it. A record not saved yet is the person's, and where the record's group
+    // cannot be read the page says that its checks did not load.
+    $page = function ($rec, $g = 7, $noTable = false) use ($DW, $DATA_P, $person) {
+        $m = mod('clerk', $DW, $DATA_P, ['clerk' => $person([], $g)]);
+        $GLOBALS['__NO_TABLE'] = $noTable;
+        ob_start();
+        $m->redcap_data_entry_form_top(149, $rec, 'result', 351, null, 1);
+        $GLOBALS['__NO_TABLE'] = false;
+        return [ob_get_clean(), $m];
+    };
+    $loadFailed = function ($html, $m) {
+        return trim($html) !== '' && strpos($html, 'inspire-validator-config') === false && !preg_match('/199\d-/', $html)
+            && in_array('uvalidate-page-error', array_column($m->logCalls, 0), true);
+    };
+    foreach ([false, true] as $noTable) {
+        $as = $noTable ? ' (no data table)' : '';
+        // Neither the data table nor the export tells the group of a record.
+        $untold = $noTable && $GLOBALS['NO_COLUMN'];
+        foreach (['2' => 'another group', '4' => 'no group'] as $rec => $of) {
+            list($html, $m) = $page((string) $rec, 7, $noTable);
+            foreach ([" $rec", "$rec ", "\t$rec", "$rec\0"] as $typed) {
+                list($h2, $m2) = $page($typed, 7, $noTable);
+                check("people: ...however its ID is typed, " . json_encode($typed) . $as . ' (got ' . substr($h2, 0, 80) . ')', $untold ? $loadFailed($h2, $m2) : $h2 === '');
+            }
+            check("people: the page of a record of $of " . ($untold ? 'says that its checks did not load' : 'says nothing at all') . $as
+                . ' (got ' . substr($html, 0, 120) . ')', $untold ? $loadFailed($html, $m) : $html === '');
+        }
+        list($html, $m) = $page('1', 7, $noTable);
+        check('people: the page of a record of theirs ' . ($untold ? 'says that its checks did not load' : 'has the rules') . $as,
+            $untold ? $loadFailed($html, $m) : strpos($html, '1991-01-01') !== false);
+        check('people: ...and one not saved yet has them' . $as, strpos($page('NEW', 7, $noTable)[0], 'inspire-validator-config') !== false);
+        check('people: ...and one with no ID yet' . $as, strpos($page(null, 7, $noTable)[0], 'inspire-validator-config') !== false);
+    }
+    // A person whose rights cannot be read: whose record it is cannot be told.
+    // What a shared field, a condition and @UVWINDOW read of it was in the page.
+    $DU = ['sex' => f('enrol'), 'w_a' => f('result', '@UVASSERT={"assert":"[w_a]<>\'x\'","when":"[sex]=\'F\'"}')] + $DW;
+    $pageUnread = function ($rec, array $names) use ($DU, $DATA_P) {
+        $data = $DATA_P;
+        foreach (['2', '4'] as $r) $data[$r][351]['sex'] = 'F';
+        $m = mod('clerk', $DU, $data, []);
+        $m->settingsBy[149]['shared-reference-fields'] = ['dob'];
+        $was = \REDCap::$groupNames;
+        \REDCap::$groupNames = $names;
+        ob_start();
+        $m->redcap_data_entry_form_top(149, $rec, 'result', 351, null, 1);
+        \REDCap::$groupNames = $was;
+        return [ob_get_clean(), $m];
+    };
+    foreach (['2', ' 2', '4', '1'] as $rec) {
+        list($html, $m) = $pageUnread($rec, \REDCap::$groupNames);
+        check('people: rights that cannot be read: the page of saved record ' . json_encode($rec) . ' says that its checks did not load (got ' . substr($html, 0, 90) . ')', $loadFailed($html, $m));
+    }
+    check('people: ...the page of a record not saved yet has its rules', strpos($pageUnread('NEW', \REDCap::$groupNames)[0], 'inspire-validator-config') !== false);
+    check('people: ...and so has any page of a project with no groups', strpos($pageUnread('2', [])[0], 'inspire-validator-config') !== false);
+    // The group nobody tells: not in the framework's row, not in the list, not in the request.
+    \REDCap::$rowWithoutGroup = true;
+    $m = mod('clerk', $DW, $DATA_P, ['clerk' => array_diff_key($person(), ['group_id' => 1])]);
+    ob_start();
+    $m->redcap_data_entry_form_top(149, '2', 'result', 351, null, 1);
+    $html = ob_get_clean();
+    check('people: rights that do not say the group, and nothing else does: the page says that its checks did not load (got ' . substr($html, 0, 90) . ')', $loadFailed($html, $m));
+    $r = ask(mod('clerk', $DW, $DATA_P, ['clerk' => array_diff_key($person(), ['group_id' => 1])]), 'x_spec', ['x_spec' => 'S-2'], '1', 'result');
+    check('people: ...and a lookup is not answered (got ' . json_encode($r) . ')', $r['state'] === 'unknown' && ($r['why'] ?? null) === $unread);
+    \REDCap::$rowWithoutGroup = false;
+    // A request with no user of the framework: the name REDCap authenticated is
+    // looked up, unless somebody is viewed as. It can be the administrator.
+    $byName = function (array $r, $as = null) use ($DW, $DATA_P) {
+        $m = mod(null, $DW, $DATA_P, ['someone' => $r]);
+        \UserRights::$as = $as;
+        $a = $m->redcap_module_ajax('unique-check', ['field' => 'u_spec', 'values' => ['u_spec' => 'U-2']],
+            149, '1', 'result', 351, 1, null, null, null, '', '', 'someone', null);
+        \UserRights::$as = null;
+        return $a;
+    };
+    check('no framework user: the person REDCap authenticated is answered by their own rights (got ' . json_encode($byName($person())) . ')', ($byName($person())['used'] ?? null) === true);
+    $r = $byName(['expiration' => date('Y-m-d', time() - 86400)] + $person());
+    check('...and refused when those have ended (got ' . json_encode($r) . ')', isset($r['error']) && !isset($r['used']));
+    // For one reason, whatever group the name in the request is in: "not in
+    // your group" would be about the administrator's own.
+    foreach ([null, 7, 8] as $g) {
+        $r = $byName(['group_id' => $g] + $person(), '');
+        check('...and refused while somebody is viewed as whom REDCap does not name, the name in the request in group ' . json_encode($g) . ' (got ' . json_encode($r) . ')',
+            isset($r['error']) && !isset($r['used']) && strpos(json_encode($r), $unread) !== false);
+    }
+    $names = \REDCap::$groupNames;
+    \REDCap::$groupNames = [];
+    list($html, $m) = $page('1', 7, true);
+    \REDCap::$groupNames = $names;
+    check('people: ...nor does a record of theirs when no group has a name (got ' . substr($html, 0, 120) . ')', $loadFailed($html, $m));
+
     // The refusal comes before anything saved in the record is read: which
     // branch of a rule holds there told a person of another group its values.
     $DO = ['record_id' => f('enrol'), 'x_spec' => f('result', '@UVEXISTS={"in":"[spec]","when":"[visit] >= [dob]","message":"a"} '
@@ -1107,6 +1258,47 @@ namespace {
             . ', ahead ' . json_encode(array_keys($ahead)) . ')',
             $asked === $ahead && isset($ahead['149|lab_num|"point"']) && isset($ahead['149|record_id|null']));
     }
+
+    // "View project as user", of a person listed under User Rights who has no
+    // REDCap account yet. The framework has no user object for them, and
+    // USERID is the administrator who looks: every answer was the
+    // administrator's. Last, because a constant stays for the process.
+    define('USERID', 'admin');
+    $looking = ['admin' => $person()];
+    foreach ($PEOPLE as $kind => list($user, $r, $record, $want)) {
+        if ($r === null) continue;
+        \REDCap::$noAccount = ['newcomer'];
+        \UserRights::$as = 'newcomer';
+        $holds("$kind, with no account, viewed as", $record, $asks('newcomer', $r, $record, $looking), $want);
+    }
+    // REDCap says that somebody is viewed as and not who, or cannot say.
+    $none = ['u' => array_fill(0, 3, 'refused: ' . $unread), 'x' => array_fill(0, 3, 'unknown: ' . $unread), 'page' => false, 'compares' => false, 'written' => ''] + $full;
+    foreach (['not who' => ['', false], 'who, broken' => [null, true]] as $how => list($as, $broken)) {
+        \UserRights::$as = $as;
+        \UserRights::$broken = $broken;
+        $holds('viewed as, REDCap does not say ' . $how, '1', $asks('newcomer', null, '1', $looking), $none);
+    }
+    \UserRights::$as = null;
+    \UserRights::$broken = false;
+    // Nobody is viewed as: USERID is the person, as before.
+    \REDCap::$noAccount = ['admin'];
+    $holds('not viewed as anybody, no user object: USERID is asked for', '1', $asks('admin', $person(['enrol' => '0'], 7), '1'),
+        ['x' => $barred, 'compares' => false, 'written' => ''] + $north);
+    \REDCap::$noAccount = [];
+    // Whether the person is an administrator cannot be read: REDCap's own
+    // word for the request counts, but not for a person viewed as.
+    $isAdmin = function ($as) {
+        \UserRights::$as = $as;
+        \REDCap::$adminUnread = true;
+        $GLOBALS['super_user'] = '1';
+        $is = \INSPIRE\UniversalValidator\ScanPageView::isAdministrator(new \ExternalModules\TestUser('clerk'));
+        unset($GLOBALS['super_user']);
+        \REDCap::$adminUnread = false;
+        \UserRights::$as = null;
+        return $is;
+    };
+    check('an administrator whose account cannot be read is one by REDCap\'s word for the request', $isAdmin(null) === true);
+    check('...and nobody viewed as is', $isAdmin('clerk') === false);
 
     fwrite(STDOUT, "exists_table_php: $n checks, $fail failure(s)" . ($INDEX ? ' through the lookup index' : '') . ($NO_COLUMN ? ' with no group column' : '') . "\n");
     if (!$INDEX && !$NO_COLUMN) {
