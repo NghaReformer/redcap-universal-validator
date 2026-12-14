@@ -131,17 +131,28 @@ foreach ([null, 7, 1.5, true, ['x'], "[a]='1'"] as $weird) {
 }
 
 // ---- fold (PHP-only: the server decides what the browser may see, SEC-005) ----
-function foldOf($expr, $values, $live)
+/** For a person who may read every field of $values, unless $may names the ones they may. */
+function foldOf($expr, $values, $live, $may = null)
 {
     $r = Logic::parse($expr);
     if (empty($r['ok'])) return '(parse failed)';
-    return json_encode(Logic::fold($r['ast'], $values, array_flip($live)));
+    $f = false; $b = []; $s = [];
+    return json_encode(Logic::fold($r['ast'], $values, array_flip($live), $may === null ? ['a' => true, 'b' => true, 'cb' => true] : array_flip($may), $f, [], $b, $s)) . ($f ? ' frozen' : '');
 }
 // a comparison the browser CAN read is left live
 check('fold: on-page ref stays a live ref',
     foldOf("[a]='1'", ['a' => '1'], ['a']) === '[["cmp","=",["ref","a",null],["lit","1"]]]'
     || foldOf("[a]='1'", ['a' => '1'], ['a']) === '["cmp","=",["ref","a",null],["lit","1"]]');
-// a comparison the browser CANNOT read is settled here, value never shipped
+// a comparison the browser CANNOT read is settled here, value never shipped,
+// for a person who may read that form. Anybody else gets no answer, and the
+// same thing whatever the field holds (ASSERT-2).
+foreach (["[b]='1'", "not [b]='1'", "[b]>1", "[b]=''", "[b]<>[c]", "[a]='1' and [b]='1'", "[cb(2)]='1'"] as $c) {
+    $seen = [];
+    foreach (['1', '2', '', 'SEEKRET'] as $v) $seen[] = foldOf($c, ['a' => '1', 'b' => $v, 'c' => '1', 'cb' => ['2' => $v === '1' ? '1' : '0']], ['a'], ['a', 'c']);
+    check("fold: $c for a person who may not open the form of the field: one answer whatever it holds (got " . json_encode(array_unique($seen)) . ')',
+        count(array_unique($seen)) === 1 && substr($seen[0], -7) === ' frozen');
+}
+check('fold: a caller that names no reader gets no answer either', json_encode(Logic::fold(Logic::parse("[b]='1'")['ast'], ['b' => '2'], ['a' => true])) === '["const",true]');
 check('fold: off-page ref folds to true', foldOf("[b]='1'", ['b' => '1'], ['a']) === '["const",true]');
 check('fold: off-page ref folds to false', foldOf("[b]='1'", ['b' => '2'], ['a']) === '["const",false]');
 check('fold: off-page value is absent from the folded AST',
@@ -154,10 +165,12 @@ check('fold: mixed tree keeps the live half',
     === '["and",[["cmp","=",["ref","a",null],["lit","1"]],["const",true]]]');
 check('fold: not() folds through',
     foldOf("not [b]='2'", ['b' => '2'], ['a']) === '["not",["const",true]]');
-// a comparison mixing a live and an off-page ref cannot be resolved in the
-// browser at all -> folded whole (correct at page load, no value shipped)
+// a comparison mixing a live and an off-page ref the person may not read gives
+// no answer at all; for a person who may, the saved value is written in
 check('fold: live-vs-offpage comparison folds whole',
-    foldOf("[a]=[b]", ['a' => 'x', 'b' => 'x'], ['a']) === '["const",true]');
+    foldOf("[a]=[b]", ['a' => 'x', 'b' => 'x'], ['a'], []) === '["const",true] frozen'
+    && foldOf("[a]=[b]", ['a' => 'x', 'b' => 'y'], ['a'], []) === '["const",true] frozen'
+    && foldOf("[a]=[b]", ['a' => 'x', 'b' => 'y'], ['a']) === '["cmp","=",["ref","a",null],["lit","y"]]');
 // checkbox refs follow the same rule
 check('fold: off-page checkbox ref folds',
     foldOf("[cb(2)]='1'", ['cb' => ['2' => '1']], ['a']) === '["const",true]');
@@ -168,7 +181,8 @@ check('fold: literal-only comparison folds', foldOf("'1'='1'", [], ['a']) === '[
 // a folded AST evaluates to the same verdict as the unfolded one did
 $vals = ['a' => '1', 'b' => '2'];
 $un = Logic::parse("[a]='1' and [b]='2'");
-$fo = Logic::fold($un['ast'], $vals, ['a' => true]);
+$fr = false;
+$fo = Logic::fold($un['ast'], $vals, ['a' => true], ['b' => true], $fr);
 check('fold: folded AST agrees with the unfolded verdict',
     Logic::evaluate($fo, $vals) === Logic::evaluate($un['ast'], $vals));
 check('fold: folded AST only needs the live field to evaluate',
@@ -195,7 +209,7 @@ foreach (["not([age]>[lim])", "[age]<=[lim]", "not(not([age]<=[lim]))", "not([ag
 $p = Logic::parse("not([age]>[lim])");
 $fr = false; $bl = []; $sn = [];
 check('AST-7 fold: not(text > number), both off the page, settles to a "not" that reads false',
-    json_encode(Logic::fold($p['ast'], ['age' => '12O', 'lim' => '120'], [], [], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, $nums)) === '["not",["const",true]]');
+    json_encode(Logic::fold($p['ast'], ['age' => '12O', 'lim' => '120'], [], ['age' => true, 'lim' => true], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, $nums)) === '["not",["const",true]]');
 // AST-8: an exact = bakes an off-page number field as typed, so the page
 // compares the characters the audit compares.
 $p = Logic::parse("[a]=[n]");
@@ -249,7 +263,7 @@ $vals = ['a' => '2026-12-09 08:00', 'off' => '2026-12-09 14:21'];
 $fr = false; $bl = []; $sn = [];
 check('unit fold: a baked comparison keeps it', Logic::fold($p['ast'], $vals, ['a' => true], ['off' => true], $fr, [], $bl, $sn)
     === ['cmp', '>=', ['ref', 'a', null], ['lit', '2026-12-09 14:21'], 'day'] && !$fr);
-check('unit fold: one settled on the server uses it', Logic::fold($p['ast'], $vals, [], [], $fr, [], $bl, $sn) === ['const', true]);
+check('unit fold: one settled on the server uses it', Logic::fold($p['ast'], $vals, [], ['a' => true, 'off' => true], $fr, [], $bl, $sn) === ['const', true]);
 check('unit fold: one that may not be shown stays without an answer', Logic::fold($p['ast'], $vals, ['a' => true], [], $fr, [], $bl, $sn) === ['const', Logic::BLANK_PASSES] && $fr);
 // A bare annotation value reads the unit with the condition, and a note that starts with "by" stays a note.
 foreach (['[a]>=[b] by day' => 15, '[a]>=[b] by day and [c]=1' => 25, '[a]>=[b] by day @NEXT' => 15, '[a]>=[b] by hand' => 8,
