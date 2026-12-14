@@ -21,6 +21,7 @@ STATE = os.path.join(tempfile.mkdtemp(prefix="uvexists"), "state.json")
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 MATRIX = os.environ.get("UV_MATRIX")
 passed = failed = 0
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # a message holds a tick, which a redirected Windows console cannot write
 
 
 def t(case, person, surface, expected, actual):
@@ -53,10 +54,12 @@ def stored(rec, field):
     return next((r["2"] if isinstance(r, dict) else r[2] for r in rows if (r["1"] if isinstance(r, dict) else r[1]) == field), "")
 
 
-def open_form(page, who="clerk", rec="1", **q):
+def open_form(page, who="clerk", rec="1", module=True, **q):
+    """module: whether the page carries the module, which is then waited for."""
     q = {"who": who, "rec": rec, "sess": str(time.time())} | q
     page.goto(f"{URL}/page?" + "&".join(f"{k}={urllib.request.quote(str(v))}" for k, v in q.items()))
-    page.wait_for_function("window.INSPIREUniversalValidator !== undefined || document.querySelector('[data-qrid-bound-x]') !== null")
+    if module:
+        page.wait_for_function("window.INSPIREUniversalValidator !== undefined || document.querySelector('[data-qrid-bound-x]') !== null")
     page.wait_for_load_state("networkidle")
 
 
@@ -130,14 +133,15 @@ def people(page):
     full = {"S-3": GREEN3, "S-2": "green: ✓ Found (record 2).", "S-9": RED9}
     dag = {"S-3": GREEN3, "S-2": "green: ✓ Found.", "S-9": RED9}
     bar = {"S-3": BAR, "S-2": BAR, "S-9": BAR}
-    out = "amber: ⚠ Could not check this value just now (this record is not in your Data Access Group)."
+    # A record of another group: REDCap refuses the form, and since 2.7.4 the module sends its page no rule.
+    out = ""
     who = [("P1", "admin", full), ("P3", "designer", full), ("P4", "designer_dag", dag), ("P5", "clerk", full), ("P6", "clerk_dag", dag),
            ("P7", "role", full), ("P8", "role_dag", dag), ("P9", "switched", dict.fromkeys(full, out)), ("P11", "no_enrol", bar), ("P11", "read_enrol", full),
            ("P11", "survey_edit", full), ("P12", "new_full", full), ("P12", "new_read", full), ("P12", "new_none", bar), ("P13", "no_export", full),
            ("P20", "o'neil@example.org", dag)]
     for p, name, want in who:
         fresh()
-        open_form(page, name)
+        open_form(page, name, module=p != "P9")
         got = {}
         for v in want:
             enter(page, "r_plain", v)

@@ -1778,14 +1778,23 @@ trait ScanRuns
         foreach ($values as $v) $want[$keyOf($v)] = (string) $v;
         $read = [];    // record => true
         $many = [];
-        foreach ($field === '' ? [] : $want as $k => $v) {
-            $recs = $this->existsCandidates($pid, $field, $v, $spec['fold'], $mark, $codes, $event, null, 'index');
+        // One question to the index for all the values. A value it cannot give a
+        // full list for, or whose list does not fit, is asked alone: that list
+        // is confirmed against the rows (existsCandidates), this one is not.
+        $idx = $field === '' ? null : $this->lookupIndex();
+        $named = $idx === null ? null : $idx->candidatesOfEach($pid, $field, $mark, $want, self::EXISTS_CANDIDATES_MAX);
+        if ($named === null) $read = null;
+        foreach ($named === null ? [] : $want as $k => $v) {
+            $recs = $named[$k];
+            if ($recs === null || count($read) + count($recs) > self::SCAN_COPIES_MAX) {
+                $recs = $this->existsCandidates($pid, $field, $v, $spec['fold'], $mark, $codes, $event, null, 'index');
+            }
             if ($recs === null) { $read = null; break; }
             if (count($recs) > self::EXISTS_CANDIDATES_MAX) { $many[$k] = null; continue; }
             if (count($read) + count($recs) > self::SCAN_COPIES_MAX) { $many[$k] = false; continue; }
             foreach ($recs as $rec) $read[$rec] = true;
         }
-        if ($read === null) {
+        if ($read === null && $field !== '') {
             $recs = $this->wholeFieldRecords($pid, [$field], $event, function ($f, $v) use ($want, $keyOf, $codes) {
                 return isset($want[$keyOf($v)]) && !($codes && self::isMissingCode(Logic::lookupTrim($v), $codes));
             });

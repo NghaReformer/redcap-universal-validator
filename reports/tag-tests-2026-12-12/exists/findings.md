@@ -1,6 +1,6 @@
 # @UVEXISTS: findings on 2.6.2 (commit a3209a7)
 
-The fixes are on the branch `fix/exists-findings`, which starts from c51abdb and holds `fix/unique-findings` (55e1497) and `integrate/2.7.3` (165f77d). What each finding says below was true of 2.6.2. None of the fixes is on the live server yet.
+The fixes are on the branch `fix/exists-findings`, which holds `integrate/2.8.0` (dabf92e) and so the fixes of every tag tested before. What each finding says below was true of 2.6.2. None of the fixes is on the live server yet.
 
 Every finding marked PROVEN was repeated in a fresh process with a fresh world. Run one part with
 `php tests/rights_exists_php.php "<part>"` in the worktree `test-tag-exists-8ce404`.
@@ -31,7 +31,7 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ### EXISTS-10 [High] [PROVEN, also live] The click on Save right after typing does nothing
 
-- **State 2026-12-14:** fixed for every tag on `fix/validate-findings` (VALIDATE-4), merged here. A test in a real browser is owed once that is in `main`.
+- **State 2026-12-14:** fixed for every tag by the @UVALIDATE session (VALIDATE-4), merged here. BROWSER_RESULT
 - Who: everybody who works with a mouse (P1 to P14). Enter and Tab are not affected.
 - Steps: type a value in the tagged field and, without leaving it, click "Save & Exit Form".
 - Expected: the save waits for the answer, at most 1.5 seconds, and goes on by itself (docs 2776-2781).
@@ -91,7 +91,7 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ### EXISTS-9 [Medium] [PROVEN, documented] The page source tells a barred person the answer of a `when` over a form they may not open
 
-- **State 2026-12-14:** fixed on `fix/choices-findings` (CHOICES-3), merged here. The page gets the answer without the field and the code it was compared with.
+- **State 2026-12-14:** fixed for all tags, merged here. First the text of the condition went (CHOICES-3), then the answer too: the user decided on 2026-12-14 (ASSERT-2) that a person who may not open the form of `[hiv]` is not told whether the condition holds. The page, the live check and the notice after the save are now the same whether it holds or not, with one rule on the field and with two branches. The log entry for the study team stays. Part "the answer of "when" on a form the person may not open" (22 cases).
 - Who: P4, P6, P8, P11, P12 without rights to the form named in `when`.
 - Steps: `@UVEXISTS={"in":"[spec]","when":"[hiv] = '1'"}`, a clerk with No Access to the form of `[hiv]`, open the record and view the page source.
 - Actual: `"when":"[hiv] = '1'","whenAst":["const",true]` for a positive person and `["const",false]` for a negative one. The clerk reads the status of the record.
@@ -123,7 +123,7 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ### EXISTS-7 [Low] [SUSPECTED] Rights that have expired still open the lookup in the project itself
 
-- **State 2026-12-14:** open here. It belongs to the session "Uniqueness check warnings in fields" (branch `fix/view-as-no-account`). One case of this suite waits for it.
+- **State 2026-12-14:** fixed in 2.7.4 (11e4e58, session "Uniqueness check warnings in fields"), merged here. A person whose rights have ended reads "you do not have access to every form this lookup reads".
 - Who: P15.
 - Steps: set the person's expiration date to yesterday and call `exists-check` by hand.
 - Expected: no answer. The rights in another project are refused once they have expired.
@@ -142,5 +142,5 @@ Every finding marked PROVEN was repeated in a fresh process with a fresh world. 
 
 ## Already known, seen again here (no number of this tag)
 
-- [High] A lookup in another project refuses every person who is not an administrator with "you do not have rights in the project this lookup searches", and copies nothing. `UniversalValidator.php:3444-3446` reads `forms` from `User::getRights()`, and REDCap gives the levels there as text. 23 cases fail in the parts on other projects (P5, P6, P11, P12). They pass with `UV_RIGHTS=array`. The branch `fix/view-as-no-account` fixes it; until it is merged these cases are counted as waiting. This is defect 3 in `LIVE_HOWTO.md`. No person gets an answer they should not get.
+- [High] A lookup in another project refuses every person who is not an administrator with "you do not have rights in the project this lookup searches", and copies nothing. `UniversalValidator.php:3444-3446` reads `forms` from `User::getRights()`, and REDCap gives the levels there as text. 23 cases fail in the parts on other projects (P5, P6, P11, P12). 2.7.4 fixes it, and the 23 cases pass since the merge. This was defect 3 in `LIVE_HOWTO.md`. No person gets an answer they should not get.
 - The index holds no row for a value after somebody deletes rows from its tables by hand: UNIQUE-15.

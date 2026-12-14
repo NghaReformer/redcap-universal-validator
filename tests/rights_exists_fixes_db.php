@@ -201,6 +201,8 @@ foreach ([1000, 5000] as $N) {
             for ($i = 10; $i <= $N; $i += 10) $want[] = $i . ' got returned-stale';
             sort($found); sort($want);
             t("scan, $how, " . ($alone ? 'one read a record' : 'one read a batch') . ": $N records, a tenth hold another date than their specimen", 'P17', 'scan', [count($want), true], [count($found), $found === $want]);
+            // 5 statements a value until 2026-12-14: 25,013 for 5,000 records with the index, 59 without it.
+            if (!$alone) t("scan, $how: $N records: the index is asked once for a batch, not once for a value", 'P17', 'scan', true, W::$queries < $N / 10);
             printf("PERF,scan of copied fields (%s; %s),%d,%.0f,%.0f,%d,0,exports %d; peak %d MB\n", $how, $alone ? 'one read a record' : 'one read a batch', $N, $took, $took, W::$queries, count(W::$reads), memory_get_peak_usage(true) / 1048576);
         }
     }

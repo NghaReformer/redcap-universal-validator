@@ -597,6 +597,11 @@ namespace {
             if ($other !== null) $hit[$other] = true;
             return array_map('strval', array_keys($hit));
         }
+        public function candidatesOfEach($pid, $field, $mark, array $values, $most) {
+            $out = [];
+            foreach ($values as $k => $v) { $r = $this->candidates($pid, [$field => $mark], $v); $out[$k] = count($r) > $most ? null : $r; }
+            return $out;
+        }
         public function lastProblem() { return null; }
         public function want($pid, array $m, array $d = [], $now = null) { return count($m) + count($d); }
     }

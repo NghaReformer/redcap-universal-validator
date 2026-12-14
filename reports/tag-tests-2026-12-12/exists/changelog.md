@@ -1,6 +1,6 @@
 # Release note: `@UVEXISTS` (branch `fix/exists-findings`)
 
-Fixes the findings of the 2026-12-12 test. Entries marked "all tags" are in code that other tags share. EXISTS-1, 3 and 10 are in the notes of `fix/unique-findings` and `fix/validate-findings`, EXISTS-4 and 9 in that of `fix/choices-findings`.
+Fixes the findings of the 2026-12-12 test. Entries marked "all tags" are in code that other tags share. EXISTS-1 and 3 are in the note of 2.7.5 (`@UVUNIQUE`), EXISTS-10 in that of 2.7.2 (`@UVALIDATE`), EXISTS-4 in that of 2.7.1 (`@UVCHOICES`), EXISTS-7 in that of 2.7.4, EXISTS-9 in those of 2.7.1 and 2.8.0.
 
 ### Added
 
@@ -26,7 +26,7 @@ Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` fold
 
 ### Tests
 
-- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan and after an import: 1,135 checks pass. 24 more wait for the branch `fix/view-as-no-account` (lookups in another project by people who are not administrators, rights that have expired). They are counted apart; `UV_WAITS=0` counts them as failures.
+- `tests/rights_exists_php.php` asks `@UVEXISTS` as every kind of person who meets it, on the page, in the live check, at the save, in the scan, after an import and in another project: 1,180 checks on PHP 8.3 and 7.4.
 - `tests/rights_exists_js.cjs` boots the page with each answer. `tests/rights_exists_mutations.py` breaks 18 of the fixes again, one at a time; the suites notice each one.
 - `tests/cli_guard_php.php` accepts, for two named files that serve the browser test, a guard that lets PHP's own development server in. Every other server still gets 404 from them.
 - Not in CI, since they need a database server or a browser: `rights_exists_index.php`, `rights_exists_scale.php`, `rights_exists_fixes_db.php`, `rights_exists_browser.py`, `rights_exists_page_perf.py`.
