@@ -49,6 +49,12 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 - With the value index turned off, a field of more than 50,000 values was said to be "still being
   prepared". The reason now says that the field holds too many values to search while typing and that
   the scan checks it (UNIQUE-16).
+- A lookup, a save check and a scan could make PHP use an array it had already freed. The module
+  returned an array from inside a loop over the result of a call; a cleanup of PHP's memory that
+  starts in that return still takes the looped array for a living one. PHP 8.3 for Windows crashed on
+  it in the tests of this version, in about half of the runs. PHP 7.4, 8.1, 8.2 and 8.4 for Linux did
+  not. Four of the five places stand in earlier versions too. All five keep the array in a variable
+  now.
 
 ### Changed
 
@@ -74,6 +80,10 @@ Each release is tagged `vX.Y.Z` and installs as the module folder `universal_val
 - `tests/mysql/cases/lookup_index.php` and `uniqueness.php` hold the SQL: texts of several lines in
   entries of 2.6 and later, the daily look, and the scan of a double data entry project.
 - 26 new mutations in `tests/unique_max_mutations.py` and 9 in `tests/lookup_index_mutations.py`.
+- `tests/return_in_loop_php.php` is new: it finds a loop over a call that returns an array variable.
+- `tests/lookup_edge_php.php` judges a new record of `@UVEXISTS` with `scope` `dag` by the person's own
+  group, as the module does; with more than its 6 random walks it expected the group of a saved
+  record of the same number.
 - `tests/rights_unique_db.php` runs each rule as 20 kinds of person against a database. It needs a
   server, so CI does not run it.
 
