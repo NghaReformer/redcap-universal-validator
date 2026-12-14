@@ -40,8 +40,22 @@ const shift = (ms) => { clock += ms; };
 let n = 0, fail = 0;
 function check(label, cond, got) { n++; if (!cond) { fail++; console.error('FAIL: ' + label + (got === undefined ? '' : ' (got ' + JSON.stringify(got) + ')')); } }
 
+/* A new page ends the one before it, as in a browser. Its timers would go on
+   here, and on a slow computer the old page's look for silent changes (every
+   400 ms) asked its question through the new page's stub. */
+const timers = { setTimeout: [], setInterval: [] };
+for (const kind of Object.keys(timers)) {
+  const real = global[kind];
+  global[kind] = (...a) => { const t = real(...a); timers[kind].push(t); return t; };
+}
+function endPage() {
+  timers.setTimeout.splice(0).forEach((t) => clearTimeout(t));
+  timers.setInterval.splice(0).forEach((t) => clearInterval(t));
+}
+
 /* boot() with a window that takes listeners, as a browser's does. */
 function page(els, rule, stub, extra) {
+  endPage();
   const handlers = {};
   const was = Object.getOwnPropertyDescriptor(global, 'window');
   let win = null;
