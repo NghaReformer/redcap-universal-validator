@@ -264,7 +264,7 @@ answer.
 | What is read | Used by | Why not a method |
 |---|---|---|
 | `redcap_metadata` (`misc`, counted for one project) | Every form and survey page | One indexed count says whether any field carries a module tag, so a project with no rule skips the dictionary read. |
-| The numbers in a person's rights: `forms` (view level per form), `forms_export` and `data_export_tool` (export level) | Every check that reads another form, the live lookups, returned values, Validation scan | `getUserRights` hands over the numbers and no method says what they mean. Two formats are known for `forms`: 0 to 3, and from REDCap 15.6 128 plus a level. Another number counts as no access, and a lookup then says that the module cannot read the rights. |
+| The numbers in a person's rights: `forms` (view level per form), `forms_export` and `data_export_tool` (export level). The framework's `getRights()` gives the first two as text, in the columns `data_entry` and `data_export_instruments` | Every check that reads another form, the live lookups, returned values, Validation scan | `getUserRights` hands over the numbers and no method says what they mean. Two formats are known for `forms`: 0 to 3, and from REDCap 15.6 128 plus a level. Another number counts as no access, and a lookup then says that the module cannot read the rights. |
 | `redcap_projects` (`data_table`, `log_event_table`) | Validation scan, value index, live lookups, `@UVWRITEONCE`, `@UVWINDOW` | `REDCap::getDataTable()` and `REDCap::getLogEventTable()` are asked first where the REDCap has them. The column is read only when they give no usable answer. The name is checked against `redcap_data[0-9]*` or `redcap_log_event[0-9]*` before it is used. |
 | `redcap_data` and its numbered siblings | Validation scan, `@UVUNIQUE`, `@UVEXISTS`, value index | `REDCap::getData` loads whole records. A duplicate check over 400,000 records needs one indexed read of one field. |
 | `redcap_record_list`, `redcap_record_counts` | Validation scan | The list and count of records, a page at a time. |
@@ -275,6 +275,8 @@ answer.
 | `redcap_events_metadata` (`arm_id`) | Returned values | REDCap locks a whole record per arm, so the lock is read for the arm of the event shown. A REDCap whose lock table has no arm column is asked without it. |
 | `redcap_surveys`, `redcap_surveys_participants`, `redcap_surveys_response` (`completion_time`) | Returned values | A completed survey response opened on the data-entry form is read only until someone with the "Edit survey responses" right opens it for editing, so the page fills nothing there. |
 | `new \Project($pid)`, `$GLOBALS['Proj']` | Events, forms and repeating instruments of the project | The project object REDCap itself builds for the request; read, never changed. |
+| `UserRights::isImpersonatingUser()`, `getUsernameImpersonating()` | Every form page, live lookups | Who an administrator views the project as, where the framework has no user object for that name (no REDCap account yet). |
+| `UserRights::getPrivileges()` | Validation scan and its link, lookups in another project | The rights of a person whose username has a capital in it: the framework looks them up as typed, and REDCap files them in lower case. |
 | `$GLOBALS['super_user']` | Scan page | Whether the viewer is an administrator, where the framework's user object does not say. |
 
 Two more things an administrator may want to know. The value index writes its

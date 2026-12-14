@@ -64,12 +64,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -105,7 +106,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     /** The project's design, as REDCap's \Project offers it: set the statics before each mod(). */

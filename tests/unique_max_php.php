@@ -134,12 +134,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');

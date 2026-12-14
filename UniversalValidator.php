@@ -3078,6 +3078,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** Why a caller is refused when what they may do could not be read (LiveLookups::signedInCaller). */
     const RIGHTS_UNREAD_WHY = 'your rights to the forms this lookup reads could not be read just now';
+    /** ...and where the group of the record open could not be read (recordGroupRefusal). */
+    const RECORD_GROUP_UNREAD_WHY = 'the Data Access Group of this record could not be read just now';
 
     /**
      * What a live lookup answers staff when a "when" of the field's rule was
@@ -3440,16 +3442,11 @@ class UniversalValidator extends AbstractExternalModule
             $u = is_callable([$this, 'getUser']) ? $this->getUser() : null;
             if ($u && ScanPageView::isAdministrator($u)) {
                 $out = ['forms' => true, 'group' => null, 'groupTold' => true];
-            } elseif ($u && is_callable([$u, 'getRights'])) {
-                $r = $u->getRights($pid);
-                if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) {
-                    $exp = isset($r['expiration']) ? trim((string) $r['expiration']) : '';
-                    // REDCap ends access ON the expiration date.
-                    if ($exp === '' || $exp > date('Y-m-d')) {
-                        $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
-                        $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
-                    }
+            } elseif ($u) {
+                $r = ScanPageView::withFormLevels(ScanPageView::rightsRow($u, $pid));
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms']) && !ScanPageView::rightsExpired($r)) {
+                    $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
+                    $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
                 }
             }
         } catch (\Throwable $e) {
@@ -3472,18 +3469,21 @@ class UniversalValidator extends AbstractExternalModule
     private function groupOfPerson($pid, $user = null)
     {
         $r = $this->userRightsIn($pid);
-        if ($r !== null) return ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        $own = $r === null ? null : ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        if ($own !== null && $own['told']) return $own;
         $name = $this->currentUsername();
-        if ($name === null) $name = $user;
-        if ($name === null || $name === '' || $this->isOtherProject($pid)) return null;
+        // Somebody is viewed as and REDCap does not say who: $user is then no
+        // answer either, it can be the administrator looking.
+        if ($name === null && ScanPageView::viewedAs() === null) $name = $user;
+        if ($name === null || $name === '' || $this->isOtherProject($pid)) return $own;
         try {
-            if (!is_callable(['\REDCap', 'getUserRights'])) return null;
+            if (!is_callable(['\REDCap', 'getUserRights'])) return $own;
             $row = self::rightsRowOf(\REDCap::getUserRights((string) $name), $name);
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::groupOfPerson');
-            return null;
+            return $own;
         }
-        if ($row === null) return null;
+        if ($row === null) return $own;
         $g = (isset($row['group_id']) && is_scalar($row['group_id'])) ? (string) $row['group_id'] : '';
         return ['told' => array_key_exists('group_id', $row), 'group' => $g === '' ? null : $g];
     }
@@ -3855,15 +3855,16 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->crossUnreadable($b, $rule, $rights['forms']) !== null) {
                 return 'you do not have access to every form this lookup reads in the other project';
             }
-            if ($rights['group'] !== null) {
-                $confine = $this->groupNameIn($b, $rights['group']);
+            // Rights that do not say which group are not those of a person in none.
+            if ($rights['group'] !== null || !$rights['groupTold']) {
+                $confine = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
                 if ($confine === null) return 'your Data Access Group in the other project could not be read';
             }
             return null;
         }
         if ($this->crossIdentifier($b, $rule) !== null) return 'a field searched is an Identifier in the other project';
-        if ($rights !== null && $rights['group'] !== null) {
-            $callerDag = $this->groupNameIn($b, $rights['group']);
+        if ($rights !== null && ($rights['group'] !== null || !$rights['groupTold'])) {
+            $callerDag = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
             if ($callerDag === null) return 'your Data Access Group in the other project could not be read';
         }
         return null;
@@ -8427,6 +8428,51 @@ class UniversalValidator extends AbstractExternalModule
         return $rules;
     }
 
+    /**
+     * Whether the record of a data-entry page is one the signed-in person may
+     * open, as far as Data Access Groups go.
+     *
+     * REDCAP CALLS THE HOOK FOR A PAGE IT REFUSES. A person in a group who
+     * opens a record of another group, or of none, by its address gets
+     * "belongs to another Data Access Group" and no form, and the hook runs
+     * above it (seen live on REDCap 17.0.6). Whatever the rules read of the
+     * record on its other forms was in the source of that page. Nothing is
+     * sent now: there is no form for a rule to check.
+     *
+     * @throws \RuntimeException when the record's group cannot be read, so
+     *         the page says that its checks did not load (runPageHook) rather
+     *         than show values that may not be theirs, or no word at all
+     */
+    private function recordIsTheirs($pid, $record)
+    {
+        if ($record === null || $record === '') return true;
+        $group = $this->callerGroup($pid, null, null);
+        if ($group === null) return true;
+        if ($group === false) {
+            // Their group is not known. A project with no groups has no record
+            // of another one, and a record not saved yet has nothing to tell.
+            if ($this->projectHasNoGroups()) return true;
+            $rd = $this->recordDagOf($pid, trim((string) $record));
+            if (is_array($rd) && !$rd['found']) return true;
+            throw new \RuntimeException(self::RIGHTS_UNREAD_WHY);
+        }
+        $why = $this->recordGroupRefusal($pid, $record, $group);
+        if ($why === self::RECORD_GROUP_UNREAD_WHY) throw new \RuntimeException($why);
+        return $why === null;
+    }
+
+    /** Whether REDCap says that the project of this request has no Data Access Group. False when it does not say. */
+    private function projectHasNoGroups()
+    {
+        try {
+            $g = is_callable(['\REDCap', 'getGroupNames']) ? \REDCap::getGroupNames(true) : null;
+            return $g === [] || $g === false;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::projectHasNoGroups');
+            return false;
+        }
+    }
+
     /** Build the engine's config object from module settings. */
     private function buildClientConfig($pid = null, $context = 'form', $record = null, $instrument = null, $event_id = null, $repeat_instance = 1)
     {
@@ -8444,6 +8490,7 @@ class UniversalValidator extends AbstractExternalModule
         // Validation scan still cover every rule on every form.
         $rules = $this->rulesOnInstrument($rules, $pid, $instrument, $context === 'survey',
             $context !== 'survey' && $this->currentUserDesigns());
+        if ($rules && $context !== 'survey' && !$this->recordIsTheirs($pid, $record)) return ['rules' => []];
 
         $config = array_merge($this->defaults(), [
             'singleFields' => [],
@@ -9652,6 +9699,12 @@ class UniversalValidator extends AbstractExternalModule
      * framework-native User::getRights($pid) is tried FIRST and the static is
      * only a fallback, called with no arguments and filtered here by username.
      *
+     * On a real REDCap the framework's row holds the levels as text
+     * (ScanPageView::withFormLevels), so the static is what answers. The text
+     * is read where the static says nothing, as for another project.
+     *
+     * Rights that have expired open no form.
+     *
      * TRI-STATE, and every caller must handle all three:
      *   array  the per-instrument rights map
      *   true   EVERY instrument - a REDCap administrator, who has no rights row
@@ -9684,21 +9737,12 @@ class UniversalValidator extends AbstractExternalModule
         }
 
         // 1. Framework-native: an unambiguous, project-scoped signature.
+        $r = null;
         try {
             if (is_callable([$this, 'getUser'])) {
-                $u = $this->getUser();
-                if ($u && is_callable([$u, 'getRights'])) {
-                    $r = $u->getRights($pid);
-                    // Some framework builds key rights BY PROJECT ID. Read
-                    // through that shape, not past it: $r['forms'] on a pid-keyed
-                    // array is simply unset, which reads here as "rights could
-                    // not be established" - safe, but it silently disables the
-                    // feature on those builds. ScanPageView::scanScope() already
-                    // reads through it for group_id; this is the same shape, one
-                    // helper over.
-                    if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                    if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
-                }
+                $r = ScanPageView::rightsRow($this->getUser(), $pid);
+                if (ScanPageView::rightsExpired($r)) return [];
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
@@ -9709,15 +9753,18 @@ class UniversalValidator extends AbstractExternalModule
         //    the project of the REQUEST whatever $pid is, so it is not asked
         //    about any other project (rights elsewhere: userRightsIn()).
         try {
-            if ($this->isOtherProject($pid)) return null;
-            if (is_callable(['\REDCap', 'getUserRights'])) {
+            if (!$this->isOtherProject($pid) && is_callable(['\REDCap', 'getUserRights'])) {
                 $row = self::rightsRowOf(\REDCap::getUserRights(), $user);
+                if (ScanPageView::rightsExpired($row)) return [];
                 if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
         }
-        return null;   // fail closed
+
+        // 3. The framework's own text, or null: fail closed.
+        $r = ScanPageView::withFormLevels($r);
+        return (is_array($r) && isset($r['forms']) && is_array($r['forms'])) ? $r['forms'] : null;
     }
 
     /**
@@ -9738,6 +9785,14 @@ class UniversalValidator extends AbstractExternalModule
      * respondent, cron, API). Tries the External Modules user object first and
      * falls back to REDCap's USERID constant; both are guarded because neither
      * exists in every context this module runs in.
+     *
+     * The framework has no user object for a name without a REDCap account,
+     * and an administrator can view the project as one: a name listed under
+     * User Rights before that person ever signed in. USERID is then the
+     * administrator, and the page was drawn and answered by the
+     * administrator's rights in place of the other person's (seen live on
+     * REDCap 17.0.6), so the name viewed as takes its place
+     * (ScanPageView::viewedAs).
      */
     private function currentUsername()
     {
@@ -9754,7 +9809,11 @@ class UniversalValidator extends AbstractExternalModule
         }
         if (defined('USERID')) {
             $name = constant('USERID');
-            if (is_string($name) && $name !== '') return $name;
+            if (is_string($name) && $name !== '') {
+                $as = ScanPageView::viewedAs();
+                if ($as === null) return $name;
+                return $as === '' ? null : $as;
+            }
         }
         return null;
     }
@@ -15302,8 +15361,7 @@ class UniversalValidator extends AbstractExternalModule
     private function currentUserDesigns()
     {
         try {
-            $user = $this->getUser();
-            return $user && is_callable([$user, 'hasDesignRights']) && $user->hasDesignRights();
+            return ScanPageView::designs($this->getUser(), $this->getProjectId());
         } catch (\Throwable $e) {
             return false;
         }
@@ -15628,8 +15686,8 @@ class UniversalValidator extends AbstractExternalModule
     {
         if ($groupId !== null && $groupId !== '') return true;
         if ($this->currentUsername() === null) return false;
-        $rights = $this->userRightsIn($pid);
-        return $rights === null || $rights['group'] !== null;
+        $p = $this->groupOfPerson($pid);
+        return $p === null || !$p['told'] || $p['group'] !== null;
     }
 
     /**

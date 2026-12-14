@@ -62,11 +62,12 @@ namespace ExternalModules {
         private $n; public function __construct($n) { $this->n = $n; }
         public function getUsername() { return $this->n; }
         public function hasDesignRights() { return true; }
-        public function getRights($pid = null) { return ['forms' => ['fa' => '1']]; }
+        public function getRights($pid = null) { return \raw_rights(['forms' => ['fa' => '1']]); }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = []; public static $dictionary = [];
         public static function getDataDictionary($pid, $f = 'array') { return self::$dictionary; }

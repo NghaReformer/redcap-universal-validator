@@ -119,7 +119,7 @@ php  tests/survey_shape_php.php         # survey page config: no condition text,
 php  tests/condition_kinds_php.php      # "assert" and "when": literals written as REDCap stores them, compared fields of one kind (AST-4)
 php  tests/rule_scope_php.php          # a live lookup builds only its field's rules, as the full build has them (PRF-3)
 php  tests/form_rights_php.php         # REDCap's two ways of writing a form level, and the suites that stub form rights run again with the one of 15.6
-python tests/rights_mutations.py       # form levels, export level per instrument, the group of the record, the person and an export's records, the order of the refusals, the reason given: 63 mutations
+python tests/rights_mutations.py       # form levels, export level per instrument, the group of the record, the person and an export's records, the order of the refusals, the reason given, the page of a record REDCap refuses, "View project as user", the framework's own row of rights, an end date: 105 mutations
 ```
 
 ## `check_fixture.json` — the algorithm + runtime-path contract
