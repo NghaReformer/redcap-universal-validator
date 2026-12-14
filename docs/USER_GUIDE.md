@@ -318,7 +318,8 @@ Rules for the annotation form:
 - The module does not read REDCap's `@IF(...)`. A module tag inside it would
   apply whatever the condition says, so it is refused with a configuration
   error. Put the tag outside `@IF` and give the rule a `"when"` with the
-  condition instead.
+  condition instead. (The condition is read for one thing only: whether a
+  `@HIDDEN` inside `@IF` hides a `@UVREQUIRED` field from the audit and the scan.)
 - A tag name inside the value of another tag is text, not a tag. A
   `"message"` that names `@UVREQUIRED`, or `@DEFAULT='see @UVALIDATE rules'`,
   makes no rule. The same holds for a name that follows a letter or digit,

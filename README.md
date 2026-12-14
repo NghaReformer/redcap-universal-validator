@@ -836,9 +836,21 @@ the two things it lacks: a **condition** and a **real block**:
   the notice but never blocks the save). Whether a field can be edited is asked
   when Save is pressed, so a field that was read-only when the form opened and
   can be changed later is held like any other.
+- **A field with nothing to pick never holds the save.** When the query of an
+  SQL field found no row, or every choice of a list or of radio buttons is
+  disabled or hidden (`@MAXCHOICE` has used them up), nobody can answer: the
+  notice stands and the save goes through. The audit still logs the blank. The
+  hold is back as soon as one choice can be picked.
+- **Beside `@UVCOUNTER`** there is no notice, since the module writes the number
+  at the save.
+- **In a Notes field with `@RICHTEXT`** the page reads the editor. Markup that
+  shows nothing, such as the `<p>&nbsp;</p>` a typed space leaves, is a blank on
+  the page, in the audit and in the scan; a picture or a table is an answer.
 - **Not on checkbox, file upload or signature fields**, nor on descriptive
   fields: the tag there is a configuration error shown under the field, and
   nothing is required. Use REDCap's own Required flag for those types.
+- `@UVREQUIRED=` and `@UVREQUIRED=""`, with nothing after the `=`, are a
+  configuration error. Write the tag alone to ask for an answer always.
 - **A read-only field is still reported.** The page never holds the save for
   it, but the audit logs its blank and the scan lists it: both judge the saved
   record, and a `@READONLY` field is normally filled by `@DEFAULT`, `@SETVALUE`
@@ -854,7 +866,10 @@ the two things it lacks: a **condition** and a **real block**:
   `@HIDDEN-SURVEY` hide the field on one kind of page: the audit skips it when
   the save came from that page, and the scan, which has no page, skips it only
   when no page of its instrument shows it (both tags, or `@HIDDEN-FORM` on an
-  instrument that is not a survey).
+  instrument that is not a survey). One of these tags inside REDCap's `@IF(...)`
+  counts only when its condition picks it. The condition is read as branching
+  logic is, with the saved values: one the module cannot read leaves the blank
+  unchecked, and the log says so as a rule problem.
   The audit and the scan read the field's branching logic in the condition
   dialect above and skip a blank field while that logic is false. Branching
   logic outside the dialect (functions, arithmetic, smart variables,
@@ -874,7 +889,8 @@ the two things it lacks: a **condition** and a **real block**:
   broken rule, holds the saves only (the buttons REDCap names
   `submit-btn-save...`). REDCap's Cancel button and its "delete data for this
   form" and "delete this event" actions go through. A save message names at
-  most 12 fields and counts the rest.
+  most 12 fields, in the order of the form, and counts the rest. A label longer
+  than 80 characters is cut and ends in "…".
 - Several `@UVREQUIRED` tags with different `when` conditions **branch**; two
   conditions true at once is a visible conflict that never blocks.
 - **On a survey shown one section per page**, a condition over a field of
@@ -3334,6 +3350,12 @@ php  tests/unique_scope_php.php      # @UVUNIQUE: "dag" scope with ungrouped rec
 php  tests/survey_shape_php.php      # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/choices_php.php           # @UVCHOICES parser and branches
 node tests/choices_dom_js.cjs        # @UVCHOICES filter on the page (dropdown, radio, checkbox, a hidden selection kept)
+node tests/rights_required_js.cjs   # @UVREQUIRED: style passes per click and save with 50 to 2,000 fields, nothing to pick, sliders, rich text
+php  tests/rights_required_php.php   # @UVREQUIRED for 20 kinds of person: page, save audit, scan, made-up requests
+php  tests/rights_required_config_php.php    # @UVREQUIRED: forms of the tag that work, and those refused with words that help
+php  tests/rights_required_settings_php.php  # @UVREQUIRED: the settings dialog against the tag, and beside every other tag
+php  tests/rights_required_events_php.php    # @UVREQUIRED with events, arms and repeating forms
+php  tests/rights_required_shared_php.php    # @UVREQUIRED: one tag on fields of two forms
 node tests/rights_choices_steps_js.cjs  # @UVCHOICES: lookups one change costs with 100, 200 and 500 filtered dropdowns
 php  tests/rights_choices_php.php    # @UVCHOICES for 20 kinds of person: what is offered, what the page gives away, audit, scan
 php  tests/rights_choices_findings_php.php  # @UVCHOICES: one block for each server-side finding of 2026-12-12
