@@ -378,6 +378,29 @@ def limit_of_questions(page):
     t("limit: five forms opened one after another, 150 values their records hold: all are answered (README 1188)", "P5", "page", [[30, 0]] * 5, counts)
 
 
+def start_browser(p):
+    """A browser that opens the form. With little memory free Chromium can start
+    and then never ask the server for a page. Such a browser is replaced before
+    the first check, and the run says so; no check is asked twice."""
+    import psutil
+    before = {c.pid for c in psutil.Process().children(recursive=True)}
+    for _ in range(4):
+        b = p.chromium.launch(args=["--disable-gpu", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"])
+        page = b.new_page()
+        try:
+            page.goto(f"{URL}/page?who=clerk&rec=1", timeout=25000)
+            return page
+        except Exception:
+            print("     the browser did not open a page in 25 seconds: another one is started", flush=True)
+            for c in psutil.Process().children(recursive=True):
+                if c.pid not in before and "chrom" in c.name().lower():
+                    try:
+                        c.kill()
+                    except psutil.Error:
+                        pass
+    raise SystemExit("no browser opened the form")
+
+
 def main():
     env = dict(os.environ, UV_STATE=STATE)
     srv = subprocess.Popen(["php", "-d", "zend_extension=opcache", "-d", "opcache.enable=1", "-d", "opcache.enable_cli=1", "-S", f"127.0.0.1:{PORT}", os.path.join(HERE, "rights_exists_server.php")], env=env, stdout=subprocess.DEVNULL, stderr=open(os.path.join(os.path.dirname(STATE), "server.log"), "w"))
@@ -389,9 +412,8 @@ def main():
             except Exception:
                 time.sleep(0.1)
         with sync_playwright() as p:
-            b = p.chromium.launch(args=["--disable-gpu", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"])
             # One page for every part: a browser for each part left processes behind.
-            page = b.new_page()
+            page = start_browser(p)
             page.set_default_timeout(120000)
             page.set_default_navigation_timeout(120000)
             page.on("pageerror", lambda e: print("     page error:", e))
