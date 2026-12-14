@@ -7,7 +7,11 @@
  *   repeats, mappings, locked, lockedRecords, arms, completed, codes, events, get
  */
 namespace ExternalModules {
-    if (PHP_SAPI !== 'cli') exit;
+    if (PHP_SAPI !== 'cli') {
+        // A test or a tool, never a page: answer a web request with 404 and stop.
+        http_response_code(404);
+        exit;
+    }
     class AbstractExternalModule {
         public $PREFIX = 'universal_validator';
         public $logCalls = []; public $projectSettings = []; public $systemSettings = []; public $sub = [];
