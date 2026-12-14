@@ -1,0 +1,13 @@
+case,person,surface,expected,actual,result,evidence
+"LIVE: the first entry left with a value: hidden, hint, its live piping in a label hidden",P1 administrator,page,hidden,hidden,pass,"pid 178, record C-1, 2026-12-14, module 2.6.2, built-in browser"
+"LIVE: copy and cut out of the pair, and paste into the second, refused (events sent by script)",P1 administrator,page,refused,refused,pass,"pid 178, record C-1, 2026-12-14, module 2.6.2"
+"LIVE: differing pair: Save held, the alert names the second field once",P1 administrator,save,held,held,pass,"pid 178, record C-1, 2026-12-14, module 2.6.2"
+"LIVE: the lower Save button clicked straight from the second box: the click is heard and the save held",P1 administrator,save,held,held,pass,"pid 178, record C-1, pair pin, 2026-12-14, module 2.6.2"
+"LIVE: matching pair: tick, everything shown again, the record saves",P1 administrator,save,saved,saved,pass,"pid 178, record C-1, 2026-12-14, module 2.6.2"
+"LIVE: a dropdown choice that pipes the first entry does not show it while the entry is hidden",P1 administrator,page,hidden,shown in clear,fail,"CONFIRM-16; pid 178, record C-1, 2026-12-14, module 2.6.2"
+"LIVE: a @PLACEHOLDER of another field that pipes a saved first entry does not show it while the entry is hidden",P1 administrator,page,hidden,shown in clear,fail,"CONFIRM-9; pid 178, record I-2, 2026-12-14, module 2.6.2"
+"LIVE: the calc field that reads the second entry works, the @PASSWORDMASK entry is a password box with no Show button",P1 administrator,page,password and no Show,password and no Show,pass,"pid 178, record C-1, 2026-12-14, module 2.6.2"
+"LIVE: Data Import Tool: four records with unconfirmed and differing pairs go in",P1 administrator,import,imported,imported,pass,"pid 178, records I-1 to I-4, 2026-12-14, module 2.6.2"
+"LIVE: form rights read only: the saved values are shown and nobody is told to type",P11 read only on the form,page,shown,"hidden, told to type again",fail,"CONFIRM-4; uvtag_tester, pid 178, record I-2, 2026-12-14, module 2.6.2"
+"LIVE: a clerk opens imported first entries: each is hidden and asks for the second; Save held with four names",P5 clerk,save,held,held,pass,"uvtag_tester, pid 178, record I-1, 2026-12-14, module 2.6.2"
+"LIVE: the clerk types phone, e-mail, date and PIN again: four ticks, the record saves",P5 clerk,save,saved,saved,pass,"uvtag_tester, pid 178, record I-1, 2026-12-14, module 2.6.2"
