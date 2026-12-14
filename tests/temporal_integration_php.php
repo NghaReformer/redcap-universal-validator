@@ -260,7 +260,8 @@ namespace {
     $last=['x'=>['field'=>'b_open','event'=>'baseline_arm_1','instance'=>'last-instance']];
     $missing=$denied('{x}>5',$last,function(){unset(REDCap::$data[1]['repeat_instances'][1]['fb']);});
     check('S1: with nothing live, a protected entry that is missing gives no reason of its own (got '.$missing.')',
-        strpos($missing,'unresolved')!==false&&strpos($missing,'absent')===false);
+        $missing===$denied('{x}>5',$last,function(){})&&strpos($missing,\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY)!==false
+        &&strpos($missing,'unresolved')===false&&strpos($missing,'absent')===false);
     $mixed=function(callable $data)use($denied){return $denied('[a_val]>0',null,function()use($data){
         REDCap::$dictionary['a_val']['field_annotation']='@UVASSERT={"when":"[baseline_arm_1][b_open][2]>0","assert":"[a_val]>{n}","references":{"n":{"field":"b_open","event":"baseline_arm_1","aggregate":"count"}}}';$data();});};
     check('S1: an unresolved protected "when" adds nothing to a refused "assert"',$mixed(function(){})===$mixed($gone));
@@ -443,7 +444,13 @@ namespace {
     $survey=$fold->invoke($m,[$rule],PID,'1','fa',1,1,'survey');
     check('survey cannot carry protected operand',!empty($survey[0]['deferred'])&&strpos(json_encode($survey),'["lit","11"]')===false);
     $rule['assert']='[baseline_arm_1][b_open][2]>0';$survey=$fold->invoke($m,[$rule],PID,'1','fa',1,1,'survey');
-    check('survey server Boolean only',$survey[0]['assertAst']===['const',true]&&strpos(json_encode($survey),'["lit","11"]')===false);
+    check('survey: no answer about a field of another form (ASSERT-2)',!empty($survey[0]['deferred'])&&strpos(json_encode($survey),'["lit","11"]')===false
+        &&array_diff_key($survey[0],['assert'=>1])===array_diff_key($fold->invoke($m,[['assert'=>'[baseline_arm_1][b_open][2]>99']+$rule],PID,'1','fa',1,1,'survey')[0],['assert'=>1]));
+    $m->projectSettings['shared-reference-fields']='b_open';$told=[];
+    foreach(['>0','>99'] as $than){$rule['assert']='[baseline_arm_1][b_open][2]'.$than;$survey=$fold->invoke($m,[$rule],PID,'1','fa',1,1,'survey');
+        $told[]=[$survey[0]['assertAst'],empty($survey[0]['deferred']),strpos(json_encode($survey),'["lit","11"]')===false];}
+    check('survey: the answer about a field the project shares, and never its value (got '.json_encode($told).')',$told===[[['const',true],true,true],[['const',false],true,true]]);
+    unset($m->projectSettings['shared-reference-fields']);
     $prepared=new ReflectionMethod($m,'temporalPrepared');$prepared->setAccessible(true);
     $shape=\INSPIRE\UniversalValidator\TemporalMetadata::load(PID,REDCap::$dictionary);
     $context=['event'=>1,'instrument'=>'fa','instance'=>1,'values'=>['a_val'=>'10','key_a'=>'A']];
@@ -863,8 +870,9 @@ namespace {
     REDCap::$rights['nurse']['forms']['fb']='0';
     $r=ruleOf(render($m,'fa'),'a_val');
     REDCap::$rights['nurse']['forms']['fb']='1';
-    $bs=array_map(function($b){return [$b['blockSave']??null,!empty($b['snapshotGate'])];},array_values($r['branches']??[]));
-    check('branches chosen by a value this viewer may not read: none blocks',$bs===[['off',true],['off',true]]);
+    $bs=array_map(function($b){return [!empty($b['deferred']),!empty($b['deferredChecked'])];},array_values($r['branches']??[]));
+    check('branches chosen by a value this viewer may not read: none is chosen, and each is left to the save (got '.json_encode($bs).')',
+        $bs===[[true,true],[true,true]]&&($r['deferredWhy']??null)===[\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY]);
     // A selector and a "from" both on this page: each branch blocks as it says,
     // and the rule as a whole is not marked as read when the page was built.
     $m=$win('@UVWINDOW={"from":"[a_from][current-instance]","window":[21,35],"blockSave":"hard","when":"[key_a][current-instance]=\'A\'"} @UVWINDOW={"from":"[a_from][current-instance]","window":[0,14],"blockSave":"hard"}');

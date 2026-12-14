@@ -6,11 +6,12 @@
  * A rule whose "when" reads a field of another form travels with the names of
  * the fields it rests on. For every tag, and for every kind of person:
  *   - who may open that form gets the name;
- *   - who may not gets "" in its place: the page then says "a value on another
- *     form", and the save is not held either way;
+ *   - who may not gets no list: the rule is left to the check after the save
+ *     for them (ASSERT-2);
  *   - a field of the project setting "Shared reference fields" is named for
  *     everybody who is signed in;
- *   - a respondent gets "" and no name;
+ *   - a respondent gets no list either, and "" without a name once the project
+ *     shares the field;
  *   - a rule over this form alone travels without the list, so it holds.
  * Each with one rule, with two branches, and with the form levels of REDCap
  * before 15.6 (0 to 3) and since (128, 129, 130, +8).
@@ -79,7 +80,7 @@ foreach ($TAGS as $tag => $own) {
     $two = $dict($tag, [$rule("[kind]='1'"), $rule("[kind]='2'")]);
     $near = $dict($tag, [$rule("[flag]='1'")]);
     foreach ($WHO as $who => list($o, $may)) {
-        $want = $may ? ['kind'] : [''];
+        $want = $may ? ['kind'] : 'deferred';
         if ($may === null) {
             foreach ([$far, $two, $near] as $d) check("$tag, $who: no rule in the page", 'no rule', $names(uvp_page(uvp_mod($d, $DATA, $o), 't_main')));
             continue;
@@ -91,9 +92,11 @@ foreach ($TAGS as $tag => $own) {
     $shared = ['user' => 'clerk', 'rights' => $r('128', '130', '130'), 'settings' => ['shared-reference-fields' => 'kind']];
     check("$tag, no access to the form, the field shared by the project: named", ['kind'], $names(uvp_page(uvp_mod($far, $DATA, $shared), 't_main')));
     foreach (['nobody signed in' => null, 'an administrator signed in' => 'admin'] as $as => $user) {
-        $p = uvp_page(uvp_mod($far, $DATA, ['user' => $user]), 't_main', '1', true);
-        check("$tag, P16 respondent, $as: no name", [''], $names($p));
-        check("$tag, P16 respondent, $as: nor anywhere on the page", false, strpos($p['html'], 'kind"') !== false || strpos($p['html'], '[kind]') !== false);
+        foreach (['not shared' => [], 'shared' => ['shared-reference-fields' => 'kind']] as $how => $set) {
+            $p = uvp_page(uvp_mod($far, $DATA, ['user' => $user, 'settings' => $set]), 't_main', '1', true);
+            check("$tag, P16 respondent, $as, field $how: no name", $set ? [''] : 'deferred', $names($p));
+            check("$tag, P16 respondent, $as, field $how: nor anywhere on the page", false, strpos($p['html'], 'kind"') !== false || strpos($p['html'], '[kind]') !== false);
+        }
     }
 }
 echo "snapshot_note_php: $n checks, $fail failures\n";

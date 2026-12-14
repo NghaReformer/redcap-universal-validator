@@ -91,8 +91,9 @@ try { delete require.cache[require.resolve(ENGINE)]; require(ENGINE); } finally 
 
 function msgOf(name) {
   const kids = holders[name] ? holders[name].children : [];
-  for (let i = 1; i < kids.length; i++) if (kids[i].id && /^uvalidate-msg-/.test(kids[i].id)) return kids[i];
-  return kids[1] || null;
+  const regions = kids.slice(1).filter((k) => k.id && /^uvalidate-msg-/.test(k.id));
+  /* a mode can keep a second region (@UVCONFIRM's note over a hidden entry): the one that shows */
+  return regions.find((k) => k.style.display !== 'none') || regions[0] || kids[1] || null;
 }
 function snapshot(label) {
   const fields = {};

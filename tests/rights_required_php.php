@@ -271,10 +271,9 @@ namespace {
         'P20 all digits'                           => ['100234', $mk($NEW), true],
     ];
     $READS = ['q_plain' => 'required/hard', 'q_sec' => 'required/off', 'q_secmsg' => 'required/off', 'q_mix' => 'required/off', 'q_and' => 'required/off', 'q_two' => 'required/off/A'];
-    // Without rights: a comparison with a literal is settled on the server and sent as true or
-    // false; one with a field of this page is deferred (guide, "Fields on other instruments").
-    $BARRED = $READS;
-    $BARRED['q_mix'] = 'deferred/off';
+    // Without rights: a rule that reads the form is left to the check after the save, also where the
+    // field is compared with a fixed value (ASSERT-2; guide, "Fields on other instruments").
+    $BARRED = array_merge($READS, array_fill_keys(['q_sec', 'q_secmsg', 'q_mix', 'q_and'], 'deferred/off'), ['q_two' => 'deferred/off/A']);
     // A person in another group than the record, or whose rights cannot be read in a project with
     // groups, gets a page with no rule of the module (2.7.4): REDCap may be refusing that page.
     $NONE = array_fill_keys(array_keys($READS), 'no rule');

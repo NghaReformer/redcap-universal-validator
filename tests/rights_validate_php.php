@@ -71,7 +71,7 @@ function pageSays($p) {
 $PAGE = ['sid' => 'hard', 'near' => 'hard when ["cmp","=",["ref","flag",null],["lit","1"]]', 'far' => 'hard, saved value read when ["const",true]',
     'farno' => 'hard, saved value read when ["const",false]', 'mixed' => 'hard, saved value read when ["cmp","<>",["lit","SECRET-77"],["ref","flag",null]]',
     'two' => 'branches, saved value read when ["const",true]', 'saved value of the other form in the page' => true, 'scan buttons' => 'far farno good hid mixed near pool ro sid two'];
-$BARRED = ['mixed' => 'not checked here (says why)', 'saved value of the other form in the page' => false] + $PAGE;
+$BARRED = ['mixed' => 'not checked here (says why)', 'far' => 'not checked here (says why)', 'farno' => 'not checked here (says why)', 'two' => 'not checked here (says why)', 'saved value of the other form in the page' => false] + $PAGE;
 // A record of another group, or a person whose rights cannot be read: no rule of the module is in the page.
 $NONE = ['saved value of the other form in the page' => false, 'scan buttons' => ''] + array_fill_keys(array_keys($PAGE), 'no rule');
 
@@ -140,7 +140,11 @@ foreach (['P16 respondent, nobody signed in' => ['user' => null], 'P16 browser w
     row('page: the bad ID is checked and held', $who, 'survey', 'hard', uvp_rule($p['cfg'], 'sid')['blockSave'] ?? null);
     row('page: no saved value, condition, or field of another form', $who, 'survey', [false, false, false],
         [strpos($p['html'], 'SECRET') !== false, strpos($p['html'], '[kind]') !== false, strpos($p['html'], '"kind"') !== false]);
-    row('page: a condition settled on the server still decides', $who, 'survey', [['const', true], ['const', false]], [uvp_rule($p['cfg'], 'far')['whenAst'], uvp_rule($p['cfg'], 'farno')['whenAst']]);
+    row('page: a condition on another form is left to the save, true or false alike', $who, 'survey', [[true, ['const', true]], [true, ['const', true]]],
+        array_map(function ($f) use ($p) { $r = uvp_rule($p['cfg'], $f); return [!empty($r['deferred']), $r['whenAst']]; }, ['far', 'farno']));
+    $q = uvp_page(uvp_mod($D, $DATA, $o + ['settings' => ['shared-reference-fields' => 'kind']]), 't_main', '1', true);
+    row('page: once the project shares the field, the condition settled on the server decides', $who, 'survey', [['const', true], ['const', false], false],
+        [uvp_rule($q['cfg'], 'far')['whenAst'], uvp_rule($q['cfg'], 'farno')['whenAst'], strpos($q['html'], 'SECRET') !== false]);
     row('page: a condition that mixes both forms is not checked', $who, 'survey', true, !empty(uvp_rule($p['cfg'], 'mixed')['deferred']));
     $log = uvp_save(uvp_mod($D, $DATA, $o), 't_main', '1', 1, true); sort($log);
     row('save audit finds the 8 bad IDs', $who, 'survey', $AUDIT, $log);

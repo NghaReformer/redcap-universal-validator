@@ -812,11 +812,16 @@ namespace {
     check('cond: a field of another form keeps its saved value (branch A, specimen_id)', ($r['state'] ?? null) === 'found');
     $m = mod('nurse', ['nurse' => ['forms' => ['enrol' => '0', 'lab_reg' => '1', 'result' => '1']]]); \REDCap::$data = $BR;
     $r = $call($m, 'exists-check', 'res_br2', ['res_br2' => 'SP-1'], ['cond' => ['home_site' => 'B']]);
-    check('cond: a user who cannot read the form of the field that chose the branch is answered from it, as the page already says which branch holds (got ' . json_encode($r) . ')',
-        ($r['state'] ?? null) === 'found');
+    $r2 = $BR; $r2['1'][351]['home_site'] = 'B'; \REDCap::$data = $r2;
+    $r2 = $call($m, 'exists-check', 'res_br2', ['res_br2' => 'SP-1'], ['cond' => ['home_site' => 'B']]);
+    check('cond: a user who cannot read the form of the field that chose the branch gets no answer, as the page does not say which branch holds (ASSERT-2, got ' . json_encode($r) . ')',
+        isset($r['error']) && !isset($r['state']) && $r === $r2);
     $m = mod(); \REDCap::$data = $BR;
     $r = $call($m, 'exists-check', 'res_sbr', ['res_sbr' => 'SP-1'], [], '1', null, null, 'hash');
-    check('cond: so is a survey whose branch rests on a field of another form, naming no record (got ' . json_encode($r) . ')',
+    check('cond: nor does a survey whose branch rests on a field of another form (got ' . json_encode($r) . ')', isset($r['error']) && !isset($r['state']));
+    $m = mod(); \REDCap::$data = $BR; $m->projectSettings['shared-reference-fields'] = 'home_site';
+    $r = $call($m, 'exists-check', 'res_sbr', ['res_sbr' => 'SP-1'], [], '1', null, null, 'hash');
+    check('cond: it does once the project shares that field, naming no record (got ' . json_encode($r) . ')',
         ($r['state'] ?? null) === 'found' && ($r['record'] ?? null) === null);
     $m = mod(); \REDCap::$data = $BR;
     $r = $call($m, 'exists-check', 'res_sbr2', ['res_sbr2' => 'SP-1'], ['cond' => ['res_site' => 'A']], '1', null, null, 'hash');

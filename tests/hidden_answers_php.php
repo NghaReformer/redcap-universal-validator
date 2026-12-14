@@ -75,7 +75,7 @@ $events = function ($on) {
         'eventInfo' => array_map(function ($n) { return ['unique_event_name' => $n, 'arm_num' => 1]; }, REDCap::$events), 'eventsForms' => $ef];
 };
 /** The whole page as the browser gets it, without the moment it was made at. */
-$source = function ($html) { return preg_replace('/"(serverNow|clock|now|epoch|ts|today|time)":("[^"]*"|\d+)/', '"$1":0', $html); };
+$source = function ($html) { return preg_replace('/"clock":\{[^}]*\}/', '"clock":0', $html); };
 $els = function (array $rows, $evt, $type) {
     $r = $rows['1'][$evt];
     $h = $type === 'radio' ? ['h', $r['h'], 'hidden'] : ['h', $r['h']];

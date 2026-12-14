@@ -492,11 +492,10 @@ namespace {
         verdict($r) === want('free') && !array_key_exists('max', $r));
 
     // The answer can tell which branch the saved values chose: branches
-    // differ in what they search, how they count and whom they answer. The
-    // page tells as much: each condition on a field it does not show comes
-    // to it as true or false (SEC-005). So a user who cannot read that
-    // field's form, and a survey without it on its instrument, are answered
-    // from the branch the page enforces.
+    // differ in what they search, how they count and whom they answer. So a
+    // user who cannot read the form of the field that chooses, and a survey
+    // without it on its instrument, get no answer, as their page gets no
+    // branch (ASSERT-2). A field the project shares is told to both.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'arm' => uvf('reg'), 'secret_arm' => uvf('secret'),
         'btop' => uvf('reg', '@UVUNIQUE={"when":"[arm]=\'1\'","max":2,"surveys":true} @UVUNIQUE={"when":"[arm]=\'2\'","max":600,"surveys":true}'),
         'bsec' => uvf('reg', '@UVUNIQUE={"when":"[secret_arm]=\'1\'","max":2} @UVUNIQUE={"when":"[secret_arm]=\'2\'"}'),
@@ -511,18 +510,27 @@ namespace {
     $r3 = surveyAsk(mk($BT), 'btop', ['btop' => 'S'], '3');
     check('branches: a survey whose branch rests on a field of its own form is answered in each branch (got ' . json_encode([$r1, $r3]) . ')',
         verdict($r1) === want('used') && $r3 === ['unknown' => true, 'record' => null]);
-    $whens = function ($record, $field) use ($BT) {
-        $pr = pageRule(pageOf(mk($BT), $record), $field);
+    $sharing = function () use ($BT) { $m = mk($BT); $m->projectSettings['shared-reference-fields'] = 'secret_arm'; return $m; };
+    $whens = function ($m, $record, $field) {
+        $pr = pageRule(pageOf($m, $record), $field);
         return array_map(function ($b) { return $b['whenAst'] ?? null; }, isset($pr['branches']) ? $pr['branches'] : []);
     };
-    check('branches: the page of a user who cannot read the form of secret_arm already says which branch holds (got '
-        . json_encode([$whens('1', 'bsec'), $whens('3', 'bsec')]) . ')',
-        $whens('1', 'bsec') === [['const', true], ['const', false]] && $whens('3', 'bsec') === [['const', false], ['const', true]]);
+    check('branches: the page of a user who cannot read the form of secret_arm does not say which branch holds (got '
+        . json_encode([$whens(mk($BT), '1', 'bsec'), $whens(mk($BT), '3', 'bsec')]) . ')',
+        $whens(mk($BT), '1', 'bsec') === [['const', true], ['const', true]] && $whens(mk($BT), '3', 'bsec') === [['const', true], ['const', true]]);
     $r = ask(mk($BT), 'bsec', ['bsec' => 'S'], '1', 'nurse');
-    check('branches: ...so the live check answers that user from it (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+    check('branches: ...so the live check gives that user one refusal whatever secret_arm holds (got ' . json_encode($r) . ')',
+        isset($r['error']) && $r === ask(mk($BT), 'bsec', ['bsec' => 'S'], '3', 'nurse'));
     $r1 = surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '1');
-    $r3 = surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '3');
-    check('branches: and a survey whose branch rests on a field of another form, in each branch (got ' . json_encode([$r1, $r3]) . ')',
+    check('branches: and a survey whose branch rests on a field of another form (got ' . json_encode($r1) . ')',
+        isset($r1['error']) && $r1 === surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '3'));
+    check('branches: a field the project shares chooses the branch on the page of that user',
+        $whens($sharing(), '1', 'bsec') === [['const', true], ['const', false]] && $whens($sharing(), '3', 'bsec') === [['const', false], ['const', true]]);
+    $r = ask($sharing(), 'bsec', ['bsec' => 'S'], '1', 'nurse');
+    check('branches: ...so the live check answers that user from it (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+    $r1 = surveyAsk($sharing(), 'bsv', ['bsv' => 'S'], '1');
+    $r3 = surveyAsk($sharing(), 'bsv', ['bsv' => 'S'], '3');
+    check('branches: and a survey, in each branch (got ' . json_encode([$r1, $r3]) . ')',
         verdict($r1) === want('used') && verdict($r3) === 'used' && $r3['record'] === null);
 
     // A comparison of a field the page shows with a field of a form the
