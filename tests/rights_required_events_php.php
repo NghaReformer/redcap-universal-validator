@@ -112,13 +112,13 @@ $src = substr($src, 0, strpos($src, '    function temporal(')) . <<<'CASES'
     exit($fail ? 1 : 0);
 }
 CASES;
-// in a nowdoc, so that form_rights_php.php can write the levels of REDCap 15.6 into it
+// In a nowdoc, and the constant's name in two parts, so that form_rights_php.php can rewrite this file too.
 $reader = <<<'READER'
 public function hasDesignRights() { return !empty($GLOBALS["__DESIGN"]); }
 public function isSuperUser() { return false; }
 public function getRights($pid = null) { $r = \REDCap::$rights[$this->n] ?? null; unset($r["forms"]); return $r; }
 READER;
-$src = str_replace(['__DIR__', 'public function hasDesignRights() { return true; }'], [var_export(__DIR__, true), $reader], $src);
+$src = str_replace(['__' . 'DIR__', 'public function hasDesignRights() { return true; }'], [var_export(__DIR__, true), $reader], $src);
 $tmp = sys_get_temp_dir() . '/uvre-' . getmypid() . '.php';
 file_put_contents($tmp, $src);
 register_shutdown_function(function () use ($tmp) { @unlink($tmp); });
