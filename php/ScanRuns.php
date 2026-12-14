@@ -1581,6 +1581,12 @@ trait ScanRuns
         $gateable = [];
         $statusFields = [];
         foreach ($hostFields as $i => $forms) {
+            // Returned values that go only into a form with data (RANGE-3): the
+            // comparison with the record asks for the host's status too. This
+            // gates that comparison and not the rule (scanRecord).
+            if (self::returnsStartedOnly($live[$i]) && $this->returnsComparedByScan($live[$i], $pid)) {
+                foreach ($forms as $form => $_) $statusFields[(string) $form] = $form . '_complete';
+            }
             if (TemporalRules::extended($live[$i])) continue;
             // The forms owning what the rule's configuration reads. A @UVEXISTS
             // "in" field is read in OTHER records ('lookup'), so it says nothing
@@ -1978,7 +1984,11 @@ trait ScanRuns
                     // imported specimen the values of the one before (EXISTS-8).
                     // Reported on the returned field; opening the form and
                     // saving it writes the current values.
-                    if ($cmpReturns && isset($f['returns']) && is_array($f['returns'])) {
+                    // The save writes nothing into a form nobody opened (RANGE-3),
+                    // so such a form is not out of date either.
+                    if ($cmpReturns && isset($f['returns']) && is_array($f['returns'])
+                        && (!self::returnsStartedOnly($evaluatedRule) || !isset($plan['formStartFields'][$hostForm])
+                            || self::formStartedIn($ctx, ['fields' => $plan['formStartFields'][$hostForm]]))) {
                         foreach ($this->returnsStale($evaluatedRule, $f['returns'], $ctx['values'], $pid) as $rf => $held) {
                             $f['invalid'][] = ['field' => $rf, 'value' => $held,
                                 'type' => isset($evaluatedRule['type']) ? (string) $evaluatedRule['type'] : 'range', 'reason' => 'returned-stale'];

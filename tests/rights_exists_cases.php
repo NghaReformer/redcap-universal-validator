@@ -1,6 +1,10 @@
 <?php
 // The cases of rights_exists_php.php, part by part.
-if (!function_exists('t')) { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 
 // What several parts use.
 $new = function (array $f) { // the levels of REDCap 15.6: 128 none, 129 read only, 130 view and edit, +8 delete, +16 edit responses

@@ -12,6 +12,11 @@
  * UV_WAITS=0 counts the cases that wait for another branch as failures too.
  * With UV_MATRIX=<file> each case is also written there as a line of matrix.csv.
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 require __DIR__ . '/rights_exists_world.php';
 
 $only = $argv[1] ?? '';

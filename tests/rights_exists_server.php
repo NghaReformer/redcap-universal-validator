@@ -9,7 +9,11 @@
  *
  *   UV_STATE=<file> php -S 127.0.0.1:8123 tests/rights_exists_server.php
  */
-if (PHP_SAPI !== 'cli-server') { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'cli-server') {
+    // Only PHP's own development server, which the browser test starts; every other server gets 404.
+    http_response_code(404);
+    exit;
+}
 require __DIR__ . '/rights_exists_world.php';
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $root = getenv('UV_MODULE') ?: dirname(__DIR__);

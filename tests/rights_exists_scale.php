@@ -13,6 +13,11 @@
  * a time says what the module and the server need and no more; "exports" is
  * how many getData calls REDCap would have to answer on top.
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 // The worktree is a slow mount inside Docker: the module is read from a copy in the container.
 if (is_dir('/app/php') && !getenv('UV_MODULE')) {
     $to = sys_get_temp_dir() . '/uvm';

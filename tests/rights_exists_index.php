@@ -8,6 +8,11 @@
  *
  *   bash reports/tag-tests-2026-12-12/dbtest.sh my80 exists <worktree> tests/rights_exists_index.php
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 if (is_dir('/app/php') && !getenv('UV_MODULE')) {
     $to = sys_get_temp_dir() . '/uvm';
     foreach (['UniversalValidator.php', 'config.json', 'php', 'js', 'pages', 'lang'] as $x) if (file_exists("/app/$x")) { @mkdir($to); shell_exec('cp -r ' . escapeshellarg("/app/$x") . ' ' . escapeshellarg("$to/")); }

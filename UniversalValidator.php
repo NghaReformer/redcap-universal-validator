@@ -888,11 +888,12 @@ class UniversalValidator extends AbstractExternalModule
             $barred = $this->returnsBarred($project_id, $f['returns']);
             if ($barred) {
                 $this->returnBarred[] = ['rule' => $ruleIndex, 'fields' => (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [],
-                                         'values' => $barred, 'event' => $event_id, 'instance' => $repeat_instance, 'instrument' => $instrument];
+                                         'values' => $barred, 'event' => $event_id, 'instance' => $repeat_instance, 'instrument' => $instrument,
+                                         'started' => array_flip(self::startedReturns($rule, $barred))];
                 $f['returns'] = array_diff_key($f['returns'], $barred);
             }
             $this->queueReturns($f['returns'], (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [], $event_id, $repeat_instance,
-                self::looseReturns($rule, $f['returns']), $ruleIndex);
+                self::looseReturns($rule, $f['returns']), self::startedReturns($rule, $f['returns']), $ruleIndex);
         }
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
@@ -15424,7 +15425,7 @@ class UniversalValidator extends AbstractExternalModule
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
-        'counterGroupMemo', 'counterUnitMemo', 'doubleEntryMemo', 'ownSaved',
+        'counterGroupMemo', 'counterUnitMemo', 'doubleEntryMemo', 'ownSaved', 'scanCopies', 'scanCopied',
     ];
 
     /**

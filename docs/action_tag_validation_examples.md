@@ -3212,6 +3212,11 @@ included. The notes name the limits:
 >
 > ✗ This value is above the plausible range (allowed 3 to 25 g/dL).
 
+At Save, an implausible value is named under "please fix". An unusual value is
+not: once nothing needs fixing, the save asks about it, with the usual range
+beside its name ("Unusual, please check: Haemoglobin: expected 12 to 17.5
+g/dL").
+
 The note appears when the user leaves the field, not while a number is being
 typed, so "1" on the way to "12" is never flagged.
 
@@ -4032,7 +4037,15 @@ no `soft` or `hard`: none of the four is made from a limit.
   enrolment form) would change a returned field on a form that person may only
   read, the field keeps its value and the module log gets a rule problem. A
   locked form, a locked record, or a form the user may only read is not filled
-  on the page.
+  on the page. A survey respondent's save writes them whoever is signed in to
+  REDCap in the same browser.
+- **What the returned values tell.** They stay on their form, so everyone who
+  may open it can read them, also a person who may not open the form with the
+  sex and the date of birth. Limits, percentiles and reference values with many
+  decimals give those back: at 4 decimals, the median weight of `who-wfa` is
+  different for nearly every sex and day of life. Where the date of birth is an
+  identifier, return limits with one decimal, or put the returned fields on a
+  form with the same rights as the date of birth.
 
 ### Level 7 — a growth reference of your own
 
