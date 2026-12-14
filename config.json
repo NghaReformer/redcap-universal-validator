@@ -337,7 +337,7 @@
     },
     {
       "key": "shared-reference-fields",
-      "name": "<b>Shared reference fields</b> — field names (separated by commas) that every data-entry form of a record may read for its checks, whatever the person's rights for the form the field is on. Use it for a date many forms count from, such as the consent date in @UVWINDOW={\"from\":\"[icf_date]\", ...}: without it, a person who cannot open the consent form gets no live check on those forms, only the check after the save. The value of a listed field can be worked out from the messages on those forms, so list only fields every project user may know. Never applies on surveys.",
+      "name": "<b>Shared reference fields</b> — field names (separated by commas) that every data-entry form of a record may read for its checks, whatever the person's rights for the form the field is on. A person who cannot open that form gets no live check from a rule that reads it, only the check after the save: this holds for a date many forms count from, such as the consent date in @UVWINDOW={\"from\":\"[icf_date]\", ...}, and for a condition such as \"when\":\"[hiv]='1'\" on any tag. A listed field is read for everybody. Its value can be worked out from the messages on those forms, so list only fields every project user may know. <b>Surveys:</b> a rule that reads another form gives no answer on a survey page until its field is listed here. The page is then told whether the condition holds, never the value; a comparison with what the respondent types stays with the check after the save. List for a survey only what every respondent may know.",
       "type": "textarea"
     },
     {

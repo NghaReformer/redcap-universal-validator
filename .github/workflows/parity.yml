@@ -372,6 +372,10 @@ jobs:
           php tests/rights_assert_config_php.php
           php tests/rights_assert_page_php.php
           php tests/rights_assert_fuzz_php.php
+      - name: PHP no tag tells what a form a person may not open holds, and a Missing Data Code in another event
+        run: |
+          php tests/hidden_answers_php.php
+          php tests/missing_codes_events_php.php
       - name: '@UVASSERT mutations (what the answer of a comparison may tell a person without rights, and which rules a save checks)'
         run: PHP_BIN=php python3 tests/assert_mutations.py
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
