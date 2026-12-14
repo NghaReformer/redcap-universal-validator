@@ -169,6 +169,13 @@ $days = ['d' => ['field' => 'd_barred', 'event' => 'follow_arm_1', 'type' => 'da
 ra_check('a row found by the value the clerk saved: the answer does not tell a right key from a wrong one', 'P11', 'page', 1,
     count(array_unique([$found($match, "{r}='1'", $clerk, ['guess' => 'K1']), $found($match, "{r}='1'", $clerk, ['guess' => 'K437'])])), $O);
 ra_check('a shared field of another event against what is typed, on a survey: the page says neither OK nor the message', 'P16', 'survey', ['nothing', 'nothing'], [$typed(436), $typed(437)], $O);
+// the same within one event, and in the source of the page: a value saved on this page is the respondent's guess too
+$source = function ($g) use ($base, $J, $SECRET) {
+    $m = ra_mod(ra_dict($base + ['h' => ['visit', $J(['assert' => '[h]>=[secret]', 'message' => 'M']), 'integer']]),
+        ['1' => [351 => ['record_id' => '1', 'secret' => (string) $SECRET, 'h' => (string) $g]]], null, null, ['shared-reference-fields' => 'secret']);
+    return json_encode(ra_page($m, 'visit', '1', 'survey')['cfg']['rules']);
+};
+ra_check('a shared field against the value saved on this page, on a survey: the source is the same whatever was saved', 'P16', 'survey', true, $source(436) === $source(437), $O);
 ra_check('a shared field found by a key that is not shared: the answer does not tell a right key from a wrong one', 'P11', 'page', 1, count(array_unique([$byKey(436), $byKey(437), $byKey(438)])), $O);
 // a respondent who filled in the first of two entries of a shared date: the days between them would give the second away
 $between = function ($mine) use ($J, $shown, $two) {

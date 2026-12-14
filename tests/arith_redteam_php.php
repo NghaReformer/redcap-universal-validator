@@ -144,17 +144,18 @@ check('RT-P10 "+" inside "*" is not taken into it', $key('([a]+[b])*[c] > 10') !
 
 // ---- RT-S1: a comparison that mixes a live field with an off-page field this viewer may not read is frozen to
 // the constant for no answer. Worked out from the live field's saved value, it told the viewer one bit per save,
-// and a binary search over saved values found the protected sum.
+// and a binary search over saved values found the protected sum. The same for a field whose answer alone may be told
+// (a shared one, on a survey): what stands on the page is the respondent's guess.
 foreach (['[u] >= [x] + [y]', '[u] >= [x]'] as $t) {
     $p = Logic::parse($t, ['arith' => true]);
-    foreach ([Logic::BLANK_PASSES, Logic::BLANK_INERT] as $blank) {
+    foreach ([[], ['x' => 'other', 'y' => 'other']] as $answerable) foreach ([Logic::BLANK_PASSES, Logic::BLANK_INERT] as $blank) {
         $seen = [];
         foreach (['73760', '73761', '0', '99999999'] as $u) {
-            $fr = false; $bl = []; $sn = [];
-            $seen[] = json_encode(Logic::fold($p['ast'], ['u' => $u, 'x' => '70000', 'y' => '3761'], ['u' => true], [], $fr, [], $bl, $sn, $blank));
+            $fr = false; $bl = []; $sn = []; $memo = [];
+            $seen[] = json_encode(Logic::fold($p['ast'], ['u' => $u, 'x' => '70000', 'y' => '3761'], ['u' => true], [], $fr, [], $bl, $sn, $blank, false, [], [], false, null, $memo, $answerable));
             if (!$fr) $seen[] = 'not frozen';
         }
-        check('RT-S1 "' . $t . '" frozen for a viewer who may not read [x]: the same constant whatever [u] holds (' . implode(' ', array_unique($seen)) . ')',
+        check('RT-S1 "' . $t . '" frozen for a viewer who may not read [x]' . ($answerable ? ', though its answer may be told' : '') . ': the same constant whatever [u] holds (' . implode(' ', array_unique($seen)) . ')',
             array_unique($seen) === [json_encode(['const', (bool) $blank])]);
     }
 }

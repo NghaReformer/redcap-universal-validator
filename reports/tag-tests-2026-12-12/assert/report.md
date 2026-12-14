@@ -100,7 +100,18 @@ administrator and as the test account (edit on the main form, read only on the s
 
 ## How the fixes were checked
 
-@@CHECKED@@
+| Check | Result |
+|---|---|
+| All 134 PHP suites on PHP 8.3 and all 84 JavaScript suites, one at a time | pass. The first run found two suites that held the former answer for a barred form. They hold the new one now and were run again |
+| The same PHP suites on PHP 7.4 | 133 pass. `form_rights_php.php` starts other suites by a command that Windows refuses on 7.4. The 50 suites it starts pass by themselves |
+| `hidden_answers_php.php`: every tag with a `when`, staff and respondents, one event and several, page source, lookup answers, notes after the save, audit | 4,380 checks pass. On 2.6.2, 801 of them fail |
+| `rights_assert_oracle_php.php`: a search for a hidden value from the answers alone | nothing to read in 22 ways. 2.6.2 gives the value away in 20 |
+| `missing_codes_events_php.php` | 77 checks pass. On 2.6.2, 67 fail |
+| Random conditions with an oracle written from the guide, both runtimes | 60,000 conditions, 305,820 verdicts, 0 differences |
+| `tests/assert_mutations.py` | all 30 killed. Six lived at first, and the suites got a case for each |
+| `tests/unique_max_mutations.py` | all 158 killed. Two lived at first, and the suite got a case for each |
+| @@OTHERMUT@@ |
+| Cost against 2.7.6, two runs, 200 rules on a form that reads another, 2,200 to 2,400 fields | page 49 to 71 ms, before 55 to 81 ms. Save 19 to 35 ms, before 19 to 32 ms |
 
 ## Not run, and why
 
