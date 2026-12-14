@@ -54,20 +54,14 @@ namespace ExternalModules {
             // and a username with a capital gives null. UV_RIGHTS=lists runs the older shape.
             if (getenv('UV_RIGHTS') === 'lists') return $this->row();
             $r = $this->n === strtolower($this->n) ? $this->row() : null;
-            if (!is_array($r)) return $r;
-            foreach (['forms' => 'data_entry', 'data_export_instruments' => 'data_export_instruments'] as $list => $column) {
-                if (!isset($r[$list]) || !is_array($r[$list])) continue;
-                $t = '';
-                foreach ($r[$list] as $f => $l) $t .= "[$f,$l]";
-                unset($r[$list]);
-                $r[$column] = $t;
-            }
-            return $r;
+            if (isset($r['data_export_instruments'])) { $r['forms_export'] = $r['data_export_instruments']; unset($r['data_export_instruments']); }
+            return \raw_rights($r);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -281,6 +275,9 @@ namespace {
     // false; one with a field of this page is deferred (guide, "Fields on other instruments").
     $BARRED = $READS;
     $BARRED['q_mix'] = 'deferred/off';
+    // A person in another group than the record, or whose rights cannot be read in a project with
+    // groups, gets a page with no rule of the module (2.7.4): REDCap may be refusing that page.
+    $NONE = array_fill_keys(array_keys($READS), 'no rule');
     $AUDIT = ['q_and', 'q_mix', 'q_plain', 'q_sec', 'q_secmsg', 'q_two'];
     $says = function ($p) use ($READS) {
         $o = [];
@@ -290,9 +287,11 @@ namespace {
     foreach ($PEOPLE as $who => list($user, $r, $reads)) {
         $g = $r['group_id'] ?? null;
         $p = page(mod($user, $r));
-        is('the six required rules on the page, record 1', $who, 'page', $reads ? $READS : $BARRED, $says($p));
+        $out = $g === 8 || strpos($who, 'P15 no rights row') === 0;
+        is('the six required rules on the page, record 1', $who, 'page', $out ? $NONE : ($reads ? $READS : $BARRED), $says($p));
         $baked = json_encode(ruleOf($p['cfg'], 'q_mix')['whenAst'] ?? null);
-        is('a live comparison holds the saved value only for somebody who may read that form', $who, 'page', $reads, strpos($baked, '["lit","1"]') !== false);
+        is('a live comparison holds the saved value only for somebody who may read that form', $who, 'page', $reads && !$out, strpos($baked, '["lit","1"]') !== false);
+        if ($out) is('a page without rules names no field and no condition of the form', $who, 'page', false, strpos($p['raw'], 'sec_hiv') !== false || strpos($p['raw'], 'q_sec') !== false);
         is('no value the rules do not read is in the page', $who, 'page', false, strpos($p['raw'], 'ZEBRA-NOTE') !== false);
         $m = save(mod($user, $r), '1', 'visit', false, $g);
         is('the audit of a save by this person logs every blank required field', $who, 'audit', $AUDIT, blanks($m));
@@ -349,13 +348,18 @@ namespace {
     // ---- P15 ---------------------------------------------------------------------------------------
     $m = mod('clerk', $mk($NEW));
     $GLOBALS['__RIGHTS_THROW'] = true;
-    is('rights that cannot be read: treated as none', 'P15 rights throw', 'page', $BARRED, $says(page($m)));
+    $p = page($m);
+    is('rights that cannot be read: no rule on the page, which says so, and one log entry', 'P15 rights throw', 'page', [$NONE, true, 1],
+        [$says($p), stripos($p['raw'], 'could not load its checks') !== false, count(logged($m, 'uvalidate-page-error'))]);
+    $m = mod('clerk', $mk($NEW));
+    $GLOBALS['__RIGHTS_THROW'] = true;
+    is('rights that cannot be read, on a new record: the rules are there, nothing saved is', 'P15 rights throw', 'page', 'required/hard', pageSays(page($m, '99'), 'q_plain'));
     $m = mod('clerk', $mk($NEW));
     $GLOBALS['__RIGHTS_THROW'] = true;
     is('rights that cannot be read: the audit still judges', 'P15 rights throw', 'audit', $AUDIT, blanks(save($m)));
     $m = mod('clerk', $mk($NEW));
     $GLOBALS['__USER_THROWS'] = true;
-    is('the framework finds no such user: the page still carries the rules', 'P15 removed while the page is open', 'page', 'required/hard', pageSays(page($m), 'q_plain'));
+    is('the framework finds no such user: no rule on the page', 'P15 removed while the page is open', 'page', $NONE, $says(page($m)));
     $m = mod('clerk', $mk($NEW));
     $GLOBALS['__USER_THROWS'] = true;
     is('the framework finds no such user: the audit still judges', 'P15 removed while the page is open', 'audit', $AUDIT, blanks(save($m)));

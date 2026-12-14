@@ -64,6 +64,25 @@ for (const N of [50, 500, 2000]) {
   is(`${N} blank fields: one Save makes the browser work out the styles at most twice`, P, 'save', true, s.save <= 2 ? true : s.save + ' times');
 }
 
+// ---- every look-up by name walks the whole page, so their number may not grow with the number of fields ----
+{
+  const N = 500, els = [input('a')], names = []; let walks = 0;
+  for (let i = 0; i < N; i++) { els.push(input('f' + i)); names.push('f' + i); }
+  const count = (fn) => { walks = 0; fn(); return walks <= 10 ? true : walks + ' walks'; };
+  let env;
+  const opens = count(() => { env = boot(els, cfg([{ fields: names, when: "[a]='1'" }]), { rows: true, before(w) {
+    w.doBranching = function () {};
+    const d = global.document, byName = d.getElementsByName;
+    const all = []; els.forEach((e) => { e.setAttribute('name', e.name); all.push(e); });
+    d.getElementsByName = (n) => { walks++; return byName.call(d, n); };
+    d.querySelectorAll = (sel) => { walks++; return sel === '[name]' || /^input/.test(sel) ? all.filter((e) => e.name) : []; };
+  } }); });
+  is(N + ' fields: the form opens with at most ten walks over the page', P, 'page', true, opens);
+  is(N + ' fields: the click that turns the condition on walks the page at most ten times', P, 'page', true, count(() => { els[0].value = '1'; els[0].fire('change'); }));
+  is(N + ' blank fields: one Save walks the page at most ten times', P, 'save', true, count(() => save(env)));
+  is(N + ' blank fields: and it is held', P, 'save', 1, env.win._alerts.length);
+}
+
 // ---- a notice that did not change is not written again ----
 {
   const els = [input('a', { value: '1' })]; for (let i = 0; i < 10; i++) els.push(input('f' + i));

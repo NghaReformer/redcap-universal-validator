@@ -1923,14 +1923,21 @@ function QRID_findField(name){
    falls back to a radio/checkbox input as a last resort. The field's own VALUE
    is read separately via QRID_WHEN.readRef, which knows the same conventions. */
 /* The elements of one name. Each getElementsByName walks the whole page, so
-   while the rules bind (QRID_lookupsOpen), which asks for about five names a
-   field, the names of the page are read once: a form with 2,000 required
-   fields took over a second to open (REQUIRED-6). The engine adds nothing that
-   has a name, so the list stays right to the end of that pass. */
-var QRID_named = null;
+   while the rules bind, which asks for about five names a field, and while the
+   save guard judges its items, which asks for two, the names of the page are
+   read once (QRID_namesPass): a form with 2,000 required fields took over a
+   second to open, and a save as long again (REQUIRED-6). The engine adds
+   nothing that has a name, so the list stays right to the end of a pass. */
+var QRID_named = null, QRID_namesDepth = 0;
+function QRID_namesOpen(){ if(QRID_namesDepth++ === 0) QRID_named = null; }
+function QRID_namesClose(){ if(QRID_namesDepth > 0 && --QRID_namesDepth === 0) QRID_named = null; }
+function QRID_namesPass(fn){
+  QRID_namesOpen();
+  try { return fn(); } finally { QRID_namesClose(); }
+}
 function QRID_byName(name){
   if(!document.getElementsByName) return [];
-  if(QRID_lookups.depth < 1 || typeof document.querySelectorAll !== "function") return document.getElementsByName(name);
+  if(QRID_namesDepth < 1 || typeof document.querySelectorAll !== "function") return document.getElementsByName(name);
   if(!QRID_named){
     var els = document.querySelectorAll("[name]"), list = Object.create(null);
     for(var i = 0; i < els.length; i++){
@@ -2028,9 +2035,9 @@ function QRID_fieldLocked(anchor, fieldName, codes){
   if(!document.getElementsByName) return false;
   var seen = 0, locked = 0, els, i;
   function count(el){ seen++; if(QRID_cannotEdit(el)) locked++; }
-  els = document.getElementsByName(fieldName + "___radio");
+  els = QRID_byName(fieldName + "___radio");
   for(i = 0; i < els.length; i++) count(els[i]);
-  els = document.getElementsByName("__chkn__" + fieldName);
+  els = QRID_byName("__chkn__" + fieldName);
   for(i = 0; i < els.length; i++) count(els[i]);
   for(i = 0; codes && document.getElementById && i < codes.length; i++){
     var box = document.getElementById("id-__chk__" + fieldName + "_RC_" + codes[i]);
@@ -5338,9 +5345,11 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        (pend, below), and a reason never adds a hold. A survey save that does
        not finish the response skips the modes that wait for a complete one
        (REQ-7). */
-    var bad = live.filter(function(el){
-      if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;
-      return QRID_itemHolds(el) && !QRID_justified(el);
+    var bad = QRID_namesPass(function(){
+      return live.filter(function(el){
+        if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;
+        return QRID_itemHolds(el) && !QRID_justified(el);
+      });
     });
     if(passing){
       bad = bad.filter(function(el){ return el.__qridBlockMode === "hard"; });
@@ -11150,7 +11159,7 @@ function QRID_lookupsFlush(){
   }
   while(queue.length) send(queue.splice(0, QRID_LOOKUP_BATCH_MAX));
 }
-function QRID_lookupsOpen(){ if(QRID_lookups.depth++ === 0) QRID_named = null; }
+function QRID_lookupsOpen(){ QRID_lookups.depth++; QRID_namesOpen(); }
 /* The first check of a field, put off to the end of the pass that binds the
    page's fields, so every row is read before the first notice is written
    (REQUIRED-6). Outside a pass it runs at once. $check may carry a
@@ -11169,7 +11178,7 @@ function QRID_lookupsClose(){
     });
   }
   if(QRID_lookups.depth > 0) QRID_lookups.depth--;
-  if(QRID_lookups.depth === 0) QRID_named = null;
+  QRID_namesClose();
   if(QRID_lookups.depth === 0 && QRID_lookups.queue.length) QRID_lookupsFlush();
 }
 /* Ask the server one lookup; ok(response) or err(why) is called once. */

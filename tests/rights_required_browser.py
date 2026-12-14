@@ -173,6 +173,7 @@ def behaviour(pg):
         pg.evaluate("()=>{document.forms.form.q.value='x'}") if how == "script" else pg.keyboard.type("x")
         pg.wait_for_timeout(60 if how == "type" else 400)
         pg.mouse.down(); pg.wait_for_timeout(80); pg.mouse.up()
+        pg.wait_for_timeout(100)   # the engine gives the click to the button that moved away a moment later
         check(f"the last open field is filled, then one click on Save saves: {what}", P5, "save", ["submit-btn-saverecord"], pg.evaluate("()=>__saved.slice()"))
         opened(pg, f)
         pg.click("#opt-a_1")
@@ -222,7 +223,7 @@ def behaviour(pg):
     g = {"s": {"form": "secret", "type": "yesno"}, "q": {"ann": req("[s]='1'", "Needed for this participant")}}
     opened(pg, g, data={"s": "1"})
     check("hard rule over another form: shown, and the save goes through (documented)", P5, "save", ["✗ Needed for this participant", [[], ["submit-btn-saverecord"]]],
-          [notice(pg, "q").split("\n")[0][:30], press(pg, "submit-btn-saverecord")])
+          [notice(pg, "q")[:30].strip(), press(pg, "submit-btn-saverecord")])
     check("hard rule over another form: the note names the field it was read from, as the guide says", P5, "page", True, "[s]" in notice(pg, "q") or " s " in notice(pg, "q") or "reload" in notice(pg, "q").lower())
     # ---- the list in the save message ---------------------------------------------------------------------------
     many = {f"q{i:03d}": {"ann": req(None, "Please answer" if i % 2 else "Please fill in"), "label": f"Question {i}"} for i in range(1, 101)}
