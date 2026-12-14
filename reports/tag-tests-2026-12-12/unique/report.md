@@ -1,6 +1,6 @@
 # @UVUNIQUE on 2.6.2 (commit a3209a7): what was tested, 2026-12-12
 
-No module file was changed and nothing was committed. Details are in `findings.md`, one row a check in
+The test of 2026-12-12 changed no module file; the fixes came after it, see the next section. Details are in `findings.md`, one row a check in
 `matrix.csv`, work counts in `perf.csv`.
 
 ## After the fixes (2026-12-14, branch `fix/unique-findings`)
@@ -14,7 +14,7 @@ it.
 | The module's database cases `lookup_index` and `uniqueness`, on MySQL 5.7, MySQL 8.0, MariaDB 10.5 and 10.11 | 346 an engine | 0 |
 | Live rights on pid 166 with `uvtag_tester`: person with and without a group, designer, role, read-only form, barred form; on the released 2.6.2 | 21 | 2 (UNIQUE-2 and UNIQUE-10, both fixed here) |
 | Mutations: `unique_max` 158, `lookup_edge` 32, `rights` 63, `counter` 87 (3 more need a database), `confirm` 174, `exists_where` 41 | 555 | 0 survived |
-| Mutations of the value index (`lookup_index`, 62): the 6 without a database, and SQLMUT | SQLN | 0 survived |
+| Mutations of the value index (`lookup_index`, 62): the 6 without a database, and 10 of the 56 with one, on MariaDB 10.11 (the new ones and the composite key) | 16 | 0 survived |
 | Every PHP suite (117) and node suite (80) of `tests/` on PHP 8.3 | 197 suites | 1, `cli_guard_php`: two files of the @UVRANGE test; fixed by 7a6bf25 on `integrate/2.7.3` |
 | 27 PHP suites of the lookups on PHP 7.4 | 27 suites | 0 |
 
