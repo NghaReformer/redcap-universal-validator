@@ -66,7 +66,7 @@ $src = substr($src, 0, strpos($src, '    function temporal(')) . <<<'CASES'
             is('condition on another event: the person may read it, so the page knows it holds', $who, 'page', true, holds(ruleOf($pages['1'], 'a_val')));
             is('condition on another event: and that it does not hold', $who, 'page', false, holds(ruleOf($pages['2'], 'a_val')));
         } else {
-            is('condition on another event: the page gets true or false and no value (documented)', $who, 'page', [['const', true], ['const', false], ['const', false]], [ruleOf($pages['1'], 'a_val')['whenAst'] ?? null, ruleOf($pages['2'], 'a_val')['whenAst'] ?? null, ruleOf($pages[''], 'a_val')['whenAst'] ?? null]);
+            is('condition on another event: the page gets one and the same rule, left to the save, whatever the field holds (ASSERT-2)', $who, 'page', array_fill(0, 3, ['const', true]), [ruleOf($pages['1'], 'a_val')['whenAst'] ?? null, ruleOf($pages['2'], 'a_val')['whenAst'] ?? null, ruleOf($pages[''], 'a_val')['whenAst'] ?? null]);
             if (!$design) is('condition on another event: and not what was compared, which with "true" tells the value', $who, 'page', false, strpos($pages['1']['raw'], 's_hiv') !== false);
         }
         is('condition on another event: the rule holds no save', $who, 'page', 'off', ruleOf($pages['1'], 'a_val')['blockSave'] ?? null);
@@ -86,7 +86,7 @@ $src = substr($src, 0, strpos($src, '    function temporal(')) . <<<'CASES'
     // a respondent: the other event's value is on no survey page
     $s = [];
     foreach (['1', '2', ''] as $hiv) $s[$hiv] = survey(world($E, ['fa' => '1', 'fb' => '1'], $hiv), 'fa', 2, 2);
-    is('condition on another event: a survey page gets true or false and no value (documented)', 'P16 survey respondent', 'survey', [['const', true], ['const', false], ['const', false]], [ruleOf($s['1'], 'a_val')['whenAst'] ?? null, ruleOf($s['2'], 'a_val')['whenAst'] ?? null, ruleOf($s[''], 'a_val')['whenAst'] ?? null]);
+    is('condition on another event: a survey page gets one and the same rule, left to the save, whatever the field holds (ASSERT-2)', 'P16 survey respondent', 'survey', array_fill(0, 3, ['const', true]), [ruleOf($s['1'], 'a_val')['whenAst'] ?? null, ruleOf($s['2'], 'a_val')['whenAst'] ?? null, ruleOf($s[''], 'a_val')['whenAst'] ?? null]);
     is('condition on another event: the survey page leaves the condition text out', 'P16 survey respondent', 'survey', false, strpos($s['1']['raw'], 's_hiv') !== false);
     $m = world($E, ['fa' => '1'], '1'); $GLOBALS['__TEST_USER'] = null;
     $m->redcap_save_record(PID, '1', 'fa', 2, null, 'hash', null, 2);

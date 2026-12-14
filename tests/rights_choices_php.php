@@ -90,13 +90,15 @@ foreach ($P as $who => $p) {
         && ($x['branches'][0]['blockSave'] ?? null) === 'hard' && empty($x['branches'][0]['snapshotGate']);
     if ($page) check('parent on this form: the filter is live and hard', $who, 'page', 'live', $live ? 'live' : json_encode($x), $live);
 
-    // 2. Parent on another form, fixed value: settled on the server for
-    //    everybody (examples.md, "Semantics worth knowing").
+    // 2. Parent on another form, fixed value: settled on the server, and told
+    //    to a person who may read that form. Anybody else gets the rule as left
+    //    to the save, the same page whatever the parent holds (ASSERT-2).
     $x = ruleOf($cfg, 'ward');
     $ast = [$x['branches'][0]['whenAst'] ?? null, $x['branches'][1]['whenAst'] ?? null];
-    $ok = empty($x['deferred']) && $ast === [['const', true], ['const', false]];
-    if ($page) check('parent on another form against a fixed value: settled on the server', $who, 'page', '[true,false]', json_encode($ast), $ok);
-    if ($page) check('off-page parent is advisory', $who, 'page', 'advisory', !empty($x['branches'][0]['snapshotGate']) ? 'advisory' : 'blocks', !empty($x['branches'][0]['snapshotGate']));
+    $ok = !empty($x['deferred']) === !$p['reads'] && $ast === [['const', true], ['const', !$p['reads']]];
+    if ($page) check('parent on another form against a fixed value: settled on the server, told only with rights to its form', $who, 'page',
+        $p['reads'] ? '[true,false]' : 'left to the save', json_encode($ast) . (empty($x['deferred']) ? '' : ', left to the save'), $ok);
+    if ($page && $p['reads']) check('off-page parent is advisory', $who, 'page', 'advisory', !empty($x['branches'][0]['snapshotGate']) ? 'advisory' : 'blocks', !empty($x['branches'][0]['snapshotGate']));
 
     // 3. Parent on another form, compared with a field of this form: the
     //    saved value only for a person who may read that form.
@@ -235,11 +237,11 @@ foreach (['P1 administrator' => true, 'P5 no design rights, no group' => true, '
     $h = html($m, false, '1', 't_main', 42);
     $x = ruleOf(config($h), 'ward');
     $def = !empty($x['deferred']);
-    // EVENT-INSTANCE-REFERENCES.md, "Rights and surveys": a wholly server-resolved Boolean is allowed for everybody
-    // and the saved operand itself only goes to a person who may read its form
+    // EVENT-INSTANCE-REFERENCES.md, "Rights and surveys": a person who may read the form is sent the saved operand.
+    // Anybody else is told nothing, and the rule is left to the save (ASSERT-2)
     $ast = json_encode($x['whenAst'] ?? null);
     $want = $reads ? '["temporal",["cmp","=",["lit","1"],["lit","1"]]]' : '["const",true]';
-    check('parent in another event against a fixed value: settled for everybody, the operand only with rights', $who, 'page', $want . ', not deferred', $ast . ($def ? ', deferred' : ', not deferred'), !$def && $ast === $want);
+    check('parent in another event against a fixed value: settled only with rights to its form', $who, 'page', $want . ($reads ? ', not deferred' : ', deferred'), $ast . ($def ? ', deferred' : ', not deferred'), $def === !$reads && $ast === $want);
     $pagesOut['event ' . $who] = ['person' => $P[$who], 'config' => config($h)];
     $m = module($P[$who], ['1' => [41 => ['record_id' => '1', 's_status' => '1', 's_code' => SECRET], 42 => ['record_id' => '1', 'ward' => '2']]], ['enable-event-instance-refs' => '1']);
     REDCap::$dictionary = $evDict(); Project::$events = [41 => 'baseline_arm_1', 42 => 'visit_arm_1'];

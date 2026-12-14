@@ -2359,17 +2359,21 @@ function QRID_temporalDate(value,type,format){
 function QRID_temporalBlank(v){ return v!==null&&typeof v!=='object'&&QRID_whenTrim(v)===''; }
 /* raw: read a field as the form shows it. Only a "date" node asks for that (it
    parses the value with the field's own format); anywhere else a comparison sees
-   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does. */
-function QRID_temporalValue(op,read,raw){
+   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does.
+   ordered: the value is compared with < > <= or >=, where a live field that
+   holds a Missing Data Code has no answer and is read as a blank
+   (QRID_whenCodeCompared; a saved one is baked in as a blank by
+   TemporalRules::compile, ASSERT-6). */
+function QRID_temporalValue(op,read,raw,ordered){
   if(op[0]==='lit')return op[1];if(op[0]==='unknown')return null;
-  if(op[0]==='ref'){var rv=read(op[1],op[2]);return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
+  if(op[0]==='ref'){var rv=read(op[1],op[2]);if(ordered===true&&op[2]==null&&typeof read.isMissing==='function'&&read.isMissing(rv))return '';return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
   if(op[0]==='guard'){
     /* the match key as REDCap stores it, as the server saved it into the guard */
     for(var g=0;g<op[1].length;g++){var gv=read(op[1][g][0],null);if(typeof read.logicValue==='function')gv=read.logicValue(op[1][g][0],gv);if(String(gv)!==op[1][g][1])return null;}
-    return QRID_temporalValue(op[2],read,raw);
+    return QRID_temporalValue(op[2],read,raw,ordered);
   }
   if(op[0]==='date'){
-    var dv=QRID_temporalValue(op[3],read,true);if(dv===null||typeof dv==='object')return null;
+    var dv=QRID_temporalValue(op[3],read,true,ordered);if(dv===null||typeof dv==='object')return null;
     /* A saved blank is a RESOLVED answer ("not entered yet"), not an unknown: it
        takes the caller's blank polarity, as a legacy comparison does. Twin of
        TemporalLogic::value. */
@@ -2378,7 +2382,7 @@ function QRID_temporalValue(op,read,raw){
     var dt=QRID_temporalDate(dv,op[1],op[2]);if(dt!==null&&op[1]==='datetime')dt.value=dt.value.slice(0,16);return dt;
   }
   if(op[0]==='elapsed'){
-    var a=QRID_temporalValue(op[2],read,raw),b=QRID_temporalValue(op[3],read,raw),units=Object.create(null);
+    var a=QRID_temporalValue(op[2],read,raw,ordered),b=QRID_temporalValue(op[3],read,raw,ordered),units=Object.create(null);
     units.days=86400;units.hours=3600;units.minutes=60;units.seconds=1;   /* no inherited keys: "constructor" is not a unit */
     if(a===null||b===null)return null;
     if(a===''||b==='')return '';   /* elapsed from/to a date not entered yet is itself blank */
@@ -2389,7 +2393,7 @@ function QRID_temporalValue(op,read,raw){
     /* a live member: a Missing Data Code was not entered, and a decimal comma is read
        with it (9,5 as 9.5), as the server's resolver reads saved members (RT-E1, RT-E7) */
     var values=op[2].map(function(x){
-      var v=QRID_temporalValue(x,read,raw);
+      var v=QRID_temporalValue(x,read,raw,ordered);
       if(op[0]==='aggregate'&&x[0]==='ref'&&x[2]==null&&typeof v==='string'){
         if(typeof read.isMissing==='function'&&read.isMissing(v))return '';
         if(typeof read.arithComma==='function'&&read.arithComma(x[1])){var n=QRID_deltaNumber(v,true);if(typeof n==='string'&&n!=='')return n;}
@@ -2448,7 +2452,8 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
   }
   if(ast[0]==='cmp'){
     if(ast[2][0]==='arith'||ast[3][0]==='arith')return QRID_temporalArithCompare(ast,read,blank,mixed);
-    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed,ast[4]);
+    var ordered=QRID_WHEN_ORDERED[ast[1]]===true;
+    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read,false,ordered),QRID_temporalValue(ast[3],read,false,ordered),blank,cs,mixed,ast[4]);
   }
   return null;
 }
@@ -2955,6 +2960,19 @@ function QRID_whenQualifiedRefs(ast){
   return out;
 }
 
+/* Why a condition with a character outside printable ASCII is refused. Twin of Logic::asciiProblem. */
+function QRID_whenAsciiProblem(s){
+  var out = "must contain printable ASCII only";
+  var c = (/[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\x20-\x7E]/.exec(s) || [""])[0];
+  if(c){
+    var cp = c.length === 2 ? (c.charCodeAt(0) - 0xD800) * 0x400 + c.charCodeAt(1) - 0xDC00 + 0x10000 : c.charCodeAt(0);
+    var shown = (cp > 0xA0 && cp < 0x2000 && cp !== 0xAD) || (cp >= 0x2010 && cp < 0x2028) || (cp > 0x206F && cp < 0xD800);
+    var hex = cp.toString(16).toUpperCase();
+    while(hex.length < 4) hex = "0" + hex;
+    out += ": " + (shown ? '"' + c + '" (' : "the character ") + "U+" + hex + (shown ? ")" : "") + " is not";
+  }
+  return out + ". Compare the code a choice stores, not its label, and type quotes again if they were pasted from a document.";
+}
 function QRID_whenParse(expr, opts){
   if(typeof expr !== "string") return QRID_whenErr("must be a non-empty condition string.");
   /* trimmed by index, not /^ +| +$/: that regex retries " +$" from every
@@ -2964,7 +2982,7 @@ function QRID_whenParse(expr, opts){
   while(b > a && s.charCodeAt(b - 1) === 32) b--;
   s = s.slice(a, b);
   if(s === "") return QRID_whenErr("must be a non-empty condition string.");
-  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr("must contain printable ASCII only.");
+  if(/[^\x20-\x7E]/.test(s)) return QRID_whenErr(QRID_whenAsciiProblem(s));
   if(s.length > QRID_WHEN_MAX_LEN) return QRID_whenErr("is limited to " + QRID_WHEN_MAX_LEN + " characters.");
   var lex = QRID_whenLex(s, opts || {});
   if(lex.error) return QRID_whenErr(lex.error);
@@ -2999,7 +3017,7 @@ function QRID_whenLex(s, opts){
       }
       i += m[0].length;
       if(i < n && s.charAt(i) === "["){
-        return { error: "may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets." };
+        return { error: 'may only use plain [field] or [field(code)] references — no [event][field] prefixes, smart variables, or empty brackets. To read another event or instance in "assert" or "when", enable event and instance references in the project settings.' };
       }
       refs++;
       if(refs > QRID_WHEN_MAX_REFS){
@@ -3187,6 +3205,8 @@ function QRID_whenCmp(st, depth){
   st.p++;
   return { node: ["cmp", op, lhs.node, rhs.node, t[1]] };
 }
+/* Two operators in a row that mean one => the one to write. Twin of Logic::OP_SLIPS. */
+var QRID_WHEN_OP_SLIPS = { "==": "=", "=<": "<=", "=>": ">=" };
 /* operand := ref | string | number */
 function QRID_whenOperandTok(st){
   var t = QRID_whenPeek(st);
@@ -3196,6 +3216,10 @@ function QRID_whenOperandTok(st){
   if(t[0] === "qref" || t[0] === "binding"){ st.p++; return {node: t}; }
   if(t[0] === "ref"){ st.p++; return { node: ["ref", t[1], t[2]] }; }
   if(t[0] === "lit"){ st.p++; return { node: ["lit", t[1]] }; }
+  if(t[0] === "op" && st.p > 0 && st.t[st.p - 1][0] === "op"){
+    var two = st.t[st.p - 1][1] + t[1];
+    if(QRID_WHEN_OP_SLIPS[two]) return { error: 'uses "' + two + '" — write "' + QRID_WHEN_OP_SLIPS[two] + '" instead.' };
+  }
   var label = (t[0] === "op" || t[0] === "kw" || t[0] === "ar" || t[0] === "fn") ? t[1] : (t[0] === "neg" ? "-" : t[0]);
   return { error: 'has "' + label + '" where a [field] or quoted value was expected.' };
 }

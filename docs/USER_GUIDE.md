@@ -1401,7 +1401,7 @@ this one is open. On a survey, or for a user without rights to that form, the
 `notPast`, and
 the window is checked when the record is saved. To check it live on data-entry
 forms for users without rights to that form, name the `from` field in the
-project setting **Shared reference fields**, which never applies on surveys. The same tag checks dates
+project setting **Shared reference fields**; a survey page is never sent that date. The same tag checks dates
 counted from today (`"from":"today","window":[-7,0]`), calendar periods
 (`"period":"month","offset":-1` for last month) and `"notPast":true`; those parts
 judge a saved value against the day it was saved, so an old record never turns
@@ -1815,6 +1815,26 @@ reference's own values at each birthday for the child's sex instead, at most
 Multi-Language Management language, and the chart's x title can hold `{unit}`
 for the word of the unit it counts in. Earlier visits are not shown yet.
 
+**Why does a rule that reads another form say nothing on a survey, or for some people?**
+Whether a rule on a field holds says something about that field: a message that
+appears only when `[hiv]='1'` tells the reader the HIV result. So a person who
+may not open the form the field is on gets no verdict from such a rule. Under
+the field they read that it "reads an answer on a form you may not open" and is
+checked after the save; a survey respondent sees nothing. This holds for every
+tag, for a `when` as for a test, and the save is never held. The check after the
+save and the Validation scan judge the value for everybody. A person with
+read-only rights to the other form counts as one who may open it.
+
+To let such a rule act for everybody, a project administrator lists the field
+under **Shared reference fields** in the project settings. Every data-entry form
+may then read it. A survey page is told only whether the condition holds, so a
+respondent can tell from the rule what the field holds: list for a survey only
+what every respondent may know. A comparison with what the respondent types, and
+a `from`, `vs` or growth input on another form, stay with the check after the
+save. The module log names each survey rule that stays silent
+(`uvalidate-unconfigurable`, with the field to list). Up to 2.7.6 a comparison
+with a fixed value, such as `"when":"[hiv]='1'"`, was answered on every page.
+
 **What happens to a field marked with a missing data code?**
 A field marked with one of the project's missing data codes (REDCap's "M"
 button, or an imported `UNK` or `-99`) holds the code itself. REDCap does not
@@ -1836,8 +1856,10 @@ code is the one value that need not be written as Y-M-D. `<`, `>`, `<=` and
 `>=` get no answer from a code, as from a blank field, so
 `[end_date]>=[start_date]` with the start marked `UNK` is no violation and a
 `when` of `[start_date]>='2025-01-01'` does not apply. A reference to another
-event or instance, such as `[start_date][baseline_arm_1]`, reads the code as
-written in every comparison.
+event or instance, such as `[baseline_arm_1][start_date]`, follows the same
+rule: no answer to `<`, `>`, `<=` and `>=`, and `=` and `<>` read the code as
+written. Up to 2.7.6 such a reference read the code as text in every
+comparison, so a date in this event was reported against a start marked `UNK`.
 
 **Why did `@UVUNIQUE` miss a duplicate date while it was being typed?**
 In 2.1.0 and earlier, on a D-M-Y or M-D-Y date field the page sent the date as

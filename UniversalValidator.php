@@ -234,10 +234,13 @@ class UniversalValidator extends AbstractExternalModule
      * Only to a person who may open the form of the field and of every field
      * the finding tells about ('reads': what a lookup compared or searched).
      * The live lookup answers nobody else (firstUnreadableField), and a note
-     * that did told the answer one save later (UNIQUE-2). The log entry of
-     * the finding stays, for the study team.
+     * that did told the answer one save later (UNIQUE-2). Nor to a person
+     * who may not know what the conditions of the rule read ($conditions,
+     * TemporalRules::conditionFields): a finding says that the rule applies,
+     * which the page keeps from them (ASSERT-2; fieldReader). The log entry
+     * of the finding stays, for the study team.
      */
-    private function noteAfterSave($pid, $record, $instrument, array $finding)
+    private function noteAfterSave($pid, $record, $instrument, array $finding, array $conditions = [])
     {
         try {
             $type = isset($finding['type']) ? (string) $finding['type'] : '';
@@ -250,6 +253,7 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->getProjectSetting('after-save-notice-off', $pid)) return;
             $reads = (isset($finding['reads']) && is_array($finding['reads'])) ? $finding['reads'] : [];
             if ($this->firstUnreadableField($pid, $this->currentUsername(), array_merge([(string) $finding['field']], $reads)) !== null) return;
+            if ($conditions && count(array_filter($conditions, $this->fieldReader($pid, 'form'))) < count($conditions)) return;
             $key = self::afterSaveKey($pid);
             $notes = (isset($_SESSION[$key]) && is_array($_SESSION[$key])) ? $_SESSION[$key] : [];
             if (count($notes) >= self::AFTER_SAVE_MAX) return;
@@ -495,6 +499,13 @@ class UniversalValidator extends AbstractExternalModule
             if ($missing) {
                 $this->logMissingExtensions($missing, 'save');
                 return;
+            }
+            // A rule the survey page says nothing about: told to the study
+            // team once, where they read rule problems (ASSERT-2).
+            if ($this->surveySave) {
+                foreach ($this->surveyUnansweredRules($rules, $project_id, $instrument) as $i => $note) {
+                    $this->logUnconfigurable($i, $note['fields'], $note['why'], $instrument, $event_id, $repeat_instance);
+                }
             }
             // Two phases when a rule returns values to fields (@UVRANGE
             // "return"): those rules are judged first, on both paths (the
@@ -820,6 +831,11 @@ class UniversalValidator extends AbstractExternalModule
                     }
                 }
                 if (isset($dependents[$ruleIndex]) && $dependents[$ruleIndex] === 'only') continue;
+                // A rule with no field on the saved form is not this save's. It
+                // was judged all the same, and a pair on a repeating form, which
+                // cannot be read from here, was logged as not checked though it
+                // was correct (ASSERT-5, WINDOW-2).
+                if ($onForm !== null && !array_intersect_key(array_fill_keys(array_map('strval', (array) ($rule['fields'] ?? [])), true), $onForm)) continue;
                 // 'page': where the saved values were entered, for the tags
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
@@ -896,6 +912,8 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
         }
+        // What the conditions read: of the rule as written, where an event rule comes prepared without them.
+        $conditions = $f['invalid'] ? TemporalRules::conditionFields(isset($meta['returnOwner']) ? $meta['returnOwner'] : $rule) : [];
         foreach ($f['invalid'] as $v) {
             $extra = [];
             if (isset($v['asOf'])) $extra['as_of'] = (string) $v['asOf'];
@@ -921,7 +939,7 @@ class UniversalValidator extends AbstractExternalModule
             $this->logInvalid($logMode, $project_id, $record, $v['field'], $v['value'], $v['algo'], $v['type'], $instrument, $event_id, $repeat_instance, $v['reason'],
                 $extra, $justified ? 'uvalidate-justified' : 'invalid-id-saved');
             // The person who saved is told on the next page (a reason given with @UVJUSTIFY settles it).
-            if (!$justified) $this->noteAfterSave($project_id, $record, $instrument, $v);
+            if (!$justified) $this->noteAfterSave($project_id, $record, $instrument, $v, $conditions);
         }
         foreach ((isset($f['unevaluated']) ? $f['unevaluated'] : []) as $u) {
             $this->logNotEvaluated($logMode, $project_id, $record, $ruleIndex, $u, $instrument, $event_id, $repeat_instance);
@@ -5958,7 +5976,7 @@ class UniversalValidator extends AbstractExternalModule
                         continue;
                     }
                     $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
-                    $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance, $place, $queue);
+                    $this->counterOutcome($logMode, $i, $field, $form, $res, $in, $pid, $record, $instrument, $event_id, $instance, $place, $queue, TemporalRules::conditionFields($r));
                 } catch (\Throwable $e) {
                     if (Scan\DbError::isMissingTable($e)) {
                         // The ledger is not there: once per request, and no counter goes on.
@@ -6372,7 +6390,7 @@ class UniversalValidator extends AbstractExternalModule
      * not give is reported, not replaced), the module log told, the person
      * who saved told on the next page, a paused counter said.
      */
-    private function counterOutcome($logMode, $ruleIndex, $field, $form, array $res, array $in, $pid, $record, $instrument, $event_id, $instance, array $place, array &$queue)
+    private function counterOutcome($logMode, $ruleIndex, $field, $form, array $res, array $in, $pid, $record, $instrument, $event_id, $instance, array $place, array &$queue, array $conditions = [])
     {
         $o = $res['outcome'];
         if (!empty($res['retired'])) {
@@ -6412,7 +6430,7 @@ class UniversalValidator extends AbstractExternalModule
         $this->logCounter($logMode, $pid, $record, $field, $o, $o === 'repeat' ? $res['repeatOf'] : $res['seq'], $text, $instrument, $event_id, $instance, $form);
         if ($o === 'numbered' || $o === 'repeat') {
             $this->noteAfterSave($pid, $record, $instrument, ['field' => $field, 'type' => 'counter',
-                'reason' => $text === null ? 'repeat-blank' : $o, 'value' => (string) $text]);
+                'reason' => $text === null ? 'repeat-blank' : $o, 'value' => (string) $text], $conditions);
         }
     }
 
@@ -7796,7 +7814,8 @@ class UniversalValidator extends AbstractExternalModule
      * Project setting shared-reference-fields as a set (field => true): the
      * fields whose saved value a data-entry page may read for a rule on
      * another form, whatever the person's rights for the form that holds
-     * them (disclosableFields). Names are separated by commas, spaces or new
+     * them (disclosableFields), and of which a survey page may tell whether a
+     * rule holds (answerableFields). Names are separated by commas, spaces or new
      * lines; square brackets around a name are allowed. A name that is not a
      * field name is left out, and so is everything past
      * SHARED_REFERENCE_FIELDS_MAX. Unreadable or blank: none.
@@ -9605,13 +9624,9 @@ class UniversalValidator extends AbstractExternalModule
         // told, the fields on the page are unknown, as with an unknown form:
         // nothing is live and every rule with a condition is deferred (AST-6).
         $unknownPage = false;
-        // The fields of the survey's other pages: not live here, but the
-        // respondent's to change by going back (Logic::fold, $controlled).
-        $controlled = [];
         if (!$unknownForm && $context === 'survey') {
             $page = $this->surveyPageFields($pid, $instrument);
             if ($page !== null) {
-                $controlled = array_diff_key($live, $page);
                 $live = array_intersect_key($live, $page);
             } elseif ($this->surveyPageUnknown($pid, $instrument)) {
                 $unknownPage = true;
@@ -9644,12 +9659,12 @@ class UniversalValidator extends AbstractExternalModule
         // may be baked into the shipped condition so a cross-form comparison
         // stays LIVE instead of freezing at page-load truth (see Logic::fold).
         $disclosable = $this->disclosableFields($pid, $context, array_keys($refs), $instrument);
+        $answerable = $this->answerableFields($pid, $context, array_keys($refs), $instrument);
 
         // Conditions that read a field this person may not read. Such a
-        // comparison is sent as its answer, true or false; beside the text of
-        // the condition that answer is the saved value ("[status]='1'", true).
-        // clientShape() sends words in place of the text (CHOICES-10). A survey
-        // page never carries a text.
+        // comparison has no answer on the page (Logic::fold, ASSERT-2), and
+        // clientShape() sends words in place of its text (CHOICES-10). A
+        // survey page never carries a text.
         $closed = [];   // condition text => true
         if ($context !== 'survey') {
             foreach ($asts as $w => $ast) {
@@ -9693,14 +9708,14 @@ class UniversalValidator extends AbstractExternalModule
             $b = [];
             $sn = [];
             $folded[$w] = [];
-            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+            $folded[$w][0] = Logic::fold($ast, $values, $live, $disclosable, $f, $unresolved, $b, $sn, Logic::BLANK_INERT, false, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             // Freshness diagnostics come from reference resolution and liveness
             // alone, never from a verdict, so the pass above already recorded
             // them; this one discards its own.
             $fCs = false;
             $bCs = [];
             $snCs = [];
-            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+            $folded[$w][1] = Logic::fold($ast, $values, $live, $disclosable, $fCs, $unresolved, $bCs, $snCs, Logic::BLANK_INERT, true, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             $frozen[$w] = $f || $unknownForm;
             $blocked[$w] = $b;
             $snapshot[$w] = $sn;
@@ -9720,7 +9735,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f2 = false;
                 $b2 = [];
                 $sn2 = [];
-                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $controlled);
+                $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $answerable);
             }
         }
         // The message of a rule that rests on these fields names them. One on a
@@ -9743,9 +9758,9 @@ class UniversalValidator extends AbstractExternalModule
         // rule for a field its own condition never mentions, and told the rule
         // whose problem it actually was nothing at all.
         $notes = [];    // rule index => [reason, ...]
-        // A condition that compares what is typed here with an answer this
-        // person may not read. The rule is off on this page for them alone, and
-        // the audit does check it. It used to be off without a word (CHOICES-3).
+        // A condition that reads an answer this person may not read. The rule
+        // is off on this page for them alone, and the audit does check it. It
+        // used to be off without a word (CHOICES-3).
         $held = function ($cond) use ($frozen, $blocked, $context, $unknownForm) {
             return $context !== 'survey' && !$unknownForm && !empty($frozen[$cond]) && empty($blocked[$cond]);
         };
@@ -10013,41 +10028,74 @@ class UniversalValidator extends AbstractExternalModule
         try {
             $dd = $this->dataDictionary($pid);
             if (!$dd) return [];
+            $mayRead = $this->fieldReader($pid, $context);
             $out = [];
-            // SHARED REFERENCE FIELDS (project setting shared-reference-fields):
-            // fields the project named as readable by every signed-in person
-            // at a data-entry form of the record, whatever their rights for
-            // the form that holds them - a consent date every later form
-            // counts its windows from. Gates 1 and 2 still hold: never a
-            // survey page, and only a REDCap-authenticated user. Gate 3 is
-            // what the project waived for these fields, and only these.
-            if ($this->currentUsername() !== null) {
-                $shared = $this->sharedReferenceFields($pid);
-                foreach ($refs as $f) {
-                    if (!isset($shared[$f]) || !isset($dd[$f]['form_name'])) continue;
-                    if ($instrument !== null && $dd[$f]['form_name'] === $instrument) continue;  // already live
-                    $out[$f] = true;
-                }
-            }
-            $forms = $this->userFormRights($pid);
-            if ($forms === null) return $out;
-            $allForms = ($forms === true);
             foreach ($refs as $f) {
-                if (!isset($dd[$f]['form_name'])) continue;          // unknown field -> no
-                $form = $dd[$f]['form_name'];
-                if ($instrument !== null && $form === $instrument) continue;  // already live
-                // An administrator reads every instrument, so there is no map
-                // to consult and nothing to bar.
-                if (!$allForms && !array_key_exists($form, $forms)) continue;   // no entry -> no
-                // A level that lets the user read the form, in either of the
-                // ways REDCap writes one (ScanPageView::FORM_LEVELS).
-                if (!$allForms && !ScanPageView::formLevelReads($forms[$form])) continue;
-                $out[$f] = true;
+                if ($instrument !== null && isset($dd[$f]['form_name']) && $dd[$f]['form_name'] === $instrument) continue;  // already live
+                if ($mayRead($f)) $out[$f] = true;
             }
             return $out;
         } catch (\Throwable $e) {
             return [];   // fail closed
         }
+    }
+
+    /**
+     * The test "may the person at this page be sent the saved value of this
+     * field?", as field name => bool, for every reader of this question: the
+     * conditions of a rule (disclosableFields), its references to other events
+     * and instances (TemporalRules::compile), its live lookup and the note
+     * after a save.
+     *
+     * By their rights for the form that holds it (mayReadForm), or because the
+     * project shares it: SHARED REFERENCE FIELDS (setting
+     * shared-reference-fields) are fields the project named as readable by
+     * every signed-in person at a data-entry form of the record, whatever
+     * their rights for the form that holds them - a consent date every later
+     * form counts its windows from. Never on a survey page, which is told only
+     * whether a rule on such a field holds (answerableFields). A field the
+     * dictionary does not know is never readable.
+     */
+    private function fieldReader($pid, $context)
+    {
+        if ($context !== 'form') return function () { return false; };
+        $dd = $this->dataDictionary($pid) ?: [];
+        $rights = $this->userFormRights($pid);
+        $shared = $this->currentUsername() !== null ? $this->sharedReferenceFields($pid) : [];
+        return function ($field) use ($dd, $rights, $shared) {
+            if (!isset($dd[$field]['form_name'])) return false;
+            return isset($shared[$field]) || self::mayReadForm($rights, (string) $dd[$field]['form_name']);
+        };
+    }
+
+    /**
+     * The fields of $refs a survey page may tell the ANSWER of, whether a
+     * comparison of them holds, though never their value, as (field => its
+     * form), for Logic::fold's $answerable and TemporalRules::compile:
+     *   - the fields of the survey itself ($instrument), which the respondent
+     *     answers on its other pages;
+     *   - the fields the project shares (setting shared-reference-fields).
+     * Every other field of the record is one the respondent may not know, and
+     * the page says nothing of a rule that reads it (ASSERT-2). The value of a
+     * shared field stays on the server here: a data-entry page is sent it
+     * (disclosableFields), but the source of a survey page is read by people
+     * outside the project, so a comparison with what the respondent types is
+     * left to the check after the save.
+     *
+     * [] on a data-entry form, where a field is either read or not. Any doubt
+     * about the form of a field leaves it out, which costs a live check.
+     */
+    private function answerableFields($pid, $context, array $refs, $instrument = null)
+    {
+        if ($context !== 'survey' || !$refs) return [];
+        $dd = $this->dataDictionary($pid) ?: [];
+        $shared = $this->sharedReferenceFields($pid);
+        $out = [];
+        foreach ($refs as $f) {
+            $form = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : '';
+            if ($form !== '' && ($form === $instrument || isset($shared[$f]))) $out[$f] = $form;
+        }
+        return $out;
     }
 
     /**
@@ -14481,6 +14529,43 @@ class UniversalValidator extends AbstractExternalModule
                 . implode(', ', $other) . ' on another page than the field it checks. The survey page then shows no verdict, or shows one '
                 . 'that does not hold the save, whatever "blockSave" says; the audit after a save still checks the value. '
                 . 'Put the fields in one section to check and hold the save on the page.'];
+        }
+        return $out;
+    }
+
+    /**
+     * The rules of $instrument whose condition reads a field of another form
+     * the project does not share, as rule index => ['fields' => the rule's
+     * fields on $instrument, 'why' => text]. The survey page gives no answer
+     * for such a rule (answerableFields), and nothing on it or on the data
+     * entry form tells the designer (ASSERT-2).
+     */
+    private function surveyUnansweredRules(array $rules, $pid, $instrument)
+    {
+        $out = [];
+        $dd = $this->dataDictionary($pid);
+        if (!$dd || !$instrument) return $out;
+        $shared = null;
+        foreach ($rules as $i => $r) {
+            if (!empty($r['configError']) || !isset($r['fields']) || !is_array($r['fields'])) continue;
+            // a mode that sends the page none of its keys (@UVCOUNTER) gives it no verdict anyway
+            $mode = ModeRegistry::modeOfType(isset($r['type']) ? (string) $r['type'] : '');
+            if ($mode !== null && !ModeRegistry::mode($mode)['clientKeys']) continue;
+            $own = [];
+            foreach ($r['fields'] as $f) if (is_string($f) && isset($dd[$f]['form_name']) && $dd[$f]['form_name'] === $instrument) $own[] = $f;
+            if (!$own) continue;
+            $read = [];
+            foreach (TemporalRules::conditionFields($r) as $f) {
+                if (isset($dd[$f]['form_name']) && $dd[$f]['form_name'] !== $instrument) $read[] = $f;
+            }
+            if (!$read) continue;
+            if ($shared === null) $shared = $this->sharedReferenceFields($pid);
+            $read = array_filter($read, function ($f) use ($shared) { return !isset($shared[$f]); });
+            if (!$read) continue;
+            $out[$i] = ['fields' => $own, 'why' => 'the condition of this rule reads [' . implode('], [', $read)
+                . '] on another form, so the survey page shows no verdict of it and holds no save, whatever "blockSave" says; '
+                . 'the audit after a save still checks the value. If every respondent may know whether the rule holds, list the field '
+                . 'under "Shared reference fields" in the project settings. A comparison with what the respondent types stays with the audit.'];
         }
         return $out;
     }

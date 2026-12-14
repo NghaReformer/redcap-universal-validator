@@ -124,7 +124,7 @@ MUTATIONS = [
     ('page: a unit after arithmetic is dropped', ENGINE,
      '  if(lhs.node[0] === "arith" || rhs.node[0] === "arith"){\n    return { error: \'has "by ', '  if(false){\n    return { error: \'has "by ', WHEN_JS),
     ('page: fields in another display format are compared as stored', ENGINE, 'var shared = QRID_whenSharedLength(a, b, unit);', 'var shared = null;', DOM_JS),
-    ('page references: the unit is dropped', ENGINE, 'QRID_temporalValue(ast[3],read),blank,cs,mixed,ast[4]);', 'QRID_temporalValue(ast[3],read),blank,cs,mixed);', TEMPORAL_JS),
+    ('page references: the unit is dropped', ENGINE, 'QRID_temporalValue(ast[3],read,false,ordered),blank,cs,mixed,ast[4]);', 'QRID_temporalValue(ast[3],read,false,ordered),blank,cs,mixed);', TEMPORAL_JS),
     ('page references: a date against a datetime is unknown', ENGINE, 'if(!a.date||!b.date)return null;', 'if(!a.date||a.date!==b.date)return null;', TEMPORAL_JS),
     ('page references: two typed dates ignore the unit', ENGINE, 'QRID_whenCompare(op,a.value,b.value,blank,cs,mixed,unit)', 'QRID_whenCompare(op,a.value,b.value,blank,cs,mixed)', TEMPORAL_JS),
     ('page references: a time to the minute gets 00 seconds', ENGINE, "if(dt!==null&&op[1]==='datetime')dt.value=dt.value.slice(0,16);", '', TEMPORAL_JS),

@@ -57,11 +57,10 @@ fields. <code>region</code> branches on <code>[country]</code>, and <code>site</
 
 <p>A condition may read a field on another form of the same event. The server reads its
 saved value when the page opens, and a rule whose condition reads another form never
-blocks the save, even with <code>"blockSave":"hard"</code>. A comparison of that field
-with a field on this form gets the saved value only for a user with rights to the other
-form, or when the field is listed in the project setting <strong>Shared reference
-fields</strong>. On a survey, or without those rights, the value is withheld. The rule is
-then not applied on the page, and every choice shows.</p>
+blocks the save, even with <code>"blockSave":"hard"</code>. This is for a user with rights
+to the other form, or when the field is listed in the project setting <strong>Shared
+reference fields</strong>. On a survey, or without those rights, the rule is not applied
+on the page, and every choice shows; the save is checked.</p>
 
 <h2>A hidden selection is never cleared</h2>
 
