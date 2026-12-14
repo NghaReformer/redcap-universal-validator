@@ -6,19 +6,28 @@ No module file was changed and nothing was committed. Details are in `findings.m
 ## After the fixes (2026-12-14, branch `fix/unique-findings`)
 
 Every one of the 17 findings has a fix; the table at the start of `findings.md` says which and what holds
-it. Three more rows were closed on the way: the live rights of people who are no administrator, double data
-entry, and the limit of 120.
+it.
 
 | What | Checks | Failing |
 |---|---|---|
-| `tests/rights_unique_db.php`: 20 kinds of person, rules, groups, index, surveys, random data | 1,766 an engine | see "Last runs" |
-| The module's database cases `lookup_index` and `uniqueness`, on MySQL 5.7, MySQL 8.0, MariaDB 10.5 and 10.11 | 341 an engine | 0 |
+| `tests/rights_unique_db.php`: 20 kinds of person, rules, groups, index, surveys, random data | 1,766 an engine, all four | 2 rows of the case `index`; they pass since 1d6e501 and 82dec69 (rerun on all four engines) |
+| The module's database cases `lookup_index` and `uniqueness`, on MySQL 5.7, MySQL 8.0, MariaDB 10.5 and 10.11 | 346 an engine | 0 |
 | Live rights on pid 166 with `uvtag_tester`: person with and without a group, designer, role, read-only form, barred form; on the released 2.6.2 | 21 | 2 (UNIQUE-2 and UNIQUE-10, both fixed here) |
-| Mutations: `unique_max` 158, `lookup_edge` 32, `lookup_index` 62, `rights` 63 | 315 | see "Last runs" |
+| Mutations: `unique_max` 158, `lookup_edge` 32, `rights` 63, `counter` 87 (3 more need a database), `confirm` 174, `exists_where` 41 | 555 | 0 survived |
+| Mutations of the value index (`lookup_index`, 62): the 6 without a database, and SQLMUT | SQLN | 0 survived |
+| Every PHP suite (117) and node suite (80) of `tests/` on PHP 8.3 | 197 suites | 1, `cli_guard_php`: two files of the @UVRANGE test; fixed by 7a6bf25 on `integrate/2.7.3` |
+| 27 PHP suites of the lookups on PHP 7.4 | 27 suites | 0 |
 
 The server still runs 2.6.2, so the fixes themselves were not seen live.
 
-LASTRUNS
+The last of these runs found one gap in the fix of UNIQUE-15: the daily look forgave 20 missing records, so a
+field of 20 records or fewer that had lost every key was not seen. It is closed (1d6e501) and has its own
+check and mutation.
+
+Open: none of the findings. Seen on the way and left: when the browser holds a page still for more than 10
+seconds while it opens (a window that is hidden), the line says "no answer in time" although the answer is
+there; leaving the field asks again.
+
 ## Result on 2.6.2
 
 17 findings: 2 High, 7 Medium, 5 Low, 3 Info. The duplicate check itself gives the right answer for every
