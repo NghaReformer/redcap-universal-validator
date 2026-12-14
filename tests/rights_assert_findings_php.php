@@ -73,7 +73,7 @@ foreach (['[h]<=[maxd]' => 'control: the same event', '[h]<=[enrol_arm_1][maxd]'
     $rows = ['1' => [351 => ['record_id' => '1', 'maxd' => 'UNK'], 352 => ['record_id' => '1']]]; $rows['1'][$evt]['h'] = '5';
     $m = ra_mod(ra_dict(['maxd' => ['visit', '', 'integer'], 'h' => ['visit', $J(['assert' => $expr, 'message' => 'Too much']), 'integer']]), $rows, 'admin', null, ['enable-event-instance-refs' => true]);
     list($i) = ra_save($m, 'visit', '1', $evt);
-    // Open question: the user guide says that a code in another event is read as it is written, so 5 against UNK is flagged.
-    ra_check("ASSERT-6, $n, as documented: a largest dose marked UNK", 'P1', 'audit', $evt === 352 ? ['h'] : [], ra_fields($i));
+    // tests/missing_codes_events_php.php tries every comparison, layout and kind of field
+    ra_check("ASSERT-6, $n: a largest dose marked UNK gives no verdict", 'P1', 'audit', [], ra_fields($i));
 }
 ra_done('rights_assert_findings_php');

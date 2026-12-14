@@ -399,14 +399,19 @@ final class TemporalRules
         // there is read as Logic::arithLeaf reads one (deltaNumber, every digit), and a Missing
         // Data Code is a blank, which gives no answer.
         $inArith=false;
-        $member=function(array $r,$typed=null)use($context,$browser,$protected,$deny,$shape,$resolver,&$snapshot,&$live,&$problems,$unresolved,&$inArith){
+        // Whether that comparison is ordered (< > <= >=): a saved Missing Data Code has no answer there
+        // either, as within one event (Logic::codeCompared), and is read as a blank. = and <> read it as
+        // written (ASSERT-6).
+        $ordered=false;
+        $member=function(array $r,$typed=null)use($context,$browser,$protected,$deny,$shape,$resolver,&$snapshot,&$live,&$problems,$unresolved,&$inArith,&$ordered){
             if(($r['state']??null)!=='ok'){$unresolved($r['state']??'unreadable');return ['unknown'];}
             $loc=$r['location'];$onPage=$browser&&!empty($r['self']);
             if($onPage){$live=true;$node=['ref',$loc['field'],$loc['code']];}
             else{$snapshot=$snapshot||$browser;if($protected($loc['field']))$deny($loc['field']);
                 // A field that holds numbers is read as its number (12,5 as 12.5), as Logic::evaluate reads it (AST-1).
                 $fm=$shape->field($loc['field']);$mark=is_array($fm)?Logic::numberMark($fm['type']??'',$fm['validation']??''):null;
-                if($inArith&&!$typed&&($loc['code']??null)===null&&is_string($r['value'])){
+                if($ordered&&($loc['code']??null)===null&&$resolver->isMissingCode($r['value']))$node=['lit',''];
+                elseif($inArith&&!$typed&&($loc['code']??null)===null&&is_string($r['value'])){
                     $n=Logic::deltaNumber($r['value'],$mark==='comma');
                     $node=['lit',$resolver->isMissingCode($r['value'])?'':(is_string($n)?$n:$r['value'])];
                 }
@@ -417,9 +422,9 @@ final class TemporalRules
         // A set of saved entries. Every host context of a record asks about the same saved
         // collection, so saved-data callers index it once and count from the index; each
         // context compared every member, which was quadratic (wargame P3).
-        $collection=function(array $r,$quantifier)use($member,$resolver,$browser){
+        $collection=function(array $r,$quantifier)use($member,$resolver,$browser,&$ordered){
             if(!$browser&&isset($r['pool'])){
-                $index=$resolver->collectionIndex($r['pool'],function(array $m)use($member){$node=$member($m);return $node[0]==='lit'?$node[1]:null;});
+                $index=$resolver->collectionIndex($r['pool'],function(array $m)use($member){$node=$member($m);return $node[0]==='lit'?$node[1]:null;},$ordered?'ordered':'');
                 if($index)return ['value',['set'=>$quantifier,'index'=>$index,'skip'=>$r['pool']['skip']]];
             }
             $members=[];foreach($r['members'] as $m)$members[]=$member($m);return ['set',$quantifier,$members];
@@ -476,9 +481,9 @@ final class TemporalRules
         // Every operand of every node kind, through Logic::mapOperands(): a kind it does not know throws,
         // where the walk used to hand it on uncompiled. A comparison with arithmetic marks its operands.
         // $blank and $mixed are the polarities of TemporalLogic::evaluate, flipped by each "not" as it flips them.
-        $walk=function(array $ast,$blank,$mixed=false)use(&$walk,$operand,$resolver,$charge,$unresolved,&$case,&$inArith,&$read,&$live,&$denied,&$barred,&$problems){
+        $walk=function(array $ast,$blank,$mixed=false)use(&$walk,$operand,$resolver,$charge,$unresolved,&$case,&$inArith,&$ordered,&$read,&$live,&$denied,&$barred,&$problems){
             if($ast[0]==='cmp'){
-                $before=[$live,$denied];$live=$denied=false;$read=[];$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';
+                $before=[$live,$denied];$live=$denied=false;$read=[];$inArith=$ast[2][0]==='arith'||$ast[3][0]==='arith';$ordered=isset(Logic::ORDERED_OPS[$ast[1]]);
                 try{
                     $node=Logic::mapOperands($ast,$operand);
                     if($denied){
@@ -493,7 +498,7 @@ final class TemporalRules
                         }
                     }
                     return $node;
-                }finally{$inArith=false;$live=$live||$before[0];$denied=$denied||$before[1];}
+                }finally{$inArith=$ordered=false;$live=$live||$before[0];$denied=$denied||$before[1];}
             }
             if($ast[0]==='and'||$ast[0]==='or'){$out=[];foreach($ast[1] as $c)$out[]=$walk($c,$blank,$mixed);return [$ast[0],$out];}
             if($ast[0]==='not')return ['not',$walk($ast[1],!$blank,!$mixed)];

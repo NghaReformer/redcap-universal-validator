@@ -2359,17 +2359,21 @@ function QRID_temporalDate(value,type,format){
 function QRID_temporalBlank(v){ return v!==null&&typeof v!=='object'&&QRID_whenTrim(v)===''; }
 /* raw: read a field as the form shows it. Only a "date" node asks for that (it
    parses the value with the field's own format); anywhere else a comparison sees
-   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does. */
-function QRID_temporalValue(op,read,raw){
+   a date as REDCap stores it (read.logicValue), as QRID_whenOperandVal does.
+   ordered: the value is compared with < > <= or >=, where a live field that
+   holds a Missing Data Code has no answer and is read as a blank
+   (QRID_whenCodeCompared; a saved one is baked in as a blank by
+   TemporalRules::compile, ASSERT-6). */
+function QRID_temporalValue(op,read,raw,ordered){
   if(op[0]==='lit')return op[1];if(op[0]==='unknown')return null;
-  if(op[0]==='ref'){var rv=read(op[1],op[2]);return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
+  if(op[0]==='ref'){var rv=read(op[1],op[2]);if(ordered===true&&op[2]==null&&typeof read.isMissing==='function'&&read.isMissing(rv))return '';return (!raw&&op[2]==null&&typeof read.logicValue==='function')?read.logicValue(op[1],rv):rv;}
   if(op[0]==='guard'){
     /* the match key as REDCap stores it, as the server saved it into the guard */
     for(var g=0;g<op[1].length;g++){var gv=read(op[1][g][0],null);if(typeof read.logicValue==='function')gv=read.logicValue(op[1][g][0],gv);if(String(gv)!==op[1][g][1])return null;}
-    return QRID_temporalValue(op[2],read,raw);
+    return QRID_temporalValue(op[2],read,raw,ordered);
   }
   if(op[0]==='date'){
-    var dv=QRID_temporalValue(op[3],read,true);if(dv===null||typeof dv==='object')return null;
+    var dv=QRID_temporalValue(op[3],read,true,ordered);if(dv===null||typeof dv==='object')return null;
     /* A saved blank is a RESOLVED answer ("not entered yet"), not an unknown: it
        takes the caller's blank polarity, as a legacy comparison does. Twin of
        TemporalLogic::value. */
@@ -2378,7 +2382,7 @@ function QRID_temporalValue(op,read,raw){
     var dt=QRID_temporalDate(dv,op[1],op[2]);if(dt!==null&&op[1]==='datetime')dt.value=dt.value.slice(0,16);return dt;
   }
   if(op[0]==='elapsed'){
-    var a=QRID_temporalValue(op[2],read,raw),b=QRID_temporalValue(op[3],read,raw),units=Object.create(null);
+    var a=QRID_temporalValue(op[2],read,raw,ordered),b=QRID_temporalValue(op[3],read,raw,ordered),units=Object.create(null);
     units.days=86400;units.hours=3600;units.minutes=60;units.seconds=1;   /* no inherited keys: "constructor" is not a unit */
     if(a===null||b===null)return null;
     if(a===''||b==='')return '';   /* elapsed from/to a date not entered yet is itself blank */
@@ -2389,7 +2393,7 @@ function QRID_temporalValue(op,read,raw){
     /* a live member: a Missing Data Code was not entered, and a decimal comma is read
        with it (9,5 as 9.5), as the server's resolver reads saved members (RT-E1, RT-E7) */
     var values=op[2].map(function(x){
-      var v=QRID_temporalValue(x,read,raw);
+      var v=QRID_temporalValue(x,read,raw,ordered);
       if(op[0]==='aggregate'&&x[0]==='ref'&&x[2]==null&&typeof v==='string'){
         if(typeof read.isMissing==='function'&&read.isMissing(v))return '';
         if(typeof read.arithComma==='function'&&read.arithComma(x[1])){var n=QRID_deltaNumber(v,true);if(typeof n==='string'&&n!=='')return n;}
@@ -2448,7 +2452,8 @@ function QRID_temporalEvaluate(ast,read,blank,cs,mixed){
   }
   if(ast[0]==='cmp'){
     if(ast[2][0]==='arith'||ast[3][0]==='arith')return QRID_temporalArithCompare(ast,read,blank,mixed);
-    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read),QRID_temporalValue(ast[3],read),blank,cs,mixed,ast[4]);
+    var ordered=QRID_WHEN_ORDERED[ast[1]]===true;
+    return QRID_temporalCompare(ast[1],QRID_temporalValue(ast[2],read,false,ordered),QRID_temporalValue(ast[3],read,false,ordered),blank,cs,mixed,ast[4]);
   }
   return null;
 }
