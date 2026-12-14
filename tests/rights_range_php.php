@@ -5,7 +5,11 @@
  * (people, rights_levels, surveys, xref, leak, locks, stale); this file keeps one check per behaviour.
  * Run: php tests/rights_range_php.php
  */
-if (PHP_SAPI !== 'cli') exit;
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 $n = 0; $bad = 0;
 function check($label, $ok, $got = null) { global $n, $bad; $n++; if (!$ok) { $bad++; echo 'FAIL: ' . $label . ($got === null ? '' : ' (got ' . json_encode($got) . ')') . "\n"; } }
 function fld($form, $ann = '', $val = '', $type = 'text', $choices = '') { return ['form' => $form, 'ann' => $ann, 'validation' => $val, 'type' => $type, 'choices' => $choices]; }
