@@ -669,7 +669,8 @@ namespace {
         $t = Logic::lookupTrim($typed);
         if ($t === '' || isset($CODES[$t])) return null;
         $dag = null;
-        if ($r['scope'] === 'dag') $dag = ((string) $record !== '' && isset($DB[(string) $record])) ? $DB[(string) $record]['group'] : (int) $userGroup;
+        // A page drawn for a new record is about no saved one, also when somebody took its id since.
+        if ($r['scope'] === 'dag') $dag = (!$new && (string) $record !== '' && isset($DB[(string) $record])) ? $DB[(string) $record]['group'] : (int) $userGroup;
         $holders = [];
         foreach ($DB as $rec => $row) {
             $rec = (string) $rec;

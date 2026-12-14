@@ -1135,7 +1135,8 @@ class UniversalValidator extends AbstractExternalModule
             // a different repeating instrument, a failed read) would otherwise be
             // evaluated against a '' that was never read, silently turning the
             // rule off — or on — for the wrong reason. Surface it instead.
-            foreach (Logic::referencedFields($whenAst) as $ref) {
+            $read = Logic::referencedFields($whenAst);   // kept in a variable: see collisionIn
+            foreach ($read as $ref) {
                 $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
                 if ($state !== 'ok') {
                     $out['unconfigurable'][] = ['fields' => $rule['fields'],
@@ -2713,7 +2714,8 @@ class UniversalValidator extends AbstractExternalModule
             if (!is_array($node)) continue;
             $rdag = self::dagOfRecordNode($node);
             if ($scope === 'dag' && $rdag !== $dag) continue;
-            foreach (self::recordContexts($node) as $ctx) {
+            $contexts = self::recordContexts($node);   // kept in a variable: see collisionIn
+            foreach ($contexts as $ctx) {
                 if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
                 if ($skip !== null && self::existsEntrySkipped($skip, $rec, $ctx)) continue;
                 if ($only !== null && $rdag !== $only) {
@@ -4074,7 +4076,8 @@ class UniversalValidator extends AbstractExternalModule
         if (!is_array($data) || !$data || !$this->callerInGroup($pid)) return $data;
         foreach ($data as $node) {
             if (!is_array($node)) continue;
-            foreach (self::rowNodes($node) as $row) {
+            $rows = self::rowNodes($node);   // kept in a variable: see collisionIn
+            foreach ($rows as $row) {
                 if (array_key_exists('redcap_data_access_group', $row)) return $data;
             }
         }
@@ -4649,7 +4652,8 @@ class UniversalValidator extends AbstractExternalModule
         // for correct data on every save and every scan (H-01/H-04/M-01).
         // Surface it instead — the module's rule is that nothing fails
         // silently (M-05).
-        foreach (Logic::referencedFields($a['ast']) as $ref) {
+        $read = Logic::referencedFields($a['ast']);   // kept in a variable: see collisionIn
+        foreach ($read as $ref) {
             $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
             if ($state !== 'ok') {
                 $out['unconfigurable'][] = ['fields' => $rule['fields'],
@@ -17402,7 +17406,14 @@ class UniversalValidator extends AbstractExternalModule
             // Compare against MERGED contexts (base event row + each repeat
             // instance), not raw rows, so a composite spanning an event field and a
             // repeat-instrument field is detected — the same view the scan uses (H-03).
-            foreach (self::recordContexts($node) as $ctx) {
+            // Kept in a variable instead of looping over the call itself: PHP
+            // frees a call's array before a "return $array" inside the loop
+            // has ended, and a cleanup of cycles that starts in that return
+            // writes into the freed memory. PHP 8.3 crashed on it in
+            // tests/lookup_edge_php.php; tests/return_in_loop_php.php finds
+            // such loops.
+            $contexts = self::recordContexts($node);
+            foreach ($contexts as $ctx) {
                 $row = $ctx['values'];
                 $match = true;
                 foreach ($target as $f => $tv) {

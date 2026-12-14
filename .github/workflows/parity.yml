@@ -482,6 +482,8 @@ jobs:
         run: php tests/faults_php.php
       - name: Every PHP script under tests/, tools/ and data/ refuses a web request
         run: php tests/cli_guard_php.php
+      - name: PHP no loop over a call returns an array variable (PHP frees the array too early)
+        run: php tests/return_in_loop_php.php
       - name: The module reads its classes on first use, and the loader finds each one
         run: php tests/autoload_php.php
       - name: A project with no rule reads no dictionary, and the parse cache is keyed on content and sealed
