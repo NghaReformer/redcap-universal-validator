@@ -443,7 +443,7 @@ $CASES['index'] = function () {
     $wants = $r->invoke($m, W::$pid);
     $keys = array_keys($wants[W::$pid]['fields']); sort($keys);
     // [tokd] (scope "dag") and [tokw] ("with") are keyed together with the group and the other field
-    row('P17', 'ajax', 'the cron asks for each field a rule looks in', [['alt', 'tok', 'toka', 'tokm', 'tokv'], ['tokd', 'tokw']],
+    row('P17', 'ajax', 'the cron asks for each field a rule looks in', [['alt', 'tok', 'toka', 'tokm', 'tokv'], ['tokw', 'tokd']],
         [$keys, array_values(array_unique(array_column($wants[W::$pid]['defs'], 'slot')))]);
     // answers with the index, with a stale key, after a change with no log row, with the index failing
     ask($m, 'tok', ['tok' => 'T-3'], '1', 'result');

@@ -70,6 +70,6 @@ are in those branches.
   `tests/rights_unique_js.cjs` (46) plays the kinds of person on the page.
 - `tests/mysql/cases/lookup_index.php` and `uniqueness.php` hold the SQL: texts of several lines in
   entries of 2.6 and later, the daily look, and the scan of a double data entry project.
-- 26 new mutations in `tests/unique_max_mutations.py` and 8 in `tests/lookup_index_mutations.py`.
+- 26 new mutations in `tests/unique_max_mutations.py` and 9 in `tests/lookup_index_mutations.py`.
 - `tests/rights_unique_db.php` runs each rule as 20 kinds of person against a database. It needs a
   server, so CI does not run it.

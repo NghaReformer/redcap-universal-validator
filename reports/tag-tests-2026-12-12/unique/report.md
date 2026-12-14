@@ -14,7 +14,7 @@ entry, and the limit of 120.
 | `tests/rights_unique_db.php`: 20 kinds of person, rules, groups, index, surveys, random data | 1,766 an engine | see "Last runs" |
 | The module's database cases `lookup_index` and `uniqueness`, on MySQL 5.7, MySQL 8.0, MariaDB 10.5 and 10.11 | 341 an engine | 0 |
 | Live rights on pid 166 with `uvtag_tester`: person with and without a group, designer, role, read-only form, barred form; on the released 2.6.2 | 21 | 2 (UNIQUE-2 and UNIQUE-10, both fixed here) |
-| Mutations: `unique_max` 158, `lookup_edge` 32, `lookup_index` 61, `rights` 63 | 314 | see "Last runs" |
+| Mutations: `unique_max` 158, `lookup_edge` 32, `lookup_index` 62, `rights` 63 | 315 | see "Last runs" |
 
 The server still runs 2.6.2, so the fixes themselves were not seen live.
 
