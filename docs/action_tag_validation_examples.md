@@ -2899,8 +2899,8 @@ this record.
   At most 120 values a minute that the session has not asked about in the last
   ten minutes, per project and shared with `@UVUNIQUE` (the Control Center
   setting "Live lookups: new values a minute"). A value the session asked
-  about in that time is answered without counting; the session keeps the
-  newest 400. A
+  about in that time, or that the open record already holds, is answered
+  without counting; the session keeps the newest 400. A
   user in a Data Access Group may check only records of their own group; they
   learn whether a value is saved in another group, never which record holds
   it.

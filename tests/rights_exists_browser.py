@@ -115,6 +115,7 @@ def saved(page):
 
 
 PARTS = []
+DIALOGS = []   # the texts of the browser's own dialogs
 
 
 def part(fn):
@@ -185,6 +186,8 @@ def not_found_then_recorded(page):
         enter(page, "r_plain", "S-77")
         t("recorded: not found at first", "P5", "page", RED9, message(page, "r_plain"))
         put("4", spec="S-77")
+        # An answer of 30 seconds or more is asked once more: the page's clock goes 31 seconds ahead.
+        page.evaluate("() => { var now = Date.now; Date.now = function () { return now.call(Date) + 31000; }; }")
         page.wait_for_timeout(500)
         if how.startswith("types"):
             enter(page, "r_plain", "S-77")
@@ -341,20 +344,19 @@ def looks(page):
     t("looks: the field is marked invalid and described by the message", "P5", "page", [True, True], page.evaluate(
         """() => { var i = document.getElementById('i-r_plain'), d = (i.getAttribute('aria-describedby') || '').split(/\\s+/).map(function(x){ return document.getElementById(x); }).filter(Boolean);
         return [i.getAttribute('aria-invalid') === 'true', d.some(function(x){ return x.textContent.indexOf('not saved where') >= 0; })]; }"""))
+    # The held save speaks through the browser's own dialog, which takes the focus by itself (main() accepts it).
+    DIALOGS.clear()
     page.focus("#submit-btn-saverecord")
     page.keyboard.press("Enter")
-    page.wait_for_timeout(700)
-    dlg = page.evaluate("""() => { var d = document.querySelector('[role=dialog], [role=alertdialog]'); return d ? [d.contains(document.activeElement) || document.activeElement === d, d.textContent.replace(/\\s+/g,' ').trim()] : null; }""")
-    t("looks: the held save opens a dialog that takes the focus", "P5", "page", True, bool(dlg) and dlg[0])
-    print("     dialog text:", dlg and dlg[1][:400])
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
-    t("looks: Escape closes it and the focus goes to the field", "P5", "page", [True, "i-r_plain"], [page.evaluate("!document.querySelector('[role=dialog], [role=alertdialog]') || getComputedStyle(document.querySelector('[role=dialog], [role=alertdialog]')).display === 'none'"), page.evaluate("document.activeElement.id")])
+    page.wait_for_timeout(1500)
+    t("looks: the held save says why, once, and names the field by its label", "P5", "page", [1, True, True],
+      [len(DIALOGS), any("Cannot save yet" in x for x in DIALOGS), any("Label of r_plain" in x for x in DIALOGS)])
+    t("looks: after it the focus is on the field", "P5", "page", "i-r_plain", page.evaluate("document.activeElement.id"))
 
 
 @part
 def limit_of_questions(page):
-    """30 lookups on one form, four forms in a minute."""
+    """30 lookups on one form, five forms in a minute: values the record holds do not use up the limit of 120."""
     fresh()
     put("1", **{f"m_{i}": f"V-{i}" for i in range(30)})
     counts = []
@@ -367,7 +369,7 @@ def limit_of_questions(page):
         counts.append([sum("not saved where" in x for x in txt), sum("too many checks" in x for x in txt)])
         ok = saved(page)
         t(f"limit: form {n + 1} of 30 lookups is saved", "P5", "save", True, ok)
-    t("limit: forms 1 to 4 are answered, form 5 reads \"too many checks in the last minute\" (120 a minute)", "P5", "page", [[30, 0]] * 4 + [[0, 30]], counts)
+    t("limit: five forms opened one after another, 150 values their records hold: all are answered (README 1188)", "P5", "page", [[30, 0]] * 5, counts)
 
 
 def main():
@@ -387,7 +389,7 @@ def main():
             page.set_default_timeout(120000)
             page.set_default_navigation_timeout(120000)
             page.on("pageerror", lambda e: print("     page error:", e))
-            page.on("dialog", lambda d: d.accept())
+            page.on("dialog", lambda d: (DIALOGS.append(d.message), d.accept()))
             for fn in PARTS:
                 if ONLY and ONLY.lower() not in fn.__name__:
                     continue
