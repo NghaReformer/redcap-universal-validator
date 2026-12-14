@@ -1,0 +1,281 @@
+what,size,ms_median,ms_p95,queries,bytes,most_records_read_at_once,index_and_row_reads,answer
+ajax: value nobody holds,ma1011 1000,not run,not run,10 + 0 getData,28,0,706,free
+ajax: value another record holds,ma1011 1000,not run,not run,12 + 1 getData,26,1,585,used
+"ajax: the same, person in a group",ma1011 1000,not run,not run,12 + 1 getData,27,1,89,used
+"ajax: integer, by value",ma1011 1000,not run,not run,12 + 1 getData,26,1,585,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma1011 1000,not run,not run,12 + 2 getData,28,20,825,free
+"ajax: scope dag, value shared by 20 records",ma1011 1000,not run,not run,12 + 2 getData,28,20,741,used
+"ajax: max 500, value held by 1 record in 4",ma1011 1000,not run,not run,12 + 1 getData,28,249,2322,free
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma1011 1000,not run,not run,12 + 2 getData,28,25,807,free
+"ajax: value nobody holds, just after another save",ma1011 1000,not run,not run,20 + 0 getData,28,0,703,free
+"ajax: 30 unique fields in one request, as a form opens",ma1011 1000,not run,not run,157 + 0 getData,883,0,1831,batch
+page load: the form with 6 rules,ma1011 1000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma1011 1000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma1011 1000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma1011 1000,not run,not run,47 + 6 getData,1,249,3286,page
+save: the form with 30 rules,ma1011 1000,not run,not run,167 + 1 getData,1,1,2030,page
+save: a form with no rule,ma1011 1000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma1011 1000,not run,not run,4 + 0 getData,28,0,3504,free
+"index off, ajax: ""with"", shared by 1 record in 50",ma1011 1000,not run,not run,4 + 2 getData,28,20,3672,free
+"index off, ajax: max 500, value held by 1 record in 4",ma1011 1000,not run,not run,4 + 1 getData,28,249,4500,free
+"index off, save: the form with 6 rules",ma1011 1000,not run,not run,15 + 6 getData,1,249,20913,page
+ajax: value nobody holds,ma1011 10000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma1011 10000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma1011 10000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma1011 10000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma1011 10000,not run,not run,11 + 2 getData,28,200,2952,free
+"ajax: scope dag, value shared by 20 records",ma1011 10000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma1011 10000,not run,not run,12 + 1 getData,27,517,4161,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma1011 10000,not run,not run,11 + 2 getData,27,57,1061,used
+"ajax: value nobody holds, just after another save",ma1011 10000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma1011 10000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma1011 10000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma1011 10000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma1011 10000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma1011 10000,not run,not run,48 + 6 getData,1,517,7519,page
+save: the form with 30 rules,ma1011 10000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma1011 10000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma1011 10000,not run,not run,4 + 0 getData,28,0,30504,free
+"index off, ajax: ""with"", shared by 1 record in 50",ma1011 10000,not run,not run,4 + 2 getData,28,200,32112,free
+"index off, ajax: max 500, value held by 1 record in 4",ma1011 10000,not run,not run,4 + 1 getData,27,516,32568,used
+"index off, save: the form with 6 rules",ma1011 10000,not run,not run,24 + 6 getData,1,516,194610,page
+ajax: value nobody holds,ma1011 100000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma1011 100000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma1011 100000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma1011 100000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma1011 100000,not run,not run,14 + 2 getData,28,2000,24552,free
+"ajax: scope dag, value shared by 20 records",ma1011 100000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma1011 100000,not run,not run,12 + 1 getData,27,517,4161,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma1011 100000,not run,not run,11 + 2 getData,27,57,1061,used
+"ajax: value nobody holds, just after another save",ma1011 100000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma1011 100000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma1011 100000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma1011 100000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma1011 100000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma1011 100000,not run,not run,51 + 6 getData,1,1999,29119,page
+save: the form with 30 rules,ma1011 100000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma1011 100000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma1011 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, ajax: ""with"", shared by 1 record in 50",ma1011 100000,not run,not run,3 + 1 getData,88,1,100512,unknown the lookup for this field is still being prepared
+"index off, ajax: max 500, value held by 1 record in 4",ma1011 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, save: the form with 6 rules",ma1011 100000,not run,not run,8 + 2 getData,1,1,600544,page
+ajax: value nobody holds,ma1011 400000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma1011 400000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma1011 400000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma1011 400000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma1011 400000,not run,not run,26 + 2 getData,28,8000,96552,free
+"ajax: scope dag, value shared by 20 records",ma1011 400000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma1011 400000,not run,not run,12 + 1 getData,27,517,4161,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma1011 400000,not run,not run,11 + 2 getData,27,57,1061,used
+"ajax: value nobody holds, just after another save",ma1011 400000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma1011 400000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma1011 400000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma1011 400000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma1011 400000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma1011 400000,not run,not run,63 + 6 getData,1,7999,101119,page
+save: the form with 30 rules,ma1011 400000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma1011 400000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma1011 400000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, ajax: ""with"", shared by 1 record in 50",ma1011 400000,not run,not run,3 + 1 getData,88,1,100512,unknown the lookup for this field is still being prepared
+"index off, ajax: max 500, value held by 1 record in 4",ma1011 400000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, save: the form with 6 rules",ma1011 400000,not run,not run,8 + 2 getData,1,1,600544,page
+ajax: value nobody holds,ma105 1000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma105 1000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma105 1000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma105 1000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma105 1000,not run,not run,11 + 2 getData,28,20,792,free
+"ajax: scope dag, value shared by 20 records",ma105 1000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma105 1000,not run,not run,11 + 1 getData,28,249,2289,free
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma105 1000,not run,not run,11 + 2 getData,28,25,774,free
+"ajax: value nobody holds, just after another save",ma105 1000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma105 1000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma105 1000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma105 1000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma105 1000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma105 1000,not run,not run,47 + 6 getData,1,249,3254,page
+save: the form with 30 rules,ma105 1000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma105 1000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma105 1000,not run,not run,4 + 0 getData,28,0,3504,free
+"index off, ajax: ""with"", shared by 1 record in 50",ma105 1000,not run,not run,4 + 2 getData,28,20,3672,free
+"index off, ajax: max 500, value held by 1 record in 4",ma105 1000,not run,not run,4 + 1 getData,28,249,4500,free
+"index off, save: the form with 6 rules",ma105 1000,not run,not run,15 + 6 getData,1,249,20913,page
+ajax: value nobody holds,ma105 10000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma105 10000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma105 10000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma105 10000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma105 10000,not run,not run,11 + 2 getData,28,200,2952,free
+"ajax: scope dag, value shared by 20 records",ma105 10000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma105 10000,not run,not run,12 + 1 getData,27,517,4161,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma105 10000,not run,not run,11 + 2 getData,27,57,1061,used
+"ajax: value nobody holds, just after another save",ma105 10000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma105 10000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma105 10000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma105 10000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma105 10000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma105 10000,not run,not run,48 + 6 getData,1,517,7519,page
+save: the form with 30 rules,ma105 10000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma105 10000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma105 10000,not run,not run,4 + 0 getData,28,0,30504,free
+"index off, ajax: ""with"", shared by 1 record in 50",ma105 10000,not run,not run,4 + 2 getData,28,200,32112,free
+"index off, ajax: max 500, value held by 1 record in 4",ma105 10000,not run,not run,4 + 1 getData,27,516,32568,used
+"index off, save: the form with 6 rules",ma105 10000,not run,not run,24 + 6 getData,1,516,194610,page
+ajax: value nobody holds,ma105 100000,not run,not run,9 + 0 getData,28,0,543,free
+ajax: value another record holds,ma105 100000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: the same, person in a group",ma105 100000,not run,not run,11 + 1 getData,27,1,56,used
+"ajax: integer, by value",ma105 100000,not run,not run,11 + 1 getData,26,1,552,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",ma105 100000,not run,not run,14 + 2 getData,28,2000,24552,free
+"ajax: scope dag, value shared by 20 records",ma105 100000,not run,not run,11 + 2 getData,28,20,708,used
+"ajax: max 500, value held by 1 record in 4",ma105 100000,not run,not run,12 + 1 getData,27,517,4161,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",ma105 100000,not run,not run,11 + 2 getData,27,57,1061,used
+"ajax: value nobody holds, just after another save",ma105 100000,not run,not run,20 + 0 getData,28,0,670,free
+"ajax: 30 unique fields in one request, as a form opens",ma105 100000,not run,not run,157 + 0 getData,883,0,1799,batch
+page load: the form with 6 rules,ma105 100000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,ma105 100000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,ma105 100000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",ma105 100000,not run,not run,51 + 6 getData,1,1999,29119,page
+save: the form with 30 rules,ma105 100000,not run,not run,167 + 1 getData,1,1,1998,page
+save: a form with no rule,ma105 100000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",ma105 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, ajax: ""with"", shared by 1 record in 50",ma105 100000,not run,not run,3 + 1 getData,88,1,100512,unknown the lookup for this field is still being prepared
+"index off, ajax: max 500, value held by 1 record in 4",ma105 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, save: the form with 6 rules",ma105 100000,not run,not run,8 + 2 getData,1,1,600544,page
+ajax: value nobody holds,my57 1000,not run,not run,9 + 0 getData,28,0,547,free
+ajax: value another record holds,my57 1000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: the same, person in a group",my57 1000,not run,not run,11 + 1 getData,27,1,61,used
+"ajax: integer, by value",my57 1000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my57 1000,not run,not run,11 + 2 getData,28,20,816,free
+"ajax: scope dag, value shared by 20 records",my57 1000,not run,not run,11 + 2 getData,28,20,732,used
+"ajax: max 500, value held by 1 record in 4",my57 1000,not run,not run,11 + 1 getData,28,249,2291,free
+"ajax: ""with"" and max 40, value held by 1 record in 2",my57 1000,not run,not run,11 + 2 getData,28,25,776,free
+"ajax: value nobody holds, just after another save",my57 1000,not run,not run,20 + 0 getData,28,0,678,free
+"ajax: 30 unique fields in one request, as a form opens",my57 1000,not run,not run,157 + 0 getData,883,0,1891,batch
+page load: the form with 6 rules,my57 1000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my57 1000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my57 1000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my57 1000,not run,not run,47 + 6 getData,1,249,3310,page
+save: the form with 30 rules,my57 1000,not run,not run,167 + 1 getData,1,1,2094,page
+save: a form with no rule,my57 1000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my57 1000,not run,not run,4 + 0 getData,28,0,3504,free
+"index off, ajax: ""with"", shared by 1 record in 50",my57 1000,not run,not run,4 + 2 getData,28,20,3672,free
+"index off, ajax: max 500, value held by 1 record in 4",my57 1000,not run,not run,4 + 1 getData,28,249,4500,free
+"index off, save: the form with 6 rules",my57 1000,not run,not run,15 + 6 getData,1,249,20913,page
+ajax: value nobody holds,my57 10000,not run,not run,9 + 0 getData,28,0,547,free
+ajax: value another record holds,my57 10000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: the same, person in a group",my57 10000,not run,not run,11 + 1 getData,27,1,61,used
+"ajax: integer, by value",my57 10000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my57 10000,not run,not run,11 + 2 getData,28,200,3156,free
+"ajax: scope dag, value shared by 20 records",my57 10000,not run,not run,11 + 2 getData,28,20,732,used
+"ajax: max 500, value held by 1 record in 4",my57 10000,not run,not run,12 + 1 getData,27,517,4163,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",my57 10000,not run,not run,11 + 2 getData,27,57,1063,used
+"ajax: value nobody holds, just after another save",my57 10000,not run,not run,20 + 0 getData,28,0,678,free
+"ajax: 30 unique fields in one request, as a form opens",my57 10000,not run,not run,157 + 0 getData,883,0,1891,batch
+page load: the form with 6 rules,my57 10000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my57 10000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my57 10000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my57 10000,not run,not run,48 + 6 getData,1,517,7755,page
+save: the form with 30 rules,my57 10000,not run,not run,167 + 1 getData,1,1,2094,page
+save: a form with no rule,my57 10000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my57 10000,not run,not run,4 + 0 getData,28,0,30504,free
+"index off, ajax: ""with"", shared by 1 record in 50",my57 10000,not run,not run,4 + 2 getData,28,200,32112,free
+"index off, ajax: max 500, value held by 1 record in 4",my57 10000,not run,not run,4 + 1 getData,27,516,32568,used
+"index off, save: the form with 6 rules",my57 10000,not run,not run,24 + 6 getData,1,516,194610,page
+ajax: value nobody holds,my57 100000,not run,not run,9 + 0 getData,28,0,547,free
+ajax: value another record holds,my57 100000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: the same, person in a group",my57 100000,not run,not run,11 + 1 getData,27,1,61,used
+"ajax: integer, by value",my57 100000,not run,not run,11 + 1 getData,26,1,557,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my57 100000,not run,not run,14 + 2 getData,28,2000,26556,free
+"ajax: scope dag, value shared by 20 records",my57 100000,not run,not run,11 + 2 getData,28,20,732,used
+"ajax: max 500, value held by 1 record in 4",my57 100000,not run,not run,12 + 1 getData,27,517,4163,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",my57 100000,not run,not run,11 + 2 getData,27,57,1063,used
+"ajax: value nobody holds, just after another save",my57 100000,not run,not run,20 + 0 getData,28,0,678,free
+"ajax: 30 unique fields in one request, as a form opens",my57 100000,not run,not run,157 + 0 getData,883,0,1891,batch
+page load: the form with 6 rules,my57 100000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my57 100000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my57 100000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my57 100000,not run,not run,51 + 6 getData,1,1999,31155,page
+save: the form with 30 rules,my57 100000,not run,not run,167 + 1 getData,1,1,2094,page
+save: a form with no rule,my57 100000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my57 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, ajax: ""with"", shared by 1 record in 50",my57 100000,not run,not run,3 + 1 getData,88,1,100512,unknown the lookup for this field is still being prepared
+"index off, ajax: max 500, value held by 1 record in 4",my57 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, save: the form with 6 rules",my57 100000,not run,not run,8 + 2 getData,1,1,600544,page
+ajax: value nobody holds,my80 1000,not run,not run,9 + 0 getData,28,0,545,free
+ajax: value another record holds,my80 1000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: the same, person in a group",my80 1000,not run,not run,11 + 1 getData,27,1,59,used
+"ajax: integer, by value",my80 1000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my80 1000,not run,not run,11 + 2 getData,28,20,814,free
+"ajax: scope dag, value shared by 20 records",my80 1000,not run,not run,11 + 2 getData,28,20,730,used
+"ajax: max 500, value held by 1 record in 4",my80 1000,not run,not run,11 + 1 getData,28,249,2291,free
+"ajax: ""with"" and max 40, value held by 1 record in 2",my80 1000,not run,not run,11 + 2 getData,28,25,776,free
+"ajax: value nobody holds, just after another save",my80 1000,not run,not run,20 + 0 getData,28,0,672,free
+"ajax: 30 unique fields in one request, as a form opens",my80 1000,not run,not run,157 + 0 getData,883,0,1831,batch
+page load: the form with 6 rules,my80 1000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my80 1000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my80 1000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my80 1000,not run,not run,47 + 6 getData,1,249,3298,page
+save: the form with 30 rules,my80 1000,not run,not run,167 + 1 getData,1,1,2030,page
+save: a form with no rule,my80 1000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my80 1000,not run,not run,4 + 0 getData,28,0,3504,free
+"index off, ajax: ""with"", shared by 1 record in 50",my80 1000,not run,not run,4 + 2 getData,28,20,3672,free
+"index off, ajax: max 500, value held by 1 record in 4",my80 1000,not run,not run,4 + 1 getData,28,249,4500,free
+"index off, save: the form with 6 rules",my80 1000,not run,not run,15 + 6 getData,1,249,20913,page
+ajax: value nobody holds,my80 10000,not run,not run,9 + 0 getData,28,0,545,free
+ajax: value another record holds,my80 10000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: the same, person in a group",my80 10000,not run,not run,11 + 1 getData,27,1,59,used
+"ajax: integer, by value",my80 10000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my80 10000,not run,not run,11 + 2 getData,28,200,3154,free
+"ajax: scope dag, value shared by 20 records",my80 10000,not run,not run,11 + 2 getData,28,20,730,used
+"ajax: max 500, value held by 1 record in 4",my80 10000,not run,not run,12 + 1 getData,27,517,4163,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",my80 10000,not run,not run,11 + 2 getData,27,57,1063,used
+"ajax: value nobody holds, just after another save",my80 10000,not run,not run,20 + 0 getData,28,0,672,free
+"ajax: 30 unique fields in one request, as a form opens",my80 10000,not run,not run,157 + 0 getData,883,0,1831,batch
+page load: the form with 6 rules,my80 10000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my80 10000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my80 10000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my80 10000,not run,not run,48 + 6 getData,1,517,7743,page
+save: the form with 30 rules,my80 10000,not run,not run,167 + 1 getData,1,1,2030,page
+save: a form with no rule,my80 10000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my80 10000,not run,not run,4 + 0 getData,28,0,30504,free
+"index off, ajax: ""with"", shared by 1 record in 50",my80 10000,not run,not run,4 + 2 getData,28,200,32112,free
+"index off, ajax: max 500, value held by 1 record in 4",my80 10000,not run,not run,4 + 1 getData,27,516,32568,used
+"index off, save: the form with 6 rules",my80 10000,not run,not run,24 + 6 getData,1,516,194610,page
+ajax: value nobody holds,my80 100000,not run,not run,9 + 0 getData,28,0,545,free
+ajax: value another record holds,my80 100000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: the same, person in a group",my80 100000,not run,not run,11 + 1 getData,27,1,59,used
+"ajax: integer, by value",my80 100000,not run,not run,11 + 1 getData,26,1,555,used
+"ajax: ""with"" two fields, the tagged value shared by 1 record in 50",my80 100000,not run,not run,14 + 2 getData,28,2000,26554,free
+"ajax: scope dag, value shared by 20 records",my80 100000,not run,not run,11 + 2 getData,28,20,730,used
+"ajax: max 500, value held by 1 record in 4",my80 100000,not run,not run,12 + 1 getData,27,517,4163,used
+"ajax: ""with"" and max 40, value held by 1 record in 2",my80 100000,not run,not run,11 + 2 getData,27,57,1063,used
+"ajax: value nobody holds, just after another save",my80 100000,not run,not run,20 + 0 getData,28,0,672,free
+"ajax: 30 unique fields in one request, as a form opens",my80 100000,not run,not run,157 + 0 getData,883,0,1831,batch
+page load: the form with 6 rules,my80 100000,not run,not run,1 + 1 getData,876,1,505,page
+page load: the form with 30 rules,my80 100000,not run,not run,1 + 1 getData,714,1,505,page
+page load: a form with no rule,my80 100000,not run,not run,1 + 0 getData,0,0,501,page
+"save: the form with 6 rules, nothing changed",my80 100000,not run,not run,51 + 6 getData,1,1999,31143,page
+save: the form with 30 rules,my80 100000,not run,not run,167 + 1 getData,1,1,2030,page
+save: a form with no rule,my80 100000,not run,not run,1 + 0 getData,1,0,501,page
+"index off, ajax: value nobody holds",my80 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, ajax: ""with"", shared by 1 record in 50",my80 100000,not run,not run,3 + 1 getData,88,1,100512,unknown the lookup for this field is still being prepared
+"index off, ajax: max 500, value held by 1 record in 4",my80 100000,not run,not run,3 + 0 getData,88,0,100504,unknown the lookup for this field is still being prepared
+"index off, save: the form with 6 rules",my80 100000,not run,not run,8 + 2 getData,1,1,600544,page
+"page: element look-ups, as the form opens","50 fields, 50 tagged",not run,not run,,2691,,,452 look-ups
+"page: element look-ups, one key","50 fields, 50 tagged",not run,not run,,2691,,,0 look-ups
+"page: element look-ups, one changed value","50 fields, 50 tagged",not run,not run,,2691,,,6 look-ups
+"page: element look-ups, Save","50 fields, 50 tagged",not run,not run,,2691,,,100 look-ups
+"page: element look-ups, as the form opens","500 fields, 30 tagged",not run,not run,,1611,,,272 look-ups
+"page: element look-ups, one key","500 fields, 30 tagged",not run,not run,,1611,,,0 look-ups
+"page: element look-ups, one changed value","500 fields, 30 tagged",not run,not run,,1611,,,6 look-ups
+"page: element look-ups, Save","500 fields, 30 tagged",not run,not run,,1611,,,60 look-ups
+"page: element look-ups, as the form opens","500 fields, 500 tagged",not run,not run,,27391,,,4502 look-ups
+"page: element look-ups, one key","500 fields, 500 tagged",not run,not run,,27391,,,0 look-ups
+"page: element look-ups, one changed value","500 fields, 500 tagged",not run,not run,,27391,,,6 look-ups
+"page: element look-ups, Save","500 fields, 500 tagged",not run,not run,,27391,,,1000 look-ups
+"page: element look-ups, as the form opens","2000 fields, 30 tagged",not run,not run,,1611,,,272 look-ups
+"page: element look-ups, one key","2000 fields, 30 tagged",not run,not run,,1611,,,0 look-ups
+"page: element look-ups, one changed value","2000 fields, 30 tagged",not run,not run,,1611,,,6 look-ups
+"page: element look-ups, Save","2000 fields, 30 tagged",not run,not run,,1611,,,60 look-ups
+"page: element look-ups, as the form opens","2000 fields, 2000 tagged",not run,not run,,110891,,,18002 look-ups
+"page: element look-ups, one key","2000 fields, 2000 tagged",not run,not run,,110891,,,0 look-ups
+"page: element look-ups, one changed value","2000 fields, 2000 tagged",not run,not run,,110891,,,6 look-ups
+"page: element look-ups, Save","2000 fields, 2000 tagged",not run,not run,,110891,,,4000 look-ups

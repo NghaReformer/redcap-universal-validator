@@ -49,6 +49,9 @@ final class FakeLookupIndex
     /** @var string[] records named on every page whatever they hold (stale keys) */
     public $extra = [];
 
+    /** @var bool the combined entries cannot answer yet: they are being built */
+    public $noComposite = false;
+
     /** @var int the last stranger named */
     private $strangers = 0;
 
@@ -102,7 +105,7 @@ final class FakeLookupIndex
         $page = null;
         if ($this->mode === 'strangers') {
             $page = $this->strangerPage($limit);
-        } elseif ($this->mode !== 'null') {
+        } elseif ($this->mode !== 'null' && !$this->noComposite) {
             $norm = self::real('compositeDef', $def);
             if ($norm !== null) {
                 $want = self::real('compositeMaterial', $norm, isset($parts['value']) ? (string) $parts['value'] : '',

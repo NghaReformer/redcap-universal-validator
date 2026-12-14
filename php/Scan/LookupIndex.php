@@ -436,8 +436,9 @@ final class LookupIndex
                     if ($this->why === null) $this->why = 'building';
                     return null;
                 }
-                $key = $this->compositeKeyHex($pid, $name, self::compositeMaterial($def, $value, $with, $event, $dag));
-                return $this->recordsOf($pid, $name, $key, (string) $after, (int) $limit);
+                $keys = [];
+                foreach (self::compositeLookups($def, $value, $with, $event, $dag) as $m) $keys[] = $this->compositeKeyHex($pid, $name, $m);
+                return $this->recordsOf($pid, $name, $keys, (string) $after, (int) $limit);
             } finally {
                 $this->unlock($pid);
             }
@@ -482,7 +483,7 @@ final class LookupIndex
                     if ($this->why === null) $this->why = 'building';
                     return null;
                 }
-                return $this->recordsOf($pid, $field, $this->keyHex($pid, $value, $mark), (string) $after, (int) $limit);
+                return $this->recordsOf($pid, $field, $this->keysOf($pid, $value, $mark), (string) $after, (int) $limit);
             } finally {
                 $this->unlock($pid);
             }
@@ -584,6 +585,89 @@ final class LookupIndex
         }
         if (!$out['left']) $out['synced'] = $this->syncBehind($until);
         return $out;
+    }
+
+    /** Records a built field may lack before verify() calls its keys lost: saves the last sync has not read. */
+    const LOST_SLACK = 20;
+
+    /**
+     * Look, until $until, for built entries whose keys are gone (UNIQUE-15):
+     * after a partial restore of a backup an entry stays marked as built, and
+     * every lookup in it found nothing until the weekly rebuild. An entry has
+     * a key for each record that holds its field, so the records are counted
+     * on both sides, one range of an index each. An entry that holds less
+     * than half of them is reset, and so is a field short of more than
+     * LOST_SLACK records (not a composite, which has no key for a value its
+     * event does not show); the next cron pass builds it again. A small field
+     * with many saves since the last sync is built again for nothing, which
+     * reads its few rows.
+     *
+     * $after is where the last call ended, '' to start: the entries are read
+     * in (project, name) order. 'next' is null when all have been looked at.
+     *
+     * @return array ['next' => ?string, 'looked' => int, 'lost' => int]
+     */
+    public function verify($until, $after = '')
+    {
+        $out = ['next' => null, 'looked' => 0, 'lost' => 0];
+        if (!is_object($this->module) || !is_callable([$this->module, 'query']) || $this->secret === null) return $out;
+        list($pid, $name) = array_pad(explode(':', (string) $after, 2), 2, '');
+        do {
+            $page = $this->db->select('SELECT project_id, field_name FROM ' . Schema::table('lookup_field') . '
+                WHERE ready = 1 AND (project_id > ? OR (project_id = ? AND field_name > ?))
+                ORDER BY project_id, field_name LIMIT ' . self::BATCH, [(int) $pid, (int) $pid, $name]);
+            foreach ($page as $r) {
+                if (time() >= $until) {
+                    $out['next'] = $pid . ':' . $name;
+                    return $out;
+                }
+                $pid = (int) $r[0];
+                $name = (string) $r[1];
+                try {
+                    if ($this->keysLost($pid, $name)) $out['lost']++;
+                } catch (\Throwable $e) {
+                    Faults::swallow($e, 'LookupIndex::verify');
+                }
+                $out['looked']++;
+            }
+        } while (count($page) >= self::BATCH);
+        return $out;
+    }
+
+    /** Whether the built entry $name of $pid lacks keys (verify()); it is then reset. The counts run without the lock. */
+    private function keysLost($pid, $name)
+    {
+        $src = $this->sources($pid);
+        if ($src === null) return false;
+        $composite = self::isComposite($name);
+        $slot = $name;
+        if ($composite) {
+            $d = $this->defRow($pid, $name);
+            $def = $d === null ? null : self::compositeDef(json_decode($d['def'], true));
+            if ($def === null) return false;
+            $slot = $def['slot'];
+        }
+        $st = $this->fieldStates($pid);
+        if (empty($st[$name]['ready'])) return false;
+        $count = function ($table, $field, $more) use ($pid) {
+            $r = $this->db->select('SELECT COUNT(DISTINCT record) FROM ' . $table . ' WHERE project_id = ? AND field_name = ?' . $more, [$pid, $field]);
+            return (int) $r[0][0];
+        };
+        // The data first: a record saved between the two counts is then short
+        // of nothing.
+        $data = $count($src['data'], $slot, ' AND `value` IS NOT NULL');
+        $have = $count(Schema::table('lookup_key'), $name, '');
+        if ($have * 2 >= $data && ($composite || $data - $have <= self::LOST_SLACK)) return false;
+        if (!$this->lock($pid, self::CRON_LOCK_WAIT)) return false;
+        try {
+            // Built again since, or being built: that build is not undone.
+            $now = $this->fieldStates($pid);
+            if (empty($now[$name]['ready']) || $now[$name]['gen'] !== $st[$name]['gen']) return false;
+            $this->resetFields($pid, [$name]);
+            return true;
+        } finally {
+            $this->unlock($pid);
+        }
     }
 
     /**
@@ -1765,8 +1849,10 @@ final class LookupIndex
         $or = [];
         $params = [$pid];
         foreach ($fieldMarks as $f => $mark) {
-            $or[] = '(field_name = ? AND key_hash = UNHEX(?))';
-            array_push($params, (string) $f, $this->keyHex($pid, $value, $mark));
+            foreach ($this->keysOf($pid, $value, $mark) as $hex) {
+                $or[] = '(field_name = ? AND key_hash = UNHEX(?))';
+                array_push($params, (string) $f, $hex);
+            }
         }
         $out = [];
         foreach ($this->db->select('SELECT DISTINCT HEX(record) FROM ' . Schema::table('lookup_key')
@@ -1854,6 +1940,33 @@ final class LookupIndex
     }
 
     /**
+     * The keys a lookup of $value looks for, as hex: its own, and for a text
+     * of several lines also the one it had before a line break counted as one
+     * LF (UNIQUE-7, Logic::lookupTrim). REDCap saves a Notes field with CR LF,
+     * and a field built by an older version holds the keys of those until its
+     * next rebuild (REBUILD_AFTER at the latest). Looking for both keeps every
+     * index answering through an upgrade; KEY_VERSION would have reset each
+     * one, and every large field would have said "could not check" until the
+     * cron had built it again. The caller compares the values themselves.
+     *
+     * @return string[]
+     */
+    private function keysOf($pid, $value, $mark)
+    {
+        $out = [$this->keyHex($pid, $value, $mark)];
+        $old = self::crlfKey($value);
+        if ($old !== null) $out[] = substr(hash_hmac('sha256', $old, (string) $this->secret . '|lookup|' . (int) $pid), 0, 32);
+        return $out;
+    }
+
+    /** The lookup key of a text of several lines with CR LF between them, letter case folded, or null for one line. */
+    private static function crlfKey($value)
+    {
+        $v = Logic::lookupTrim((string) $value);
+        return strpos($v, "\n") === false ? null : '=' . Logic::foldAscii(str_replace("\n", "\r\n", $v));
+    }
+
+    /**
      * Everything the index holds for $pid: its keys, its fields, its records'
      * positions, its sync row and its composite definitions (FRM-7). Called when the module is disabled
      * in the project, so no hash of a value stays behind for a project that
@@ -1882,9 +1995,10 @@ final class LookupIndex
     }
 
     /**
-     * The records whose key in entry $name is $keyHex, after $after in byte
-     * order, at most $limit (0: all). One range of uv_lookup_key's primary
-     * key: rows read equal rows returned.
+     * The records whose key in entry $name is one of $keys (hex), after
+     * $after in byte order, at most $limit (0: all). One range of
+     * uv_lookup_key's primary key: rows read equal rows returned. A text of
+     * several lines has two keys (keysOf()) and reads two ranges.
      *
      * THE PRIMARY KEY IS FORCED. ix_record (project_id, record, field_name)
      * yields record order too, and MySQL 8.0 takes it for ORDER BY record
@@ -1895,11 +2009,12 @@ final class LookupIndex
      *
      * @return string[]
      */
-    private function recordsOf($pid, $name, $keyHex, $after, $limit)
+    private function recordsOf($pid, $name, array $keys, $after, $limit)
     {
-        $sql = 'SELECT HEX(record) FROM ' . Schema::table('lookup_key') . ' FORCE INDEX (PRIMARY)'
-            . ' WHERE project_id = ? AND field_name = ? AND key_hash = UNHEX(?)';
-        $params = [$pid, $name, $keyHex];
+        $one = count($keys) === 1;
+        $sql = 'SELECT ' . ($one ? '' : 'DISTINCT ') . 'HEX(record)' . ($one ? '' : ', record') . ' FROM ' . Schema::table('lookup_key') . ' FORCE INDEX (PRIMARY)'
+            . ' WHERE project_id = ? AND field_name = ? AND key_hash ' . ($one ? '= UNHEX(?)' : 'IN (' . implode(', ', array_fill(0, count($keys), 'UNHEX(?)')) . ')');
+        $params = array_merge([$pid, $name], array_values($keys));
         if ($after !== '') {
             $sql .= ' AND record > UNHEX(?)';
             $params[] = bin2hex($after);
@@ -2035,16 +2150,33 @@ final class LookupIndex
      * ".", then the event (scope event) or the group (scope dag). A blank
      * part is the lookup key of '' ("="), the same as one of only spaces.
      */
-    private static function compositeMaterial(array $def, $value, array $with, $event, $dag)
+    private static function compositeMaterial(array $def, $value, array $with, $event, $dag, $crlf = false)
     {
-        $p = [bin2hex(Logic::lookupKey((string) $value, true, $def['marks'][$def['slot']]))];
+        // $crlf: a text of several lines keyed as before UNIQUE-7 (crlfKey).
+        $key = function ($v, $mark) use ($crlf) {
+            $old = $crlf ? self::crlfKey($v) : null;
+            return bin2hex($old !== null ? $old : Logic::lookupKey($v, true, $mark));
+        };
+        $p = [$key((string) $value, $def['marks'][$def['slot']])];
         foreach ($def['with'] as $w) {
             $v = isset($with[$w]) && is_scalar($with[$w]) ? (string) $with[$w] : '';
-            $p[] = bin2hex(Logic::lookupKey($v, true, $def['marks'][$w]));
+            $p[] = $key($v, $def['marks'][$w]);
         }
         if ($def['scope'] === 'event') $p[] = 'e' . (string) $event;
         if ($def['scope'] === 'dag') $p[] = 'd' . (string) $dag;
         return implode('.', $p);
+    }
+
+    /**
+     * The materials a lookup of these parts looks for: compositeMaterial(),
+     * and for a text of several lines also as it was keyed before (keysOf()).
+     *
+     * @return string[]
+     */
+    private static function compositeLookups(array $def, $value, array $with, $event, $dag)
+    {
+        return array_values(array_unique([self::compositeMaterial($def, $value, $with, $event, $dag),
+            self::compositeMaterial($def, $value, $with, $event, $dag, true)]));
     }
 
     /**

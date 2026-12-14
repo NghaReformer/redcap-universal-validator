@@ -73,7 +73,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $u = null) { return self::$rights; }
-        public static function getGroupNames($a = false, $b = null) { return ''; }
+        public static function getGroupNames($a = false, $b = null) { return $b === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     require_once __DIR__ . '/../UniversalValidator.php';

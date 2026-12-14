@@ -119,8 +119,8 @@ MUTATIONS = [
     ('a saved Missing Data Code is a duplicate', UV,
      "if ($rv === '' || ($codes && self::isMissingCode($rv, $codes))) continue;", "if ($rv === '') continue;", EDGE),
     ('the record being checked is not left out', UV,
-     "if ($excludeRecord !== null && $excludeRecord !== '' && (string) $rec === (string) $excludeRecord) continue;",
-     "if (false) continue;", EDGE),
+     "if (isset($skip[$rec]) || !is_array($node)) continue;",
+     "if (!is_array($node)) continue;", EDGE),
     ('a "dag" rule compares every group', UV,
      "if ($currentDag !== null && (string) $dag !== $currentDag) continue;", '', EDGE),
     ('a blank "with" part matches any value', UV,
@@ -133,15 +133,11 @@ MUTATIONS = [
      "if (self::isMissingCode(isset($values[$field]) ? $values[$field] : null, $this->missingDataCodes($project_id))) {",
      'if (false) {', EDGE),
     ('unique-check counts the limit in characters', LL,
-     "if (strlen($v) > 1024) return ['error' => 'value too long'];\n                $values[strtolower($k)] = $v;\n            }\n\n"
-     "            // A caller REDCap did not sign in meets the throttle before any\n            // work is done for it (UNQ-8)",
-     "if (mb_strlen($v, 'UTF-8') > 1024) return ['error' => 'value too long'];\n                $values[strtolower($k)] = $v;\n            }\n\n"
-     "            // A caller REDCap did not sign in meets the throttle before any\n            // work is done for it (UNQ-8)", EDGE),
-    ('exists-check takes 1025 bytes', LL,
-     "if (strlen($v) > 1024) return ['error' => 'value too long'];\n                $values[strtolower($k)] = $v;\n            }\n"
-     "            // A caller REDCap did not sign in meets the throttle before any\n            // work is done for it, as in unique-check",
-     "if (strlen($v) > 1025) return ['error' => 'value too long'];\n                $values[strtolower($k)] = $v;\n            }\n"
-     "            // A caller REDCap did not sign in meets the throttle before any\n            // work is done for it, as in unique-check", EDGE),
+     "if (strlen($v) > self::LOOKUP_VALUE_MAX) {\n                    return ['error' => 'value too long'] +",
+     "if (mb_strlen($v, 'UTF-8') > self::LOOKUP_VALUE_MAX) {\n                    return ['error' => 'value too long'] +", EDGE),
+    ('exists-check takes 65,536 bytes', LL,
+     "if (strlen($v) > self::LOOKUP_VALUE_MAX) {\n                    return $isAuthenticated",
+     "if (strlen($v) > self::LOOKUP_VALUE_MAX + 1) {\n                    return $isAuthenticated", EDGE),
 ]
 
 

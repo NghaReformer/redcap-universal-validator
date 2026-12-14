@@ -418,6 +418,16 @@ Semantics worth knowing before relying on it:
   receives one, nor does a user without rights to that instrument unless the
   project lists the field as a shared reference field. A brand-new record
   has no saved values yet, so such refs resolve as `''`.
+
+  The `true`/`false` of a comparison with a literal goes to everyone who opens
+  the form, also to a person without rights to the other instrument, because the
+  rule has to act for them too. Do not write a condition on another instrument
+  whose outcome must itself stay secret from the people who fill in this form.
+
+  REDCap refuses the form of a record in another Data Access Group to a person
+  in a group, and the page it shows in its place carries nothing of the module.
+  Up to 2.6.2 the source of that page held the values and the outcomes above,
+  read from that record.
 - **On a survey shown one section per page**, a field answered on another page
   is off-page in the same way: REDCap renders only the current page's fields, so
   a comparison over that field is settled on the server from the saved response
@@ -831,9 +841,21 @@ the two things it lacks: a **condition** and a **real block**:
   the notice but never blocks the save). Whether a field can be edited is asked
   when Save is pressed, so a field that was read-only when the form opened and
   can be changed later is held like any other.
+- **A field with nothing to pick never holds the save.** When the query of an
+  SQL field found no row, or every choice of a list or of radio buttons is
+  disabled or hidden (`@MAXCHOICE` has used them up), nobody can answer: the
+  notice stands and the save goes through. The audit still logs the blank. The
+  hold is back as soon as one choice can be picked.
+- **Beside `@UVCOUNTER`** there is no notice, since the module writes the number
+  at the save.
+- **In a Notes field with `@RICHTEXT`** the page reads the editor. Markup that
+  shows nothing, such as the `<p>&nbsp;</p>` a typed space leaves, is a blank on
+  the page, in the audit and in the scan; a picture or a table is an answer.
 - **Not on checkbox, file upload or signature fields**, nor on descriptive
   fields: the tag there is a configuration error shown under the field, and
   nothing is required. Use REDCap's own Required flag for those types.
+- `@UVREQUIRED=` and `@UVREQUIRED=""`, with nothing after the `=`, are a
+  configuration error. Write the tag alone to ask for an answer always.
 - **A read-only field is still reported.** The page never holds the save for
   it, but the audit logs its blank and the scan lists it: both judge the saved
   record, and a `@READONLY` field is normally filled by `@DEFAULT`, `@SETVALUE`
@@ -849,7 +871,10 @@ the two things it lacks: a **condition** and a **real block**:
   `@HIDDEN-SURVEY` hide the field on one kind of page: the audit skips it when
   the save came from that page, and the scan, which has no page, skips it only
   when no page of its instrument shows it (both tags, or `@HIDDEN-FORM` on an
-  instrument that is not a survey).
+  instrument that is not a survey). One of these tags inside REDCap's `@IF(...)`
+  counts only when its condition picks it. The condition is read as branching
+  logic is, with the saved values: one the module cannot read leaves the blank
+  unchecked, and the log says so as a rule problem.
   The audit and the scan read the field's branching logic in the condition
   dialect above and skip a blank field while that logic is false. Branching
   logic outside the dialect (functions, arithmetic, smart variables,
@@ -869,7 +894,8 @@ the two things it lacks: a **condition** and a **real block**:
   broken rule, holds the saves only (the buttons REDCap names
   `submit-btn-save...`). REDCap's Cancel button and its "delete data for this
   form" and "delete this event" actions go through. A save message names at
-  most 12 fields and counts the rest.
+  most 12 fields, in the order of the form, and counts the rest. A label longer
+  than 80 characters is cut and ends in "…".
 - Several `@UVREQUIRED` tags with different `when` conditions **branch**; two
   conditions true at once is a visible conflict that never blocks.
 - **On a survey shown one section per page**, a condition over a field of
@@ -1065,6 +1091,9 @@ enforcement:
   table, and build only the records that hold it. A value no other record
   holds needs no further read, so a check costs about the same at 400,000
   records as at 1,000 (see [Lookups on large projects](#lookups-on-large-projects-the-value-index)).
+  Holders are read a page at a time, 32 first, and their `with` values and
+  groups are compared in the data table before a record is built, so a value
+  that thousands of records of other sites hold is answered too.
   Where the index cannot answer, the check reads the field's rows of every
   record from the data table. Up to 2.3.0-rc.2 every *not used before* answer
   and every save exported those fields for every record, about 115 MB at
@@ -1085,7 +1114,18 @@ enforcement:
   character or as a letter and an accent, an en dash for a hyphen, full-width
   digits, or a zero-width space or byte-order mark left by a paste. Pair the
   field with `@UVALIDATE` or a format pattern when such characters must not be
-  saved at all.
+  saved at all. A line break in a Notes field is one line break whichever way it
+  was saved; up to 2.7.0 a text of two or more lines was never found.
+- **Double data entry.** In a project with REDCap's double data entry on, the
+  two entries `100--1` and `100--2` and the merged record `100` are one
+  participant: they are never duplicates of each other, on the page, in the
+  audit or in the scan, and `max` counts participants. Records of two
+  participants are compared as anywhere else. Up to 2.7.0 the second person to
+  enter a participant was told that every unique value was already recorded.
+- **Not on the record ID field.** REDCap never saves two records under one ID,
+  so the rule could find nothing there: the tag, or a settings row naming that
+  field, is a configuration error that says so. REDCap's own *Record-ID
+  already exists* message covers it.
 - **Surveys: opt-in, and never on an identifier.** Survey respondents are not
   logged in, so an "already used" answer tells anyone holding the survey link
   that a specific value is in the study — one value at a time. `{"surveys":true}`
@@ -1104,9 +1144,16 @@ enforcement:
   survey submissions are still covered by the post-save audit and the scan.
 - **Asked on change, not per keystroke.** The page asks when the value is
   entered or changed (the field loses focus, or a picked option), and once as
-  the form opens. Typing clears the previous answer. The answer is *not used
-  before* (green), *already recorded* (red, enforced per `blockSave`) or *could
-  not check* (amber, staff forms only).
+  the form opens. Typing clears the previous answer. The answer is *No other
+  record holds this value* (green, with the event or the Data Access Group the
+  rule looks in), *already recorded* (red, enforced per `blockSave`) or *could
+  not check* (amber, staff forms only). An answer of 30 seconds or more is asked
+  again when the person comes back to the field and leaves it, or types the
+  value again: the old answer stands until the new one lands, so a value that
+  another user has corrected meanwhile is free without opening the form again.
+  Up to 2.7.0 the green line read *Not used before*, also where another entry of
+  the same record held the value, and an answer stood until the form was opened
+  again.
 - **Save never asks the server.** Save goes by the answer the page has: an
   *already recorded* is enforced and a *not used before* lets the save through,
   however long the form has been open. Only a lookup already on its way (a
@@ -1124,13 +1171,17 @@ enforcement:
   stayed open passes at Save. The post-save audit re-checks the saved value
   against every other record and logs a collision (`type: unique`,
   `reason: duplicate-value`), and the next page the person opens says so (see
-  *Keeping data entry fast* under *How it works*). A failed check fails
+  *Keeping data entry fast* under *How it works*), when their rights let them
+  read the field and every field the rule compared. A failed check fails
   **open** with *could not check* and its reason, so a network error never
   traps a save. A lookup over the limit also answers *could not check*, and
   the save goes through. The limit counts only values
   the session has not asked about in the last ten minutes (120 a minute,
   shared with `@UVEXISTS`; system setting **Live lookups: new values a
-  minute**), so opening and saving forms does not use it up. A lookup of a
+  minute**), so opening and saving forms does not use it up. Values the open
+  record already holds are never counted, so opening many different records in
+  a minute does not use it up either. One value may be up to 65,535 bytes, what
+  a REDCap field holds; up to 2.7.0 the limit was 1,024 bytes. A lookup of a
   field of more than 50,000 saved values whose value index cannot answer
   also answers *could not check* at once, in place of reading every value,
   and the post-save audit logs the field as not checked, with the reason.
@@ -2868,7 +2919,7 @@ staff form:
   are answered (system setting **Live lookups: new values a minute**). Over
   that a lookup answers *could not check* and the save goes through.
 - **Quiet mode** (project setting). A field that passes shows no line: no green
-  "OK.", "ID verified" or "Not used before.". Problems, notices and what an
+  "OK.", "ID verified" or "No other record holds this value.". Problems, notices and what an
   `@UVEXISTS` lookup found show as before, and the same values are refused.
 - **Shared reference fields** (project setting). A rule that reads a field on
   another form (`@UVWINDOW={"from":"[icf_date]", ...}`) is checked live only
@@ -2981,8 +3032,15 @@ and a table made by the first lookup would be made inside a person's request.
 - **When the index cannot work** (its tables cannot be read, or the database
   refuses its lock), the cron's summary line says so and the module log gets
   one `uv-lookup-index-unavailable` row a day.
-- **Keys of several fields.** For `@UVUNIQUE` with `max` and `with`, or
-  with scope `dag` or `event`. A value can be kept as one key together with
+- **Checked once a day.** The cron compares each built entry with the data
+  table. An entry that names clearly fewer records than the table holds (its
+  keys were lost: a table emptied, a restore of part of the database) answers
+  no more and is built again in the same run; the summary line counts them.
+  Up to 2.7.0 such an entry went on answering that a saved value is free
+  until its 7 days were up.
+- **Keys of several fields.** For `@UVUNIQUE` with `with`, or
+  with scope `dag` or `event`, with `max` or without (up to 2.7.0 with `max`
+  only). A value can be kept as one key together with
   other fields of the same entry (an arm code at one site, say), and with the
   event or the Data Access Group, so a count reads the records of that stratum
   and no others. The entries keyed are the ones the Validation scan reads: an
@@ -3297,6 +3355,12 @@ php  tests/unique_scope_php.php      # @UVUNIQUE: "dag" scope with ungrouped rec
 php  tests/survey_shape_php.php      # survey page config: no condition text, snapshot names or reasons; only this page's configuration errors
 php  tests/choices_php.php           # @UVCHOICES parser and branches
 node tests/choices_dom_js.cjs        # @UVCHOICES filter on the page (dropdown, radio, checkbox, a hidden selection kept)
+node tests/rights_required_js.cjs   # @UVREQUIRED: style passes per click and save with 50 to 2,000 fields, nothing to pick, sliders, rich text
+php  tests/rights_required_php.php   # @UVREQUIRED for 20 kinds of person: page, save audit, scan, made-up requests
+php  tests/rights_required_config_php.php    # @UVREQUIRED: forms of the tag that work, and those refused with words that help
+php  tests/rights_required_settings_php.php  # @UVREQUIRED: the settings dialog against the tag, and beside every other tag
+php  tests/rights_required_events_php.php    # @UVREQUIRED with events, arms and repeating forms
+php  tests/rights_required_shared_php.php    # @UVREQUIRED: one tag on fields of two forms
 node tests/rights_choices_steps_js.cjs  # @UVCHOICES: lookups one change costs with 100, 200 and 500 filtered dropdowns
 php  tests/rights_choices_php.php    # @UVCHOICES for 20 kinds of person: what is offered, what the page gives away, audit, scan
 php  tests/rights_choices_findings_php.php  # @UVCHOICES: one block for each server-side finding of 2026-12-12

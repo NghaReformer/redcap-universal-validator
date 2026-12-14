@@ -47,6 +47,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** pid => field => branchingOf() answer, from a dictionary that was read. */
     private $branchingCache = [];
+    /** pid => field => hideTagsOf() answer, from a dictionary that was read. */
+    private $hideTagsCache = [];
 
     /** Per-request HMAC key cache: false = unresolved, null = unavailable. */
     private $hmacKey = false;
@@ -228,6 +230,12 @@ class UniversalValidator extends AbstractExternalModule
      * import, the API), never without a session to keep it in. The project
      * setting after-save-notice-off turns it off. The value itself is not
      * kept: the notice names the record the person saved and the field.
+     *
+     * Only to a person who may open the form of the field and of every field
+     * the finding tells about ('reads': what a lookup compared or searched).
+     * The live lookup answers nobody else (firstUnreadableField), and a note
+     * that did told the answer one save later (UNIQUE-2). The log entry of
+     * the finding stays, for the study team.
      */
     private function noteAfterSave($pid, $record, $instrument, array $finding)
     {
@@ -240,6 +248,8 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->currentUsername() === null) return;
             if (!function_exists('session_status') || session_status() !== PHP_SESSION_ACTIVE) return;
             if ($this->getProjectSetting('after-save-notice-off', $pid)) return;
+            $reads = (isset($finding['reads']) && is_array($finding['reads'])) ? $finding['reads'] : [];
+            if ($this->firstUnreadableField($pid, $this->currentUsername(), array_merge([(string) $finding['field']], $reads)) !== null) return;
             $key = self::afterSaveKey($pid);
             $notes = (isset($_SESSION[$key]) && is_array($_SESSION[$key])) ? $_SESSION[$key] : [];
             if (count($notes) >= self::AFTER_SAVE_MAX) return;
@@ -1293,6 +1303,8 @@ class UniversalValidator extends AbstractExternalModule
         $also  = (isset($rule['uniqueAlso']) && is_array($rule['uniqueAlso'])) ? $rule['uniqueAlso'] : [];
         $scope = isset($rule['uniqueScope']) ? $rule['uniqueScope'] : 'project';
         $max = isset($rule['uniqueMax']) ? (int) $rule['uniqueMax'] : 1;
+        // For the save audit: the other fields a finding tells about (noteAfterSave).
+        $reads = isset($meta['logMode']) ? ['reads' => array_merge($with, $also)] : [];
         foreach ($rule['fields'] as $field) {
             if (isset($dupes[$field])) continue;
             if ($onForm !== null && !isset($onForm[$field])) continue;
@@ -1303,7 +1315,7 @@ class UniversalValidator extends AbstractExternalModule
                     $out['unconfigurable'][]=['fields'=>[$field],'why'=>'Record uniqueness could not be resolved.'];
                 } elseif ($rule['uniqueRecordResults'][$field] === false) {
                     $out['invalid'][]=['field'=>$field,'value'=>$value,'algo'=>'unique','type'=>'unique']
-                        + ($max > 1 ? ['reason'=>'over-limit','max'=>$max] : ['reason'=>'duplicate-value']);
+                        + ($max > 1 ? ['reason'=>'over-limit','max'=>$max] : ['reason'=>'duplicate-value']) + $reads;
                 }
                 continue;
             }
@@ -1329,10 +1341,10 @@ class UniversalValidator extends AbstractExternalModule
                 if (!is_int($held)) {
                     // Said once for each place of the instrument (logUnconfigurable, PRF-9).
                     $out['unconfigurable'][] = ['fields' => [$field], 'why' => $held === 'skipped' ? $this->auditReadSkippedWhy()
-                        : 'the records sharing the value were not counted: ' . self::holderProblem($held, true)];
+                        : 'the records sharing the value were not counted: ' . $this->holderProblem($held, true)];
                 } elseif ($held >= $max) {
                     $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'unique', 'type' => 'unique',
-                                         'reason' => 'over-limit', 'max' => $max];
+                                         'reason' => 'over-limit', 'max' => $max] + $reads;
                 }
                 continue;
             }
@@ -1342,7 +1354,7 @@ class UniversalValidator extends AbstractExternalModule
                 $out['unconfigurable'][] = ['fields' => [$field],
                     'why' => $this->liveReadSkipped ? $this->auditReadSkippedWhy() : 'the saved values could not be read to compare with'];
             } elseif ($col !== null) {
-                $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'unique', 'type' => 'unique', 'reason' => 'duplicate-value'];
+                $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'unique', 'type' => 'unique', 'reason' => 'duplicate-value'] + $reads;
             }
         }
         return $out;
@@ -1394,7 +1406,8 @@ class UniversalValidator extends AbstractExternalModule
             if ($r['state'] === 'not-found') {
                 // "filtered": the value is saved, but no entry holding it meets "where".
                 $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'exists', 'type' => 'exists',
-                                     'reason' => !empty($r['filtered']) ? 'filtered' : 'not-found'];
+                                     'reason' => !empty($r['filtered']) ? 'filtered' : 'not-found']
+                    + (isset($meta['logMode']) ? ['reads' => self::existsReadFields($rule, $field)] : []);
             } elseif ($r['state'] !== 'found') {
                 $out['unconfigurable'][] = ['fields' => [$field],
                     'why' => 'the lookup in ' . self::existsSourceName($rule) . ' could not be completed (lookup-unavailable'
@@ -2037,7 +2050,7 @@ class UniversalValidator extends AbstractExternalModule
                     $t = $this->existsRecordFromTable($pid, $spec, $value, $read, $ids, $scope, $dag, $self, $prefer, $opts, $filtered,
                         $budgeted ? 'index' : 'any', $beyond);
                     if ($t !== null) return $t;
-                    if ($this->liveReadSkipped) return $unknown + ['why' => self::LIVE_READ_SKIPPED_WHY];
+                    if ($this->liveReadSkipped) return $unknown + ['why' => $this->liveReadSkippedWhy()];
                 }
                 // REDCap finds a record by its exact name only, so a value that
                 // differs from a record ID in letter case, or a number written
@@ -2097,7 +2110,7 @@ class UniversalValidator extends AbstractExternalModule
                 if ($t !== null) return $t;
                 // A signed-in person's live lookup of a field too large to
                 // read whole (wholeFieldRecords): the exports below cost more.
-                if ($this->liveReadSkipped) return $unknown + ['why' => self::LIVE_READ_SKIPPED_WHY];
+                if ($this->liveReadSkipped) return $unknown + ['why' => $this->liveReadSkippedWhy()];
             }
             // A caller under a read budget pays for every read past the lookup
             // index out of it, the narrowed one too (EXI-7): REDCap applies a
@@ -3156,6 +3169,8 @@ class UniversalValidator extends AbstractExternalModule
 
     /** Why a caller is refused when what they may do could not be read (LiveLookups::signedInCaller). */
     const RIGHTS_UNREAD_WHY = 'your rights to the forms this lookup reads could not be read just now';
+    /** ...and where the group of the record open could not be read (recordGroupRefusal). */
+    const RECORD_GROUP_UNREAD_WHY = 'the Data Access Group of this record could not be read just now';
 
     /**
      * What a live lookup answers staff when a "when" of the field's rule was
@@ -3518,16 +3533,11 @@ class UniversalValidator extends AbstractExternalModule
             $u = is_callable([$this, 'getUser']) ? $this->getUser() : null;
             if ($u && ScanPageView::isAdministrator($u)) {
                 $out = ['forms' => true, 'group' => null, 'groupTold' => true];
-            } elseif ($u && is_callable([$u, 'getRights'])) {
-                $r = $u->getRights($pid);
-                if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) {
-                    $exp = isset($r['expiration']) ? trim((string) $r['expiration']) : '';
-                    // REDCap ends access ON the expiration date.
-                    if ($exp === '' || $exp > date('Y-m-d')) {
-                        $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
-                        $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
-                    }
+            } elseif ($u) {
+                $r = ScanPageView::withFormLevels(ScanPageView::rightsRow($u, $pid));
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms']) && !ScanPageView::rightsExpired($r)) {
+                    $g = (isset($r['group_id']) && $r['group_id'] !== null && $r['group_id'] !== '') ? (int) $r['group_id'] : null;
+                    $out = ['forms' => $r['forms'], 'group' => $g, 'groupTold' => array_key_exists('group_id', $r)];
                 }
             }
         } catch (\Throwable $e) {
@@ -3550,18 +3560,21 @@ class UniversalValidator extends AbstractExternalModule
     private function groupOfPerson($pid, $user = null)
     {
         $r = $this->userRightsIn($pid);
-        if ($r !== null) return ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        $own = $r === null ? null : ['told' => $r['groupTold'], 'group' => $r['group'] === null ? null : (string) $r['group']];
+        if ($own !== null && $own['told']) return $own;
         $name = $this->currentUsername();
-        if ($name === null) $name = $user;
-        if ($name === null || $name === '' || $this->isOtherProject($pid)) return null;
+        // Somebody is viewed as and REDCap does not say who: $user is then no
+        // answer either, it can be the administrator looking.
+        if ($name === null && ScanPageView::viewedAs() === null) $name = $user;
+        if ($name === null || $name === '' || $this->isOtherProject($pid)) return $own;
         try {
-            if (!is_callable(['\REDCap', 'getUserRights'])) return null;
+            if (!is_callable(['\REDCap', 'getUserRights'])) return $own;
             $row = self::rightsRowOf(\REDCap::getUserRights((string) $name), $name);
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::groupOfPerson');
-            return null;
+            return $own;
         }
-        if ($row === null) return null;
+        if ($row === null) return $own;
         $g = (isset($row['group_id']) && is_scalar($row['group_id'])) ? (string) $row['group_id'] : '';
         return ['told' => array_key_exists('group_id', $row), 'group' => $g === '' ? null : $g];
     }
@@ -3933,15 +3946,16 @@ class UniversalValidator extends AbstractExternalModule
             if ($this->crossUnreadable($b, $rule, $rights['forms']) !== null) {
                 return 'you do not have access to every form this lookup reads in the other project';
             }
-            if ($rights['group'] !== null) {
-                $confine = $this->groupNameIn($b, $rights['group']);
+            // Rights that do not say which group are not those of a person in none.
+            if ($rights['group'] !== null || !$rights['groupTold']) {
+                $confine = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
                 if ($confine === null) return 'your Data Access Group in the other project could not be read';
             }
             return null;
         }
         if ($this->crossIdentifier($b, $rule) !== null) return 'a field searched is an Identifier in the other project';
-        if ($rights !== null && $rights['group'] !== null) {
-            $callerDag = $this->groupNameIn($b, $rights['group']);
+        if ($rights !== null && ($rights['group'] !== null || !$rights['groupTold'])) {
+            $callerDag = $rights['groupTold'] ? $this->groupNameIn($b, $rights['group']) : null;
             if ($callerDag === null) return 'your Data Access Group in the other project could not be read';
         }
         return null;
@@ -4198,6 +4212,10 @@ class UniversalValidator extends AbstractExternalModule
      * A field an action tag hides is not required either, as on the page
      * (hiddenByTag, REQ-2). $meta['page'] is the page the save came from,
      * 'form' or 'survey'; the scan and a save of another form pass none.
+     *
+     * Markup that shows nothing is a blank in a field with the rich text
+     * editor (@RICHTEXT): a space typed there is saved as "<p>&nbsp;</p>"
+     * (isBlankMarkup, REQUIRED-5).
      */
     private function findingsRequired(array $rule, $type, array $values, array $dupes, $onForm, $project_id, $record, $event_id, array $resolution, array $meta = [])
     {
@@ -4207,10 +4225,13 @@ class UniversalValidator extends AbstractExternalModule
             if ($onForm !== null && !isset($onForm[$field])) continue;
             $value = isset($values[$field]) ? $values[$field] : null;
             if (is_array($value)) continue; // non-scalar (checkbox map) — not a required target
-            if ($value !== null && !Logic::isBlank((string) $value)) continue;
-            if ($this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null)) continue;
+            if ($value !== null && !Logic::isBlank((string) $value)
+                && !(strpos((string) $value, '<') !== false && $this->isRichText($project_id, $field) && self::isBlankMarkup($value))) continue;
+            $hidden = $this->hiddenByTag($project_id, $field, isset($meta['page']) ? $meta['page'] : null, $values, $resolution);
+            if ($hidden === true) continue;
             $shown = $this->branchingShows($project_id, $field, $values, $resolution);
             if ($shown === false) continue;
+            if (is_string($hidden) && !is_string($shown)) $shown = $hidden;
             if (is_string($shown)) {
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => $shown];
                 continue;
@@ -4234,15 +4255,31 @@ class UniversalValidator extends AbstractExternalModule
      * field one of the two pages still shows is reported, because somebody
      * can fill it there. @HIDDEN-APP and @HIDDEN-PDF hide nothing on either
      * page. A tag name inside another tag's value is text (maskValues).
+     *
+     * A tag inside REDCap's @IF(...) hides the field only when the condition
+     * picks it, so the condition is read as branching logic is, with the saved
+     * values. Both of its branches used to count, and
+     * @IF([role]='2', @HIDDEN, '') took the field out of the audit and the
+     * scan for every role (REQUIRED-2).
+     *
+     * @return bool|string a sentence when the condition cannot be read and the
+     *         answer depends on it
      */
-    private function hiddenByTag($pid, $field, $page = null)
+    private function hiddenByTag($pid, $field, $page = null, array $values = [], array $resolution = [])
     {
-        $dd = $this->dataDictionary($pid);
-        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
-        if (stripos($ann, '@HIDDEN') === false) return false;
-        if (!preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($ann), $m)) return false;
-        $on = [];
-        foreach ($m[1] as $suffix) $on[strtoupper((string) $suffix)] = true;
+        $tree = $this->hideTagsOf($pid, $field);
+        if ($tree === null) return false;
+        $sure = [];      // the tags that apply
+        $maybe = [];     // those, and the tags of a branch that may apply
+        $why = null;
+        $this->collectHideTags($pid, $field, $tree, $values, $resolution, true, $sure, $maybe, $why);
+        $hidden = $this->tagsHide($pid, $field, $page, $sure);
+        return $why === null || $this->tagsHide($pid, $field, $page, $maybe) === $hidden ? $hidden : $why;
+    }
+
+    /** Whether the tags in $on ('' for @HIDDEN, '-FORM', '-SURVEY' => true) hide $field on $page. See hiddenByTag(). */
+    private function tagsHide($pid, $field, $page, array $on)
+    {
         if (isset($on[''])) return true;
         $form = isset($on['-FORM']);
         $survey = isset($on['-SURVEY']);
@@ -4250,8 +4287,96 @@ class UniversalValidator extends AbstractExternalModule
         if ($page === 'survey') return $survey;
         if ($form && $survey) return true;
         if (!$form) return false;
+        $dd = $this->dataDictionary($pid);
         $instrument = isset($dd[$field]['form_name']) ? (string) $dd[$field]['form_name'] : '';
         return $this->instrumentIsSurvey($pid, $instrument) === false;
+    }
+
+    /**
+     * The tags of $field's annotation that can hide it, or null when it has
+     * none: ['tags' => ['' | '-FORM' | '-SURVEY' => true], 'ifs' => a list of
+     * ['logic' => the condition as redcapLogic() gives it, 'yes' => tree,
+     * 'no' => tree]]. Read once per project and field.
+     */
+    private function hideTagsOf($pid, $field)
+    {
+        $pid = (int) $pid;
+        $field = (string) $field;
+        if (isset($this->hideTagsCache[$pid]) && array_key_exists($field, $this->hideTagsCache[$pid])) {
+            return $this->hideTagsCache[$pid][$field];
+        }
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        $out = stripos($ann, '@HIDDEN') === false ? null : self::hideTagTree($ann);
+        // Only a dictionary that was read is an answer worth keeping.
+        if ($dd) $this->hideTagsCache[$pid][$field] = $out;
+        return $out;
+    }
+
+    /** hideTagsOf() for one text: an annotation, or a branch of an @IF in it. */
+    private static function hideTagTree($text)
+    {
+        $parts = AnnotationRules::ifParts($text);
+        $out = ['tags' => [], 'ifs' => []];
+        preg_match_all('/@HIDDEN(-FORM|-SURVEY)?(?![\w-])/i', AnnotationRules::maskValues($parts['rest']), $m);
+        foreach ($m[1] as $suffix) $out['tags'][strtoupper((string) $suffix)] = true;
+        foreach ($parts['ifs'] as $if) {
+            if (stripos($if[1] . ' ' . $if[2], '@HIDDEN') === false) continue;
+            $out['ifs'][] = ['logic' => self::redcapLogic($if[0]), 'yes' => self::hideTagTree($if[1]), 'no' => self::hideTagTree($if[2])];
+        }
+        return $out;
+    }
+
+    /** Add the tags of $tree to $maybe, and those that apply for certain to $sure. $why says why an @IF could not be read. */
+    private function collectHideTags($pid, $field, array $tree, array $values, array $resolution, $certain, array &$sure, array &$maybe, &$why)
+    {
+        $maybe += $tree['tags'];
+        if ($certain) $sure += $tree['tags'];
+        foreach ($tree['ifs'] as $if) {
+            $holds = $this->redcapLogicHolds($pid, $if['logic'], 'the @IF condition of [' . $field . ']', $values, $resolution);
+            if (is_string($holds)) {
+                // a tag of both branches applies whatever the condition says
+                if ($why === null) $why = $holds;
+                $yes = $no = [];
+                $this->collectHideTags($pid, $field, $if['yes'], $values, $resolution, $certain, $yes, $maybe, $why);
+                $this->collectHideTags($pid, $field, $if['no'], $values, $resolution, $certain, $no, $maybe, $why);
+                $sure += array_intersect_key($yes, $no);
+                continue;
+            }
+            $this->collectHideTags($pid, $field, $if[$holds ? 'yes' : 'no'], $values, $resolution, $certain, $sure, $maybe, $why);
+        }
+    }
+
+    /** The conditions of every @IF in a hideTagsOf() tree, as redcapLogic() gives them. */
+    private static function hideTagLogic(array $tree)
+    {
+        $out = [];
+        foreach ($tree['ifs'] as $if) {
+            $out[] = $if['logic'];
+            foreach (array_merge(self::hideTagLogic($if['yes']), self::hideTagLogic($if['no'])) as $more) $out[] = $more;
+        }
+        return $out;
+    }
+
+    /** Whether $field has REDCap's rich text editor (@RICHTEXT). */
+    private function isRichText($pid, $field)
+    {
+        $dd = $this->dataDictionary($pid);
+        $ann = ($dd && isset($dd[$field]['field_annotation'])) ? (string) $dd[$field]['field_annotation'] : '';
+        return stripos($ann, '@RICHTEXT') !== false && preg_match('/@RICHTEXT(?![\w-])/i', AnnotationRules::maskValues($ann)) === 1;
+    }
+
+    /**
+     * Whether markup shows nothing: no text, no picture, film, sound, frame,
+     * table or rule. Twin of QRID_isBlankMarkup (js/engine.js).
+     */
+    private static function isBlankMarkup($html)
+    {
+        $html = (string) $html;
+        if (preg_match('/<(img|video|audio|iframe|object|embed|svg|table|hr|input)\b/i', $html)) return false;
+        $text = preg_replace(['/<!--[\s\S]*?-->/', '/<\/?[a-z][^>]*>/i'], '', $html);
+        if ($text === null) return false;
+        return Logic::isBlank((string) preg_replace('/&(nbsp|ensp|emsp|thinsp|zwnj|zwj|shy|#160|#xa0|#8203|#x200b|#65279|#xfeff);/i', ' ', $text));
     }
 
     /**
@@ -4283,15 +4408,23 @@ class UniversalValidator extends AbstractExternalModule
     private function branchingShows($project_id, $field, array $values, array $resolution)
     {
         $b = $this->branchingOf($project_id, $field);
-        if ($b === null) return true;
-        $name = '[' . $field . ']';
+        return $b === null ? true : $this->redcapLogicHolds($project_id, $b, 'the branching logic of [' . $field . ']', $values, $resolution);
+    }
+
+    /**
+     * branchingShows() for any condition REDCap evaluates itself: $b as
+     * redcapLogic() gives it, $name what the sentence calls it. The @IF
+     * condition of an action tag is read here too (hiddenByTag).
+     */
+    private function redcapLogicHolds($project_id, array $b, $name, array $values, array $resolution)
+    {
         if (!is_array($b['ast'])) {
-            return 'the branching logic of ' . $name . ' ' . $b['error']
+            return $name . ' ' . $b['error']
                  . ' The module cannot tell whether REDCap shows the field, so the requirement is not checked here.';
         }
         foreach (Logic::referencedFields($b['ast']) as $ref) {
             $state = isset($resolution[$ref[0]]) ? $resolution[$ref[0]] : 'ok';
-            if ($state !== 'ok') return 'the branching logic of ' . $name . ' ' . self::resolutionProblem($state, $ref[0]);
+            if ($state !== 'ok') return $name . ' ' . self::resolutionProblem($state, $ref[0]);
         }
         $numbers = $this->conditionNumbers($project_id);
         $first = null;
@@ -4299,7 +4432,7 @@ class UniversalValidator extends AbstractExternalModule
             $shown = Logic::evaluate($b['ast'], $values, $reading[0], $reading[1], $numbers);
             if ($first === null) { $first = $shown; continue; }
             if ($shown !== $first) {
-                return 'the branching logic of ' . $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
+                return $name . ' (' . $b['text'] . ') compares a blank value by order, or text that '
                      . 'differs only by letter case, and REDCap may read that differently from the module. The module cannot '
                      . 'tell whether REDCap shows the field, so the requirement is not checked here.';
             }
@@ -4332,16 +4465,19 @@ class UniversalValidator extends AbstractExternalModule
         }
         $dd = $this->dataDictionary($pid);
         $text = ($dd && isset($dd[$field]['branching_logic'])) ? trim((string) $dd[$field]['branching_logic']) : '';
-        $out = null;
-        if ($text !== '') {
-            $p = Logic::parse($text);
-            $out = empty($p['ok'])
-                ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
-                : ['text' => $text, 'ast' => $p['ast']];
-        }
+        $out = $text === '' ? null : self::redcapLogic($text);
         // Only a dictionary that was read is an answer worth keeping.
         if ($dd) $this->branchingCache[$pid][$field] = $out;
         return $out;
+    }
+
+    /** A condition REDCap evaluates itself, parsed in the condition dialect; the shape branchingOf() gives. */
+    private static function redcapLogic($text)
+    {
+        $p = Logic::parse($text);
+        return empty($p['ok'])
+            ? ['text' => $text, 'ast' => false, 'error' => isset($p['error']) ? (string) $p['error'] : 'cannot be read.']
+            : ['text' => $text, 'ast' => $p['ast']];
     }
 
     /**
@@ -4349,7 +4485,9 @@ class UniversalValidator extends AbstractExternalModule
      * for the audit's and the scan's read sets, and of both fields of a
      * @UVCONFIRM pair, whose "missing" judges a blank second entry as
      * @UVREQUIRED judges a blank (findingsConfirm). Other modes judge a
-     * value, and a hidden field has none once REDCap erased it.
+     * value, and a hidden field has none once REDCap erased it. The @IF
+     * conditions that decide whether a tag hides a required field are read
+     * with them (hiddenByTag).
      *
      * @return string[]
      */
@@ -4361,9 +4499,13 @@ class UniversalValidator extends AbstractExternalModule
         if ($mode === 'confirm' && ($of = self::confirmOfOf($r)) !== null) $fields[] = $of;
         $out = [];
         foreach ($fields as $f) {
-            $b = $this->branchingOf($pid, $f);
-            if ($b === null || !is_array($b['ast'])) continue;
-            foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            $logic = [$this->branchingOf($pid, $f)];
+            $tree = $mode === 'required' ? $this->hideTagsOf($pid, $f) : null;
+            if ($tree !== null) $logic = array_merge($logic, self::hideTagLogic($tree));
+            foreach ($logic as $b) {
+                if ($b === null || !is_array($b['ast'])) continue;
+                foreach (Logic::referencedFields($b['ast']) as $ref) $out[(string) $ref[0]] = true;
+            }
         }
         return array_keys($out);
     }
@@ -8603,6 +8745,51 @@ class UniversalValidator extends AbstractExternalModule
         return $rules;
     }
 
+    /**
+     * Whether the record of a data-entry page is one the signed-in person may
+     * open, as far as Data Access Groups go.
+     *
+     * REDCAP CALLS THE HOOK FOR A PAGE IT REFUSES. A person in a group who
+     * opens a record of another group, or of none, by its address gets
+     * "belongs to another Data Access Group" and no form, and the hook runs
+     * above it (seen live on REDCap 17.0.6). Whatever the rules read of the
+     * record on its other forms was in the source of that page. Nothing is
+     * sent now: there is no form for a rule to check.
+     *
+     * @throws \RuntimeException when the record's group cannot be read, so
+     *         the page says that its checks did not load (runPageHook) rather
+     *         than show values that may not be theirs, or no word at all
+     */
+    private function recordIsTheirs($pid, $record)
+    {
+        if ($record === null || $record === '') return true;
+        $group = $this->callerGroup($pid, null, null);
+        if ($group === null) return true;
+        if ($group === false) {
+            // Their group is not known. A project with no groups has no record
+            // of another one, and a record not saved yet has nothing to tell.
+            if ($this->projectHasNoGroups()) return true;
+            $rd = $this->recordDagOf($pid, trim((string) $record));
+            if (is_array($rd) && !$rd['found']) return true;
+            throw new \RuntimeException(self::RIGHTS_UNREAD_WHY);
+        }
+        $why = $this->recordGroupRefusal($pid, $record, $group);
+        if ($why === self::RECORD_GROUP_UNREAD_WHY) throw new \RuntimeException($why);
+        return $why === null;
+    }
+
+    /** Whether REDCap says that the project of this request has no Data Access Group. False when it does not say. */
+    private function projectHasNoGroups()
+    {
+        try {
+            $g = is_callable(['\REDCap', 'getGroupNames']) ? \REDCap::getGroupNames(true) : null;
+            return $g === [] || $g === false;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::projectHasNoGroups');
+            return false;
+        }
+    }
+
     /** Build the engine's config object from module settings. */
     private function buildClientConfig($pid = null, $context = 'form', $record = null, $instrument = null, $event_id = null, $repeat_instance = 1)
     {
@@ -8620,6 +8807,7 @@ class UniversalValidator extends AbstractExternalModule
         // Validation scan still cover every rule on every form.
         $designer = $context !== 'survey' && $this->currentUserDesigns();
         $rules = $this->rulesOnInstrument($rules, $pid, $instrument, $context === 'survey', $designer);
+        if ($rules && $context !== 'survey' && !$this->recordIsTheirs($pid, $record)) return ['rules' => []];
 
         $config = array_merge($this->defaults(), [
             'singleFields' => [],
@@ -9910,6 +10098,12 @@ class UniversalValidator extends AbstractExternalModule
      * framework-native User::getRights($pid) is tried FIRST and the static is
      * only a fallback, called with no arguments and filtered here by username.
      *
+     * On a real REDCap the framework's row holds the levels as text
+     * (ScanPageView::withFormLevels), so the static is what answers. The text
+     * is read where the static says nothing, as for another project.
+     *
+     * Rights that have expired open no form.
+     *
      * TRI-STATE, and every caller must handle all three:
      *   array  the per-instrument rights map
      *   true   EVERY instrument - a REDCap administrator, who has no rights row
@@ -9942,21 +10136,12 @@ class UniversalValidator extends AbstractExternalModule
         }
 
         // 1. Framework-native: an unambiguous, project-scoped signature.
+        $r = null;
         try {
             if (is_callable([$this, 'getUser'])) {
-                $u = $this->getUser();
-                if ($u && is_callable([$u, 'getRights'])) {
-                    $r = $u->getRights($pid);
-                    // Some framework builds key rights BY PROJECT ID. Read
-                    // through that shape, not past it: $r['forms'] on a pid-keyed
-                    // array is simply unset, which reads here as "rights could
-                    // not be established" - safe, but it silently disables the
-                    // feature on those builds. ScanPageView::scanScope() already
-                    // reads through it for group_id; this is the same shape, one
-                    // helper over.
-                    if (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) $r = $r[$pid];
-                    if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
-                }
+                $r = ScanPageView::rightsRow($this->getUser(), $pid);
+                if (ScanPageView::rightsExpired($r)) return [];
+                if (is_array($r) && isset($r['forms']) && is_array($r['forms'])) return $r['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
@@ -9967,15 +10152,18 @@ class UniversalValidator extends AbstractExternalModule
         //    the project of the REQUEST whatever $pid is, so it is not asked
         //    about any other project (rights elsewhere: userRightsIn()).
         try {
-            if ($this->isOtherProject($pid)) return null;
-            if (is_callable(['\REDCap', 'getUserRights'])) {
+            if (!$this->isOtherProject($pid) && is_callable(['\REDCap', 'getUserRights'])) {
                 $row = self::rightsRowOf(\REDCap::getUserRights(), $user);
+                if (ScanPageView::rightsExpired($row)) return [];
                 if (isset($row['forms']) && is_array($row['forms'])) return $row['forms'];
             }
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::userFormRights');
         }
-        return null;   // fail closed
+
+        // 3. The framework's own text, or null: fail closed.
+        $r = ScanPageView::withFormLevels($r);
+        return (is_array($r) && isset($r['forms']) && is_array($r['forms'])) ? $r['forms'] : null;
     }
 
     /**
@@ -9996,6 +10184,14 @@ class UniversalValidator extends AbstractExternalModule
      * respondent, cron, API). Tries the External Modules user object first and
      * falls back to REDCap's USERID constant; both are guarded because neither
      * exists in every context this module runs in.
+     *
+     * The framework has no user object for a name without a REDCap account,
+     * and an administrator can view the project as one: a name listed under
+     * User Rights before that person ever signed in. USERID is then the
+     * administrator, and the page was drawn and answered by the
+     * administrator's rights in place of the other person's (seen live on
+     * REDCap 17.0.6), so the name viewed as takes its place
+     * (ScanPageView::viewedAs).
      */
     private function currentUsername()
     {
@@ -10012,7 +10208,11 @@ class UniversalValidator extends AbstractExternalModule
         }
         if (defined('USERID')) {
             $name = constant('USERID');
-            if (is_string($name) && $name !== '') return $name;
+            if (is_string($name) && $name !== '') {
+                $as = ScanPageView::viewedAs();
+                if ($as === null) return $name;
+                return $as === '' ? null : $as;
+            }
         }
         return null;
     }
@@ -10979,6 +11179,11 @@ class UniversalValidator extends AbstractExternalModule
                     }
                 }
             }
+            // Not the record ID field, where no duplicate can be (UNIQUE-12).
+            if ($mode === 'unique' && empty($rule['uniqueAlso']) && !$errors) {
+                $p = self::uniqueRecordIdProblem($fields, $dd);
+                if ($p !== null) $errors[] = $p;
+            }
             // Composite-key fields: exist, scalar, and not one of the covered
             // fields (a self-composite is a tautology).
             if (isset($rule['uniqueWith']) && is_array($rule['uniqueWith']) && !$errors) {
@@ -11606,7 +11811,11 @@ class UniversalValidator extends AbstractExternalModule
     private function annotateUniqueDictionary(array $frag, $name, $types, $choices, $pid = null)
     {
         $errs = [];
-        if (isset($frag['uniqueWith'])) $errs = self::checkUniqueWith($frag['uniqueWith'], $name, $types, $this->dataDictionary($pid));
+        if (empty($frag['uniqueAlso'])) {
+            $p = self::uniqueRecordIdProblem([$name], $this->dataDictionary($pid));
+            if ($p !== null) $errs[] = $p;
+        }
+        if (!$errs && isset($frag['uniqueWith'])) $errs = self::checkUniqueWith($frag['uniqueWith'], $name, $types, $this->dataDictionary($pid));
         if (!$errs && isset($frag['uniqueWith']) && is_array($frag['uniqueWith']) && $frag['uniqueWith']) {
             $p = self::withPlacementProblem($frag['uniqueWith'], $name, $this->dataDictionary($pid), $pid ? $this->eventLayout($pid) : null);
             if ($p !== null) $errs[] = $p;
@@ -14446,6 +14655,23 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
+     * Why a unique rule with no "also" cannot sit on one of $fields, or null:
+     * the record ID field, the dictionary's first, as in checkUniqueWith.
+     * REDCap keeps no two records with one ID, so the rule could never find
+     * a duplicate, and its field said "not used before" for ever (UNIQUE-12).
+     * With "also" it looks the ID up in other fields, and can find one.
+     */
+    private static function uniqueRecordIdProblem(array $fields, $dd)
+    {
+        if (!is_array($dd) || !$dd) return null;
+        reset($dd);
+        $pk = (string) key($dd);
+        return in_array($pk, $fields, true)
+            ? '"' . $pk . '" is the record ID field: no two records share an ID, so the rule could never find a duplicate there. '
+                . 'Put it on another field, or add "also" to look the ID up in other fields.' : null;
+    }
+
+    /**
      * Dictionary checks for a unique rule's composite "with" fields: each must
      * exist, hold one scalar value, and not be the unique field itself.
      * Returns a list of error strings, [] when sound. Shared by the annotation
@@ -15142,6 +15368,37 @@ class UniversalValidator extends AbstractExternalModule
     /** System setting, not in config.json: the last project a lap not yet ended read, 0 between laps. */
     const LOOKUP_PREBUILD_CURSOR = 'lookup-prebuild-cursor';
 
+    /** Seconds between two looks for entries of the value index that lost their keys (LookupIndex::verify). */
+    const LOOKUP_VERIFY_EVERY = 86400;
+    /** System setting, not in config.json: when the last such look ended. */
+    const LOOKUP_VERIFY_AT = 'lookup-verify-at';
+    /** System setting, not in config.json: where a look not yet ended stopped, blank between looks. */
+    const LOOKUP_VERIFY_CURSOR = 'lookup-verify-cursor';
+
+    /**
+     * Once a day, the value index's built entries are compared with the data
+     * table (LookupIndex::verify), so one whose keys were lost is built again
+     * within a day (UNIQUE-15). A look that does not fit in one cron run goes
+     * on in the next. Never throws.
+     *
+     * @return int entries found without their keys in this run
+     */
+    private function lookupVerify($idx, $until)
+    {
+        try {
+            $after = (string) $this->getSystemSetting(self::LOOKUP_VERIFY_CURSOR);
+            if ($after === '' && time() - (int) $this->getSystemSetting(self::LOOKUP_VERIFY_AT) < self::LOOKUP_VERIFY_EVERY) return 0;
+            if (time() >= $until) return 0;
+            $r = $idx->verify($until, $after);
+            $this->setSystemSetting(self::LOOKUP_VERIFY_CURSOR, (string) $r['next']);
+            if ($r['next'] === null) $this->setSystemSetting(self::LOOKUP_VERIFY_AT, (string) time());
+            return (int) $r['lost'];
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::lookupVerify');
+            return 0;
+        }
+    }
+
     /**
      * Ask the value index for every entry the rules of each project the
      * module is on in will look in (lookupIndexWants, LookupIndex::want), so
@@ -15235,6 +15492,9 @@ class UniversalValidator extends AbstractExternalModule
             $idx = $this->lookupIndex();
             if ($idx === null) return 'the lookup index is turned off here; nothing to do';
             $pre = $this->lookupPrebuild($idx, $until);
+            // Before the builds, so a field found without its keys is built
+            // in this run.
+            $lost = $this->lookupVerify($idx, $until);
             $r = $idx->maintain($until);
             // A lookup that waits for the cron says so when none has run
             // (LookupIndex::CRON_GRACE). Written on every pass on purpose: it
@@ -15249,6 +15509,7 @@ class UniversalValidator extends AbstractExternalModule
             foreach ($why as $k => $n) $said[] = (int) $n . ' x ' . self::lookupIndexProblem($k);
             return sprintf('lookup index: %d field(s) built, %d dropped, %d waiting, %d left for the next run, %d project(s) brought up to date',
                 $r['built'], $r['dropped'], $r['waiting'], $r['left'], isset($r['synced']) ? $r['synced'] : 0)
+                . ($lost ? sprintf('; %d field(s) had lost their keys', $lost) : '')
                 . ($pre['projects'] ? sprintf('; %d project(s) read for the fields their rules look in (%d entries)', $pre['projects'], $pre['entries']) : '')
                 . ($said ? '; not done: ' . implode(', ', $said) : '');
         } catch (\Throwable $e) {
@@ -15361,11 +15622,11 @@ class UniversalValidator extends AbstractExternalModule
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',
         'repeatProbeCache', 'eventFormsCache', 'mappedFormsCache', 'formEventsCache', 'eventLayoutCache',
         'temporalPid', 'temporalBudget', 'arithBudget', 'temporalResolver', 'temporalUniqueIndex', 'temporalShapes',
-        'conditionNumbersCache', 'branchingCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
+        'conditionNumbersCache', 'branchingCache', 'hideTagsCache', 'choicesMemo', 'choiceFieldMemo', 'valueHistoryMemo', 'roleBookMemo',
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
-        'counterGroupMemo', 'counterUnitMemo',
+        'counterGroupMemo', 'counterUnitMemo', 'doubleEntryMemo', 'ownSaved',
     ];
 
     /**
@@ -15653,8 +15914,7 @@ class UniversalValidator extends AbstractExternalModule
     private function currentUserDesigns()
     {
         try {
-            $user = $this->getUser();
-            return $user && is_callable([$user, 'hasDesignRights']) && $user->hasDesignRights();
+            return ScanPageView::designs($this->getUser(), $this->getProjectId());
         } catch (\Throwable $e) {
             return false;
         }
@@ -15770,7 +16030,7 @@ class UniversalValidator extends AbstractExternalModule
             $tv = isset($target[$f]) ? $target[$f] : '';
             if ($tv === '') continue;                                       // don't constrain a blank component
             // unsafe to inline -> full scan; D: a line break before the end does not pass (UNQ-10)
-            if (!preg_match('/^[A-Za-z0-9 ._:\/-]+$/D', $tv)) return null;
+            if (strlen($tv) > self::FILTER_VALUE_MAX || !preg_match('/^[A-Za-z0-9 ._:\/-]+$/D', $tv)) return null;
             $slots = $f === $primary ? array_merge([$f], $also) : [$f];
             $any = [];
             foreach ($slots as $sf) $any[] = self::collisionClause($sf, $tv, $fold, isset($marks[$sf]) ? $marks[$sf] : null);
@@ -15778,6 +16038,9 @@ class UniversalValidator extends AbstractExternalModule
         }
         return $clauses ? implode(' and ', $clauses) : null;
     }
+
+    /** The longest value collisionFilterLogic writes into a filter, in bytes. */
+    const FILTER_VALUE_MAX = 1024;
 
     /** One collisionFilterLogic clause: field $f holds $tv, compared as the rule compares. */
     private static function collisionClause($f, $tv, $fold, $mark)
@@ -15832,9 +16095,28 @@ class UniversalValidator extends AbstractExternalModule
      * cannot answer for a field that large, the answer is false with
      * liveReadSkipped set: "could not check" live, "not checked" in the
      * audit, and the cron builds the index.
+     *
+     * COST (UNIQUE-8). The index is read a page at a time (indexPager) and
+     * the search stops at the first record that holds the value. A rule with
+     * "with", scope event or scope dag is looked up by one composite key, so
+     * the records that share the value alone are not read: at 400,000 records
+     * a site code 8,000 of them hold was 8,000 records exported for one
+     * answer, on each question and on each save.
+     *
+     * For a caller in a Data Access Group ($groupId) a record of their own
+     * group is preferred over one of another: it is the one they may be told
+     * about, and correct (UNIQUE-10). The search reads on for it, through
+     * COLLISION_PREFER_READS records at most.
+     *
+     * $leaveOut (record => true) names records to leave out besides
+     * $excludeRecord: the other entries of the same participant under double
+     * data entry on a page whose own record is not saved yet (entriesOf).
      */
-    private function findCollision($pid, $field, array $with, $scope, array $values, $excludeRecord, $event_id, $groupId = null, $narrow = false, $fold = true, ?callable $mayFullRead = null, array $also = [])
+    private function findCollision($pid, $field, array $with, $scope, array $values, $excludeRecord, $event_id, $groupId = null, $narrow = false, $fold = true, ?callable $mayFullRead = null, array $also = [], array $leaveOut = [])
     {
+        $skip = $this->entriesOf($pid, $excludeRecord) + $leaveOut;
+        // With no event to stay in, "event" reads the project.
+        if ($scope === 'event' && !$event_id) $scope = 'project';
         $need = array_merge([$field], $with);
         $also = array_values(array_diff(array_unique($also), $need));
         $marks = $this->lookupMarks($pid, array_merge($need, $also));
@@ -15869,7 +16151,8 @@ class UniversalValidator extends AbstractExternalModule
             'fields'        => array_merge($need, $also),
             'exportDataAccessGroups' => true,
         ];
-        if ($scope === 'event' && $event_id) $params['events'] = [$event_id];
+        $eventOnly = $scope === 'event' ? $event_id : null;
+        if ($eventOnly !== null) $params['events'] = [$eventOnly];
 
         // The records that hold the value, from the lookup index or the data
         // table (UNQ-7, PRF-2): getData then builds those records only, and a
@@ -15882,23 +16165,111 @@ class UniversalValidator extends AbstractExternalModule
         // not hand back is compared from its rows in the data table
         // (collisionBeyondReach), so a value another site holds is a
         // duplicate here too, and that record is named to nobody.
-        $fromTable = function ($via) use ($pid, $field, $need, $also, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $params, $scope, $event_id) {
-            $eventOnly = ($scope === 'event' && $event_id) ? $event_id : null;
-            $cand = $this->collisionCandidates($pid, $target[$field], array_merge([$field], $also), $marks, $fold,
-                                               $excludeRecord, $eventOnly, $via, $codes);
-            if ($cand === null) return [false];
-            if (!$cand) return [true, null];
-            $data = $this->dataWithGroups($params + ['records' => $cand], $scope === 'dag');
-            if (!is_array($data)) return [true, false];
-            $hit = self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also);
-            if ($hit !== null) return [true, $hit];
+        $slots = array_merge([$field], $also);
+        // Whom a record may be named to: a signed-in caller, in their group.
+        $prefer = ($mayFullRead === null && $groupId !== null && $groupId !== '') ? ScanPageView::dagNameOf($groupId) : null;
+        $settled = function ($hit) use ($prefer) { return $prefer === null || $hit['dag'] === $prefer; };
+        $ours = function ($f, $v) use ($groupId) { return trim((string) $v) === trim((string) $groupId); };
+        // The first of $recs that holds the value, one of group $prefer before
+        // any other; null when none does, false when they could not be read.
+        $confirm = function (array $recs) use ($pid, $need, $also, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $params, $scope, $eventOnly, $prefer) {
+            $data = $this->dataWithGroups($params + ['records' => $recs], $scope === 'dag');
+            if (!is_array($data)) return false;
+            $hit = self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $prefer);
+            if ($hit !== null) return $hit;
             $seen = [];
             foreach ($data as $rec => $node) {
                 if (is_array($node)) $seen[(string) $rec] = true;
             }
-            $unseen = array_values(array_filter($cand, function ($r) use ($seen) { return !isset($seen[$r]); }));
-            if (!$unseen) return [true, null];
-            return [true, $this->collisionBeyondReach($pid, $unseen, $need, $also, $target, $keys, $marks, $fold, $currentDag, $codes, $eventOnly)];
+            $unseen = array_values(array_filter($recs, function ($r) use ($seen) { return !isset($seen[$r]); }));
+            if (!$unseen) return null;
+            return $this->collisionBeyondReach($pid, $unseen, $need, $also, $target, $keys, $marks, $fold, $currentDag, $codes, $eventOnly);
+        };
+        // More than a few candidates are told apart by their rows of the "with" fields
+        // and of the group before any record is built (holderStratum). Where
+        // those rows cannot be read all of them stay: $confirm decides.
+        $stratum = function (array $recs) use ($pid, $with, $target, $marks, $fold, $scope, $currentDag, $eventOnly) {
+            if (count($recs) <= self::COLLISION_FEW || (!$with && $scope !== 'dag')) return $recs;
+            $dagId = ($currentDag === null || $currentDag === '') ? '' : $this->dagIdOf($currentDag);
+            $few = $dagId === null ? null : $this->holderStratum($pid, $recs, $with, $target, $marks, $fold, $scope, $dagId, $eventOnly);
+            return $few === null ? $recs : $few;
+        };
+        // $next() hands over records that may hold the value, a page at a
+        // time: a list, null after the last, false when it cannot go on.
+        // [true, answer], or [false] when $next could not go on and nothing
+        // was found.
+        $search = function (callable $next) use ($confirm, $settled, $ours, $pid) {
+            $best = null;
+            $looked = 0;
+            while (($recs = $next()) !== null) {
+                if ($recs === false) return $best === null ? [false] : [true, $best];
+                foreach (array_chunk($recs, self::COLLISION_PAGE_MAX) as $part) {
+                    // Once a holder is known, only one of the caller's own
+                    // group is better, so only that group's are still built.
+                    if ($best !== null) {
+                        $looked += count($part);
+                        $part = $looked > self::COLLISION_PREFER_READS ? null : $this->tableRecordsAmong($pid, ['__GROUPID__'], null, $part, $ours);
+                        if ($part === null) return [true, $best];
+                        if (!$part) continue;
+                    }
+                    $hit = $confirm($part);
+                    if ($hit === false) return [true, $best === null ? false : $best];
+                    if ($hit !== null && $settled($hit)) return [true, $hit];
+                    if ($best === null) $best = $hit;
+                }
+            }
+            return [true, $best];
+        };
+        $fromIndex = function () use ($pid, $field, $slots, $with, $scope, $target, $marks, $fold, $codes, $event_id, $currentDag, $eventOnly, $skip, $search, $stratum) {
+            $accept = self::candidateAccept($target[$field], $slots, $marks, $fold, $codes);
+            $dagId = ($currentDag === null || $currentDag === '') ? '' : $this->dagIdOf($currentDag);
+            // The composite entry first. Where it cannot answer yet (an
+            // upgrade, a dictionary change), the field's own entry may.
+            foreach ($with || $scope !== 'project' ? [true, false] : [false] as $composite) {
+                $page = $this->indexPager($pid, $field, $slots, $with, $scope, $target, $marks, $event_id, $dagId, $composite);
+                if ($page === null) continue;
+                $at = 0;
+                $n = 0;
+                $after = '';
+                $t = $search(function () use (&$at, &$n, &$after, $slots, $page, $composite, $pid, $eventOnly, $accept, $skip, $stratum) {
+                    if (!isset($slots[$at])) return null;
+                    // Each page four times the one before: the first finds
+                    // nearly every holder, and keys of changed values that
+                    // are still there by the thousand take few reads.
+                    if ($n >= self::COLLISION_PAGES) return false;
+                    $limit = min(self::COLLISION_NAMES_MAX, self::COLLISION_PAGE * (4 ** $n));
+                    $recs = $page($slots[$at], $after, $limit);
+                    if ($recs === null) return false;
+                    $hold = $recs ? $this->tableRecordsAmong($pid, [$slots[$at]], $eventOnly, $recs, $accept) : [];
+                    if ($hold === null) return false;
+                    if (count($recs) < $limit) {
+                        $at++;
+                        $n = 0;
+                        $after = '';
+                    } else {
+                        $n++;
+                        $after = (string) end($recs);
+                    }
+                    $hold = array_values(array_filter($hold, function ($r) use ($skip) { return !isset($skip[$r]); }));
+                    return $composite ? $hold : $stratum($hold);
+                });
+                if ($t[0]) return $t;
+            }
+            return [false];
+        };
+        $fromTable = function () use ($pid, $field, $slots, $target, $marks, $fold, $codes, $eventOnly, $skip, $search, $stratum) {
+            $cand = $this->collisionCandidates($pid, $target[$field], $slots, $marks, $fold, $skip, $eventOnly, 'table', $codes);
+            if ($cand === null) return [false];
+            $cand = $stratum($cand);
+            $at = 0;
+            $size = self::COLLISION_PAGE;
+            return $search(function () use (&$at, &$size, $cand) {
+                if ($at >= count($cand)) return null;
+                $chunk = array_slice($cand, $at, $size);
+                $at += $size;
+                $size = min(self::COLLISION_PAGE_MAX, $size * 4);
+                return $chunk;
+            });
         };
         // Where neither the table nor the index can be read, the exports
         // below are all there is, and for a user in a group they may hold
@@ -15914,18 +16285,16 @@ class UniversalValidator extends AbstractExternalModule
         // narrowed read below ran first, 600 filtered exports a minute for
         // anyone with the link, and it now runs only where the data table
         // cannot be read at all.
-        $t = $fromTable($mayFullRead === null ? 'any' : 'index');
+        $this->liveReadSkipped = false;
+        $t = $fromIndex();
+        if ($t[0]) return $t[1];
+        if ($mayFullRead !== null && !call_user_func($mayFullRead)) return false;
+        $t = $fromTable();
         if ($t[0]) return $t[1];
         // A field too large to read whole inside a request (wholeFieldRecords):
         // not settled, and the exports below, which cost more than the read
         // left out, are not made either.
         if ($this->liveReadSkipped) return false;
-        if ($mayFullRead !== null) {
-            if (!call_user_func($mayFullRead)) return false;
-            $t = $fromTable('table');
-            if ($t[0]) return $t[1];
-            if ($this->liveReadSkipped) return false;
-        }
 
         // Live-endpoint amplification guard (F4): the no-auth path would otherwise
         // export the WHOLE project on every call. Narrow the read to candidate
@@ -15948,7 +16317,7 @@ class UniversalValidator extends AbstractExternalModule
                 try {
                     $n = $this->dataWithGroups($params + ['filterLogic' => $fl], $scope === 'dag');
                     if (is_array($n)) {
-                        $hit = self::collisionIn($n, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also);
+                        $hit = self::collisionIn($n, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $prefer);
                         if ($hit !== null) return $hit;
                     }
                 } catch (\Throwable $e) {
@@ -15960,11 +16329,101 @@ class UniversalValidator extends AbstractExternalModule
         $shared = $this->sharedCollisionRead($params, $scope === 'dag');
         if ($shared !== null) {
             if ($shared === false) return false;
-            return $settle($this->collisionInShared($shared, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also));
+            return $settle($this->collisionInShared($shared, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also));
         }
         $data = $this->dataWithGroups($params, $scope === 'dag');
         if (!is_array($data)) return false;
-        return $settle(self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also));
+        return $settle(self::collisionIn($data, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $prefer));
+    }
+
+    /** Records the first index page of a duplicate search names (findCollision), and the most a later one does. */
+    const COLLISION_PAGE = 32;
+    const COLLISION_NAMES_MAX = 50000;
+    /** Index pages it reads of one field, about half a million records; past them the data table answers. */
+    const COLLISION_PAGES = 16;
+    /** The most records one getData builds for it. */
+    const COLLISION_PAGE_MAX = 500;
+    /** Candidates it builds without telling them apart by their "with" and group rows first. */
+    const COLLISION_FEW = 4;
+    /** Records looked through for a holder in the caller's own group, once one outside it is known. */
+    const COLLISION_PREFER_READS = 5000;
+
+    /**
+     * The lookup index for one @UVUNIQUE value, as function ($slot, $after,
+     * $limit): the records that may hold it in searched field $slot, in byte
+     * order, after $after, at most $limit, or null when the index cannot
+     * answer. $composite asks the entry keyed by the "with" values and the
+     * event or group too (LookupIndex::compositeCandidates), else the field's
+     * own. Null in place of the function when the index is off, or the
+     * composite entry cannot be described: the repeat setup cannot be read,
+     * or the group has no id here ($dagId null).
+     *
+     * @return callable|null
+     */
+    private function indexPager($pid, $field, array $slots, array $with, $scope, array $target, array $marks, $event_id, $dagId, $composite)
+    {
+        $idx = $this->lookupIndex();
+        if ($idx === null) return null;
+        if (!$composite) {
+            return function ($s, $after, $limit) use ($idx, $pid, $marks, $target, $field) {
+                return $idx->fieldCandidates($pid, $s, $marks[$s], $target[$field], $after, $limit);
+            };
+        }
+        if ($scope === 'dag' && $dagId === null) return null;
+        $rep = $this->compositeRepOf($pid, array_merge($slots, $with));
+        if ($rep === null) return null;
+        $wv = [];
+        foreach ($with as $w) $wv[$w] = $target[$w];
+        return function ($s, $after, $limit) use ($idx, $pid, $rep, $with, $wv, $scope, $marks, $target, $field, $event_id, $dagId) {
+            $parts = array_flip(array_merge([$s], $with));
+            return $idx->compositeCandidates($pid,
+                ['slot' => $s, 'with' => $with, 'scope' => $scope,
+                 'marks' => array_intersect_key($marks, $parts), 'rep' => array_intersect_key($rep, $parts)],
+                ['value' => $target[$field], 'with' => $wv, 'event' => (string) $event_id, 'dag' => $dagId],
+                $after, $limit);
+        };
+    }
+
+    /** @var array pid => bool: the project uses double data entry (doubleEntry) */
+    private $doubleEntryMemo = [];
+
+    /**
+     * Whether project $pid uses REDCap's double data entry, where two people
+     * enter each participant and a third merges the two: REDCap saves their
+     * entries as the records "100--1" and "100--2", and the merged one as
+     * "100". False when the project's setup cannot be read. Public for the
+     * Validation scan (Scan\ScanService).
+     */
+    public function doubleEntry($pid)
+    {
+        $pid = (int) $pid;
+        if (!isset($this->doubleEntryMemo[$pid])) {
+            $p = $this->projectObject($pid);
+            $this->doubleEntryMemo[$pid] = $p && isset($p->project) && is_array($p->project)
+                && !empty($p->project['double_data_entry']);
+        }
+        return $this->doubleEntryMemo[$pid];
+    }
+
+    /**
+     * The participant record $record of $pid stands for: the record itself,
+     * or under double data entry the name without its "--1" or "--2"
+     * (UNIQUE-4). @UVUNIQUE compares participants: the second person types
+     * the same number the first one did, and the merged record holds it too.
+     */
+    private function holderOf($pid, $record)
+    {
+        $r = (string) $record;
+        return $this->doubleEntry($pid) && preg_match('/^(.+)--[12]$/Ds', $r, $m) ? $m[1] : $r;
+    }
+
+    /** The records that stand for the same participant as $record (holderOf), as record => true; [] for none. */
+    private function entriesOf($pid, $record)
+    {
+        if ($record === null || $record === '') return [];
+        if (!$this->doubleEntry($pid)) return [(string) $record => true];
+        $h = $this->holderOf($pid, $record);
+        return [$h => true, $h . '--1' => true, $h . '--2' => true];
     }
 
     /**
@@ -15979,8 +16438,8 @@ class UniversalValidator extends AbstractExternalModule
     {
         if ($groupId !== null && $groupId !== '') return true;
         if ($this->currentUsername() === null) return false;
-        $rights = $this->userRightsIn($pid);
-        return $rights === null || $rights['group'] !== null;
+        $p = $this->groupOfPerson($pid);
+        return $p === null || !$p['told'] || $p['group'] !== null;
     }
 
     /**
@@ -16005,7 +16464,7 @@ class UniversalValidator extends AbstractExternalModule
         $nodes = $this->beyondReachNodes($pid, $records, $need, $also, $currentDag, $eventId);
         if ($nodes === false) return false;
         if (!$nodes) return null;
-        $hit = self::collisionIn($nodes, $target, $keys, $marks, $fold, $currentDag, null, $codes, $also);
+        $hit = self::collisionIn($nodes, $target, $keys, $marks, $fold, $currentDag, [], $codes, $also);
         return $hit === null ? null : $hit + ['beyond' => true];
     }
 
@@ -16141,8 +16600,11 @@ class UniversalValidator extends AbstractExternalModule
      * of each candidate's "with" and group rows, so more than
      * HOLDER_STRATUM_TIMES times unique-max-table-limit candidates answer
      * 'many' before it.
+     *
+     * Under double data entry the entries of one participant and their merged
+     * record count as one holder (holderOf); $leaveOut as for findCollision.
      */
-    private function countHolders($pid, $field, array $with, $scope, array $values, $excludeRecord, $event_id, $groupId, $max, $fold = true, ?callable $mayFullRead = null, array $also = [])
+    private function countHolders($pid, $field, array $with, $scope, array $values, $excludeRecord, $event_id, $groupId, $max, $fold = true, ?callable $mayFullRead = null, array $also = [], array $leaveOut = [])
     {
         $max = (int) $max;
         if ($max > $this->uniqueMaxLimit('unique-max-live-limit', self::UNIQUE_MAX_LIVE_LIMIT)) return 'limit';
@@ -16189,7 +16651,7 @@ class UniversalValidator extends AbstractExternalModule
             'exportDataAccessGroups' => true,
         ];
         if ($scope === 'event') $params['events'] = [$event_id];
-        $skip = ($excludeRecord === null || $excludeRecord === '') ? null : (string) $excludeRecord;
+        $skip = $this->entriesOf($pid, $excludeRecord) + $leaveOut;
         $eventId = $scope === 'event' ? $event_id : null;
         $held = [];
         $failed = false;
@@ -16201,7 +16663,7 @@ class UniversalValidator extends AbstractExternalModule
         $confirm = function (array $recs) use (&$held, &$failed, $pid, $params, $need, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also, $eventId) {
             $ask = [];
             foreach ($recs as $r) {
-                if ($r !== $skip && !isset($held[$r])) $ask[] = $r;
+                if (!isset($skip[$r]) && !isset($held[$this->holderOf($pid, $r)])) $ask[] = $r;
             }
             if (!$ask) return null;
             $data = $this->dataWithGroups($params + ['records' => $ask], $currentDag !== null);
@@ -16211,7 +16673,7 @@ class UniversalValidator extends AbstractExternalModule
                 if (!is_array($node)) continue;
                 $seen[(string) $rec] = true;
                 if (self::collisionIn([$rec => $node], $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also) !== null) {
-                    $held[(string) $rec] = true;
+                    $held[$this->holderOf($pid, $rec)] = true;
                 }
             }
             $unseen = [];
@@ -16226,7 +16688,7 @@ class UniversalValidator extends AbstractExternalModule
             }
             foreach ($nodes as $rec => $node) {
                 if (self::collisionIn([$rec => $node], $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also) !== null) {
-                    $held[(string) $rec] = true;
+                    $held[$this->holderOf($pid, $rec)] = true;
                 }
             }
             return null;
@@ -16237,21 +16699,8 @@ class UniversalValidator extends AbstractExternalModule
             return $failed ? 'unread' : $n;
         };
 
-        $idx = $this->lookupIndex();
-        $composite = $with || $scope !== 'project';
-        $rep = ($idx !== null && $composite) ? $this->compositeRepOf($pid, array_merge($slots, $with)) : null;
-        if ($idx !== null && (!$composite || $rep !== null)) {
-            $wv = [];
-            foreach ($with as $w) $wv[$w] = $target[$w];
-            $page = function ($s, $after, $limit) use ($idx, $pid, $composite, $rep, $with, $wv, $scope, $marks, $target, $field, $event_id, $dagId) {
-                if (!$composite) return $idx->fieldCandidates($pid, $s, $marks[$s], $target[$field], $after, $limit);
-                $parts = array_flip(array_merge([$s], $with));
-                return $idx->compositeCandidates($pid,
-                    ['slot' => $s, 'with' => $with, 'scope' => $scope,
-                     'marks' => array_intersect_key($marks, $parts), 'rep' => array_intersect_key($rep, $parts)],
-                    ['value' => $target[$field], 'with' => $wv, 'event' => (string) $event_id, 'dag' => $dagId],
-                    $after, $limit);
-            };
+        $page = $this->indexPager($pid, $field, $slots, $with, $scope, $target, $marks, $event_id, $dagId, $with || $scope !== 'project');
+        if ($page !== null) {
             // A page goes to getData only through the data table's rows of
             // the field (tableRecordsAmong, one read a page, as indexedRecords
             // filters findCollision's candidates): a stale key, a Missing Data
@@ -16269,7 +16718,7 @@ class UniversalValidator extends AbstractExternalModule
                     if ($want <= 0) return $max;
                     // Past each field's first page, the pages share HOLDER_PAGES.
                     if ($n > 0 && ++$more > self::HOLDER_PAGES) { $answered = false; break 2; }
-                    $limit = $want + self::HOLDER_PAGE_SLACK + ($skip === null ? 0 : 1);
+                    $limit = $want + self::HOLDER_PAGE_SLACK + count($skip);
                     $recs = $page($s, $after, $limit);
                     if ($recs === null) { $answered = false; break 2; }
                     $hold = $recs ? $this->tableRecordsAmong($pid, [$s], $eventId, $recs, $accept) : [];
@@ -16370,7 +16819,7 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /** What a countHolders() word means, for the person checking, or in the save audit's log ($audit). */
-    private static function holderProblem($why, $audit = false)
+    private function holderProblem($why, $audit = false)
     {
         switch ($why) {
             case 'limit': return $audit
@@ -16378,7 +16827,7 @@ class UniversalValidator extends AbstractExternalModule
                 : 'this limit is higher than the module counts while you type; the Validation scan checks it';
             case 'many':  return 'the saved values could not be counted here; the Validation scan checks them';
             case 'budget': return 'too many checks in the last minute';
-            case 'skipped': return self::LIVE_READ_SKIPPED_WHY;
+            case 'skipped': return $this->liveReadSkippedWhy();
             default:      return 'the saved values could not be counted just now';
         }
     }
@@ -16479,7 +16928,7 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
-     * The records other than $excludeRecord with a row of $fields whose value
+     * The records other than $skip (record => true) with a row of $fields whose value
      * has the lookup key of $value under that field's number mark, and is
      * not one of the Missing Data Codes $codes (a value with the key of a
      * code under letter case, since $value itself is never a code); or null
@@ -16490,15 +16939,14 @@ class UniversalValidator extends AbstractExternalModule
      * field in the data table (Scan\FieldValues); 'index' the index alone;
      * 'table' the data table alone. Both answer the same records.
      */
-    private function collisionCandidates($pid, $value, array $fields, array $marks, $fold, $excludeRecord, $eventId, $via = 'any', array $codes = [])
+    private function collisionCandidates($pid, $value, array $fields, array $marks, $fold, array $skip, $eventId, $via = 'any', array $codes = [])
     {
         $accept = self::candidateAccept($value, $fields, $marks, $fold, $codes);
         $this->liveReadSkipped = false;
         $recs = $via === 'table' ? null : $this->indexedRecords($pid, $fields, $marks, $value, $eventId, $accept);
         if ($recs === null && $via !== 'index') $recs = $this->wholeFieldRecords($pid, $fields, $eventId, $accept);
-        if ($recs === null || $excludeRecord === null || $excludeRecord === '') return $recs;
-        $skip = (string) $excludeRecord;
-        return array_values(array_filter($recs, function ($r) use ($skip) { return $r !== $skip; }));
+        if ($recs === null || !$skip) return $recs;
+        return array_values(array_filter($recs, function ($r) use ($skip) { return !isset($skip[$r]); }));
     }
 
     /**
@@ -16662,10 +17110,10 @@ class UniversalValidator extends AbstractExternalModule
      * number mark, 'defs' => composite definitions]. Made as the lookups
      * make them, from the same rules (getRules) and the same marks
      * (lookupMarks):
-     * - @UVUNIQUE: the field and its "also" fields, each under its own mark
-     *   (findCollision, collisionCandidates, and countHolders for a "max"
-     *   rule); for a "max" rule keyed with other fields, its event or its
-     *   group, one composite entry per searched field (countHolders);
+     * - @UVUNIQUE: the field and its "also" fields, each under its own mark;
+     *   for a rule keyed with other fields, its event or its group, one
+     *   composite entry per searched field in their place (findCollision,
+     *   countHolders, indexPager);
      * - @UVEXISTS: the field it looks in, or the record ID field, in this
      *   project, or in the project it names when that project answers it
      *   (existsSpec, crossLookup, crossGate).
@@ -16694,7 +17142,7 @@ class UniversalValidator extends AbstractExternalModule
                     $alsoAll = (isset($v['uniqueAlso']) && is_array($v['uniqueAlso'])) ? $v['uniqueAlso'] : [];
                     $scope = isset($v['uniqueScope']) ? $v['uniqueScope'] : (isset($r['uniqueScope']) ? $r['uniqueScope'] : 'project');
                     $max = isset($v['uniqueMax']) ? (int) $v['uniqueMax'] : (isset($r['uniqueMax']) ? (int) $r['uniqueMax'] : 1);
-                    $composite = $max > 1 && ($with || $scope !== 'project');
+                    $composite = $with || $scope !== 'project';
                     // Past the live limit a "max" lookup answers before any read.
                     if ($max > 1 && $max > $this->uniqueMaxLimit('unique-max-live-limit', self::UNIQUE_MAX_LIVE_LIMIT)) continue;
                     foreach ($fields as $field) {
@@ -16781,12 +17229,32 @@ class UniversalValidator extends AbstractExternalModule
      * field is checked by the scan only.
      */
     const LIVE_WHOLE_READ_ROWS = 50000;
+    /**
+     * The longest value a live lookup takes, in bytes: what REDCap can save
+     * in a field. It was 1,024, and a request with one longer text in it was
+     * refused whole, so half a page in a Notes field that a "when" reads
+     * switched the check of another field off (UNIQUE-6).
+     */
+    const LOOKUP_VALUE_MAX = 65535;
+    /** The most bytes the "cond" part of a lookup may hold: up to 40 values, where a lookup has 8. */
+    const LOOKUP_COND_MAX = 524288;
+    /** What the page says of a value past those. */
+    const TOO_LONG_WHY = 'the text is too long to look up';
+
     /** What such a lookup tells the person. */
     const LIVE_READ_SKIPPED_WHY = 'the lookup for this field is still being prepared';
+    /** The same with the index turned off, where nothing is being prepared (UNIQUE-16). */
+    const LIVE_READ_OFF_WHY = 'this field holds too many values to search while you type; the Validation scan checks it';
     /** What the save audit logs for a field it left unchecked for that reason; why the index did not answer follows. */
     const AUDIT_READ_SKIPPED_WHY = 'the field holds more saved values than a save may read, and its value index could not answer';
     /** @var bool the last lookup left a whole-field read out (wholeFieldRecords) */
     private $liveReadSkipped = false;
+
+    /** What a live lookup that left a whole-field read out tells the person. */
+    private function liveReadSkippedWhy()
+    {
+        return $this->lookupIndex() === null ? self::LIVE_READ_OFF_WHY : self::LIVE_READ_SKIPPED_WHY;
+    }
 
     /** AUDIT_READ_SKIPPED_WHY with the index's reason (LookupIndex::lastProblem). */
     private function auditReadSkippedWhy()
@@ -16854,7 +17322,7 @@ class UniversalValidator extends AbstractExternalModule
      * the records that hold the value's key, and collisionIn compares only
      * those, so no per-record context is built for the others.
      */
-    private function collisionInShared($ek, array $target, array $keys, array $marks, $fold, $currentDag, $excludeRecord, array $codes = [], array $also = [])
+    private function collisionInShared($ek, array $target, array $keys, array $marks, $fold, $currentDag, array $skip, array $codes = [], array $also = [])
     {
         reset($target);
         $primary = key($target);
@@ -16876,7 +17344,7 @@ class UniversalValidator extends AbstractExternalModule
         ksort($hits);
         $subset = [];
         foreach (array_keys($hits) as $o) $subset[$records[$o][0]] = $records[$o][1];
-        return self::collisionIn($subset, $target, $keys, $marks, $fold, $currentDag, $excludeRecord, $codes, $also);
+        return self::collisionIn($subset, $target, $keys, $marks, $fold, $currentDag, $skip, $codes, $also);
     }
 
     /**
@@ -16949,10 +17417,14 @@ class UniversalValidator extends AbstractExternalModule
      * the primary field and then in each of $also, keyed with that field's
      * own number mark; the composite components must match in the same
      * merged context either way. $currentDag is the group to stay in ('' for
-     * records in no group), or null when the scope is not "dag".
+     * records in no group), or null when the scope is not "dag". $skip names
+     * the records left out (record => true). With $prefer, a group's name,
+     * the first record of that group is taken before an earlier one of any
+     * other (UNIQUE-10).
      */
-    private static function collisionIn(array $data, array $target, array $keys, array $marks, $fold, $currentDag, $excludeRecord, array $codes = [], array $also = [])
+    private static function collisionIn(array $data, array $target, array $keys, array $marks, $fold, $currentDag, array $skip, array $codes = [], array $also = [], $prefer = null)
     {
+        $other = null;
         reset($target);
         $primary = key($target);
         $slots = [$primary => $keys[$primary]];
@@ -16961,10 +17433,10 @@ class UniversalValidator extends AbstractExternalModule
         }
 
         foreach ($data as $rec => $node) {
-            if ($excludeRecord !== null && $excludeRecord !== '' && (string) $rec === (string) $excludeRecord) continue;
-            if (!is_array($node)) continue;
+            if (isset($skip[$rec]) || !is_array($node)) continue;
             $dag = self::dagOfRecordNode($node);
             if ($currentDag !== null && (string) $dag !== $currentDag) continue;
+            if ($other !== null && $dag !== $prefer) continue;
             // Compare against MERGED contexts (base event row + each repeat
             // instance), not raw rows, so a composite spanning an event field and a
             // repeat-instrument field is detected — the same view the scan uses (H-03).
@@ -16984,12 +17456,15 @@ class UniversalValidator extends AbstractExternalModule
                     $rv = (isset($row[$f]) && !is_array($row[$f])) ? Logic::lookupTrim($row[$f]) : '';
                     if ($rv === '' || ($codes && self::isMissingCode($rv, $codes))) continue;
                     if ($rv === $target[$primary] || Logic::lookupKey($rv, $fold, isset($marks[$f]) ? $marks[$f] : null) === $key) {
-                        return ['record' => (string) $rec, 'dag' => $dag, 'field' => (string) $f];
+                        $hit = ['record' => (string) $rec, 'dag' => $dag, 'field' => (string) $f];
+                        if ($prefer === null || $dag === $prefer) return $hit;
+                        $other = $hit;
+                        continue 3;
                     }
                 }
             }
         }
-        return null;
+        return $other;
     }
 
     /** Every data row of one record node: plain event rows + repeat instances. */

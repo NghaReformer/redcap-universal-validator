@@ -233,7 +233,7 @@ namespace ExternalModules {
             $r = ['design' => ($this->design ? '1' : '0'), 'group_id' => $this->groupId,
                   'data_export_tool' => $this->export];
             if ($this->forms !== null) $r['forms'] = $this->forms;
-            return $r;
+            return \raw_rights($r);
         }
     }
     /**
@@ -292,14 +292,14 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getUsername() { return 'nested'; }
         public function getRights($pid = null) {
-            return [$this->pid => ['group_id' => $this->groupId, 'data_export_tool' => '1',
-                                   'forms' => $this->forms]];
+            return \raw_rights([$this->pid => ['group_id' => $this->groupId, 'data_export_tool' => '1',
+                                   'forms' => $this->forms]]);
         }
     }
     /** A user whose getRights() answers with something unusable. */
     class JunkRightsUser {
         public function hasDesignRights() { return true; }
-        public function getRights($pid = null) { return 'not-an-array'; }
+        public function getRights($pid = null) { return \raw_rights('not-an-array'); }
     }
     /** A user with design rights and no getRights() at all. */
     class NoRightsMethodUser {
@@ -323,6 +323,7 @@ namespace INSPIRE\UniversalValidator {
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = []; public static $dictionary = [];
         public static $groupNames = [];        // group_id => unique DAG name

@@ -1338,6 +1338,9 @@ answered: the requirement is met.
 @UVREQUIRED="[consent]='1'"
 ```
 
+With nothing after the `=` the tag is refused, so a condition that was deleted never
+leaves a field that is always required. Write the tag alone for that.
+
 The bare value **is** the `when` condition. The requirement turns on and off live as
 the referenced fields change — pick the consent option and the notice appears
 immediately, including a save block if configured.
@@ -1425,9 +1428,15 @@ anything else, such as another action tag or a note, is not read.
 - **A read-only field is still reported.** The page never holds the save for it, but the
   audit logs its blank and the scan lists it. Leave `@UVREQUIRED` off a read-only field
   that is meant to stay empty.
+- **A field with nothing to pick never holds the save.** An SQL field whose query found no
+  row, or a list whose every choice is disabled (as when `@MAXCHOICE` has used them up),
+  shows the notice and the save goes through. The audit still logs the blank.
 - **A field REDCap hides is not required.** While branching logic or `@HIDDEN` hides the
   row there is no notice and the save goes through. The audit and the scan skip a blank
-  field while its branching logic is false.
+  field while its branching logic is false. `@HIDDEN` inside REDCap's `@IF(...)` counts only
+  when the condition picks it.
+- **In a Notes field with `@RICHTEXT`**, text that shows nothing (a space, an empty line) is a
+  blank, although the editor saves markup for it.
 - **A survey response is judged once it is complete.** On a survey page, Previous Page
   and Save & Return Later are not held by a blank required field, and the audit judges
   `@UVREQUIRED` on a survey save only once the instrument is Complete. The scan still
@@ -1629,13 +1638,25 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   values compare by code. `@UVEXISTS` compares the same way, so the two tags agree when
   one field carries both. Values that only look alike stay different: `SP–1` with an
   en dash is not `SP-1`, and neither is `SP-1` after a zero-width space from a paste.
+  A line break in a Notes field is one line break however it was saved.
+- **Double data entry.** With REDCap's double data entry on, `100--1`, `100--2` and the
+  merged `100` are one participant: no duplicates of each other, and one holder for
+  `max`. In any other project those names are three records.
+- **Not on the record ID field.** REDCap never saves two records under one ID, so the
+  tag there is a configuration error.
+- **What the page says.** "No other record holds this value.", with "in this event" or
+  "of the same Data Access Group" when the scope says so, and "combination" in place of
+  "value" when the rule has `with`. A respondent reads "Not used before.".
 - **Save never asks the server.** Save goes by the answer the page has,
-  however old: "already recorded" blocks as the rule says, "not used before" lets
+  however old: "already recorded" blocks as the rule says, a free value lets
   the save through. A value typed just before Save is asked as Save re-judges
   the field; the save then waits with no dialog, for at most 1.5 seconds by
   default (system setting *Live lookups: how long a save waits*), and goes on
-  by itself when the answer lands or the time is up. To ask again
-  about a value, change it or reload the form.
+  by itself when the answer lands or the time is up.
+- **An old answer is asked again.** Leaving the field again, or typing the value again,
+  asks once more when the answer is 30 seconds old or older. The old line stands until
+  the new answer lands, so a value another user has corrected meanwhile turns free
+  without opening the form again.
 - **Missing Data Codes are never duplicates in the tagged field or an `also` field.**
   Ten records marked `UNK` share no value, and `unk` typed in one record is no duplicate
   of a saved `UNK`. In a `with` field a code is compared like any other value: two
@@ -1652,7 +1673,10 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   once, in place of a read of every value, and the post-save audit logs the field as not
   checked, with the reason. The Validation scan still checks it. The cron builds the
   index of every field a rule looks in before anyone types there, so this happens only
-  in the minutes after a field is added or its index is reset.
+  in the minutes after a field is added or its index is reset. Where an administrator
+  has turned the index off, the reason says that the field holds too many values to search
+  while typing. Once a day the cron compares each index with the data table and builds
+  again one that lost its keys.
 - **Data Access Groups.** Under `project` and `event` scope a value is a duplicate
   whichever group holds it. A user in a group is told *already recorded* for a value
   another group holds, with no record named, and the post-save audit logs the duplicate.
@@ -1661,7 +1685,8 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   re-checks the saved value against every other record and logs a collision
   (`type: unique`, `reason: duplicate-value`). The next page the person opens says so
   once, naming the record and the field (project setting **Notice after a save** turns
-  this off).
+  this off). Only a person whose rights let them read the field, and every field the rule
+  compared, gets that note.
 - **Transport failures fail open.** A network error never traps a save: the field says
   "could not check" and the save goes through. Surveys never show "could not check":
   there a failed check shows nothing and lets the save through, and the audit is the
@@ -1669,8 +1694,11 @@ value and is refused when 40 do. `{max}` in the message shows the number.
 - **The limit counts new values.** 120 values a minute that the session has not asked
   about in the last ten minutes, shared with `@UVEXISTS` (system setting **Live
   lookups: new values a minute**). A value the session asked about in the last ten
-  minutes is answered without counting (the newest 400 values are kept). Over the
-  limit a lookup answers "could not check".
+  minutes is answered without counting (the newest 400 values are kept). What the open
+  record already holds is never counted, so going through many saved records does not
+  use the limit up. Over the limit a lookup answers "could not check".
+- **Long texts.** A value may be up to 65,535 bytes, what a REDCap field holds. A longer
+  one answers "could not check (the text is too long to look up)".
 - **One request as the form opens.** The lookups of a form's `@UVUNIQUE` and
   `@UVEXISTS` fields go out together when it opens, at most 40 to a request, and each
   field asks alone after that.
@@ -8363,7 +8391,8 @@ every tag.
 | `@UVEXISTS` `match` pairs | 5 |
 | `@UVEXISTS` `return` pairs | 10 |
 | `@UVEXISTS` `where` fields | 10 |
-| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes do not count (Control Center setting) |
+| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes, and values the open record holds, do not count (Control Center setting) |
+| One value in a `@UVUNIQUE` or `@UVEXISTS` lookup | 65,535 bytes |
 | `@UVUNIQUE` and `@UVEXISTS` checks on surveys | 30 a minute per browser session; per project 600 a minute without a session, 6,000 with one; 300 a minute per address |
 | Whole-field reads for survey lookups | 60 a minute per project |
 | Saved values of a field a live lookup reads from the data table, while the value index is not built (more: "could not check") | 50,000 |
@@ -8579,7 +8608,7 @@ With *Enable arithmetic in conditions* on in the project settings:
 
 ---
 
-*Documents Universal REDCap Validation Toolkit 2.7.3. Every tag on this page is parsed by
+*Documents Universal REDCap Validation Toolkit 2.7.6. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see

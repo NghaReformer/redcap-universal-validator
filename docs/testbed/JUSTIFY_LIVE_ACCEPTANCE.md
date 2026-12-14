@@ -259,9 +259,9 @@ C1 to C4 change the page only, and each puts the reason back.
 
 | # | Action | Expect |
 |---|---|---|
-| F1 | XE-1. "Participant code" = UJ-1 and leave | `✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.`, "✓ Not used before." and the reason note naming “Why the code is right”. Held: "• Participant code (or give a reason in “Why the code is right”)" |
+| F1 | XE-1. "Participant code" = UJ-1 and leave | `✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.`, "✓ No other record holds this value." and the reason note naming “Why the code is right”. Held: "• Participant code (or give a reason in “Why the code is right”)" |
 | F1b | "Why the code is right" = Code from the paper form. Save | The reason note goes; the format note stays. The record saves. New entry for `uj_code`, with type `single`, reason `format`, `justified_by` `uj_code_why` |
-| F2 | "Participant code" = UJ-001 and leave. Save | "✓ ID format OK. (This project's IDs carry no check character, so typos that keep the format cannot be detected.)" and "✓ Not used before."; no reason note. The record saves and writes no entry, since `uj_code` is no longer a finding; F1b's entry stays in the log |
+| F2 | "Participant code" = UJ-001 and leave. Save | "✓ ID format OK. (This project's IDs carry no check character, so typos that keep the format cannot be detected.)" and "✓ No other record holds this value."; no reason note. The record saves and writes no entry, since `uj_code` is no longer a finding; F1b's entry stays in the log |
 | F3 | Open XE-2 at `visit_1_arm_1`. "Why it is blank" = Not done. "Participant code" = UJ-001 and leave. Save | "✗ This value is already recorded (record XE-1)." and no reason note. Held, one line, "• Participant code", offering no reason |
 | F3b | "Why the code is right" = Code from the paper form. Save | Still held, the same line, and still no reason note |
 | F3c | Clear "Participant code" and its reason. Save | XE-2 saves, with one entry, `uvalidate-justified` for XE-2's `uj_req` |
