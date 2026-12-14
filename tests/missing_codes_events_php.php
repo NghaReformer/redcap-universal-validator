@@ -122,6 +122,12 @@ foreach ([
 ] as list($name, $assert, $refs, $v, $is)) ra_check("$name", 'P1', 'audit', $is, $say(['assert' => $assert], $refs, 'date_ymd', '2026-05-05', $v, 'event'));
 ra_check('a typed date marked with a code on this page', 'P1', 'audit', $holds, $say(['assert' => '{a}<={d}'], $date, 'date_ymd', 'UNK', '2026-05-01', 'event'));
 ra_check('elapsed time to a date marked with a code on this page', 'P1', 'audit', $holds, $say(['assert' => '{e}>=1'], $days, 'date_ymd', 'UNK', '2026-05-05', 'event'));
+// a code typed into a date on the page is a date not entered: the page says what it says of a blank one
+foreach (['UNK', ''] as $typed) {
+    $p = ra_page($world(['assert' => '{a}<={d}'], $date, 'date_ymd', $typed, '2026-05-01', 'event'), 'visit', '1', 'form', 352);
+    $msg = ra_text(ra_dom($p['cfg'], [['h', 'z'], ['x', ''], ['y', $typed]], [], true)[0]['fields']['h']['msg']);
+    ra_check('a typed date, ' . ($typed === '' ? 'blank' : 'a code') . ' on this page: the rule holds', 'P1', 'page', '✓ OK.', $msg);
+}
 // a project without codes compares the text, as it always did
 $codes('');
 ra_check('control, a project without codes: UNK is a text, and no number is at most a text', 'P1', 'audit', $broken, $say(['assert' => '[y]<=[enrol_arm_1][x]'], null, 'integer', '5', 'UNK', 'event'));

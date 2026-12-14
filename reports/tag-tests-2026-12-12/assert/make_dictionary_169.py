@@ -28,9 +28,12 @@ f('probe', M, 'Any text: compares GUESS (form Other) with SECRET (form Secret)',
 PAIR = A(assert_='[v_f]>=[e_f]', message='V is before E.').replace('assert_', 'assert')
 f('e_f', M, 'E: one tag on two forms', val='date_ymd', ann=PAIR)
 f('ml', M, 'Message in two languages: at least A', val='integer', ann=A(assert_='[ml]>=[a]', message={'default': 'Below A.', 'fr': 'Plus petit que A.'}).replace('assert_', 'assert'))
+f('fixed', M, 'Any text: ARM (form Secret) must be 2', ann=A(assert_="[arm]='2'", message='Not for this person.', blockSave='hard').replace('assert_', 'assert'))
+f('req', M, 'Needed when ARM (form Secret) is 2', ann='@UVREQUIRED=' + json.dumps({'when': "[arm]='2'", 'message': 'Needed in arm 2.', 'blockSave': 'hard'}))
 f('html', M, 'Message with markup: never true', ann=A(assert_="[html]='never'", message='<img src=x onerror=window.uvHit=1> <b>bold</b> & "quotes" [a] {x}').replace('assert_', 'assert'))
 f('guess', 't_other', 'Guess', val='integer')
 f('v_f', 't_other', 'V: one tag on two forms', val='date_ymd', ann=PAIR)
+f('arm', 't_secret', 'Arm', 'radio', '1, Placebo | 2, Treatment')
 f('low', 't_secret', 'Low', val='integer')
 f('secret', 't_secret', 'Secret', val='integer')
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dictionary_169.csv'), 'w', newline='', encoding='utf-8') as out:

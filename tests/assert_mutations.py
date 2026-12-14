@@ -35,7 +35,6 @@ ORACLE = 'tests/rights_assert_oracle_php.php'
 FINDINGS = 'tests/rights_assert_findings_php.php'
 HIDDEN = 'tests/hidden_answers_php.php'
 CODES = 'tests/missing_codes_events_php.php'
-VALIDATE = 'tests/rights_validate_php.php'
 EVENTS = 'tests/temporal_integration_php.php'
 TOLD = "$of = isset($disclosable[$f]) ? '' : (isset($answerable[$f]) ? (string) $answerable[$f] : null);"
 REFUSE = 'if ($of === null || ($told !== null && $of !== $told)) {'
@@ -55,7 +54,7 @@ MUTATIONS = [
     ('survey: an answer on another page of it may not be told about', UV, ANSWERABLE,
      "if ($form !== '' && isset($shared[$f])) $out[$f] = $form;", HIDDEN),
     ('survey: a shared field may not be told about', UV, ANSWERABLE, "if ($form !== '' && $form === $instrument) $out[$f] = $form;", HIDDEN),
-    ('survey: whoever is signed in there reads as on a form', UV, "if ($context !== 'form') return function () { return false; };", '', VALIDATE),
+    ('survey: whoever is signed in there reads as on a form', UV, "if ($context !== 'form') return function () { return false; };", '', HIDDEN),
     ('form: a shared field is not read for everybody', UV, "return isset($shared[$field]) || self::mayReadForm(", 'return self::mayReadForm(', HIDDEN),
     ('the note after a save tells the answer', UV,
      "if ($conditions && count(array_filter($conditions, $this->fieldReader($pid, 'form'))) < count($conditions)) return;", '', HIDDEN),

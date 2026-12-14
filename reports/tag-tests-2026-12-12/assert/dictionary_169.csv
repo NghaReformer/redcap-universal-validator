@@ -17,8 +17,11 @@ m_low,t_main,,text,"At least LOW, which is on the form Secret",,,integer,,,,,,,,
 probe,t_main,,text,Any text: compares GUESS (form Other) with SECRET (form Secret),,,,,,,,,,,,,"@UVASSERT={""assert"": ""[guess]>=[secret]"", ""message"": ""Guess is below.""}"
 e_f,t_main,,text,E: one tag on two forms,,,date_ymd,,,,,,,,,,"@UVASSERT={""assert"": ""[v_f]>=[e_f]"", ""message"": ""V is before E.""}"
 ml,t_main,,text,Message in two languages: at least A,,,integer,,,,,,,,,,"@UVASSERT={""assert"": ""[ml]>=[a]"", ""message"": {""default"": ""Below A."", ""fr"": ""Plus petit que A.""}}"
+fixed,t_main,,text,Any text: ARM (form Secret) must be 2,,,,,,,,,,,,,"@UVASSERT={""assert"": ""[arm]='2'"", ""message"": ""Not for this person."", ""blockSave"": ""hard""}"
+req,t_main,,text,Needed when ARM (form Secret) is 2,,,,,,,,,,,,,"@UVREQUIRED={""when"": ""[arm]='2'"", ""message"": ""Needed in arm 2."", ""blockSave"": ""hard""}"
 html,t_main,,text,Message with markup: never true,,,,,,,,,,,,,"@UVASSERT={""assert"": ""[html]='never'"", ""message"": ""<img src=x onerror=window.uvHit=1> <b>bold</b> & \""quotes\"" [a] {x}""}"
 guess,t_other,,text,Guess,,,integer,,,,,,,,,,
 v_f,t_other,,text,V: one tag on two forms,,,date_ymd,,,,,,,,,,"@UVASSERT={""assert"": ""[v_f]>=[e_f]"", ""message"": ""V is before E.""}"
+arm,t_secret,,radio,Arm,"1, Placebo | 2, Treatment",,,,,,,,,,,,
 low,t_secret,,text,Low,,,integer,,,,,,,,,,
 secret,t_secret,,text,Secret,,,integer,,,,,,,,,,

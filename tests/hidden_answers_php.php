@@ -102,6 +102,7 @@ foreach ([false, true] as $event) {
         $who = ['clerk who may not open the form' => ['P11', 'clerk', $barred, 'form', $set, false], 'clerk who may' => ['P5', 'clerk', $full, 'form', $set, true],
             'clerk who may not, field shared' => ['P11', 'clerk', $barred, 'form', $set + SHARED, true],
             'respondent' => ['P16', null, null, 'survey', $set, false]];
+        if ($event) $who['respondent in a browser where an administrator is signed in'] = ['P16', 'admin', null, 'survey', $set, false];
         if ($how !== 'beside a field of this form') $who['respondent, field shared'] = ['P16', null, null, 'survey', $set + SHARED, true];
         $audit = [];
         list($dict, $rows) = $project($tag, $when, '1', $two, $event);
