@@ -205,6 +205,22 @@ foreach (["[arm]<>'1'" => 'a fixed value', '[arm]<>[k]' => 'a field of this form
         ra_check("\"assert\" with $how, $person: " . ($shows ? 'the page follows the saved answer' : 'one page whatever the field holds'), $P, $ctx === 'form' ? 'page' : 'survey', $shows, count(array_unique($seen)) > 1);
     }
 }
+// ---- a date or number the rule counts from, in another event: sent where the person may read it or the project shares it, never to a survey ----
+$events(true);
+foreach (['WINDOW' => ['date_ymd', ['from' => '[enrol_arm_1][far]', 'window' => [0, 7]], '2026-03-01', '2026-05-01'], 'DELTA' => ['integer', ['vs' => '[enrol_arm_1][far]', 'max' => 5], '4317', '99']] as $tag => list($val, $opts, $secret, $value)) {
+    $dict = ra_dict(['far' => ['hidden', '', $val], 'h' => ['visit', $T($tag, $opts), $val]]);
+    $rows = ['1' => [351 => ['record_id' => '1', 'far' => $secret, 'hidden_complete' => '2'], 352 => ['record_id' => '1', 'h' => $value, 'visit_complete' => '2']]];
+    $on = ['enable-event-instance-refs' => true]; $far = ['shared-reference-fields' => 'far'];
+    foreach (['clerk who may open the form' => ['P5', 'clerk', $full, 'form', $on, true], 'clerk who may not' => ['P11', 'clerk', $barred, 'form', $on, false], 'clerk who may not, field shared' => ['P11', 'clerk', $barred, 'form', $on + $far, true],
+              'respondent' => ['P16', null, null, 'survey', $on, false], 'respondent, field shared' => ['P16', null, null, 'survey', $on + $far, false]] as $person => list($P, $user, $rights, $ctx, $settings, $sent)) {
+        $p = ra_page(ra_mod($dict, $rows, $user, $rights, $settings), 'visit', '1', $ctx, 352);
+        ra_check("@UV$tag counted from another event, $person: the saved value is " . ($sent ? 'in the page' : 'not in the page'), $P, $ctx === 'form' ? 'page' : 'survey', $sent, strpos($p['html'], '"' . $secret . '"') !== false);
+        list($bad) = ra_save(ra_mod($dict, $rows, $user, $rights, $settings), 'visit', '1', 352, 1, $ctx === 'survey' ? 'hash' : null);
+        ra_check("@UV$tag counted from another event, $person: the audit finds the value outside", $P, 'audit', ['h'], ra_fields($bad));
+    }
+}
+$events(false);
+
 // a person whose note is kept from them may still open the form of the field: the log names the finding
 list($dict, $rows) = $project('UNIQUE', "[arm]='1'", '1');
 $_SESSION = [];

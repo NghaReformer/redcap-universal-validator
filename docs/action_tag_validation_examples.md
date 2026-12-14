@@ -5261,8 +5261,8 @@ blocks, and a calc field never blocks.
   Staff see that the change is checked when the record is saved. To check it
   live for every user, name the `vs` field in the project setting **Shared
   reference fields**: each data-entry form of the record may then read it,
-  whatever the person's form rights. Surveys never do, and a `vs` written
-  with an event or instance still follows form rights.
+  whatever the person's form rights, also in another event or instance. A
+  survey page is never sent it.
 - **Typing.** A note waits while the person is still typing in a field the
   rule reads (the field itself, its `vs` or a field of its `when`), and comes
   when they leave it. The save judges every field first either way.
