@@ -2,7 +2,7 @@
 
 The test ran on tag a3209a7 (2.6.2) with PHP 8.3, Node 24 and a stub REDCap, and on 2026-12-14 on the live test project.
 It found 1 High, 3 Medium, 3 Low and 1 Info (`findings.md`). The fixes are on the local branch `fix/assert-findings`, which
-holds 2.7.6 (integrate/2.7.6). The branch is not merged into `main`, pushed or released, and no fix has run on a live
+holds 2.7.6 (integrate/2.7.6 at be1950d). The branch is not merged into `main`, pushed or released, and no fix has run on a live
 server.
 
 ## What changes for projects that exist today
@@ -102,8 +102,8 @@ administrator and as the test account (edit on the main form, read only on the s
 
 | Check | Result |
 |---|---|
-| All 134 PHP suites on PHP 8.3 and all 84 JavaScript suites, one at a time | pass. The first run found two suites that held the former answer for a barred form. They hold the new one now and were run again |
-| The same PHP suites on PHP 7.4 | 133 pass. `form_rights_php.php` starts other suites by a command that Windows refuses on 7.4. The 50 suites it starts pass by themselves |
+| All 135 PHP suites on PHP 8.3 and all 84 JavaScript suites, one at a time, on the tree with be1950d | pass. An earlier run found two suites that held the former answer for a barred form. They hold the new one now |
+| The PHP suites on PHP 7.4, before be1950d | 133 of 134 pass. `form_rights_php.php` starts other suites by a command that Windows refuses on 7.4. The 50 suites it starts pass by themselves. After be1950d nine suites ran again on 7.4, with the new `return_in_loop_php.php` and the suites of the changed loops, and pass |
 | `hidden_answers_php.php`: every tag with a `when`, staff and respondents, one event and several, page source, lookup answers, notes after the save, audit | 4,380 checks pass. On 2.6.2, 801 of them fail |
 | `rights_assert_oracle_php.php`: a search for a hidden value from the answers alone | nothing to read in 22 ways. 2.6.2 gives the value away in 20 |
 | `missing_codes_events_php.php` | 77 checks pass. On 2.6.2, 67 fail |
