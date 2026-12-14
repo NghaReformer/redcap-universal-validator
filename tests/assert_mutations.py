@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Mutations the tests of @UVASSERT's answers must kill, applied only to a copy.
+"""Mutations the tests of what an answer tells must kill, applied only to a copy.
 
-A comparison of a field a person may not read with a field of another form or entry
-that they may know or change gives them no answer, on the page and over events: the
-answer let them work the hidden value out, one saved guess after another (ASSERT-1:
-Logic::fold's $controlled, UniversalValidator::knownFields, TemporalRules::compile's
-$mixed). A save checks only the rules with a field on the saved form and those that
-read one (ASSERT-5). Each mutation breaks one of these, and the named suite must then
+Whether a rule on a field holds says what the field holds, so a person who may not read
+the field gets no answer from the page, the live lookups or the note after a save
+(ASSERT-2: Logic::fold, UniversalValidator::fieldReader and answerableFields,
+TemporalRules::compile's $barred). Where an answer may be told, on a survey, a second
+field the person may know or change would let them work the first one out, one saved guess
+after another (ASSERT-1). A save checks only the rules with a field on the saved form and
+those that read one (ASSERT-5). A Missing Data Code in another event gives no answer to
+< > <= >= (ASSERT-6). Each mutation breaks one of these, and the named suite must then
 fail. A mutation it survives is a hole in the tests. The anchors are exact text and
 must occur once.
 
@@ -25,43 +27,62 @@ NODE = os.environ.get('NODE_BIN', 'node')
 TIMEOUT = 600
 LOGIC = 'php/Logic.php'
 UV = 'UniversalValidator.php'
+LL = 'php/LiveLookups.php'
 TEMPORAL = 'php/TemporalRules.php'
 INTEGRATION = 'php/TemporalIntegration.php'
+ENGINE = 'js/engine.js'
 ORACLE = 'tests/rights_assert_oracle_php.php'
 FINDINGS = 'tests/rights_assert_findings_php.php'
-PAIR = "if (!isset($controlled[$g]) || $controlled[$g] === ($controlled[$f] ?? null)) continue;"
-MIXES = 'if($other!==$entry&&$known)$mixed=true;'
-KNOWN = '!$hidden||$anyone===true||isset($anyone[(string)$form])'
+HIDDEN = 'tests/hidden_answers_php.php'
+CODES = 'tests/missing_codes_events_php.php'
+VALIDATE = 'tests/rights_validate_php.php'
+EVENTS = 'tests/temporal_integration_php.php'
+TOLD = "$of = isset($disclosable[$f]) ? '' : (isset($answerable[$f]) ? (string) $answerable[$f] : null);"
+REFUSE = 'if ($of === null || ($told !== null && $of !== $told)) {'
+ANSWERABLE = "if ($form !== '' && ($form === $instrument || isset($shared[$f]))) $out[$f] = $form;"
+MIXES = 'if($live||count($read)>1)$barred=true;'
+ORDERED = 'isset(Logic::ORDERED_OPS[$ast[1]])'
+PAGE_ORDERED = 'var ordered=QRID_WHEN_ORDERED[ast[1]]===true;'
 
 # (name, file, original, replacement, suite)
 MUTATIONS = [
-    ('page: two other forms compared from the saved values', LOGIC, 'if ($controlled && $live === 0) {', 'if (false) {', ORACLE),
-    ('page: two fields of one other form give no answer', LOGIC, PAIR, 'if (!isset($controlled[$g]) || $f === $g) continue;', ORACLE),
+    ('page: the answer about a form the person may not open is told', LOGIC, TOLD, "$of = '';", HIDDEN),
+    ('page: a field nobody may be told about counts as one that may', LOGIC, REFUSE, 'if ($told !== null && $of !== $told) {', HIDDEN),
+    ('survey: fields of two other forms compared from the saved values', LOGIC, REFUSE, 'if ($of === null) {', ORACLE),
     ('page: the rule is not marked as left to the save', LOGIC,
-     "$controlled[$g] === ($controlled[$f] ?? null)) continue;\n                            $frozen = true;",
-     "$controlled[$g] === ($controlled[$f] ?? null)) continue;", ORACLE),
-    ('page: on a survey nobody may know another field', UV, "$rights = $context === 'form' ? $this->userFormRights($pid) : null;",
-     "$rights = $context === 'form' ? $this->userFormRights($pid) : true;", ORACLE),
-    ('rights that cannot be read count as no knowledge', UV, 'if ($rights === null) return true;', 'if ($rights === null) return [];', ORACLE),
-    ('page: a form the rights do not name counts as hidden', UV, "isset($disclosable[$f]) || self::formsNotNamed($rights, [$form])",
-     "isset($disclosable[$f]) || $rights === null", ORACLE),
-    ('page: a field the person may read is not known to them', UV, "isset($disclosable[$f]) || self::formsNotNamed($rights, [$form])", 'self::formsNotNamed($rights, [$form])', ORACLE),
-    ('events: entries compared from the saved values', TEMPORAL, MIXES, ';', ORACLE),
-    ('events: on a survey the other entry counts as hidden', TEMPORAL, KNOWN, '!$hidden||isset($anyone[(string)$form])', ORACLE),
-    ('events: a form the rights do not name counts as hidden', TEMPORAL, KNOWN, '!$hidden||$anyone===true', ORACLE),
-    ('events: one entry against a fixed value gives no answer on a survey', TEMPORAL, MIXES, 'if($known)$mixed=true;', ORACLE),
-    ('events: the answer is sent all the same', TEMPORAL, "if($live||$mixed)$problems=['unauthorized'];", "if($live)$problems=['unauthorized'];", ORACLE),
+     REFUSE + "\n                        $frozen = true;", REFUSE, HIDDEN),
+    ('survey: every other form may be told about', UV, ANSWERABLE, "if ($form !== '') $out[$f] = $form;", HIDDEN),
+    ('survey: an answer on another page of it may not be told about', UV, ANSWERABLE,
+     "if ($form !== '' && isset($shared[$f])) $out[$f] = $form;", HIDDEN),
+    ('survey: a shared field may not be told about', UV, ANSWERABLE, "if ($form !== '' && $form === $instrument) $out[$f] = $form;", HIDDEN),
+    ('survey: whoever is signed in there reads as on a form', UV, "if ($context !== 'form') return function () { return false; };", '', VALIDATE),
+    ('form: a shared field is not read for everybody', UV, "return isset($shared[$field]) || self::mayReadForm(", 'return self::mayReadForm(', HIDDEN),
+    ('the note after a save tells the answer', UV,
+     "if ($conditions && count(array_filter($conditions, $this->fieldReader($pid, 'form'))) < count($conditions)) return;", '', HIDDEN),
+    ('the log names a shared field as one that keeps the rule silent', UV,
+     "$read = array_filter($read, function ($f) use ($shared) { return !isset($shared[$f]); });", '', HIDDEN),
+    ('the live lookup answers from a branch of an event the person may not read', LL,
+     '$mayRead=$this->fieldReader($pid,$context);', '$mayRead=function(){return true;};', HIDDEN),
+    ('events: the answer about a form the person may not open is told', TEMPORAL, 'if(!isset($answerable[$field]))$barred=true;', '', HIDDEN),
+    ('events: one the page may be told about is refused all the same', TEMPORAL, 'if(!isset($answerable[$field]))$barred=true;', '$barred=true;', EVENTS),
+    ('events: the survey is told of no field', INTEGRATION, "'answerable'=>$this->answerableFields($pid,$context,array_values($named),$instrument)", "'answerable'=>[]", EVENTS),
+    ('events: two entries compared from the saved values', TEMPORAL, MIXES, 'if($live)$barred=true;', ORACLE),
+    ('events: a typed value compared with a hidden one', TEMPORAL, MIXES, 'if(count($read)>1)$barred=true;', ORACLE),
+    ('events: the answer is sent all the same', TEMPORAL, "if($barred)$problems=['unauthorized'];", '', HIDDEN),
     ('events: an event reference is not counted as read', TEMPORAL,
-     "{$form=$shape->field($op[1])['form']??null;$reads($form,array_slice($op,3),$protected($form));}", '{}', ORACLE),
-    ('events: a named reference is not counted as read', TEMPORAL, "$reads($form,array_diff_key($b,['field'=>1,'code'=>1]),$protected($form));", ';', ORACLE),
-    ('events: the field a match looks for is not counted as read', TEMPORAL, '$reads($mf,[],$protected($mf));', '', ORACLE),
-    ('events: the start of an elapsed time is not counted as read', TEMPORAL, "$reads($ff,array_slice($p['ast'][2],3),$protected($ff));", ';', ORACLE),
-    ('events: what one comparison read counts for the next', TEMPORAL, "$read=[];try{return Logic::mapOperands($ast,$operand);}",
-     'try{return Logic::mapOperands($ast,$operand);}', ORACLE),
-    ('events: a survey is treated as a person with rights', INTEGRATION, "'anyone'=>self::formsNotNamed($rights,array_keys(array_column($dd,null,'form_name')))", "'anyone'=>[]", ORACLE),
+     "if($r['state']!=='ok'||empty($r['self']))$reads($op[1],array_slice($op,3));", '', ORACLE),
+    ('events: a named reference is not counted as read', TEMPORAL, "$reads($b['field'],array_diff_key($b,['field'=>1,'code'=>1]));", '', ORACLE),
+    ('events: the fields a match looks at may be hidden ones', TEMPORAL, "foreach(array_merge([$b['field']],array_keys($b['match']??[])) as $bf)", "foreach([$b['field']] as $bf)", ORACLE),
+    ('events: the start of an elapsed time is not counted as read', TEMPORAL, "if($fr['state']!=='ok'||empty($fr['self']))$reads($ff,array_slice($p['ast'][2],3));", '', ORACLE),
+    ('events: what one comparison read counts for the next', TEMPORAL, '$live=$denied=false;$read=[];', '$live=$denied=false;', ORACLE),
     ('audit: a rule with no field on the saved form is checked', UV, "$onForm)) continue;\n                // 'page': where", "$onForm)) {}\n                // 'page': where", FINDINGS),
+    ('codes: one saved in another event is compared as text', TEMPORAL, ORDERED, 'false', CODES),
+    ('codes: "=" and "<>" no longer read one', TEMPORAL, ORDERED, 'true', CODES),
+    ('codes: a set read one way is reused for the other', TEMPORAL, ",$ordered?'ordered':'');", ",'');", CODES),
+    ('codes, page: a live one is compared as text', ENGINE, PAGE_ORDERED, 'var ordered=false;', CODES),
+    ('codes, page: "=" and "<>" no longer read a live one', ENGINE, PAGE_ORDERED, 'var ordered=true;', CODES),
+    ('codes, page: a live date that holds one is unknown', ENGINE, 'QRID_temporalValue(op[3],read,true,ordered)', 'QRID_temporalValue(op[3],read,true)', CODES),
 ]
-
 
 def run(suite, cwd):
     """The suite's exit code and the tail of its output; 1 when it ran past TIMEOUT."""

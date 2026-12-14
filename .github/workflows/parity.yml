@@ -376,7 +376,7 @@ jobs:
         run: |
           php tests/hidden_answers_php.php
           php tests/missing_codes_events_php.php
-      - name: '@UVASSERT mutations (what the answer of a comparison may tell a person without rights, and which rules a save checks)'
+      - name: '@UVASSERT mutations (what an answer may tell a person without rights, codes in another event, and which rules a save checks)'
         run: PHP_BIN=php python3 tests/assert_mutations.py
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
