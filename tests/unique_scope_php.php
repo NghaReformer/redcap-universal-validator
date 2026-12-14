@@ -1250,6 +1250,8 @@ namespace {
     $GLOBALS['__DDE'] = false;
     $r = ask(mk($own, 'coord'), 'spec', ['spec' => 'N1'], '100--2', 'reg', 351, 'coord', null);
     check('no double data entry: "100--1" and "100--2" are two records (got ' . json_encode($r) . ')', ($r['used'] ?? null) === true);
+    $r = ask(mk(array_intersect_key($own, ['100--1' => 1]), 'coord'), 'spec', ['spec' => 'N1'], '100', 'reg', 351, 'coord', null);
+    check('no double data entry: ...and "100" is a third (got ' . json_encode($r) . ')', $r === ['used' => true, 'record' => '100--1']);
 
     // UNIQUE-7: a page reads a Notes field with LF, REDCap saves it with CR LF.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'addr' => ['field_type' => 'notes'] + uvf('reg', '@UVUNIQUE')];

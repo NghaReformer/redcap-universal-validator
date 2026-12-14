@@ -127,6 +127,9 @@ const MODES = {
       check(mode + ': an answer for a value typed over is not shown', shown(env, 'pid') === '', shown(env, 'pid'));
       type(pid, 'A1'); leave(pid);
       check(mode + ': but it is the one the page goes by from then on', M.bad.test(shown(env, 'pid')) && stub.calls.length === 5, [shown(env, 'pid'), stub.calls.length]);
+      shift(31000); leave(pid); stub.answer({ unknown: true, state: 'unknown', record: null, why: 'too many checks in the last minute' });
+      check(mode + ': nor does a server that cannot say free a value known to be refused',
+        M.bad.test(shown(env, 'pid')) && saves(env) === false && stub.calls.length === 6, [shown(env, 'pid'), stub.calls.length]);
     }
     /* ---- 3) a page without window listeners ----------------------------- */
     {

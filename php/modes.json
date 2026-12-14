@@ -352,7 +352,7 @@
                      "deferredOnSave", "extendedAdvisory", "growthIdle", "selectorBlocked", "i18n",
                      "rangeShow", "growthCurveKey", "growthTableKey", "growthChartWhy", "growthChartSource"],
       "textKeys": ["message", "show.chart.labels.*", "show.table.labels.*"],
-      "returns": {"method": "returnsRange", "targets": "rangeReturn", "noSave": "range-return-no-save", "sameNumber": "always", "scanCompare": true},
+      "returns": {"method": "returnsRange", "targets": "rangeReturn", "noSave": "range-return-no-save", "sameNumber": "always", "scanCompare": true, "startedForm": true},
       "needs": [],
       "dialog": false,
       "js": {"factories": {"range": "QRIDRangeInit"}},

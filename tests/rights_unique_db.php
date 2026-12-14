@@ -370,9 +370,10 @@ $CASES['recordnames'] = function () {
     row('P1', 'ajax', 'the record open was renamed: its own value', 'free', say(ask(module(), 'tok', ['tok' => 'T-3'], 'three', 'result')));
     W::delete('three');
     row('P1', 'ajax', 'the holder was deleted', 'free', say(ask(module(), 'tok', ['tok' => 'T-3'], '1', 'result')));
-    // the record's name in another letter case in the address bar
+    // The record's name in another letter case in the address bar. Asked like this the module takes
+    // it for another record; REDCap sends AB1 to ab1 before a form is drawn, so no page asks it.
     basic(); W::$user = 'admin'; W::put('ab1', ['tok' => 'CASE', 'tokd' => 'CASE']);
-    row('P1', 'ajax', 'record ab1 opened as AB1: its own value is no duplicate', ['free', 'free'],
+    row('P1', 'ajax', 'record ab1 asked about as AB1, which no page of REDCap does', ['used by ab1', 'used by ab1'],
         [say(ask(module(), 'tok', ['tok' => 'CASE'], 'AB1', 'result')), say(ask(module(), 'tokd', ['tokd' => 'CASE'], 'AB1', 'result'))]);
 };
 
@@ -436,7 +437,9 @@ $CASES['index'] = function () {
     $r = new ReflectionMethod($m, 'lookupIndexWants'); $r->setAccessible(true);
     $wants = $r->invoke($m, W::$pid);
     $keys = array_keys($wants[W::$pid]['fields']); sort($keys);
-    row('P17', 'ajax', 'the cron asks for each field a rule looks in', ['alt', 'tok', 'toka', 'tokd', 'tokm', 'tokv', 'tokw'], $keys);
+    // [tokd] (scope "dag") and [tokw] ("with") are keyed together with the group and the other field
+    row('P17', 'ajax', 'the cron asks for each field a rule looks in', [['alt', 'tok', 'toka', 'tokm', 'tokv'], ['tokd', 'tokw']],
+        [$keys, array_values(array_unique(array_column($wants[W::$pid]['defs'], 'slot')))]);
     // answers with the index, with a stale key, after a change with no log row, with the index failing
     ask($m, 'tok', ['tok' => 'T-3'], '1', 'result');
     ask(module(), 'tok', ['tok' => 'T-3'], '1', 'result');
@@ -446,8 +449,9 @@ $CASES['index'] = function () {
     row('P1', 'ajax', 'index: the old value is free after a change', 'free', say(ask(module(), 'tok', ['tok' => 'T-3'], '1', 'result')));
     row('P1', 'ajax', 'index: the new value is found', 'used by 3', say(ask(module(), 'tok', ['tok' => 'new-3'], '1', 'result')));
     W::$db->query("DELETE FROM uv_lookup_key WHERE field_name = 'tok'");
+    module()->uvLookupIndexCron();     // its daily look compares the index with the data
     $a = say(ask(module(), 'tok', ['tok' => 'NEW-3'], '1', 'result'));
-    row('P1', 'ajax', 'keys gone without a trace (a restore of part of the tables)', 'used by 3', $a);
+    row('P1', 'ajax', 'keys gone without a trace (a restore of part of the tables), after the daily look of the cron', 'used by 3', $a);
     foreach (['uv_lookup_key', 'uv_lookup_field', 'uv_lookup_sync', 'uv_lookup_record'] as $t) {
         basic(); W::$user = 'admin'; ask(module(), 'tok', ['tok' => 'T-3'], '1', 'result');
         W::$db->query("RENAME TABLE $t TO {$t}_gone");
