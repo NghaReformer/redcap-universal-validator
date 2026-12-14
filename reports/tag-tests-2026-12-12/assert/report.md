@@ -110,8 +110,8 @@ administrator and as the test account (edit on the main form, read only on the s
 | Random conditions with an oracle written from the guide, both runtimes | 60,000 conditions, 305,820 verdicts, 0 differences |
 | `tests/assert_mutations.py` | all 30 killed. Six lived at first, and the suites got a case for each |
 | `tests/unique_max_mutations.py` | all 158 killed. Two lived at first, and the suite got a case for each |
-| @@OTHERMUT@@ |
-| Cost against 2.7.6, two runs, 200 rules on a form that reads another, 2,200 to 2,400 fields | page 49 to 71 ms, before 55 to 81 ms. Save 19 to 35 ms, before 19 to 32 ms |
+| The other 12 mutation runners, since the changed code serves all tags | 1,485 mutations killed, 93 not run (they need a database or the `intl` extension). Four of `arith_mutations.py` lived at first, because their suites tested people who are now told nothing. They have new cases |
+| Cost against 2.7.6, two runs, 200 rules on a form that reads another, about 2,500 fields | page 49 to 71 ms, before 55 to 81 ms. Save 19 to 35 ms, before 19 to 32 ms. No difference beyond the noise |
 
 ## Not run, and why
 
@@ -126,7 +126,7 @@ administrator and as the test account (edit on the main form, read only on the s
 
 ## Needs the user
 
-Nothing is open. The user decided ASSERT-2 and ASSERT-6 on 2026-12-14.
+Nothing is open. The user decided ASSERT-2 and ASSERT-6 on 2026-12-14, passed on by the coordinating session.
 
 ## Files
 
