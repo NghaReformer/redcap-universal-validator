@@ -41,7 +41,7 @@ namespace ExternalModules {
         public function hasDesignRights() { $r = \W::$rights[$this->n] ?? null; return $this->isSuperUser() || ($r && !empty($r['design'])); }
         public function getRights($pid = null) {
             if (\W::$rightsThrow) throw new \RuntimeException('rights unreadable');
-            return \W::$rights[$this->n] ?? null;
+            return \raw_rights(\W::$rights[$this->n] ?? null);
         }
     }
 }
@@ -360,6 +360,7 @@ namespace {
         public function isRepeatingEvent($e) { return isset(W::$repeating[$e]) && !is_array(W::$repeating[$e]); }
     }
 
+    require_once __DIR__ . '/support/raw_rights.php';
     require_once __DIR__ . '/../UniversalValidator.php';
     foreach (['ModuleDb', 'Schema'] as $c) { $f = __DIR__ . '/../php/Scan/' . $c . '.php'; if (is_file($f)) require_once $f; }
     require_once __DIR__ . '/../php/Scan/ScanDb.php';
