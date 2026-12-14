@@ -3406,6 +3406,7 @@ node tests/dispatch_notice_js.cjs   # dispatcher config-error routing
 node tests/gen_pooled_fixture.cjs   # regenerate pooled_fixture.json after a parser change
 node tests/package_contents_js.cjs  # the release archive holds no test, tool or development file
 php  tests/cli_guard_php.php        # every PHP script under tests/, tools/ and data/ refuses a web request
+php  tests/return_in_loop_php.php   # no loop over a call's array returns an array variable (PHP frees the array too early)
 ```
 
 The block lists a selection of the suites. Every suite is a file under
