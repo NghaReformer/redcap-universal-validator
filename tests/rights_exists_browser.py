@@ -104,14 +104,24 @@ def settle(page):
     page.wait_for_timeout(60)
 
 
+def wait_saved(page, seconds):
+    """Whether the page after a save appears in time. A question asked while one
+    page replaces the other throws; it is asked again, and is no lost save."""
+    until = time.time() + seconds
+    while time.time() < until:
+        try:
+            if page.evaluate("document.getElementById('saved').textContent") == "SAVED":
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(50)
+    return False
+
+
 def saved(page):
     """Presses Save & Exit; whether the form was saved within four seconds."""
     click(page, "#submit-btn-saverecord")
-    try:
-        page.wait_for_function("document.getElementById('saved').textContent === 'SAVED'", timeout=4000)
-        return True
-    except Exception:
-        return False
+    return wait_saved(page, 4)
 
 
 PARTS = []
@@ -229,7 +239,7 @@ def bypass(page):
     open_form(page, "clerk")
     enter(page, "r_plain", "S-2", leave=False)
     (page.focus("#i-r_plain"), page.keyboard.press("Enter"))
-    page.wait_for_function("document.getElementById('saved').textContent === 'SAVED'", timeout=4000)
+    wait_saved(page, 4)
     t("bypass: ...and goes through by itself when the value is found", "P5", "save", "S-2", stored(1, "r_plain"))
 
 
@@ -244,11 +254,7 @@ def slow_network(page):
             enter(page, "r_plain", value, leave=False)
             t0 = time.time()
             click(page, "#submit-btn-saverecord")
-            try:
-                page.wait_for_function("document.getElementById('saved').textContent === 'SAVED'", timeout=6000)
-                return round(time.time() - t0, 1)
-            except Exception:
-                return None
+            return round(time.time() - t0, 1) if wait_saved(page, 6) else None
         finally:
             page.unroute("**/ajax*")
     s = with_route(lambda r: None)

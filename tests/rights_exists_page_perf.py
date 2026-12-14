@@ -45,11 +45,18 @@ try:
                         return [m, n.domContentLoadedEventEnd - n.domContentLoadedEventStart, document.getElementById('inspire-validator-config').textContent.length]; }""")
                     first.append(e)
                     boot.append(d)
-                row(f"page: load and parse of the engine, {label}", size, first, "", conf)
+                row(f"page: from the module's first line to the engine's end, the form drawn in between, {label}", size, first, "", conf)
                 row(f"page: first run of the engine, {label}", size, boot, "", conf)
                 row(f"page: one change event on a lookup, {label}", size, page.evaluate(CHANGE, "m_0"))
                 row(f"page: one change event on a field with no rule, {label}", size, page.evaluate(CHANGE, "other"))
                 page.close()
-        b.close()
+        # Closing the browser can hang on Windows: the processes this run started are stopped by their own ids.
+        import psutil
+        for c in psutil.Process().children(recursive=True):
+            try:
+                c.kill()
+            except psutil.Error:
+                pass
+        os._exit(0)
 finally:
     srv.terminate()

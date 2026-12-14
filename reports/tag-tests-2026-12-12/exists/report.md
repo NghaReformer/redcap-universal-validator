@@ -31,7 +31,9 @@ The branch holds `integrate/2.8.0` (dabf92e). Only the two generated files confl
 - Chromium: BROWSER_RESULT
 - Live on 2.6.2 (pid 167): a survey respondent with no login gets *found* and *not found* with no record named, no answer for a rule without `surveys` or for a field of another form, and 30 new values a minute.
 
-The databases showed one defect of my own fix of EXISTS-8, corrected in 827f808: the scan asked the value index once for each value, five statements a record. A scan of 5,000 records with copied fields took 19 to 23 seconds and 25,013 statements. It asks once a batch now: 138 statements, 1.3 to 1.8 seconds.
+The databases showed a defect in my own fix of EXISTS-8, corrected in 827f808. The scan asked the value index once for each value, five statements a record. A scan of 5,000 records with copied fields took 19 to 23 seconds and 25,013 statements. It asks once a batch now: 138 statements, 1.3 to 1.8 seconds.
+
+The timing showed a rest of EXISTS-11, corrected in 497045a. With 400,000 records, a question about a value that 40,000 of them hold read 2,000 records, but confirmed all 40,000 first: 92 statements, 3.8 to 5.1 seconds. Now: TENTH_STATEMENTS.
 
 ### Not run
 
