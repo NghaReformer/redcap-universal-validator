@@ -71,8 +71,8 @@
       "rule": {"type": "choices", "fields": ["method"], "choicesHide": ["9"], "choicesAll": ["1", "2", "9"]},
       "finding": {"type": "choices", "reason": "hidden-choice", "field": "method"},
       "form": {"values": {"method": "9"}, "options": {"method": ["", "1", "2", "9"]}, "field": "method"},
-      "staff":  {"catalogue": "The saved answer is no longer one of the available choices for this field.", "engine": "The selected choice is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"},
-      "survey": {"catalogue": "The selected choice is no longer available.", "engine": "The selected choice is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"}
+      "staff":  {"catalogue": "The saved answer is no longer one of the available choices for this field.", "engine": "\"9\" is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"},
+      "survey": {"catalogue": "The selected choice is no longer available.", "engine": "\"9\" is no longer available — pick one of the choices shown (the current answer is kept until you do).", "parity": "differs"}
     },
     {
       "key": "window/window-early",
@@ -235,7 +235,7 @@
       "finding": {"type": "single", "reason": "format", "field": "sid"},
       "form": {"values": {"sid": "zz!"}, "field": "sid"},
       "staff":  {"catalogue": "The value does not match the format this field requires.", "engine": "FORMAT error at character 3: expected letter/digit, got !. (The check character is only tested once the format is right.)", "parity": "differs"},
-      "survey": {"catalogue": "This entry is not in the expected format.", "engine": "FORMAT error at character 3: expected letter/digit, got !. (The check character is only tested once the format is right.)", "parity": "differs"}
+      "survey": {"catalogue": "This entry is not in the expected format.", "engine": "This entry is not in the expected format.", "parity": "same"}
     },
     {
       "key": "single/check-character",
@@ -243,7 +243,7 @@
       "finding": {"type": "single", "reason": "check-character", "field": "sid"},
       "form": {"values": {"sid": "0ABC0000J"}, "field": "sid"},
       "staff":  {"catalogue": "The format is right but the check character does not match, so one character is mistyped.", "engine": "The format is correct, but the CHECK character does not match — one of the characters is mistyped. Please re-scan or re-type it.", "parity": "differs"},
-      "survey": {"catalogue": "This ID looks mistyped - please check it.", "engine": "The format is correct, but the CHECK character does not match — one of the characters is mistyped. Please re-scan or re-type it.", "parity": "differs"}
+      "survey": {"catalogue": "This ID looks mistyped - please check it.", "engine": "This ID looks mistyped - please check it.", "parity": "same"}
     },
     {
       "key": "pooled/check-character",
@@ -251,7 +251,7 @@
       "finding": {"type": "pooled", "reason": "check-character", "field": "pool"},
       "form": {"values": {"pool": "0ABC0000H0ABC0001X0DEF00093"}, "field": "pool"},
       "staff":  {"catalogue": "At least one ID in this field has a check character that does not match, so a character is mistyped.", "engine": "3 IDs read — 1 check-character mismatch ✓ 0ABC0000H ✗ 0ABC0001X ✓ 0DEF00093", "parity": "differs"},
-      "survey": {"catalogue": "An ID here looks mistyped - please check it.", "engine": "3 IDs read — 1 check-character mismatch ✓ 0ABC0000H ✗ 0ABC0001X ✓ 0DEF00093", "parity": "differs"}
+      "survey": {"catalogue": "An ID here looks mistyped - please check it.", "engine": "3 IDs read — 1 ID looks mistyped, please check it ✓ 0ABC0000H ✗ 0ABC0001X ✓ 0DEF00093", "parity": "differs"}
     },
     {
       "key": "pooled/duplicate",
@@ -282,8 +282,8 @@
       "rule": {"type": "pooled", "fields": ["pool"], "algorithm": "iso7064_mod37_36", "idPattern": "[0-9A-Z]{9}", "idLengths": [9], "expectedIds": 2},
       "finding": {"type": "pooled", "reason": "count", "field": "pool"},
       "form": {"values": {"pool": "0ABC0000H"}, "field": "pool"},
-      "staff":  {"catalogue": "This field does not hold the expected number of IDs.", "engine": "1 ID read — 1 IDs read but 2 expected ✓ 0ABC0000H", "parity": "differs"},
-      "survey": {"catalogue": "This entry does not hold the expected number of IDs.", "engine": "1 ID read — 1 IDs read but 2 expected ✓ 0ABC0000H", "parity": "differs"}
+      "staff":  {"catalogue": "This field does not hold the expected number of IDs.", "engine": "1 ID read — 1 ID read but 2 expected ✓ 0ABC0000H", "parity": "differs"},
+      "survey": {"catalogue": "This entry does not hold the expected number of IDs.", "engine": "1 ID read — 1 ID read but 2 expected ✓ 0ABC0000H", "parity": "differs"}
     },
     {
       "key": "single/*",
@@ -499,8 +499,8 @@
       "rule": {"type": "single", "fields": ["sid"], "algorithm": "iso7064_mod37_36", "idPattern": "[0-9A-Z]{9}", "idLengths": [9]},
       "finding": {"type": "single", "reason": "too-long", "field": "sid"},
       "form": {"values": {"sid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "field": "sid"},
-      "staff":  {"catalogue": "The value is longer than 512 characters, more than any ID field holds, so it was not checked.", "engine": "This value is too long for an ID field (over 512 characters) — validation skipped.", "parity": "differs"},
-      "survey": {"catalogue": "This entry is too long.", "engine": "This value is too long for an ID field (over 512 characters) — validation skipped.", "parity": "differs"}
+      "staff":  {"catalogue": "The value is longer than 512 characters, more than any ID field holds, so it was not checked.", "engine": "This value is too long for an ID: it has more than 512 characters.", "parity": "differs"},
+      "survey": {"catalogue": "This entry is too long.", "engine": "This entry is too long.", "parity": "same"}
     }
   ]
 }

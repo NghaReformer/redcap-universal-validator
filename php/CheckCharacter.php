@@ -51,6 +51,7 @@ class CheckCharacter
     const MAX_KEEP_CHARS  = 64;
     const MAX_POOLED_LEN  = 4096; // absolute pooled scan cap (client QRID_MAX_POOLED_LEN)
     const MAX_SINGLE_LEN  = 512;  // one ID field, in UTF-16 units (client QRID_MAX_SINGLE_LEN)
+    const MAX_PATTERN     = 512;  // characters of a format pattern (client QRID_MAX_PATTERN)
 
     /** The characters JavaScript's String.prototype.trim() removes: WhiteSpace
      *  (TAB, VT, FF, SP, NBSP, ZWNBSP and Unicode category Zs) and
@@ -336,9 +337,12 @@ class CheckCharacter
      */
     private static function riskyPatternOf($src)
     {
-        if (mb_strlen((string) $src, 'UTF-8') > 512) return true;           // absurd pattern source
+        if (mb_strlen((string) $src, 'UTF-8') > self::MAX_PATTERN) return true;  // gatePattern names the length itself
         $s = self::riskyEscapes((string) $src);                             // each escape -> an atom of the same reach
-        $s = preg_replace('/\(\?(<?[=!]|:|<[A-Za-z_][A-Za-z0-9_]*>)/', '(', $s); // (?: (?= (?! (?<= (?<! (?<name> -> plain ( (VAL-11)
+        $s = preg_replace_callback('/\(\?(<?[=!]|:|<[A-Za-z_][A-Za-z0-9_]*>)/', function ($m) { // (?: (?<name> -> plain ( (VAL-11)
+            return preg_match('/[=!]$/', $m[1]) ? '(' . self::RISKY_LOOK : '(';                  // (?= (?! (?<= (?<! -> marked
+        }, $s);
+        $slowBody = false;
         // Whitespace is an explicit ASCII class, NOT \s: PCRE \s (no /u) and JS \s
         // classify Unicode whitespace differently, which would diverge. Bounded
         // quantifiers ({n,m}/{n,}) count as the "repeating" token so nested bounded
@@ -360,13 +364,26 @@ class CheckCharacter
             // those letters: (\d) between two \d* looked like a separator no
             // digit can match, and \d*(\d)\d*(\d)\d*(\d)\d*(\d)\d*Z took 6.8 s
             // on 200 digits in the browser (VAL-2).
-            $t = preg_replace_callback('/\(([^()]*)\)/', function ($m) {
-                if (preg_match('/[*+]|\{[0-9]+,\}/', $m[1])) return self::RISKY_GROUP . '*';
-                if (preg_match('/[|?]|\{[0-9]+,[0-9]+\}/', $m[1])) {
-                    return self::RISKY_GROUP . '{0,' . (self::groupChoices($m[1]) - 1) . '}';
+            // A group with no quantifier and no "|" is its body: it is written
+            // out and read with the atoms around it. As one token it hid what
+            // it held, so (?:[A-Z]+[A-Z]{2,9}[A-Z]+[A-Z]{2,9}[A-Z]+)- passed
+            // while the same pattern without the group was refused (3.2 s on
+            // 511 letters in a browser, VALIDATE-11). The body of any other
+            // group, a lookaround's too, is judged by itself before it becomes
+            // a token.
+            $t = preg_replace_callback('/\(([^()]*)\)(?=([ \t\n\r\f]*[*+{?])?)/', function ($m) use (&$slowBody) {
+                $body = $m[1];
+                $look = $body !== '' && $body[0] === self::RISKY_LOOK;
+                if ($look) $body = substr($body, 1);
+                if (!$look && !isset($m[2]) && strpos($body, '|') === false) return $body;
+                if (self::polynomialOverlap($body)) $slowBody = true;
+                if (preg_match('/[*+]|\{[0-9]+,\}/', $body)) return self::RISKY_GROUP . '*';
+                if (preg_match('/[|?]|\{[0-9]+,[0-9]+\}/', $body)) {
+                    return self::RISKY_GROUP . '{0,' . (self::groupChoices($body) - 1) . '}';
                 }
                 return self::RISKY_GROUP;
             }, $s);
+            if ($slowBody) return true;
             if ($t === $s) break;
             $s = $t;
         }
@@ -399,6 +416,8 @@ class CheckCharacter
     const RISKY_ESCAPE_CHAR = ['t' => "\t", 'n' => "\n", 'r' => "\r", 'f' => "\f", 'v' => "\x0B"];
     /** A collapsed group, in the stages of riskyPattern. */
     const RISKY_GROUP = "\x01";
+    /** The first character of a lookaround's body there. */
+    const RISKY_LOOK = "\x02";
 
     /**
      * What the escape whose backslash is at $src[$i] matches:
@@ -723,9 +742,7 @@ class CheckCharacter
         if (self::riskyPattern($pattern)) return null;      // never run a catastrophic pattern
         $norm = self::browserTrim(self::normalize($value, '', true, true, null));
         if (self::dialectSplits($pattern, $norm)) return null;
-        $body = preg_replace('/^\^/', '', (string) $pattern);
-        $body = preg_replace('/\$$/', '', $body);
-        $re = self::compilePattern($body);
+        $re = self::compilePattern(self::patternBody($pattern));
         if ($re === null) return null;
         $m = @preg_match($re, self::jsUnits($norm));
         if ($m === false || preg_last_error() !== PREG_NO_ERROR) return null; // engine error, not a format miss
@@ -736,9 +753,19 @@ class CheckCharacter
     private static function patternBroken($pattern)
     {
         if (self::riskyPattern($pattern)) return true;
-        $body = preg_replace('/^\^/', '', (string) $pattern);
-        $body = preg_replace('/\$$/', '', $body);
-        return self::compilePattern($body) === null;
+        return self::compilePattern(self::patternBody($pattern)) === null;
+    }
+
+    /**
+     * The pattern without the anchors it may carry: the closing "$" only when
+     * it is one. An escaped "\$" is a dollar sign of the ID, and cutting it
+     * left a lone backslash, "does not compile" (VALIDATE-6). Twin of
+     * QRID_patternBody (js).
+     */
+    private static function patternBody($pattern)
+    {
+        $p = preg_replace('/^\^/', '', (string) $pattern);
+        return preg_match('/(\\\\*)\$\z/', $p, $m) && strlen($m[1]) % 2 === 0 ? substr($p, 0, -1) : $p;
     }
 
     /**
@@ -1079,8 +1106,7 @@ class CheckCharacter
 
     private static function ovNfaOf($pattern)
     {
-        $p = preg_replace('/^\^/', '', $pattern);
-        $p = preg_replace('/\$$/', '', $p);
+        $p = self::patternBody($pattern);
         $i = 0;
         $ast = self::ovAlt($p, $i, 0);
         if ($ast === null || $i !== strlen($p)) return null;
@@ -1851,7 +1877,7 @@ class CheckCharacter
                     . '\\w or \\s, such as [\\d-z]. Use explicit character classes such as [A-Z] or [0-9] instead.';
                 return null;
             }
-            if (preg_match('/\[\^?\]/', preg_replace('/\\\\./s', '', $pattern))) {
+            if (preg_match('/\[\^?\]/', preg_replace('/\\\\./s', 'a', $pattern))) {   // an escape is a member: [\d\s] is not empty (VALIDATE-6)
                 // "[]" is a compile error to PCRE and an empty class — one that
                 // can never match — to a browser, so the server refused the rule
                 // for a reason the browser would never have reached (M-2). Say
@@ -1874,6 +1900,11 @@ class CheckCharacter
                     . 'the brace (\\{) for the literal text.';
                 return null;
             }
+            if (mb_strlen($pattern, 'UTF-8') > self::MAX_PATTERN) {
+                $why = 'the format pattern is ' . mb_strlen($pattern, 'UTF-8') . ' characters long; a pattern can have at most '
+                    . self::MAX_PATTERN . '. Shorten it: a class such as [A-F] for single letters, or one entry of "alternates" for each ID format.';
+                return null;
+            }
             if (self::riskyPattern($pattern)) {
                 $why = 'the format pattern looks catastrophically backtracking (nested '
                     . 'quantifiers, a repeated ambiguous group, overlapping unbounded quantifiers, or a '
@@ -1894,9 +1925,7 @@ class CheckCharacter
                 return null;
             }
         }
-        $body = preg_replace('/^\^/', '', (string) $pattern);
-        $body = preg_replace('/\$$/', '', $body);
-        $re = self::compilePattern($body);
+        $re = self::compilePattern(self::patternBody($pattern));
         if ($re === null) {
             $why = 'the format pattern does not compile as a regex — check the syntax.';
             return null;
@@ -2218,9 +2247,7 @@ class CheckCharacter
             $re = null;
             if ($pat !== null) {
                 if (self::riskyPattern($pat)) return null;            // catastrophic -> unconfigurable
-                $body = preg_replace('/^\^/', '', (string) $pat);
-                $body = preg_replace('/\$$/', '', $body);
-                $re = self::compilePattern($body);
+                $re = self::compilePattern(self::patternBody($pat));
                 if ($re === null) return null;                       // cannot segment safely
             }
             $ALTS[$i]['check']     = $chk;
@@ -2423,9 +2450,48 @@ class CheckCharacter
         return self::validateId($P['algo'], $P['source'], $P['strip'], $t);
     }
 
+    /**
+     * The separators the person typed. Cleaning drops them, so the end of one
+     * ID could join the next: in "WKFT9ERJ0X, M81E4KSTDM" a wrong second ID read
+     * as WKFT9ERJ and 0XM81E4KSTDM, all verified (VALIDATE-1). No ID runs past a
+     * comma, a semicolon, a tab or a line break. A space or "|" may stand inside
+     * a printed ID ("FC1 0589C"), so an ID runs past one only when it is made of
+     * whole words. Jammed IDs have no separator and are cut by the check
+     * character alone, as before. A separator that can be part of an ID (KEEP)
+     * is none. Twin of marks() in QRIDPooledInit (js).
+     *
+     * @return array [the cleaned text, what stands before each character of it:
+     *   0 nothing, 1 a space or "|", 2 a comma, semicolon, tab or line break]
+     */
+    private static function pooledMarks($raw, $keep)
+    {
+        $space = ' \t-\r\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';   // \s of JavaScript
+        $parts = preg_split('/([,;|' . $space . ']+)/u', $raw, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) $parts = [$raw];                  // not UTF-8: cleaning leaves nothing of it
+        $s = ''; $at = []; $level = 0;
+        foreach ($parts as $p => $word) {
+            if ($p % 2) {
+                $kept = '';
+                foreach (preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) as $sep) {
+                    if (strpos($keep, $sep) !== false) $kept .= $sep;
+                    else $level = max($level, preg_match('/[,;\t-\r\x{2028}\x{2029}]/u', $sep) ? 2 : 1);
+                }
+                $word = $kept;
+            }
+            $word = self::normalize($word, '', true, true, $keep);
+            for ($k = 0, $n = strlen($word); $k < $n; $k++) {
+                $at[] = $k === 0 && $s !== '' ? $level : 0;
+                if ($k === 0) $level = 0;
+            }
+            $s .= $word;
+        }
+        return [$s, $at];
+    }
+
     private static function pooledBetter(array $a, array $b)
     {
         if ($a['tok'] !== $b['tok']) return $a['tok'] > $b['tok'];
+        if ($a['over'] !== $b['over']) return $a['over'] < $b['over'];
         if ($a['runs'] !== $b['runs']) return $a['runs'] < $b['runs'];
         if ($a['maxL'] !== $b['maxL']) return $a['maxL'] < $b['maxL'];
         return $a['chars'] > $b['chars'];
@@ -2433,25 +2499,37 @@ class CheckCharacter
 
     private static function pooledSegments(array $st, $raw)
     {
-        $s = self::normalize($raw, '', true, true, $st['KEEP']); // clean(): keep only KEEP chars
+        list($s, $at) = self::pooledMarks($raw, $st['KEEP']);   // keeps only KEEP characters
         $N = strlen($s);
+        // the first mark after $i: $wall one no member runs past, $word any
+        $wall = $word = array_fill(0, $N + 1, $N);
+        for ($i = $N - 2; $i >= 0; $i--) {
+            $wall[$i] = $at[$i + 1] === 2 ? $i + 1 : $wall[$i + 1];
+            $word[$i] = $at[$i + 1] > 0 ? $i + 1 : $word[$i + 1];
+        }
+        $wholeWords = function ($from, $to) use ($at, $N) {
+            return ($from === 0 || $at[$from] > 0) && ($to === $N || $at[$to] > 0);
+        };
         $sc = array_fill(0, $N + 1, null);
-        $sc[$N] = ['tok' => 0, 'maxL' => 0, 'runs' => 0, 'chars' => 0, 'startsJunk' => false,
+        $sc[$N] = ['tok' => 0, 'over' => 0, 'maxL' => 0, 'runs' => 0, 'chars' => 0, 'startsJunk' => false,
                    'move' => -1, 'alt' => -1];
         for ($i = $N - 1; $i >= 0; $i--) {
             $c = $sc[$i + 1];
             $best = [
-                'tok' => $c['tok'], 'maxL' => $c['maxL'],
+                'tok' => $c['tok'], 'over' => $c['over'], 'maxL' => $c['maxL'],
                 'runs' => $c['runs'] + ($c['startsJunk'] ? 0 : 1),
                 'chars' => $c['chars'] + 1, 'startsJunk' => true, 'move' => 0, 'alt' => -1,
             ];
             foreach ($st['PAIRS'] as $P) {          // length-ascending: shortest member wins ties
                 $L = $P['len'];
-                if ($L > $N - $i) break;
+                if ($L > $wall[$i] - $i) break;
+                $over = $L > $word[$i] - $i;
+                if ($over && !$wholeWords($i, $i + $L)) continue;
                 if (!self::pooledVerifiesAs($P, substr($s, $i, $L))) continue;
                 $ch = $sc[$i + $L];
                 $cand = [
-                    'tok' => $ch['tok'] + 1, 'maxL' => ($L > $ch['maxL'] ? $L : $ch['maxL']),
+                    'tok' => $ch['tok'] + 1, 'over' => $ch['over'] + ($over ? 1 : 0),
+                    'maxL' => ($L > $ch['maxL'] ? $L : $ch['maxL']),
                     'runs' => $ch['runs'], 'chars' => $ch['chars'], 'startsJunk' => false, 'move' => $L,
                     'alt' => $P['alt'],
                 ];
@@ -2459,11 +2537,12 @@ class CheckCharacter
             }
             $sc[$i] = $best;
         }
-        $segs = []; $pos = 0; $junk = '';
+        // runs of leftover text as [from, to): cut where no member may run past
+        $segs = []; $pos = 0; $from = -1;
         while ($pos < $N) {
             $m = $sc[$pos]['move'];
+            if ($from >= 0 && ($m > 0 || $at[$pos] === 2)) { $segs[] = ['type' => 'junk', 'from' => $from, 'to' => $pos]; $from = -1; }
             if ($m > 0) {
-                if ($junk !== '') { $segs[] = ['type' => 'junk', 'text' => $junk]; $junk = ''; }
                 // WHICH alternate won is already known here - carry it rather
                 // than re-deriving it later, which could credit a different,
                 // more permissive alternate than the one actually verified
@@ -2472,44 +2551,60 @@ class CheckCharacter
                            'alt' => isset($sc[$pos]['alt']) ? $sc[$pos]['alt'] : -1];
                 $pos += $m;
             } else {
-                $junk .= $s[$pos]; $pos++;
+                if ($from < 0) $from = $pos;
+                $pos++;
             }
         }
-        if ($junk !== '') $segs[] = ['type' => 'junk', 'text' => $junk];
+        if ($from >= 0) $segs[] = ['type' => 'junk', 'from' => $from, 'to' => $N];
 
-        // re-scan junk for well-formed-but-wrong-check members (check + pattern only)
-        if (count($st['RESCAN'])) {
-            $out = [];
-            foreach ($segs as $seg) {
-                if ($seg['type'] !== 'junk') { $out[] = $seg; continue; }
-                $rest = $seg['text']; $buf = '';
-                while (strlen($rest)) {
-                    $hit = '';
-                    // Only lengths the rule actually DECLARES. This walked the
-                    // contiguous range minLen..maxLen, so idLengths [10,12]
-                    // tested length 11 and could stamp an "invalid ID" chip the
-                    // segmentation pass can never produce. Twin of the js loop.
-                    $hitAlt = -1;
-                    foreach ($st['RESCAN'] as $R) {
-                        $L2 = $R['len'];
-                        if ($L2 > strlen($rest)) break;             // length-ascending
-                        if (self::patTest($R['re'], substr($rest, 0, $L2))) {
-                            $hit = substr($rest, 0, $L2); $hitAlt = $R['alt']; break;
-                        }
-                    }
-                    if ($hit !== '') {
-                        if ($buf !== '') { $out[] = ['type' => 'junk', 'text' => $buf]; $buf = ''; }
-                        $out[] = ['type' => 'id', 'id' => $hit, 'valid' => false, 'alt' => $hitAlt];
-                        $rest = substr($rest, strlen($hit));
-                    } else {
-                        $buf .= $rest[0]; $rest = substr($rest, 1);
+        $out = [];
+        // What is left of a run. A word of its own whose length is an ID length
+        // of a check-bearing format without a pattern is an ID whose check
+        // character fails: nothing else tells that format's IDs from other text.
+        $leftover = function ($a, $b) use (&$out, $s, $word, $wholeWords, $st) {
+            while ($a < $b) {
+                $e = min($word[$a], $b);
+                $bare = -1;
+                if ($wholeWords($a, $e)) {
+                    foreach ($st['PAIRS'] as $P) {
+                        if ($P['len'] === $e - $a && !$P['regexOnly'] && $P['re'] === null) { $bare = $P['alt']; break; }
                     }
                 }
-                if ($buf !== '') $out[] = ['type' => 'junk', 'text' => $buf];
+                $text = substr($s, $a, $e - $a);
+                $out[] = $bare < 0 ? ['type' => 'junk', 'text' => $text] : ['type' => 'id', 'id' => $text, 'valid' => false, 'alt' => $bare];
+                $a = $e;
             }
-            $segs = $out;
+        };
+        // re-scan junk for well-formed-but-wrong-check members (check + pattern only)
+        foreach ($segs as $seg) {
+            if ($seg['type'] !== 'junk') { $out[] = $seg; continue; }
+            $p = $left = $seg['from'];
+            $end = $seg['to'];
+            while ($p < $end && $st['RESCAN']) {
+                $hit = 0;
+                // Only lengths the rule actually DECLARES. This walked the
+                // contiguous range minLen..maxLen, so idLengths [10,12]
+                // tested length 11 and could stamp an "invalid ID" chip the
+                // segmentation pass can never produce. Twin of the js loop.
+                $hitAlt = -1;
+                foreach ($st['RESCAN'] as $R) {
+                    $L2 = $R['len'];
+                    if ($L2 > $end - $p) break;             // length-ascending
+                    if ($L2 > $word[$p] - $p && !$wholeWords($p, $p + $L2)) continue;
+                    if (self::patTest($R['re'], substr($s, $p, $L2))) { $hit = $L2; $hitAlt = $R['alt']; break; }
+                }
+                if ($hit) {
+                    $leftover($left, $p);
+                    $out[] = ['type' => 'id', 'id' => substr($s, $p, $hit), 'valid' => false, 'alt' => $hitAlt];
+                    $p += $hit;
+                    $left = $p;
+                } else {
+                    $p++;
+                }
+            }
+            $leftover($left, $end);
         }
-        return $segs;
+        return $out;
     }
 
     /**

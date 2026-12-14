@@ -409,13 +409,19 @@ class Branching
             $t = (isset($rules[$i]['type']) && $rules[$i]['type'] !== '') ? $rules[$i]['type'] : 'single';
             $types[$t] = $i;
         }
-        $named = $groupKey !== null ? ['group' => ModeRegistry::branchGroupName($mode)] : [];
+        // The group is named only where the rules have one: two @UVRANGE tags
+        // with fixed limits share no "reference" (RANGE-10).
+        $named = function (array $c) use ($rules, $groupKey, $mode) {
+            $i = $c['rules'][0];
+            $has = $groupKey !== null && isset($rules[$i][$groupKey]) && $rules[$i][$groupKey] !== '';
+            return $c + ($has ? ['group' => ModeRegistry::branchGroupName($mode)] : []);
+        };
         foreach ($unconditional as $list) {
             if (count($list) >= 2) {
-                return ['kind' => 'two-unconditional', 'rules' => $list, 'detail' => count($list)] + $named;
+                return $named(['kind' => 'two-unconditional', 'rules' => $list, 'detail' => count($list)]);
             }
         }
-        if ($identical !== null) return $identical + $named;
+        if ($identical !== null) return $named($identical);
         if (count($types) > 1) {
             return ['kind' => 'mixed-type', 'rules' => array_values($types), 'detail' => array_keys($types)];
         }

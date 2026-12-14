@@ -235,7 +235,12 @@ namespace {
         check('F: the when is folded to a constant', $r && strpos(json_encode($r['whenAst']), '"const"') !== false);
         check('F: the stored VALUE of the gate field never reaches the page',
             strpos($p['html'], 'SECRETVAL') === false);
-        check('F: (control) the designer\'s own literal IS shipped, as always',
+        // Beside its answer, the text of the condition states the saved value
+        // (CHOICES-10): a person without the form gets words in its place.
+        check('F: the text of the condition does not stand beside its answer for this person',
+            strpos($p['html'], 'GATELITERAL') === false && $r && strpos($r['when'], 'c_secret') === false);
+        $p = render(mkMod($d, ['nurse' => ['forms' => ['fa' => '1', 'fb' => '1', 'fc' => '1']]], $DATA), 'fa');
+        check('F: (control) a person with the form gets the designer\'s own words',
             strpos($p['html'], 'GATELITERAL') !== false);
     }
 

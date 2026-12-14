@@ -3,34 +3,132 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
-## Unreleased
+## 2.7.3 — 2026-12-14
 
-Two defects that only people who are not administrators meet. Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together.
-
-**The source of a page REDCap refuses held saved values of the record.** A person in a Data Access Group who opens a record of another group, or of no group, by its address gets "belongs to another Data Access Group" and no form. REDCap calls the module's page hook all the same, so the page's source held what the form's rules read of that record: the value of another instrument that a comparison needs (`[start]>=[consent_date]`), the date of a `@UVWINDOW`, and the outcome of each condition. Seen live on REDCap 17.0.6 with module 2.6.2. It needs a project with two or more groups, a rule on the form that reads another instrument, a person who may open both instruments, and a record ID of another group. Versions since 1.6.0 do this; with REDCap 15.6 or later, 2.3.0-rc.3 to 2.6.1 sent the outcomes and not the values, because they took every person for one without rights to the other instrument.
-
-**No designer but an administrator could run a Validation scan, and a lookup in another project refused everybody but an administrator.** A designer with Full Data Set on every instrument was told "your export level for this project reads as No Access" (REDCap 17.0.6, module 2.6.2). `@UVEXISTS` in another project with the agreement "rights" answered "you do not have rights in the project this lookup searches" to every person. The module read the levels per instrument as lists. REDCap's documented `REDCap::getUserRights` gives lists; the framework's `User::getRights()`, which these two ask, gives the columns of `redcap_user_rights`, where the levels are text (`[visit,130][lab,128]`). The 2.6.2 fix of the export level was for the lists only. The lookups and conditions of the project itself were right, because they go on to `REDCap::getUserRights` where the framework gives no list.
+**`@UVRANGE`: the findings of the 2026-12-12 test.** On a survey the returned limits and scores are written now. Two things to know before the upgrade: saves stop writing returned limits into a form nobody has opened, and the question before a save is worded by kind, for every tag (see "Changed").
 
 ### Fixed
 
-- The levels per instrument are read from both shapes, in one place (`ScanPageView::rightsRow`, `withFormLevels`). An empty column grants nothing. A scan and its report, and a lookup in another project, now follow the person's own levels.
-- A scan counts the instruments the project has. A level left in a person's rights for an instrument that is gone stops no scan; a new instrument with no level yet counts as no access, and the refusal names it.
-- A username with a capital in it finds its rights in the framework's answer too, design rights included: the framework looks the row up as typed and REDCap files it in lower case.
-- An administrator who is not listed in the project may start a scan. It said "Your Data Access Group could not be established".
-- Rights that do not say which group a person is in are not taken for those of a person in none: no scan, no lookup in another project, no answer from a lookup, unless the request names the group. Every REDCap seen so far says it.
-- Rights that have expired open no form for a lookup in the project itself and run no scan, as they already did for a lookup in another project. REDCap turns such a person away before it draws a page, so this counts for a request sent by hand.
-- The page of a record in another Data Access Group, or in none, carries nothing of the module for a person in a group (`UniversalValidator::recordIsTheirs`), however the ID in the address is typed (" 2" is record 2 to REDCap). Where the record's group cannot be read, the page says that its checks did not load, and the module log has a `uvalidate-page-error` entry. The same goes for a saved record when the person's own rights cannot be read, in a project with groups: a shared field, a condition's outcome and a date saved earlier were in that page.
-- "View project as user" of a person who is listed under User Rights and has no REDCap account yet: the page and every lookup were answered by the rights of the administrator who looked, not of the person. The framework has no user object for such a name, and the module fell back to REDCap's `USERID`. It asks REDCap now who is viewed as (`ScanPageView::viewedAs`). Where REDCap says that somebody is viewed as and not who, a lookup is refused; it was answered by the rights of the name sent with the request, which can be the administrator's. Nobody but the administrator looking was shown anything.
+- `@UVRANGE` "return": a survey respondent's save now writes the returned values. REDCap names the user `[survey respondent]`
+  on a survey, and the missing form rights of that name kept the values out (RANGE-1). The `saver_may_edit` mark in the
+  log of `@UVCOUNTER` uses the same test, so a survey save no longer gets that mark.
+- "Cannot save yet - please fix the flagged field(s)" names only the values that must be fixed, and the cursor goes to
+  the first of them. It named values that may be kept as well (RANGE-5).
+- A wide table of reference values scrolls in its own box. On a phone it moved the whole form sideways (RANGE-8).
+- The heading of a growth chart can be read on a dark survey theme (RANGE-9).
+- Two configuration messages: a date of birth in another event is named in plain words, and two tags with fixed limits
+  are no longer told that they share a "reference" (RANGE-10).
 
-### Documentation
+### Changed
 
-- README: the outcome of a condition on another instrument goes to everyone who opens the form, also to a person without rights to that instrument.
+- `@UVRANGE` "return": saves stop writing limits into a form nobody has opened. Until now, saving the enrolment form put
+  them into the visit form, and REDCap then showed that form as started. A form gets its limits once it has data, as the
+  examples guide says. Limits already stored stay, and follow a corrected sex or date of birth. The Validation scan does
+  not call an unopened form out of date. Values of `@UVEXISTS` and `@UVCOUNTER` are written as before (RANGE-3).
+- The question before saving says what each value is: "Validation FAILED for:", "Unusual, please check:" with the usual
+  range beside the field name, and "These fields are still empty:". An unusual `@UVRANGE` value was listed as failed.
+- The examples guide warns that returned limits with many decimals give back the sex and the date of birth to people who
+  may not open that form (RANGE-6).
+
+### Deploy
+
+- No setting and no table changes.
 
 ### Tests
 
-- `tests/exists_table_php.php`: what the page of each kind of person holds, with three more kinds (a record in no group for a person in a group and for one in none, a group with no record), and each kind again as a name with no account that an administrator views as. The table had taken the values on a refused page for right. Four more kinds: rights that ended yesterday, end today, end in a week, and ended for a person in a group. Each kind runs again where only the framework's row tells the rights, and where that row leaves the group out.
-- Every stub of the framework's user answers in the shape the framework has (`tests/support/raw_rights.php`). All 42 gave lists, and so every suite passed over the scan no designer could start; with the true shape 15 suites fail on 2.6.2. The stubs of `REDCap::getGroupNames` say that a project has no groups the way REDCap does.
-- `tests/scan_security_php.php`: the gates of a scan on the framework's own row. `tests/rights_mutations.py`: 105 mutations, every one killed.
+- New: `tests/rights_range_php.php` (29 checks) and `tests/rights_range_js.cjs` (8 checks).
+- Extended: `silent_change_dom_js`, `growth_chart_dom_js`, `growth_module_php`, `branching_php`, `registry_php`.
+
+## 2.7.2 — 2026-12-14
+
+**`@UVALIDATE`: the 16 findings of the 2026-12-12 test.** Entries marked "all tags" are in code that other tags share. The page has a new sentence about a condition read from another form (VALIDATE-8), and a long rack of IDs scrolls in a box of its own (VALIDATE-15). One thing to check after the upgrade: a tag with punctuation beside it starts to work (see "Changed").
+
+### Fixed
+
+- **A mistyped ID in a pooled box could pass as other, valid IDs (VALIDATE-1).** With the default lengths (8 to 14) the reader joined a wrong ID with its neighbours, across the commas, and cut the text into other IDs that passed their check: about 3 in 1,000 boxes of two IDs and 11 in 1,000 boxes of twelve, with one wrong character each, read "all verified", on the page and in the save audit. Commas, semicolons, tabs, line breaks, spaces and `|` now keep IDs apart, and none of 6,000 such boxes passes. An ID written in groups (`FC1 0589 C`) is still read as one. IDs that run together with nothing between them still need their exact length (`idLengths`).
+- **`@UVALIDATE,`, `@UVALIDATE;`, `(@UVALIDATE)` and `<b>@UVALIDATE</b>` hold the tag (VALIDATE-3, all tags).** They made no rule and no error. A no-break space beside a tag counts as a space, and a value written without `=`, such as `@UVCONFIRM([phone])` or `@UVCONFIRM:[phone]` (CONFIRM-13), is a configuration error.
+- **The first click on Save is no longer lost when a message appears at that moment (VALIDATE-4, all tags).** Leaving the box made the message appear, the button moved down between the press and the release, and the browser made no click: the form was neither saved nor held. The press now counts, also on a link, a checkbox, a radio button or the calendar picture of a date box. Dragging the pointer off the button still cancels it.
+- "FORMAT error at character N" names the first character that no reading of the pattern takes. With a part of variable length, such as `[A-Z]{2,3}T[0-9]{4}`, it named a correct one (VALIDATE-5).
+- Patterns such as `[\d\s]{3}` and `A[0-9]\$` were refused as an empty class and as a missing end (VALIDATE-6).
+- A survey respondent sees plain words: no position, no pattern, no check character (VALIDATE-7). The guide said so already.
+- **A rule whose condition reads another form says that it does not hold the save (VALIDATE-8, REQUIRED-8, CONFIRM-7, all tags).** Such a rule never holds a save, whatever its `blockSave` says, but only `@UVASSERT`, `@UVWINDOW`, `@UVRANGE` and `@UVDELTA` said so. The message of a failing `@UVALIDATE`, `@UVREQUIRED`, `@UVUNIQUE`, `@UVCHOICES`, `@UVEXISTS` or `@UVCONFIRM` rule now names the field, says when it was read, and says that the save goes through. A person who may not open the other form reads "a value on another form"; the field name is no longer sent to them in the list of fields read. A survey respondent gets no such sentence.
+- `"algorithm":""` was an error on the page and a Mod 37,36 check on the server (VALIDATE-9).
+- `null` and doubled settings inside an `alternates` entry were accepted without a word, in the tag and in the Configure dialog (VALIDATE-10).
+- The guard against slow patterns could be passed by putting the pattern in a group: `(?:…)-` hid a pattern that took 3.2 seconds for one check of 511 letters (VALIDATE-11).
+- `@CHARLIMIT` was not read in an annotation with two apostrophes, as in "Patient's ID @CHARLIMIT=6 isn't long" (VALIDATE-12).
+- A pattern over 512 characters is refused for its length, not for "catastrophic backtracking" (VALIDATE-13).
+- The message of an emptied box is emptied too. A screen reader could still read the old verdict (VALIDATE-14).
+- More than 24 chips scroll in a box of their own, with the ones to check above it: 100 IDs made a message 915 pixels high (VALIDATE-15).
+- Wording: "1 ID read but 2 expected"; a value that is too long no longer says "validation skipped" while it holds the save; a length written `8.0` is quoted as `8.0`. The guide names the limits of `iso7064_letters1` and `aba_mod10` (VALIDATE-16).
+
+### Changed
+
+- **A separator typed in a pooled box keeps two IDs apart.** See the first entry under Fixed. A wrong ID that stands by itself is now a red ✗ "check-character mismatch"; it was red leftover text. The saved finding says `check-character` where it said `junk`.
+- **A tag with punctuation beside it starts to work.** A field whose annotation is `@UVALIDATE, @READONLY` was never checked and is checked from now on (all tags).
+- **A few slow patterns are refused now**: a pattern whose slow part stands in a group. The field shows a configuration error, and each save of its form logs `uvalidate-unconfigurable`.
+- `"algorithm":""`, and in an `alternates` entry a setting written as `null` or written twice, are refused. A setting written twice in an object inside a tag's JSON is refused for all tags.
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together.
+
+### Tests
+
+- `tests/rights_validate_php.php`: `@UVALIDATE` for every kind of person (administrator, roles, Data Access Groups, every form level in both ways REDCap writes it, no rights, survey, import): what the page is told, what a save logs, what the scan finds.
+- `tests/rights_validate_algorithms.py` checks the 14 methods in both languages against formulas written from the standards. `tests/rights_validate_fuzz.py` compares the page with the save audit on random rules and values.
+- `tests/validate_messages_dom_js.cjs` holds the messages, the chip list and the lost click. New cases in `pooled_fixture.json`, `risky_patterns.json`, `annotation_php.php` and `code_scanner_php.php` hold the rest.
+- `tests/snapshot_note_dom_js.cjs` and `tests/snapshot_note_php.php` hold the sentence about a condition on another form: every tag, every kind of person.
+
+## 2.7.1 — 2026-12-13
+
+**`@UVCHOICES`: the 15 findings of the 2026-12-12 test.** Five of the fixes are in code that other tags share, and are marked "all tags". Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together.
+
+### Fixed
+
+- **A project with very large filtered lists no longer runs out of memory (CHOICES-1).** Every tag of a field carried its own copy of the field's full code list, on every form and every save of the project: 20 dropdowns with 5,000 choices and 200 tags each needed more than 512 MB, and no form opened. They need 30 MB now. The tags of a field share one list.
+- **500 filtered dropdowns on one field follow a change with one lookup of that field, not 500 (CHOICES-2).** The change took over a second, because each lookup by name after options had moved made the browser walk the page again.
+- **A rule that is off for a person without rights to a form its condition reads says so (CHOICES-3, all tags).** The page showed every choice and no word. It now says that the rule is not being checked there, why, and that it is checked after the save.
+- **The same tag on two forms is re-checked on both when the field its condition reads is saved (CHOICES-4, all tags).** Identical tags are one rule, and a rule with a field on the saved form was passed over for its fields on other forms. An `@UVREQUIRED` field on a form nobody has opened yet is then logged as blank, as it already was when the two tags differ.
+- **A condition that compares a choice field with a text that is none of its codes is reported (CHOICES-5, all tags).** `[country]='Cameroon'` where the code is 1 was accepted and never true. A user with design rights gets a warning with the codes under the field. The rule stays on.
+- **The Back button no longer empties a filtered dropdown (CHOICES-6).** The browser puts the typed answers back after the page is parsed, and an option parked by then could not be selected; the next save cleared the saved answer. After Back, and on a reload, every choice stays until the answers are back, and the box of an autocomplete dropdown shows the answer that came back.
+- A cascade whose conditions read another event on a form the person may not open said "It is not checked after saving either; the study team needs to correct the rule". It is checked, and the page says so (CHOICES-7, all tags). "unauthorized" is replaced by plain words.
+- A ticked checkbox box whose code is a project Missing Data Code is left alone, on the page, in the audit and in the scan, as the documents said (CHOICES-8).
+- `"show":[1.10]` without quotes meant the code `1.1`. It now means the field's code of that size, and is refused where the field has two such codes (CHOICES-9).
+- The page source and the messages no longer give the text of a condition beside its answer to a person who may not open the form it reads, and a rule that is off for that person sends the same page whatever the saved answer is (CHOICES-10, all tags).
+- The default message names the choice and, for a condition such as `[country]='1'`, the parent's label and answer. It says "untick" for boxes, and "tell the study team" where the field cannot be changed (CHOICES-11).
+- Keyboard: the focus moves to the next choice shown when the box just unticked goes away (CHOICES-12). A long message no longer widens the page on a phone (CHOICES-13).
+- A filter that shows only choices `@SHOWCHOICE` takes away is refused, as with `@HIDECHOICE` (CHOICES-14).
+- The same mistake in two tags of a field is one message, the hint for JSON that does not parse names commas and braces, and the grey of a kept hidden choice is darker, 5.3 to 1 on white (CHOICES-15).
+
+### Tests
+
+- `tests/rights_choices_php.php`: `@UVCHOICES` for 20 kinds of person (administrator, designer, roles, Data Access Groups, every form level in both ways REDCap writes it, no rights, survey): what the page offers, what its source gives away, what the save logs and the scan finds.
+- `tests/rights_choices_findings_php.php` and a new part of `tests/choices_dom_js.cjs` hold each finding; they fail on 2.6.2. `tests/rights_choices_memory_php.php` opens a form under a 512 MB limit, and `tests/rights_choices_steps_js.cjs` counts lookups for 100, 200 and 500 dropdowns.
+
+## 2.7.0 — 2026-12-13
+
+**A condition compares two dates at the part both hold, and you can name the unit: `[a]>=[b] by day`.** Nothing in the database changes. One thing to check after the upgrade: a saved rule that compares a datetime field with a date written without a time (see "Changed").
+
+### Added
+
+- `by` and a unit after a comparison of two dates or two times names the part to compare: `by year`, `by month`, `by day`, `by hour`, `by minute` or `by second`. `[discharge_time]>=[admission_time] by day` accepts any time on the day of admission. The unit belongs to one comparison, so a condition may hold several. It works in `assert`, in every `when` and in the `where` of `@UVEXISTS`, on the page, in the post-save audit and in the scan (`Logic::WHEN_UNITS`, `QRID_WHEN_UNITS`). A unit one side does not hold (`by hour` on a date), and `by` on text, a number or arithmetic, is refused when the rule is saved, and the message says which units fit (`UniversalValidator::conditionUnitProblem`).
+
+### Fixed
+
+- Reported on two projects: an `@UVASSERT` comparing a datetime with a date, or a datetime to the second with one to the minute, showed a configuration error, "values are compared as REDCap stores them, so both must be the same kind", and the rule was off for everyone. The check has refused such pairs since 2.3.0-rc.3 (AST-4), because a condition compared the stored text. A condition now compares two dates, with a time or without, at the part both hold, and two times alone likewise: a date and a datetime by the day, 14:21 and 14:21:18 by the minute (`Logic::sharedWhenLength`, `QRID_whenSharedLength`, `CollectionIndex`, and typed references in `TemporalLogic`). Two values of one kind still compare whole. A date still does not meet a time alone, a number or plain text. Lookups (`@UVEXISTS`, `@UVUNIQUE` and its `also`, `@UVEXISTS` `return`) match the value as stored and still need both fields stored the same way.
+- The refusal of a date compared with a Text field that has no validation now names the repair: give that field a date or time validation. A hidden helper that copies a date with `@CALCTEXT` is the usual case.
+
+### Changed
+
+- A date written without a time stands for the whole day when it is compared with a datetime field: `[result_time]<='2026-03-01'` now accepts 08:30 on that day, `>` no longer does, and `=` is true on that day. Up to 2.6.2 the two were compared as text, so a time on that day counted as after it. For midnight, write `'2026-03-01 00:00'`.
+
+### Deploy
+
+- `UniversalValidator.php`, `php/Logic.php`, `php/TemporalLogic.php`, `php/CollectionIndex.php`, `js/engine.js` and `js/engine.min.js` together.
+
+### Tests
+
+- Cases in `tests/when_fixture.json` and a batch of random dates and units in `tests/when_fuzz.json` that both runtimes answer, the forms and the shared part in `tests/when_php.php`, typed references in `tests/temporal_fixture.json`, the collection index against the member-by-member loop for every unit in `tests/collection_index_php.php`, D-M-Y fields on a page in `tests/constraint_dom_js.cjs`, and the pairs of kinds and units in `tests/condition_kinds_php.php`. `tests/date_unit_mutations.py` applies 96 mutations, every one killed, and runs in CI.
 
 ## 2.6.2 — 2026-12-12
 

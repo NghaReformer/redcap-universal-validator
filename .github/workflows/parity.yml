@@ -27,8 +27,12 @@ jobs:
             || (echo "pooled_fixture.json is stale — re-run node tests/gen_pooled_fixture.cjs and commit"; exit 1)
       - name: JS pooled parser vs fixture
         run: node tests/pooled_js.cjs
-      - name: JS pooled chip rendering (severity colors + marks)
-        run: node tests/pooled_dom_js.cjs
+      - name: JS pooled chip rendering (severity colors + marks), and the messages of @UVALIDATE (survey words, emptied box, long racks, a press whose button moves)
+        run: |
+          node tests/pooled_dom_js.cjs
+          node tests/validate_messages_dom_js.cjs
+      - name: What a failing rule of every tag says when its condition was read from another form
+        run: node tests/snapshot_note_dom_js.cjs
       - name: JS risky-pattern heuristic
         run: node tests/risky_js.cjs
       - name: Every suite is named by a workflow, and no run step folds its lines into one command
@@ -81,7 +85,9 @@ jobs:
       - name: Quiet mode shows no line for a field that passes
         run: node tests/quiet_ok_dom_js.cjs
       - name: JS choices (@UVCHOICES) DOM contract (filter, stale-kept, fixture)
-        run: node tests/choices_dom_js.cjs
+        run: |
+          node tests/choices_dom_js.cjs
+          node tests/rights_choices_steps_js.cjs
       - name: JS window (@UVWINDOW) verdict vs fixture, its DOM contract (server clock, snapshot, midnight), and the page's glue vs the server's
         run: |
           node tests/window_js.cjs
@@ -101,6 +107,7 @@ jobs:
         run: |
           node tests/range_js.cjs
           node tests/range_dom_js.cjs
+          node tests/rights_range_js.cjs
       - name: JS delta (@UVDELTA) verdict vs fixture, its DOM contract (live vs blocks, saved vs and calc never block, two comparisons, typing, scripted values), and the live run sheet's notes replayed through the engine
         run: |
           node tests/delta_js.cjs
@@ -316,12 +323,27 @@ jobs:
         run: php tests/when_fuzz_php.php
       - name: PHP @UVALIDATE annotation parser
         run: php tests/annotation_php.php
+      - name: PHP the fields a page names when a condition was read from another form, for every tag and every kind of person
+        run: php tests/snapshot_note_php.php
+      - name: PHP @UVALIDATE for every kind of person (what the page is told, what a save logs, what a scan finds)
+        run: php tests/rights_validate_php.php
+      - name: "@UVALIDATE: the 14 check methods against formulas written from the standards, and random rules on the page and in the save audit"
+        run: |
+          python3 tests/rights_validate_algorithms.py 400 "$RUNNER_TEMP/uv_ids.tsv"
+          php tests/rights_validate_algorithms_php.php "$RUNNER_TEMP/uv_ids.tsv"
+          node tests/rights_validate_algorithms_js.cjs "$RUNNER_TEMP/uv_ids.tsv"
+          python3 tests/rights_validate_fuzz.py 30 7   # its page half is tests/rights_validate_engine.cjs
       - name: PHP rule message as a language map (grammar, refusals, string messages unchanged)
         run: php tests/message_i18n_php.php
       - name: PHP message parity fixture (the report's sentence beside the form's)
         run: php tests/messages_fixture_php.php
       - name: PHP @UVCHOICES choices parser + branching
         run: php tests/choices_php.php
+      - name: PHP @UVCHOICES for every kind of person, the 2026-12-12 findings, and the memory of a page
+        run: |
+          php tests/rights_choices_php.php
+          php tests/rights_choices_findings_php.php
+          php tests/rights_choices_memory_php.php
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
           php tests/window_php.php
@@ -386,6 +408,7 @@ jobs:
           php tests/growth_outputs_php.php
           php tests/growth_module_php.php
           php tests/growth_return_module_php.php
+          php tests/rights_range_php.php
           php tests/growth_curve_php.php
           php tests/growth_chart_module_php.php
           php tests/growth_chart_gaps_module_php.php
@@ -412,8 +435,10 @@ jobs:
         run: php tests/exists_table_php.php
       - name: PHP survey page config (no rule detail, only this page's configuration errors)
         run: php tests/survey_shape_php.php
-      - name: PHP condition kinds (an "assert" or "when" literal written as REDCap stores it, fields of one kind)
-        run: php tests/condition_kinds_php.php
+      - name: PHP condition kinds (an "assert" or "when" literal written as REDCap stores it, fields of one kind, two dates or times compared at the part both hold or by the unit named) and the mutations of that reading, on the server and the page
+        run: |
+          php tests/condition_kinds_php.php
+          PHP_BIN=php python3 tests/date_unit_mutations.py
       - name: PHP live lookups build only their field's rules; one read of the event/instance setting per build
         run: php tests/rule_scope_php.php
       - name: PHP form rights as REDCap 15.6 and later write them (the levels, and every suite that stubs rights run again with them)

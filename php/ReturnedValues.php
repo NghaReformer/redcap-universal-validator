@@ -172,17 +172,18 @@ trait ReturnedValues
      * Any other field is compared that way only when it holds numbers
      * (numberMarkOf), so "007" in a Text field is not "7".
      */
-    private function queueReturns(array $values, array $measured, $event, $instance, array $loose = [])
+    private function queueReturns(array $values, array $measured, $event, $instance, array $loose = [], array $started = [])
     {
         if (!$values) return;
         $inst = (int) ($instance ?: 1);
         $key = (string) $event . '|' . $inst;
         if (!isset($this->returnQueue[$key])) {
-            $this->returnQueue[$key] = ['event' => $event, 'instance' => $inst, 'values' => [], 'fields' => [], 'loose' => []];
+            $this->returnQueue[$key] = ['event' => $event, 'instance' => $inst, 'values' => [], 'fields' => [], 'loose' => [], 'started' => []];
         }
         foreach ($values as $f => $text) $this->returnQueue[$key]['values'][(string) $f] = (string) $text;
         foreach ($measured as $f) $this->returnQueue[$key]['fields'][(string) $f] = true;
         foreach ($loose as $f) $this->returnQueue[$key]['loose'][(string) $f] = true;
+        foreach ($started as $f) $this->returnQueue[$key]['started'][(string) $f] = true;
     }
 
     /**
@@ -224,6 +225,25 @@ trait ReturnedValues
     {
         $rt = ModeRegistry::returns(ModeRegistry::modeOfType(isset($rule['type']) ? $rule['type'] : ''));
         return ($rt !== null && isset($rt['sameNumber']) && $rt['sameNumber'] === 'always') ? array_keys($returned) : [];
+    }
+
+    /**
+     * The returned fields of $rule that are written only into a form that has
+     * data ("startedForm": true, RANGE-3). @UVRANGE works its limits out from
+     * the sex and the age alone, so without this, saving the enrolment form
+     * put limits into a visit form nobody had opened. A counter's number is
+     * given whether or not its form was opened, so its mode does not ask.
+     */
+    private static function startedReturns(array $rule, array $returned)
+    {
+        return self::returnsStartedOnly($rule) ? array_keys($returned) : [];
+    }
+
+    /** Whether the values $rule returns go only into a form that has data; the scan then compares them only there. */
+    private static function returnsStartedOnly(array $rule)
+    {
+        $rt = ModeRegistry::returns(ModeRegistry::modeOfType(isset($rule['type']) ? $rule['type'] : ''));
+        return $rt !== null && !empty($rt['startedForm']);
     }
 
     /** Whether two texts are the same number: "7.70" and "7.7", "7,7" and "7.7". Twin: QRID_sameNumber. */
@@ -293,7 +313,11 @@ trait ReturnedValues
      * Where a value goes is read from the record itself (the same contexts the
      * audit uses): the event's own row, the instance of a repeating form, or
      * the instance of a repeating event. A form that has no row yet in that
-     * context is left until it has data.
+     * context is left until it has data. A value of a "startedForm" mode also
+     * waits when the row is there and the form has nothing in it: the event's
+     * own row comes with the first form saved in the event (startedReturns).
+     * The form being saved has data. The read asks REDCap to leave the status
+     * of a form nobody opened blank, as the scan's does.
      *
      * Each context is written by a save of its own, the saved one ($event,
      * $instance) first. A rule with event or instance references is audited
@@ -320,7 +344,13 @@ trait ReturnedValues
                 }
                 foreach ($q['fields'] as $f => $_) $read[$f] = true;
             }
-            foreach ($barred as $b) foreach ($b['values'] as $f => $_) $read[$f] = true;
+            foreach ($barred as $b) {
+                foreach ($b['values'] as $f => $_) {
+                    $read[$f] = true;
+                    if (isset($dd[$f]['form_name']) && $dd[$f]['form_name'] !== '') $read[$dd[$f]['form_name'] . '_complete'] = true;
+                }
+                foreach ($b['fields'] as $f) $read[$f] = true;
+            }
             $pk = null;
             try {
                 if (is_callable(['\REDCap', 'getRecordIdField'])) $pk = \REDCap::getRecordIdField();
@@ -330,9 +360,22 @@ trait ReturnedValues
             if (is_string($pk) && $pk !== '') $read[$pk] = true;
             $whole = \REDCap::getData([
                 'project_id' => $pid, 'return_format' => 'array', 'records' => [$record], 'fields' => array_keys($read),
+                'returnBlankForGrayFormStatus' => true,
             ]);
             if (!is_array($whole) || !isset($whole[$record]) || !is_array($whole[$record])) return false;
             $contexts = self::recordContexts($whole[$record]);
+            $signals = [];   // form => its fields in this read and its status field, without the record id
+            foreach (array_keys($read) as $f) {
+                $f = (string) $f;
+                if ($f === (string) $pk) continue;
+                $of = isset($dd[$f]['form_name']) ? (string) $dd[$f]['form_name'] : (substr($f, -9) === '_complete' ? substr($f, 0, -9) : '');
+                if ($of !== '') $signals[$of][] = $f;
+            }
+            $started = function ($form, array $ctx) use ($signals, $instrument, $event, $instance) {
+                return ((string) $form === (string) $instrument && (int) $ctx['instance'] === (int) ($instance ?: 1)
+                        && ($event === null || (string) $ctx['event_id'] === (string) $event))
+                    || self::formStartedIn($ctx, ['fields' => isset($signals[$form]) ? $signals[$form] : []]);
+            };
             // A value kept out because its form may not be changed by this
             // person is a rule problem only where it would change the record.
             foreach ($barred as $b) {
@@ -340,7 +383,7 @@ trait ReturnedValues
                 foreach ($b['values'] as $f => $text) {
                     if (!isset($dd[$f]['form_name']) || $dd[$f]['form_name'] === '') continue;
                     $ctx = $this->returnContext($contexts, (string) $dd[$f]['form_name'], $b['event'], $b['instance'], $pid);
-                    if ($ctx === null) continue;
+                    if ($ctx === null || (isset($b['started'][$f]) && !$started($dd[$f]['form_name'], $ctx))) continue;
                     $cur = (isset($ctx['values'][$f]) && !is_array($ctx['values'][$f])) ? (string) $ctx['values'][$f] : '';
                     if (self::returnedDiffers($cur, $text, self::numberMarkOf($dd[$f]) !== null)) $forms[(string) $dd[$f]['form_name']] = true;
                 }
@@ -362,7 +405,9 @@ trait ReturnedValues
                     $ctx = $this->returnContext($contexts, $form, $q['event'], $q['instance'], $pid);
                     if ($ctx === null) continue;
                     $key = (string) $ctx['event_id'] . '|' . (string) $ctx['repeatKey'] . '|' . (int) $ctx['instance'];
+                    $open = $started($form, $ctx);
                     foreach ($vals as $f => $text) {
+                        if (!$open && isset($q['started'][$f])) continue;
                         $text = $this->returnedChoiceText($pid, $record, $f, $text, $ctx, $form, $choiceRules);
                         $cur = (isset($ctx['values'][$f]) && !is_array($ctx['values'][$f])) ? (string) $ctx['values'][$f] : '';
                         if (!self::returnedDiffers($cur, $text, isset($q['loose'][$f]) || self::numberMarkOf($dd[$f]) !== null)) continue;

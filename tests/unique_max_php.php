@@ -539,8 +539,8 @@ namespace {
            '2' => [351 => ['record_id' => '2', 'bx' => 'S']]];
     $GLOBALS['__TEST_USER'] = 'nurse';
     $pw = pageRule(pageOf(mk($GX), '1'), 'bx');
-    check('branches: the page settles [guess]=[secret_code] for a user who cannot read secret (got ' . json_encode($pw['branches'][0]['whenAst'] ?? null) . ')',
-        ($pw['branches'][0]['whenAst'] ?? null) === ['const', false]);
+    check('branches: the page gets no saved answer of [guess]=[secret_code] for a user who cannot read secret (got ' . json_encode($pw['branches'][0]['whenAst'] ?? null) . ')',
+        ($pw['branches'][0]['whenAst'] ?? null) === ['const', true] && strpos((string) ($pw['branches'][0]['when'] ?? ''), 'secret_code') === false);
     check('branches: ...and defers both branches, so the page enforces neither (got ' . json_encode(array_column($pw['branches'] ?? [], 'deferred')) . ')',
         !empty($pw['branches'][0]['deferred']) && !empty($pw['branches'][1]['deferred']));
     $got = [];

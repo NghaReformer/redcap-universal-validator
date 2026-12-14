@@ -585,7 +585,7 @@ namespace {
     $DCK = $LD + ['w_dck' => f('visit_form', '@UVDELTA={"vs":"[visit1_arm_1][w_dck]","max":1,"when":"[enrol_arm_1][w_enrol]<[w_dck]"}', 'number')];
     $r = ruleFor(page(mod($DCK, $LDATA, $PART, $REFS), 'form', '2', 'visit_form', 3), 'w_dck');
     check('a deferral only this viewer meets: deferredChecked (got ' . json_encode($r) . ')', $r && !empty($r['deferred'])
-        && ($r['deferredChecked'] ?? null) === true && strpos(json_encode($r['deferredWhy'] ?? []), 'unauthorized') !== false);
+        && ($r['deferredChecked'] ?? null) === true && ($r['deferredWhy'] ?? null) === [\INSPIRE\UniversalValidator\TemporalRules::HELD_WHY]);
     $r = ruleFor(page(mod($DCK, $LDATA, $FULL, $REFS), 'form', '2', 'visit_form', 3), 'w_dck');
     check('... a viewer who may read both forms gets the rule', $r && empty($r['deferred']) && !isset($r['deferredChecked']));
     $D2 = $LDATA; $D2['2'][2]['w_dck'] = '70'; $D2['2'][3]['w_dck'] = '75';

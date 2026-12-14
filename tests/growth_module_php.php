@@ -236,7 +236,7 @@ namespace {
         'sex not a string'          => ['@UVRANGE={"reference":"who-wfa","sex":1,"male":"1","female":"2",' . $AGE . ',"hard":[-5,5]}', '"sex" must be one field reference'],
         'sex a condition'           => ['@UVRANGE={"reference":"who-wfa","sex":"[sex]=\'1\'","male":"1","female":"2",' . $AGE . ',"hard":[-5,5]}', '"sex" must be exactly one field reference'],
         'by a checkbox code'        => [tag('who-wfh', '"by":"[h(1)]"'), '"by" must be exactly one field reference'],
-        'dob in another event'      => [tag('who-wfa', '"age":{"dob":"[enrol_arm_1][dob]","at":"[visit_date]"}'), 'needs event and instance references'],
+        'dob in another event'      => [tag('who-wfa', '"age":{"dob":"[enrol_arm_1][dob]","at":"[visit_date]"}'), '"age" "dob" names a field in another event or instance, which needs event and instance references'],
         'plausible, no reference'   => ['@UVRANGE={"hard":[1,2],"plausible":[0.5,30]}', '"plausible" and "measureScale" only apply with a "reference"'],
         'measureScale, no reference' => ['@UVRANGE={"hard":[1,2],"measureScale":0.001}', '"plausible" and "measureScale" only apply with a "reference"'],
         'plausible upside down'     => [tag('who-wfa', $AGE, '"hard":[-5,5],"plausible":[30,0.5]'), 'the "plausible" low limit (30) is above its high limit (0.5).'],

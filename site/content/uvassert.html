@@ -45,7 +45,11 @@ field.</p>
 <code>[field]</code> and <code>[checkbox(code)]</code> references, the operators
 <code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code>
 <code>&gt;=</code> <code>&lt;=</code>, <code>and</code> / <code>or</code> /
-<code>not</code>, and parentheses. ISO dates and numbers compare correctly. A field
+<code>not</code>, and parentheses. ISO dates and numbers compare correctly. Two dates,
+with a time or without, are compared at the part both hold: a date and a datetime by
+the day. <code>by</code> and a unit (<code>year</code>, <code>month</code>,
+<code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>) names the
+part: <code>[discharge_time]&gt;=[admission_time] by day</code>. A field
 validated as a number, a calc and a slider are read as the number they hold (a saved
 <code>12,5</code> is 12.5), and two numbers compare by value, so <code>02</code>
 equals <code>2</code>. A condition that names no field, such as <code>1=0</code>, is

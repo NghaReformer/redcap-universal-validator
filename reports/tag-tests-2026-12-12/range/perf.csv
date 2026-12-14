@@ -1,0 +1,80 @@
+what,size,ms_median,ms_p95,queries,bytes
+"server: page, fixed",50,7.98,61.51,1 + 0 getData,10528
+"server: save audit, fixed",50,10.95,16.06,2 + 1 getData,
+"server: page, fixed",300,40.11,117.39,1 + 0 getData,61178
+"server: save audit, fixed",300,67.02,142.66,2 + 1 getData,
+"server: page, fixed",500,93.77,112.82,1 + 0 getData,101778
+"server: save audit, fixed",500,94.13,101.52,2 + 1 getData,
+"server: page, fixed",2000,531.53,548.14,1 + 0 getData,410478
+"server: save audit, fixed",2000,654.82,831.94,2 + 1 getData,
+"server: page, branch",50,42.75,99.16,1 + 1 getData,24928
+"server: save audit, branch",50,44.72,59.62,2 + 1 getData,
+"server: page, branch",500,699.25,1549.65,1 + 1 getData,245778
+"server: save audit, branch",500,475.56,856.62,2 + 1 getData,
+"server: page, growth",50,97.65,274.25,1 + 1 getData,28179
+"server: save audit, growth",50,76.77,116.47,2 + 1 getData,
+"server: page, growth",300,151.54,222.53,1 + 1 getData,58750
+"server: save audit, growth",300,110.92,150.04,2 + 1 getData,
+"server: page, growth",500,300.49,593.62,1 + 1 getData,63150
+"server: save audit, growth",500,296.89,351.95,2 + 1 getData,
+"server: page, growth",2000,749.81,1634.87,1 + 1 getData,98150
+"server: save audit, growth",2000,701.14,705.44,2 + 1 getData,
+"server: page, return",50,41.02,147.56,4 + 1 getData,32963
+"server: save audit, return",50,46.22,55.38,2 + 2 getData,
+"server: page, return",300,257.3,535.83,4 + 1 getData,188638
+"server: save audit, return",300,310.65,386.04,2 + 2 getData,
+"server: page, chart",1,49.87,107.75,1 + 1 getData,4046
+"server: save audit, chart",1,0.63,3.48,1 + 1 getData,
+"server: page, chart",4,135.44,277.85,1 + 1 getData,17052
+"server: save audit, chart",4,3.1,11.24,2 + 1 getData,
+"server: page, chart",50,123.23,211.89,1 + 1 getData,17960
+"server: save audit, chart",50,16.32,20.62,2 + 1 getData,
+"server: page, chart",300,241.89,376.39,1 + 1 getData,23360
+"server: save audit, chart",300,128.7,159.57,2 + 1 getData,
+"server: scan, 10 growth rules",100 records,175.17,247.64,6 + 2 getData,
+"server: scan, 10 growth rules",1000 records,1337.65,1464.24,6 + 6 getData,
+"server: scan, 10 growth rules",5000 records,6351.52,6372,6 + 26 getData,
+"page script (DOM stub): first load, fixed",50,7.24,7.88,,
+"page script (DOM stub): one value changed and left, fixed",50,0.04,0.32,,
+"page script (DOM stub): first load, fixed",300,37.28,40.97,,
+"page script (DOM stub): one value changed and left, fixed",300,0.04,0.17,,
+"page script (DOM stub): first load, fixed",500,39.38,71.6,,
+"page script (DOM stub): one value changed and left, fixed",500,0.03,0.2,,
+"page script (DOM stub): first load, fixed",2000,119.39,155.59,,
+"page script (DOM stub): one value changed and left, fixed",2000,0.03,0.18,,
+"page script (DOM stub): first load, branch",50,9.98,31.96,,
+"page script (DOM stub): one value changed and left, branch",50,0.05,0.2,,
+"page script (DOM stub): sex changed, branch",50,1.84,11.21,,
+"page script (DOM stub): first load, branch",500,71.56,77.49,,
+"page script (DOM stub): one value changed and left, branch",500,0.04,0.4,,
+"page script (DOM stub): sex changed, branch",500,13.34,30.63,,
+"page script (DOM stub): first load, growth",50,44.74,79.76,,
+"page script (DOM stub): one value changed and left, growth",50,0.08,0.18,,
+"page script (DOM stub): sex changed, growth",50,1.86,6.34,,
+"page script (DOM stub): first load, growth",300,70.82,111.4,,
+"page script (DOM stub): one value changed and left, growth",300,0.07,0.24,,
+"page script (DOM stub): sex changed, growth",300,14.62,32.18,,
+"page script (DOM stub): first load, growth",500,178.57,196.14,,
+"page script (DOM stub): one value changed and left, growth",500,0.07,0.23,,
+"page script (DOM stub): sex changed, growth",500,47.09,178.29,,
+"page script (DOM stub): first load, growth",2000,596.44,742.51,,
+"page script (DOM stub): one value changed and left, growth",2000,0.06,0.16,,
+"page script (DOM stub): sex changed, growth",2000,137.14,243.85,,
+"page script (DOM stub): first load, return",50,27.47,54.17,,
+"page script (DOM stub): one value changed and left, return",50,0.2,0.49,,
+"page script (DOM stub): sex changed, return",50,5.79,15.73,,
+"page script (DOM stub): first load, return",300,158.18,160.68,,
+"page script (DOM stub): one value changed and left, return",300,0.19,0.74,,
+"page script (DOM stub): sex changed, return",300,45.25,73.69,,
+"page script (DOM stub): first load, chart",1,8.49,12.93,,
+"page script (DOM stub): one value changed and left, chart",1,0.47,5.41,,
+"page script (DOM stub): sex changed, chart",1,0.44,2.95,,
+"page script (DOM stub): first load, chart",4,27.41,29.68,,
+"page script (DOM stub): one value changed and left, chart",4,0.52,11.44,,
+"page script (DOM stub): sex changed, chart",4,1.69,13.38,,
+"page script (DOM stub): first load, chart",50,168.79,263.25,,
+"page script (DOM stub): one value changed and left, chart",50,0.41,1.66,,
+"page script (DOM stub): sex changed, chart",50,32.83,74.64,,
+"page script (DOM stub): first load, chart",300,571.64,632.77,,
+"page script (DOM stub): one value changed and left, chart",300,0.38,4.79,,
+"page script (DOM stub): sex changed, chart",300,247.58,1236.93,,
