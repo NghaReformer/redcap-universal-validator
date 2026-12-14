@@ -1,5 +1,5 @@
 {
-  "note": "Shared list locking the risky-pattern heuristic across runtimes. `risky` are patterns QRID_riskyPattern / CheckCharacter::riskyPattern must reject (config error, no compile); `safe` must pass through. The gate has two stages. Stage one rejects nested quantifiers (bounded and unbounded) AND any repetition of a group that can match ambiguously — alternation, optionals, or inner quantifiers — with inner groups collapsed layer by layer so nesting cannot hide the shape. Stage two-a rejects the POLYNOMIAL class stage one misses: two or more UNBOUNDED quantifiers (*, +, {n,}) over overlapping character classes with no mandatory separator between them (.*.*, [0-9]*[0-9]*, [A-Z]+[A-Z0-9]+). Stage two-b (F1) rejects a contiguous run of overlapping BOUNDED quantifiers whose product of per-factor match-length choices exceeds MAX_BACKTRACK_PRODUCT (1e6) — e.g. A{1,20}A{1,20}A{1,20}A{1,20}A{1,20} (=3.2M): each factor is bounded but the factor count is the backtracking exponent, so a long chain freezes a browser's engine even though PCRE2 auto-possessifies it, and unlike the server the client has no match-time backstop. Stage two-c (VAL-4) follows a chain of unbounded quantifiers over overlapping classes, joined by atoms that may match nothing or that the quantifier before them also matches (in .*-.*-.*X each \"-\" is also a \".\"); three or more in one chain are refused, two (.*x.*) pass. Before any stage, each escape is read as an atom of the same reach: \\d \\w \\s as their ASCII classes, \\D \\W \\S and an escaped metacharacter as any character, so [\\w.]+_ keeps its \"_\" and [0-9]+\\.[0-9]+ keeps its separator.It deliberately over-rejects (a repeated alternation is refused even with disjoint branches; a collapsed group is treated as overlapping everything). Still a heuristic, not a proof: a SHORT bounded backtracker under the budget like A{1,40}A{1,40}A{1,40}9 (=64000) passes, which is why the server keeps the match-time PCRE-error guard as a backstop. `risky_js.cjs` additionally times every `safe` pattern against adversarial input, so \"safe\" is measured, not assumed.",
+  "note": "Shared list locking the risky-pattern heuristic across runtimes. `risky` are patterns QRID_riskyPattern / CheckCharacter::riskyPattern must reject (config error, no compile); `safe` must pass through. The gate has two stages. Stage one rejects nested quantifiers (bounded and unbounded) AND any repetition of a group that can match ambiguously — alternation, optionals, or inner quantifiers — with inner groups collapsed layer by layer so nesting cannot hide the shape. Stage two-a rejects the POLYNOMIAL class stage one misses: two or more UNBOUNDED quantifiers (*, +, {n,}) over overlapping character classes with no mandatory separator between them (.*.*, [0-9]*[0-9]*, [A-Z]+[A-Z0-9]+). Stage two-b (F1) rejects a contiguous run of overlapping BOUNDED quantifiers whose product of per-factor match-length choices exceeds MAX_BACKTRACK_PRODUCT (1e6) — e.g. A{1,20}A{1,20}A{1,20}A{1,20}A{1,20} (=3.2M): each factor is bounded but the factor count is the backtracking exponent, so a long chain freezes a browser's engine even though PCRE2 auto-possessifies it, and unlike the server the client has no match-time backstop. Stage two-c (VAL-4) follows a chain of unbounded quantifiers over overlapping classes, joined by atoms that may match nothing or that the quantifier before them also matches (in .*-.*-.*X each \"-\" is also a \".\"); three or more in one chain are refused, two (.*x.*) pass. Before any stage, each escape is read as an atom of the same reach: \\d \\w \\s as their ASCII classes, \\D \\W \\S and an escaped metacharacter as any character, so [\\w.]+_ keeps its \"_\" and [0-9]+\\.[0-9]+ keeps its separator. A group with no quantifier and no alternation is written out in place, and the body of every other group and lookaround goes through stage two by itself (VALIDATE-11), so putting a slow pattern in (?:...) hides nothing. It deliberately over-rejects (a repeated alternation is refused even with disjoint branches; a collapsed group is treated as overlapping everything). Still a heuristic, not a proof: a SHORT bounded backtracker under the budget like A{1,40}A{1,40}A{1,40}9 (=64000) passes, which is why the server keeps the match-time PCRE-error guard as a backstop. `risky_js.cjs` additionally times every `safe` pattern against adversarial input, so \"safe\" is measured, not assumed.",
   "risky": [
     "(a+)+$",
     "([A-Z]+)*$",
@@ -57,7 +57,15 @@
     "[A-Z]+[A-Z]{0,99}[A-Z]{0,99}[A-Z]{0,99}[A-Z]+9",
     "[0-9]{1,40}A?[0-9]{1,40}A?[0-9]{1,40}A?[0-9]{1,40}x",
     "(FC|SK)+[0-9]{4}",
-    "(?=(a+))+"
+    "(?=(a+))+",
+    "(?:[A-Z]+[A-Z]{2,9}[A-Z]+[A-Z]{2,9}[A-Z]+)-",
+    "(?:[0-9]*[0-9]*)X",
+    "([A-Z]+)([A-Z0-9]+)X",
+    "A(?:.*-.*-.*)X",
+    "(?:(?:[0-9]+)(?:[0-9]+))X",
+    "(?:X|[A-Z]+[A-Z]+Y)",
+    "(?=[0-9]*[0-9]*X)[0-9]{4}",
+    "(?:A{1,20}A{1,20}A{1,20})A{1,20}A{1,20}"
   ],
   "safe": [
     "FC[1-9]-[0-9]{4}",
@@ -213,6 +221,14 @@
     "FC{[0-9]",
     "[?]{2}A",
     "()*A",
-    "FC\\0[0-9]"
+    "FC\\0[0-9]",
+    "(?:[A-Z]{2})(?:[0-9]{4})",
+    "(?:[A-Z]+-[0-9]+)X",
+    "(?:AB|CD)[0-9]+(?:-[A-Z]+)",
+    "(?=[0-9]*X)[0-9A-Z]{4}",
+    "([A-Z]{2,3})T([0-9]{4})",
+    "[\\d\\s]{3}",
+    "[\\w]{3}",
+    "A[0-9]\\$"
   ]
 }

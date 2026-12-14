@@ -201,15 +201,14 @@ const BMI = { type: 'range', fields: ['bmi'], rangeSoftLo: '16', rangeSoftHi: '3
   check('confirm: one label a line, a comma inside a label kept (got ' + JSON.stringify(asked) + ')', env.win._confirms.length === 1
     && asked === 'Validation FAILED for:\n• Arm circumference (cm)\n• Weight (kg), a span past the reference\n\nSave anyway?'
     && ev._prevented);
-  // a field that may be saved as it is does not have to be fixed, so it is not in the list of those that do (ASSERT-7)
-  env = boot(fields(), { rules: [rule('arm', 'hard'), rule('span', 'confirm')] });
-  ev = submitEv(); env.doc.fire('submit', ev);
-  check('hard and confirm: the alert names only the field that must be fixed (got ' + JSON.stringify(env.win._alerts[0] || '') + ')', ev._prevented
-    && env.win._confirms.length === 0 && env.win._alerts[0] === 'Cannot save yet — please fix the flagged field(s):\n• Arm circumference (cm)');
   env = boot(fields(), { rules: [rule('arm', 'hard'), rule('span', 'hard')] });
   ev = submitEv(); env.doc.fire('submit', ev);
   check('hard: the alert lists them the same way (got ' + JSON.stringify(env.win._alerts[0] || '') + ')', ev._prevented
     && env.win._alerts[0] === 'Cannot save yet — please fix the flagged field(s):\n• Arm circumference (cm)\n• Weight (kg), a span past the reference');
+  env = boot(fields(), { rules: [rule('arm', 'confirm'), rule('span', 'hard')] });
+  ev = submitEv(); env.doc.fire('submit', ev);
+  check('hard: only what must be fixed is named, a value the person may keep is not (RANGE-5; got ' + JSON.stringify(env.win._alerts[0] || '') + ')', ev._prevented
+    && env.win._alerts[0] === 'Cannot save yet — please fix the flagged field(s):\n• Weight (kg), a span past the reference');
 }
 
 // ---- 6) Save straight after a silent change, before the poll runs ----------------

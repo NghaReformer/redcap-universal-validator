@@ -874,11 +874,14 @@ trait LiveLookups
     /**
      * The values of $returns (field => text) that go into a form the person
      * saving may not change (EXS-3); [] for a save with no signed-in user
-     * (a job), which REDCap runs with no form rights to ask.
+     * (a job), which REDCap runs with no form rights to ask, and for a survey
+     * respondent's save (RANGE-1). REDCap can still name a user on a survey:
+     * the respondent, or somebody signed in to REDCap in the same browser.
+     * Neither one's form rights say what the respondent may write.
      */
     private function returnsBarred($pid, array $returns)
     {
-        if (!$returns || $this->currentUsername() === null) return [];
+        if (!$returns || $this->surveySave || $this->currentUsername() === null) return [];
         $rights = $this->userFormRights($pid);
         $dd = $this->dataDictionary($pid);
         $out = [];

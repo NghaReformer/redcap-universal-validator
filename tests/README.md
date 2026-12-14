@@ -13,6 +13,13 @@ php  tests/pooled_php.php        # PHP pooled parser vs pooled_fixture.json
 node tests/risky_js.cjs         # JS risky-pattern heuristic vs risky_patterns.json
 php  tests/risky_php.php         # PHP risky-pattern heuristic + server behavior
 php  tests/annotation_php.php    # @UVALIDATE parser + shared rule validator (checkFragment)
+node tests/validate_messages_dom_js.cjs  # what @UVALIDATE says: survey words, an emptied box, a condition on another form, the named character, a long rack; and the press on Save whose button moves away (all tags)
+node tests/snapshot_note_dom_js.cjs      # every tag: what a failing rule says when its "when" was read from another form, that its save is not held, and what a respondent or a person who may not open that form reads
+php  tests/snapshot_note_php.php         # the field names the page gets for that sentence, for every tag and every kind of person
+php  tests/rights_validate_php.php       # @UVALIDATE for every kind of person: what the page is told, what a save logs, what a scan finds, with both ways REDCap writes a form level
+php  tests/rights_validate_algorithms_php.php  # the 14 check methods against IDs worked out from the standards (rights_validate_ids.tsv)
+node tests/rights_validate_algorithms_js.cjs   # the same IDs on the page; both take another file made by: python tests/rights_validate_algorithms.py 400 ids.tsv
+python tests/rights_validate_fuzz.py 200 1              # random @UVALIDATE rules and values (pages, seed): the page (rights_validate_engine.cjs) and the save audit (rights_validate_page.php) must agree
 php  tests/hook_php.php          # redcap_save_record audit path against a strict framework mock
 php  tests/faults_php.php        # caught exceptions are counted (Faults); no empty catch block in the shipped PHP
 php  tests/registry_php.php      # mode registry (php/modes.json): frozen maps, coverage, bad file
@@ -92,6 +99,8 @@ node tests/growth_dom_js.cjs     # @UVRANGE growth rule in the browser (z-score 
 php  tests/growth_module_php.php  # @UVRANGE growth grammar, dictionary hook, page tables, audit, scan
 node tests/growth_return_dom_js.cjs  # @UVRANGE "return": z-score, percentile, bounds and reference values written into fields on the page
 php  tests/growth_return_module_php.php  # @UVRANGE "return": the save writes them once; grammar, hook, branches, repeats; the scan reports stale ones
+php  tests/rights_range_php.php    # @UVRANGE for every kind of person: page source, save, survey save, forms nobody opened
+node tests/rights_range_js.cjs    # what Save says about an unusual and an implausible value
 php  tests/growth_curve_php.php   # @UVRANGE "show": chart curves within 0.5 of the exact ones, payload, span, table rows
 php  tests/growth_chart_module_php.php  # @UVRANGE "show": grammar, refusals, staff notes, page curves and tables, the pageCharts cap; --write refreshes growth_chart_fixture.json
 node tests/growth_chart_dom_js.cjs  # @UVRANGE "show": the chart and the table on the page, parity with the server, MLM
@@ -156,8 +165,9 @@ The pooled-field splitter is subtle (an optimal segmentation into verified
 members + junk), so its behavior is frozen: `gen_pooled_fixture.cjs` drives the
 **verified browser parser** over representative configs/inputs and records the
 output. `pooled_js.cjs` and `pooled_php.php` recompute those cases; the PHP port
-must reproduce the browser output byte-for-byte. Regenerate after a legitimate
-parser change:
+must reproduce the browser output byte-for-byte. The `separator:` cases hold that a
+comma, semicolon, tab, line break, space or `|` keeps two IDs apart (VALIDATE-1).
+Regenerate after a legitimate parser change:
 
 ```bash
 node tests/gen_pooled_fixture.cjs   # rewrites pooled_fixture.json; commit the diff
@@ -1693,3 +1703,5 @@ Run the existing complete CI matrix and `tests/mysql/run.php` against its dispos
 `rights_assert_php.php` runs `@UVASSERT` for 20 kinds of person against one made-up project (`rights_assert_support.php`, whose pages run in Node through `rights_assert_dom.cjs`): the page, its source, the hold on the save, the log and the scan. `rights_assert_oracle_php.php` searches for a hidden saved value from the yes/no answers alone, in 18 ways, with controls for the answers that must go on coming. `rights_assert_findings_php.php` holds each finding of the 2026-12-12 test, `rights_assert_events_php.php` event and instance references, `rights_assert_rules_php.php` branches, shared tags and other tags on the field, `rights_assert_channels_php.php` the settings dialog, messages per language and shared reference fields, and `rights_assert_config_php.php` every option with every wrong type. `rights_assert_page_php.php` compares page, audit and scan on random rules over every field type, and `rights_assert_fuzz_js.cjs` with `rights_assert_fuzz_php.php` both runtimes with an oracle written from the guide. `tests/assert_mutations.py` applies 19 mutations to what an answer may tell a person without rights and to which rules a save checks.
 
 `rights_choices_php.php` runs `@UVCHOICES` for 20 kinds of person against one made-up project (`rights_choices_mock.php`): what the page offers, what its source gives away, what the save logs and what the scan finds, compared with the documents. `rights_choices_findings_php.php` holds each server-side finding of the 2026-12-12 test, `rights_choices_memory_php.php` opens a form under a 512 MB limit, and `rights_choices_steps_js.cjs` counts the lookups of one change. The same checks on a page drawn by Chromium are in `reports/tag-tests-2026-12-12/choices/browser/`; they need Playwright, so CI does not run them.
+
+`rights_range_php.php` runs `@UVRANGE` for people with different form rights, for survey respondents and for forms nobody has opened, on one made-up project (`rights_range_mock.php`, whose rights have the shape REDCap 17 gives). `rights_range_js.cjs` reads what Save says about an unusual and an implausible value. The wide tables behind them, with the known answers for 170,114 growth points, are in `reports/tag-tests-2026-12-12/range/probe/`; some need Playwright or a long run, so CI does not run them.

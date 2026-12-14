@@ -881,11 +881,12 @@ class UniversalValidator extends AbstractExternalModule
             $barred = $this->returnsBarred($project_id, $f['returns']);
             if ($barred) {
                 $this->returnBarred[] = ['rule' => $ruleIndex, 'fields' => (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [],
-                                         'values' => $barred, 'event' => $event_id, 'instance' => $repeat_instance, 'instrument' => $instrument];
+                                         'values' => $barred, 'event' => $event_id, 'instance' => $repeat_instance, 'instrument' => $instrument,
+                                         'started' => array_flip(self::startedReturns($rule, $barred))];
                 $f['returns'] = array_diff_key($f['returns'], $barred);
             }
             $this->queueReturns($f['returns'], (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [], $event_id, $repeat_instance,
-                self::looseReturns($rule, $f['returns']));
+                self::looseReturns($rule, $f['returns']), self::startedReturns($rule, $f['returns']));
         }
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
@@ -9532,6 +9533,14 @@ class UniversalValidator extends AbstractExternalModule
                 $foldedAssert[$w][$cs] = Logic::fold($ast, $values, $live, $disclosable, $f2, $unresolved, $b2, $sn2, Logic::BLANK_PASSES, $mode, $numbers, $codes, false, $charge, $arithMemo, $controlled);
             }
         }
+        // The message of a rule that rests on these fields names them. One on a
+        // form this person may not open travels as "": the page then says "a
+        // value on another form" (QRID_snapshotNote), not which one.
+        $named = function (array $fields) use ($disclosable) {
+            return array_values(array_unique(array_map(function ($f) use ($disclosable) {
+                return isset($disclosable[$f]) ? (string) $f : '';
+            }, array_keys($fields))));
+        };
         // With the form unknown, NOTHING is live — not because these fields are
         // genuinely elsewhere but because we cannot see the page at all. Every
         // comparison therefore looks fully off-page. Naming those fields as a
@@ -9651,7 +9660,7 @@ class UniversalValidator extends AbstractExternalModule
                 else foreach ($fo['why'] as $wk => $wt) $notes[$i][$wk] = $wt;
                 foreach ($fo['snapshot'] as $sf => $_) $snapFields[$sf] = true;
             }
-            if ($snapFields) $rules[$i]['snapshotFields'] = array_keys($snapFields);
+            if ($snapFields) $rules[$i]['snapshotFields'] = $named($snapFields);
             if ($gateSnap) $rules[$i]['snapshotGate'] = true;
             if (isset($r['branches']) && is_array($r['branches'])) {
                 // Both marks below are kept PER BRANCH GROUP. A mode with groups
@@ -9736,7 +9745,7 @@ class UniversalValidator extends AbstractExternalModule
                     // M-01: branch configs never inherit rule-level keys on the
                     // client, so a branch's snapshot/deferral diagnostics have to
                     // be written ONTO the branch or they are silently dropped.
-                    if ($bSnap) $rules[$i]['branches'][$bi]['snapshotFields'] = array_keys($bSnap);
+                    if ($bSnap) $rules[$i]['branches'][$bi]['snapshotFields'] = $named($bSnap);
                     if ($bGate) $rules[$i]['branches'][$bi]['snapshotGate'] = true;
                     if ($gBlocked) {
                         $rules[$i]['branches'][$bi]['deferred'] = true;
@@ -11027,9 +11036,13 @@ class UniversalValidator extends AbstractExternalModule
         $altErr = null;
         if (isset($s['alternates-json']) && trim((string) $s['alternates-json']) !== '') {
             $decoded = json_decode(trim((string) $s['alternates-json']), true);
+            $twice = is_array($decoded) ? AnnotationRules::duplicateKey(trim((string) $s['alternates-json'])) : null;
             if (!is_array($decoded)) {
                 $altErr = 'the "accepted ID formats" box is not valid JSON — it must be a list like '
                     . '[{"pattern":"FC[1-9]-[0-9]{4}","algorithm":"none","lengths":[8]}].';
+            } elseif ($twice !== null) {
+                $altErr = 'the "accepted ID formats" box names "' . $twice . '" twice in one format. '
+                    . 'Only the last one would be read, so keep one.';
             } else {
                 $norm = AnnotationRules::normalizeAlternates($decoded);
                 if (isset($norm['error'])) $altErr = $norm['error'];

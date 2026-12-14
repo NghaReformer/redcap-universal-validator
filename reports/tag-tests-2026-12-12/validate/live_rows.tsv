@@ -1,0 +1,26 @@
+live: rules on the page for the tagged fields	P1 administrator	page	13 fields with a rule, 1 of them refused	12 fields with a rule, 1 refused; punct has none (VALIDATE-3)	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: pooled box WKFT9ERJ0X, M81E4KSTDM (VALIDATE-1)	P1 administrator	page	second ID marked	2 IDs read, all verified	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: pooled box FC1-0589C ZZ (VALIDATE-1)	P16 respondent	survey	one ID and leftover text	1 ID read, all verified: FC10589CZZ	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: wrong pooled box saved by a survey (VALIDATE-1)	P16 respondent	audit	pool logged	lastid and ro logged, pool not	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: same tag on two forms, form of the condition saved (VALIDATE-2)	P1 administrator	audit	b_id logged	ro and cls logged, b_id not; the page marks b_id	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: @UVALIDATE, @INLINE (VALIDATE-3)	P1 administrator	page	rule or error	no rule, no message	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: type a good ID, click Save & Exit at once (VALIDATE-4)	P1 administrator	save	saved, or a dialog	button moves 560 to 618 px, click lands beside it, no save, no dialog	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: type a good ID, click Submit at once (VALIDATE-4)	P16 respondent	survey	submitted, or a dialog	button moves 616 to 656 px, click lands beside it, no submit, no dialog	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: error position ABT12X4 and pause after ABT12 (VALIDATE-5)	P1 administrator	page	character 6; no error	character 4 in both	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: pattern [\d\s]{3} (VALIDATE-6)	P1 administrator	page	accepted	empty character class	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: wording of a failed pattern (VALIDATE-7)	P16 respondent	survey	plain message	FORMAT error at character 3 ...	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: condition on another form with a hard block (VALIDATE-8)	P1 administrator	save	field of the condition named	check message without it, then saved with no dialog	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: "algorithm":"" (VALIDATE-9)	P1 administrator	page	configuration error	configuration error	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: @CHARLIMIT after an apostrophe (VALIDATE-12)	P1 administrator	page	limit 6	REDCap shows 6 characters remaining, the module configuration has none for this field	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: message of an emptied box (VALIDATE-14)	P1 administrator	page	no text left	old text left, hidden, still named by aria-describedby	fail	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: configuration error for a respondent	P16 respondent	survey	no setup detail	checking unavailable, logged for the study team	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: text and source of a condition in the page of a respondent	P16 respondent	survey	not shown	(condition), no field name	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: hard block, Save & Exit and Enter in the box	P1 administrator	save	held, field named	held, field named	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: hard block, Submit	P16 respondent	survey	held, fields named	held, fields named	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: @READONLY with a bad default value and a hard block	P1 administrator	save	marked, save not held	marked, save not held	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: bad ID saved	P1 administrator	audit	one log line without the value	one log line without the value	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: bad ID submitted	P16 respondent	audit	one log line without the value	one log line without the value	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: scan button, camera refused	P1 administrator	page	own sentence, only engine.min.js loaded before	own sentence, only engine.min.js loaded before	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live: locked form with bad and good IDs	P14 locked form	page	marked, no scan button, no save button	marked, no scan button, no save button	pass	live pid 170, module 2.6.2, REDCap 17.0.6, 2026-12-13
+live check	P16 survey queue	survey	as in the stand-in		not-run	the test project has one survey
+live: Validation scan	P1 administrator	scan	lists ro, lastid, far, b_id		not-run	the scan is switched off on this server

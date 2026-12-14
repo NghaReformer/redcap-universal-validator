@@ -2456,8 +2456,10 @@ record:
 - **`blockSave`**: `"hard"` (the default), `"confirm"` or `"off"`, while the
   entries differ or the second is missing. **`when`** compares the entries
   only while the condition holds; it may not read either entry, and paste
-  stays refused while it is false. **`message`** replaces the note shown
-  while they differ (a map of language ids to texts is accepted).
+  stays refused while it is false. A `when` that reads another form never
+  holds the save, as for every tag, and the note says so. **`message`**
+  replaces the note shown while they differ (a map of language ids to texts
+  is accepted).
 - **On the page.** Once the person leaves the first field holding a value
   the second does not match, it shows as dots with a Show button beside it,
   and a note under the second field asks for the value again, from the

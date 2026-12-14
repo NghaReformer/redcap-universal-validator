@@ -281,9 +281,14 @@ class AnnotationRules
      * can be read, or that is followed by text which is not a note in plain
      * words, gets an error instead of being cut short.
      *
-     * A tag starts the annotation or follows whitespace, or the closing quote,
-     * brace or parenthesis of another tag's value; inside @IF(...) it may also
-     * follow "(" or ",". The name inside another action tag's quoted, {JSON}
+     * A tag starts the annotation or follows whitespace, the closing quote,
+     * brace or parenthesis of another tag's value, or other punctuation, and
+     * its name ends at the first character no tag name holds: "@UVALIDATE,
+     * @READONLY", "(@UVALIDATE)" and "<b>@UVALIDATE</b>" hold the bare tag. They
+     * used to make no rule and no error, so the field went unchecked and nobody
+     * was told (VALIDATE-3). A name in quotes ("@UVALIDATE") is a word about the
+     * tag, and a value written without "=" is an error.
+     * The name inside another action tag's quoted, {JSON}
      * or (...) value is text of that value (valueSpans), so a message that
      * names @UVREQUIRED, or @DEFAULT='see @UVALIDATE rules', makes no rule
      * (VAL-7, AST-9, REQ-11).
@@ -311,15 +316,15 @@ class AnnotationRules
                     if ($pos > $sp[0] && $pos < $sp[1]) { $inIf = self::IF_ERROR; break; }
                 }
                 $before = $pos > 0 ? $ann[$pos - 1] : '';
-                $starts = $before === '' || ctype_space($before) || strpos('\'"})', $before) !== false
-                    || ($inIf !== null && ($before === '(' || $before === ','));
+                $starts = $before === '' || ctype_space($before) || strpos('\'"})([],;:>|', $before) !== false
+                    || substr($ann, max(0, $pos - 2), $pos > 1 ? 2 : 0) === self::NBSP;
                 foreach ($valueSpans as $sp) {
                     if ($pos > $sp[0] && $pos < $sp[1]) { $starts = false; break; }
                 }
-                // a real tag ends at '=', whitespace, or end-of-string;
-                // @UVALIDATED / @UVALIDATE2 are different tags — keep scanning.
-                if ($starts && ($ch === '' || $ch === '=' || ctype_space($ch))) break;
-                if ($starts && $inIf !== null && ($ch === ',' || $ch === ')')) break;
+                // @UVALIDATED / @UVALIDATE2 / @UVALIDATE-X are different tags,
+                // and "@UVALIDATE" in quotes is a mention — keep scanning.
+                if ($starts && ($ch === '' || (!(strpos('\'"', $ch) !== false && $ch === $before)
+                        && !self::nameGoesOn($ann, $after)))) break;
                 $pos = stripos($ann, $tag, $after);
             }
             if ($pos === false) break;
@@ -328,9 +333,14 @@ class AnnotationRules
             // break before a long JSON value) after it (VAL-2). Read as a bare
             // tag, "@UVALIDATE = {...}" lost every setting without a word.
             $eq = $after;
-            while ($eq < $len && ($ann[$eq] === ' ' || $ann[$eq] === "\t")) $eq++;
+            while ($eq < $len && ($ann[$eq] === ' ' || $ann[$eq] === "\t" || substr($ann, $eq, 2) === self::NBSP)) {
+                $eq += $ann[$eq] === self::NBSP[0] ? 2 : 1;
+            }
             if ($eq >= $len || $ann[$eq] !== '=') {
-                $out[] = ['value' => '', 'error' => $inIf];
+                $next = $after < $len ? $ann[$after] : '';
+                $out[] = ['value' => '', 'error' => $inIf !== null || $next === '' || strpos(':({["\'', $next) === false ? $inIf
+                    : 'is followed by ' . ($next === '"' ? "'\"'" : '"' . $next . '"') . '. Write "=" between the tag and its value: '
+                        . $tag . '="..." or ' . $tag . '={...}. Write a space after a tag without a value.'];
                 $offset = $after;
                 continue;
             }
@@ -369,6 +379,24 @@ class AnnotationRules
         }
         return $out;
     }
+
+    /**
+     * Whether the tag name read up to byte $at goes on there: a letter, a
+     * digit or "_" of any script, or a "-" with one of them behind it
+     * (@HIDDEN-SURVEY is one name, "@UVALIDATE- see the manual" is the tag).
+     */
+    private static function nameGoesOn($ann, $at)
+    {
+        if ($at < strlen($ann) && $ann[$at] === '-') $at++;
+        if ($at >= strlen($ann)) return false;
+        $b = ord($ann[$at]);
+        if ($b < 0x80) return ctype_alnum($ann[$at]) || $ann[$at] === '_';
+        $char = substr($ann, $at, $b >= 0xF0 ? 4 : ($b >= 0xE0 ? 3 : 2));
+        return preg_match('/^[\p{L}\p{N}\p{M}]/u', $char) === 1;
+    }
+
+    /** The no-break space a copy from a document leaves, in UTF-8. */
+    const NBSP = "\xC2\xA0";
 
     /** Why a module tag inside REDCap's @IF(...) is refused (AST-6). */
     const IF_ERROR = 'sits inside @IF(...). The module does not read @IF, so the rule would apply whatever the '
@@ -2664,6 +2692,10 @@ class AnnotationRules
                 $out[$k] = $cfg[$k];
             }
         }
+        // "" is no algorithm. The server read it as the default and the page as
+        // an unknown name, so the save audit judged a field the page had given
+        // up on (VALIDATE-9). An empty box of the dialog is still the default.
+        if (isset($out['algorithm']) && trim($out['algorithm']) === '') return ['error' => self::NO_ALGORITHM];
         // Resolve an algorithm shorthand (e.g. "3736") to its canonical name
         // before checkFragment validates it, so the whole audit/engine chain and
         // the client all see the full iso7064_mod37_36 form.
@@ -2715,7 +2747,7 @@ class AnnotationRules
             $clean = [];
             foreach ($lens as $L) {
                 if (!self::posInt($L)) {
-                    return ['error' => '"idLengths" must be positive whole numbers — got ' . json_encode($L) . '.'];
+                    return ['error' => '"idLengths" must be positive whole numbers — got ' . json_encode($L, JSON_PRESERVE_ZERO_FRACTION) . '.'];
                 }
                 $clean[] = (int) $L;
             }
@@ -3236,6 +3268,9 @@ class AnnotationRules
         return $errors;
     }
 
+    /** What an "algorithm" written as "" gets. */
+    const NO_ALGORITHM = '"algorithm" is empty. Name the check method of your IDs, e.g. "verhoeff", or leave the setting out for Mod 37,36.';
+
     /**
      * Shape-check and normalize an "alternates" list, shared by BOTH
      * configuration channels: the @UVALIDATE JSON above and the Configure
@@ -3283,14 +3318,16 @@ class AnnotationRules
                 return ['error' => $nm . ' needs a non-empty "pattern" - an alternate without one '
                     . 'would accept every value and the alternates after it would never be reached.'];
             }
-            if (isset($a['algorithm'])) {
+            // null is refused, never read as left out, as at the top of the tag (LKE-6, VALIDATE-10)
+            if (array_key_exists('algorithm', $a)) {
                 if (!is_string($a['algorithm'])) return ['error' => $nm . ': "algorithm" must be a string.'];
+                if (trim($a['algorithm']) === '') return ['error' => $nm . ': ' . self::NO_ALGORITHM];
                 $a['algorithm'] = self::canonicalAlgorithm($a['algorithm']);
             }
             foreach (['source', 'strip', 'label'] as $k) {
-                if (isset($a[$k]) && !is_string($a[$k])) return ['error' => $nm . ': "' . $k . '" must be a string.'];
+                if (array_key_exists($k, $a) && !is_string($a[$k])) return ['error' => $nm . ': "' . $k . '" must be a string.'];
             }
-            if (isset($a['lengths'])) {
+            if (array_key_exists('lengths', $a)) {
                 $lens = $a['lengths'];
                 if (is_string($lens)) $lens = array_map('trim', explode(',', $lens));
                 if (!is_array($lens) || !count($lens)) {
@@ -3299,7 +3336,7 @@ class AnnotationRules
                 foreach ($lens as $L) {
                     if (!self::posInt($L)) {
                         return ['error' => $nm . ': "lengths" must be positive whole numbers - got '
-                            . json_encode($L) . '.'];
+                            . json_encode($L, JSON_PRESERVE_ZERO_FRACTION) . '.'];
                     }
                 }
                 // L-01: bound the list here too. The union check only runs on
@@ -3422,37 +3459,39 @@ class AnnotationRules
     }
 
     /**
-     * The first key written twice at the top level of a JSON object text that
+     * The first key written twice in one object of a JSON text that
      * json_decode() reads, or null. json_decode() keeps the last of two equal
      * keys without a word, so {"assert":"[a]>=[b]","assert":"[a]<[b]"}
-     * enforced the second test and dropped the first (AST-8).
+     * enforced the second test and dropped the first (AST-8). Objects inside
+     * the text count too, each by itself: an "alternates" entry with two
+     * algorithms was checked with the second one (VALIDATE-10).
      */
-    private static function duplicateKey($json)
+    public static function duplicateKey($json)
     {
         $n = strlen($json);
         $depth = 0;
-        $seen = [];
+        $seen = [];     // depth => the keys read so far in the object open there
         $i = 0;
         while ($i < $n) {
             $ch = $json[$i];
             if ($ch === '"') {
                 $j = $i + 1;
                 while ($j < $n && $json[$j] !== '"') $j += ($json[$j] === '\\') ? 2 : 1;
-                if ($depth === 1) {
+                if ($depth > 0) {
                     $k = $j + 1;
                     while ($k < $n && strpos(" \t\r\n", $json[$k]) !== false) $k++;
                     if ($k < $n && $json[$k] === ':') {
                         $key = json_decode(substr($json, $i, $j - $i + 1));
                         if (is_string($key)) {
-                            if (isset($seen[$key])) return $key;
-                            $seen[$key] = true;
+                            if (isset($seen[$depth][$key])) return $key;
+                            $seen[$depth][$key] = true;
                         }
                     }
                 }
                 $i = $j + 1;
                 continue;
             }
-            if ($ch === '{' || $ch === '[') $depth++;
+            if ($ch === '{' || $ch === '[') $seen[++$depth] = [];
             elseif ($ch === '}' || $ch === ']') $depth--;
             $i++;
         }
@@ -4569,7 +4608,7 @@ class AnnotationRules
             if (!array_key_exists($k, $frag)) continue;
             if (ModeRegistry::operandRef($frag[$k], $opts) !== null) continue;
             $errors[] = (empty($opts['qualified']) && ModeRegistry::operandRef($frag[$k], ['qualified' => true]) !== null)
-                ? 'a ' . $label . ' field in another event or instance needs event and instance references — enable them in project settings first.'
+                ? $label . ' names a field in another event or instance, which needs event and instance references — enable them in project settings first.'
                 : $label . ' must be exactly one field reference, e.g. "[' . self::growthExample($k) . ']" or "[baseline_arm_1]['
                   . self::growthExample($k) . ']" (not a checkbox code, a {binding} or a list of instances).';
         }
