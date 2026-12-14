@@ -49,7 +49,23 @@ ASSERT-1, 3, 4, 5 and 7 are in code that all tags share. Their fixes change the 
 
 ## How the fixes were checked
 
-@@CHECKED@@
+- **ASSERT-1:** `tests/rights_assert_oracle_php.php` searches for a hidden saved value from the yes or no alone, in 18
+  ways: `assert`, `when`, `not`, arithmetic, a branch, a survey, another event, a named reference with its `match`,
+  `aggregate` and `elapsedFrom`, a person who may only read the other form, and rights that are missing or cannot be read.
+  On the code before the fix each way gives 437 in ten page views or tells a right guess from a wrong one. On the branch
+  none does. Nine controls hold the answers that must go on coming. The branches of the live lookup had the same gap;
+  `tests/unique_max_php.php` holds it.
+- **19 mutations** of the fixes (`tests/assert_mutations.py`), each caught by a test. The last full run on the merged
+  branch was stopped after 12; the other 7 were caught in the runs before the merges.
+- **All 20 kinds of person:** 886 checks, 0 failures, and 446 for event and instance references. `matrix_fix.csv` has
+  2,109 rows, all passed.
+- **Random rules:** 80,000 conditions with 404,640 verdicts, PHP, JavaScript and the oracle from the guide, 0 differences,
+  and 20,000 conditions on `engine.min.js`. Page, audit and scan on every field type: 43,200 verdicts, 0 differences.
+- **All suites on PHP 8.3 and Node 24:** 126 PHP and 80 JavaScript files pass. The clock check of `lookup_edge_php` failed
+  once under load and passed three times alone.
+- **PHP 7.4:** the suites of this tag and 13 others that the fixes touch pass.
+- **Cost:** a page with 200 rules over two other forms, in a project with 5,000 fields, takes about 90 ms with and without
+  the fixes. The first version of the ASSERT-1 fix added 3.3 s there and was replaced.
 
 ## Not run, and why
 
@@ -60,12 +76,15 @@ ASSERT-1, 3, 4, 5 and 7 are in code that all tags share. Their fixes change the 
   fields of two other forms, opened by a person without rights to one of the two.
 - **Timings:** `perf.csv` holds reads, bytes and steps of 2.6.2. `perf/` holds the programs that measure time once the
   machine is quiet.
-- **PHP 7.4, 8.1 and 8.4, and the four databases.**
+- **PHP 8.1 and 8.4, and the four databases.** The fixes change no query.
 - **Phone width, 200 % zoom, screen reader:** need the live page.
 - **Projects of 10,000 records and more:** the tag reads its own record only and has no table, so size was tried to
   5,000 records in memory.
 
 ## Needs the user
+
+The user decided ASSERT-2 on 2026-12-14: hide the answer, on surveys too. It is not built yet, see `PAUSE.md`. ASSERT-6 is
+open.
 
 1. **ASSERT-2:** may a person who cannot open a form see whether `[arm]='2'` holds? In a blinded trial this tells them
    the arm. The guide, `EVENT-INSTANCE-REFERENCES.md` and the README's part on conditions say that such an answer is

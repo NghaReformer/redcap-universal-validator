@@ -7,7 +7,7 @@ those of a3209a7. The text of each finding describes 2.6.2, and the line "State"
 | Finding | State on 2026-12-13 |
 |---|---|
 | ASSERT-1 High | fixed on `fix/assert-findings` |
-| ASSERT-2 Medium | open, needs the user: the documents promise the answer |
+| ASSERT-2 Medium | decided 2026-12-14: hide the answer; not built yet |
 | ASSERT-3 Medium | fixed on `fix/choices-findings` (CHOICES-3) |
 | ASSERT-4 Medium | fixed on `fix/choices-findings` (CHOICES-4) |
 | ASSERT-5 Low | fixed on `fix/assert-findings` |
@@ -60,7 +60,8 @@ answer and defers the rule, in `fold()` and in `compile()`.
 
 ### ASSERT-2 [Medium] [PROVEN] The page tells a person without access the answer of a comparison with a fixed value
 
-**State:** open. Recommended: no answer, unless the field is a Shared reference field. `rights_assert_findings_php.php`
+**State:** the user decided on 2026-12-14 to hide the answer unless the field is a Shared reference field, on surveys
+too. Not built yet, see `PAUSE.md`. `rights_assert_findings_php.php`
 holds the documented behaviour, so a change of it has to change that check.
 
 **Who:** P11 and every person whose rights bar the form; P16.
