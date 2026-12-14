@@ -303,6 +303,20 @@ project in analysis: page and audit,P19 analysis,page,"[""required/hard"",[""q_a
 "@IF([role]='2', @HIDDEN, '') with role 1: the field is shown, so its blank is a finding",P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
 "@IF([role]='2', @HIDDEN-FORM, '') with role 1: shown, a finding",P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
 "@IF([role]='2', @HIDDEN-FORM, '') with role 1: shown, a finding",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+"@IF([role]='2', '', @HIDDEN) with role 1: the other branch hides it",P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+"@IF([role]='2', '', @HIDDEN) with role 1: the other branch hides it",P17 scan,scan,[],[],pass,tests/rights_required_php.php
+an @IF inside an @IF reads a field of another form: site 3,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+an @IF inside an @IF reads a field of another form: site 3,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+an @IF inside an @IF reads a field of another form: site 4,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+an @IF inside an @IF reads a field of another form: site 4,P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
+"@IF with a condition the module cannot read: a rule problem, never a finding",P5 no design rights,audit,"[[],[""q""]]","[[],[]]",fail,tests/rights_required_php.php
+"@IF with a condition the module cannot read: a rule problem, never a finding",P17 scan,scan,[],[],pass,tests/rights_required_php.php
+"@IF the module cannot read, and both branches hide: hidden, without a word",P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+"@IF the module cannot read, and both branches hide: hidden, without a word",P17 scan,scan,[],[],pass,tests/rights_required_php.php
+"@IF the module cannot read, about surveys only: the form shows the field, a finding",P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+"@IF the module cannot read, about surveys only: the form shows the field, a finding",P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
+@IF about another tag hides nothing,P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
+@IF about another tag hides nothing,P17 scan,scan,"[""q""]","[""q""]",pass,tests/rights_required_php.php
 @HIDDEN hides,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
 @HIDDEN hides,P17 scan,scan,[],[],pass,tests/rights_required_php.php
 @READONLY blank: logged (documented),P5 no design rights,audit,"[[""q""],[]]","[[""q""],[]]",pass,tests/rights_required_php.php
@@ -315,6 +329,14 @@ a Missing Data Code answers the field,P5 no design rights,audit,"[[],[]]","[[],[
 a Missing Data Code answers the field,P17 scan,scan,[],[],pass,tests/rights_required_php.php
 zero is an answer,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
 zero is an answer,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+rich text: a line break only,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
+rich text: a line break only,P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
+rich text: a picture only is an answer,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+rich text: a picture only is an answer,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+rich text: a word in bold is an answer,P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+rich text: a word in bold is an answer,P17 scan,scan,[],[],pass,tests/rights_required_php.php
+"markup typed into a field with no editor is text, as before",P5 no design rights,audit,"[[],[]]","[[],[]]",pass,tests/rights_required_php.php
+"markup typed into a field with no editor is text, as before",P17 scan,scan,[],[],pass,tests/rights_required_php.php
 rich text: an emptied editor saved as <p></p>,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
 rich text: an emptied editor saved as <p></p>,P17 scan,scan,"[""q""]",[],fail,tests/rights_required_php.php
 rich text: an emptied editor saved as <p>&nbsp;</p>,P5 no design rights,audit,"[[""q""],[]]","[[],[]]",fail,tests/rights_required_php.php
@@ -385,6 +407,11 @@ form: @UVREQUIRED={} with [],"P3 designer, no group",page,true,true,pass,tests/r
 "form: @UVREQUIRED={""when"":""[a]='1'"",""message"":""x"",""blockSave"":""off""} with {""a"":""1""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
 "form: @UVREQUIRED={""when"":""[calc1]>10""} with {""calc1"":""12""}","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
 "form: @UVREQUIRED={""when"":""[q]=''""} with []","P3 designer, no group",page,true,true,pass,tests/rights_required_config_php.php
+refused: @UVREQUIRED=,"P3 designer, no group",page,[],"[""no error at all""]",fail,tests/rights_required_php.php
+refused: @UVREQUIRED= @CHARLIMIT=5,"P3 designer, no group",page,[],"[""no error at all""]",fail,tests/rights_required_php.php
+"refused: @UVREQUIRED=""""","P3 designer, no group",page,[],"[""no error at all""]",fail,tests/rights_required_php.php
+refused: @UVREQUIRED=' ',"P3 designer, no group",page,[],"[""no error at all""]",fail,tests/rights_required_php.php
+"refused: @UVREQUIRED={""when"":""""}","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition must be a non-empty condition string."
 refused: @UVREQUIRED=true,"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""true"" — field references are written in [brackets], text values in quotes."
 refused: @UVREQUIRED=hard,"P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""hard"" — field references are written in [brackets], text values in quotes."
 "refused: @UVREQUIRED=""hard""","P3 designer, no group",page,[],[],pass,"@UVREQUIRED on ""q"": the ""when"" condition contains the bare word ""hard"" — field references are written in [brackets], text values in quotes."
@@ -603,74 +630,126 @@ radio: the focus goes to the first option after a held save,P5 no design rights,
 375 px: the notice makes the page no wider,P5 no design rights,page,375,375,pass,tests/rights_required_browser.py
 markup in a message or a label is text,P5 no design rights,page,"[null, true]","[null, true]",pass,tests/rights_required_browser.py
 two tags: one condition true shows its message; both true is a conflict that holds nothing,P5 no design rights,page,"[""✗ A"", true, [[], [""submit-btn-saverecord""]]]","[""✗ A"", true, [[], [""submit-btn-saverecord""]]]",pass,tests/rights_required_browser.py
-"50 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""49 times""",fail,tests/rights_required_js.cjs
-50 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
-50 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""50 times""",fail,tests/rights_required_js.cjs
-"500 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""499 times""",fail,tests/rights_required_js.cjs
-500 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
-500 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""500 times""",fail,tests/rights_required_js.cjs
-"2000 fields, one condition: the click that turns it on lays the page out at most twice",P5 no design rights,page,true,"""1999 times""",fail,tests/rights_required_js.cjs
-2000 fields: one doBranching() lays the page out at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
-2000 blank fields: one Save lays the page out at most twice,P5 no design rights,save,true,"""2000 times""",fail,tests/rights_required_js.cjs
+"50 fields always required: the form opens, every notice is written, no row is read after one",P5 no design rights,page,"[0,50]","[49,50]",fail,tests/rights_required_js.cjs
+"500 fields always required: the form opens, every notice is written, no row is read after one",P5 no design rights,page,"[0,500]","[499,500]",fail,tests/rights_required_js.cjs
+"50 fields, one condition: the click that turns it on makes the browser work out the styles at most twice",P5 no design rights,page,true,"""49 times""",fail,tests/rights_required_js.cjs
+50 fields: one doBranching() makes the browser work out the styles at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+50 blank fields: one Save makes the browser work out the styles at most twice,P5 no design rights,save,true,"""50 times""",fail,tests/rights_required_js.cjs
+"500 fields, one condition: the click that turns it on makes the browser work out the styles at most twice",P5 no design rights,page,true,"""499 times""",fail,tests/rights_required_js.cjs
+500 fields: one doBranching() makes the browser work out the styles at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+500 blank fields: one Save makes the browser work out the styles at most twice,P5 no design rights,save,true,"""500 times""",fail,tests/rights_required_js.cjs
+"2000 fields, one condition: the click that turns it on makes the browser work out the styles at most twice",P5 no design rights,page,true,"""1999 times""",fail,tests/rights_required_js.cjs
+2000 fields: one doBranching() makes the browser work out the styles at most twice,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+2000 blank fields: one Save makes the browser work out the styles at most twice,P5 no design rights,save,true,"""2000 times""",fail,tests/rights_required_js.cjs
 ten standing notices: a branching pass that changes nothing writes none of them again,P5 no design rights,page,0,10,fail,tests/rights_required_js.cjs
 a blank list holds the save only when something can be picked: one choice is left,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
 a blank list holds the save only when something can be picked: an SQL list with no entries,P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
 a blank list holds the save only when something can be picked: every choice is disabled,P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+a blank radio field holds the save only when something can be picked: one button is left,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+a blank radio field shows its notice either way: one button is left,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+a blank radio field holds the save only when something can be picked: every button is disabled,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a blank radio field shows its notice either way: every button is disabled,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+"nothing to pick and ""confirm"": the person is not asked about a question nobody can answer",P5 no design rights,save,"[false,0]","[true,1]",fail,tests/rights_required_js.cjs
+"a blank radio field as REDCap 17 draws it holds the save only when something can be picked: @MAXCHOICE, all used up",P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+"a blank radio field as REDCap 17 draws it holds the save only when something can be picked: @MAXCHOICE, one left",P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+"a blank radio field as REDCap 17 draws it holds the save only when something can be picked: @HIDECHOICE, all hidden",P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: nobody has touched it,P5 no design rights,save,true,false,fail,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: @READONLY,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: @READONLY-FORM on a staff form,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: @READONLY-SURVEY on a staff form,P5 no design rights,save,true,false,fail,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: disabled for another reason,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a blank slider that shows its number holds the save: it has a number,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+"a blank slider that shows its number holds the save: switched on, then cleared",P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+"an embedded field: no notice while its own row is hidden, and the notice once the page has loaded",P5 no design rights,page,"[false,true]","[false,false]",fail,tests/rights_required_js.cjs
+"rich text editor, text typed, box not filled yet",P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+rich text editor: the notice comes back when the text is taken out again,P5 no design rights,page,true,true,pass,tests/rights_required_js.cjs
+"rich text editor, emptied, box still holds the old text",P5 no design rights,save,true,false,fail,tests/rights_required_js.cjs
+"rich text editor, a space only",P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+"rich text editor, a line break only",P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
+"rich text editor, a picture only",P5 no design rights,save,false,true,fail,tests/rights_required_js.cjs
+beside @UVCOUNTER: no notice asks for a number the person cannot type,P5 no design rights,page,false,true,fail,tests/rights_required_js.cjs
+beside @UVCOUNTER: the save goes through,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
+a label of 104 characters in the save message,P5 no design rights,save,"""• Which of the following signs did the participant report at the last visit to th…""","""• Which of the following signs did the participant report at the last visit to the""",fail,tests/rights_required_js.cjs
+a label of 80 characters in the save message,P5 no design rights,save,"""• xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx""","""• xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx""",pass,tests/rights_required_js.cjs
+"the save message names the label without ""* must provide value""",P5 no design rights,save,"""• Weight""","""• Weight* must provide value""",fail,tests/rights_required_js.cjs
+the cursor goes to the first of them,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
 the save message names the fields in the order of the form,P5 no design rights,save,"[""• q1"",""• q2"",""• q3"",""• q4"",""• q5"",""• q6""]","[""• q1"",""• q3"",""• q5"",""• q2"",""• q4"",""• q6""]",fail,tests/rights_required_js.cjs
 a hard rule over another form: the notice names the field it was read from,P5 no design rights,page,true,false,fail,tests/rights_required_js.cjs
 a hard rule over another form: the save goes through,P5 no design rights,save,false,false,pass,tests/rights_required_js.cjs
 a blank radio field: its buttons tell a screen reader of the notice,P5 no design rights,page,true,false,fail,tests/rights_required_js.cjs
 a blank radio field: the save is held,P5 no design rights,save,true,true,pass,tests/rights_required_js.cjs
-"live: the notice on every field type (text, notes, rich text, drop-down, autocomplete, radio, yes/no, true/false, slider, matrix, date, embedded)",P1 administrator,page,"shown while blank, gone when filled",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: a condition over a calculated field, a checkbox and another form",P1 administrator,page,turns on and off at once; the other form settles it at page load,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: the notice on every field type (text, notes, rich text, drop-down, autocomplete, radio, yes/no, true/false, slider, matrix, date, embedded)",P16 survey respondent,survey,"shown while blank, gone when filled",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: a condition over a calculated field, a checkbox and another form",P16 survey respondent,survey,turns on and off at once; the other form settles it at page load,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Save & Exit Form with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Save & Stay with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Save & Go To Next Form with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Save & Exit Record with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Save & Go To Next Record with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Enter in a text box with a blank hard field,P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: ""Save changes and leave"" in the leave dialog with a blank hard field",P1 administrator,save,held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Cancel with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Delete data for this form only with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Delete record with a blank hard field,P1 administrator,save,never held,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: after a held ""Save changes and leave"", a normal save stays on the form as asked",P1 administrator,save,no redirect left over (open item in reports/leave-page-save-bypass-2026-11-11.md),not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: lock and e-sign with a blank hard field,P14 may lock and e-sign,save,"REDCap saves first, so held",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: REDCap's own Required mark and a confirm rule on one field,P1 administrator,save,asked twice (documented),not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: an emptied rich text editor: what REDCap saves, and whether a hard rule holds",P1 administrator,save,"blank, held",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: text typed in a rich text editor, Save at once",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: a hard rule on a field nobody can fill: an SQL list with no entries,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: a hard rule on a field nobody can fill: a drop-down with every choice used up by @MAXCHOICE,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: a hard rule on a field nobody can fill: a radio field with every choice used up by @MAXCHOICE,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: a hard rule on a field nobody can fill: a radio field whose choices @HIDECHOICE all hides,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: a hard rule on a field nobody can fill: @CALCTEXT,P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: a hard rule on a field nobody can fill: @READONLY text, radio and autocomplete",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: a hard rule on a field nobody can fill: @HIDDEN, @HIDDEN-SURVEY, branching, @IF with @HIDDEN",P1 administrator,save,the save goes through,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: Next Page,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: Previous Page,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: Save & Return Later,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: Submit,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: public link,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: participant link,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: survey with one section per page: survey opened where an administrator is signed in,P16 survey respondent,survey,"only Next Page and Submit are held, and only by a blank field of this page",not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: 500 required fields on one form, first 100 held",P1 administrator,page,message names 12 and counts 88; form usable,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: the log entry of a blank, and no second one for the same values",P1 administrator,audit,one required-blank entry,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-live: Data Import Tool with a blank required field,P17 import,import,REDCap takes it; the scan finds it,not run,not-run,"computer restarted 05:38, REDCap shows the login page; rule: do not sign in"
-"live: page, save and log with real rights","P3 designer, no group",page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P4 designer in a group,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P5 no design rights,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights","P6 no design rights, in a group",page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P7 role,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights","P8 role, in a group",page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P9 switched to the other group,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P10 record of another group,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P11a read only on the tagged form,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P11b no access to the form in when,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P13 no export rights,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights","P14 no create, rename or delete",page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: page, save and log with real rights",P15 expired,page,as in the local tests,not run,not-run,test_account is null: no approved account
-"live: ""View project as user""",P2 administrator viewing as a clerk,page,as in the local tests,not run,not-run,test_account is null: no approved account
+live: the notice on a text field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a notes field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a rich text field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a drop-down field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a autocomplete drop-down field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a radio field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a yes/no field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a true/false field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a slider field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a matrix (two rows) field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on a date field while the condition holds,P1 administrator,page,"shown while blank, gone when filled","shown while blank, gone when filled",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the notice on an embedded field whose condition holds when the form opens,P1 administrator,page,shown when the form opens,shown after the first change or save only,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: a condition over a calculated field and a checkbox,P1 administrator,page,on and off at once,on and off at once; held while on,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Save & Exit Form with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Save & Stay with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Save & Go To Next Form with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Save & Exit Record with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Save & Go To Next Record with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Enter in a text box (key event made by a script) with a blank hard field,P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: ""Save changes and leave"" in the leave dialog with a blank hard field",P1 administrator,save,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Cancel with a blank hard field,P1 administrator,save,never held,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: Delete data for this form only with a blank hard field,P1 administrator,save,never held,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: after a held ""Save changes and leave"", a normal save goes where the pressed button says",P1 administrator,save,no redirect left over,"the hidden save-and-redirect box stays in the form; known open item, every tag",fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: a hard rule on a field nobody can fill: an SQL list with no entries,P1 administrator,save,the save goes through,held,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a hard rule on a field nobody can fill: radio buttons, every choice used up by @MAXCHOICE",P1 administrator,save,the save goes through,held,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a hard rule on a field nobody can fill: radio buttons, every choice hidden by @HIDECHOICE",P1 administrator,save,the save goes through,held,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a hard rule on a field nobody can fill: a drop-down, every choice used up by @MAXCHOICE",P1 administrator,save,the save goes through,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: a hard rule on a field nobody can fill: @CALCTEXT,P1 administrator,save,the save goes through,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a hard rule on a field nobody can fill: @READONLY text, radio and autocomplete",P1 administrator,save,the save goes through,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: a hard rule on a field nobody can fill: @UVCOUNTER,P1 administrator,save,the save goes through,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a hard rule on a field nobody can fill: @HIDDEN, branching, and ""x@HIDDEN"" in a note, which REDCap hides too",P1 administrator,save,the save goes through,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: a blank slider that shows its number, hard rule",P1 administrator,save,held,saved blank: the module takes the box for read-only,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: rich text editor: two line breaks or three spaces,P1 administrator,page,still blank,the notice goes: the markup counts as an answer,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: rich text editor: emptied again, or one space",P1 administrator,page,blank,"the field is blank, the notice is back",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: rich text editor: text typed, then a mouse click on Save",P1 administrator,save,the save goes through,goes through,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: rich text editor: text typed, saved without leaving the editor",P1 administrator,save,the save goes through,held: the field is still blank at that moment,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: a confirm rule and REDCap's own Required mark on one field,P1 administrator,save,asked twice (documented),asked twice,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the label in the save message of a field with REDCap's own Required mark,P1 administrator,save,the question only,"""Required by REDCap too* must provide value""",fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: 500 required fields on one form, 100 held",P1 administrator,page,"names 12, counts 88; usable","names 12 and ""… and 88 more""; the click takes 365 ms with 500 fields, 180 with 100",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: log entries of blank fields,P1 administrator,audit,one required-blank entry for each blank shown field,"as expected, but for the two rows below",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: log entry of a blank field with @IF([role]=2, @HIDDEN) while it is shown",P1 administrator,audit,one entry,none,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: log entry of a blank field of the second form with the same tag,P1 administrator,audit,one entry,none; one with another message is logged,fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the same blanks saved again,P1 administrator,audit,no second entry,none,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live: a condition over another form, settled when the page opens",P1 administrator,page,"shown, does not hold, says so","shown, does not hold, says nothing about it",fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: the buttons of a radio field for a screen reader,P1 administrator,page,they name the notice,"no aria-describedby, no aria-invalid",fail,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: survey, one section per page: Next Page with a blank of this page",P16 survey respondent,survey,held,held,pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live: survey, one section per page: Previous Page with blank fields",P16 survey respondent,survey,not held,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live: survey, one section per page: Save & Return Later with blank fields",P16 survey respondent,survey,not held,not held,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live: survey, one section per page: Submit with a blank of this page",P16 survey respondent,survey,"held, names this page only","held, names ""Page 3 answer""",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+live: survey: the page source and a condition over a form the respondent does not see,P16 survey respondent,survey,"""(condition)"", no field name, no value","""(condition)""; no s_hiv, no m_consent, no note",pass,"live, project 171, module 2.6.2, 2026-12-13, 06:50 to 07:08"
+"live, real rights: the form opens, its own rules show","uvtag_tester, P5/P11b no design rights, no access to the form in ""when""",page,as for the administrator,as for the administrator,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the notice of a condition over the barred form","uvtag_tester, P5/P11b no design rights, no access to the form in ""when""",page,no word about what the other form holds,"prints ""while: [s_hiv]='1'""",fail,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the form opens, its own rules show","uvtag_tester, P3 designer, no access to the form in ""when""",page,as for the administrator,as for the administrator,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the notice of a condition over the barred form","uvtag_tester, P3 designer, no access to the form in ""when""",page,no word about what the other form holds,"prints ""while: [s_hiv]='1'""",fail,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the text of the barred form in the page source","uvtag_tester, P5/P11b no design rights, no access to the form in ""when""",page,not there,not there,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the barred form itself","uvtag_tester, P5/P11b no design rights, no access to the form in ""when""",page,ACCESS DENIED,"ACCESS DENIED, no module configuration",pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: a hard rule holds, a confirm rule asks, a filled form goes on","uvtag_tester, P5/P11b no design rights, no access to the form in ""when""",save,"held, asked, saved","held, asked, saved",pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: the form is read only","uvtag_tester, P11a read only on the tagged form",page,"notices, no save button","notices, no save button, boxes disabled",pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: new record made by a person in a group","uvtag_tester, P6 no design rights, in group North",save,hard rule holds; saved once filled,held; saved once filled,pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: log of that save","uvtag_tester, P6 no design rights, in group North",audit,one entry for the blank soft field,one entry (d_off),pass,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+"live, real rights: address of another group's record","uvtag_tester, P9, P10 in group South, record of North",page,no data of that record,"the page source still holds the module configuration; known, owned by the session of fix/view-as-no-account",fail,"live, project 171, module 2.6.2, 2026-12-13, 07:09 to 07:15"
+live: lock and e-sign with a blank hard field,P14 may lock and e-sign,save,"REDCap saves first, so held",not run,not-run,not done with the test account in this run
+live: Delete record,P1 administrator,save,never held,not run,not-run,"not tried; ""Delete data for this form"" was"
+"live: survey opened from a participant link, and where an administrator is signed in",P16 survey respondent,survey,as from the public link,not run,not-run,the survey was opened from the form only
+live: Data Import Tool with a blank required field,P17 import,import,REDCap takes it; the scan finds it,not run,not-run,an import calls no module code (live run 2026-10-18); the scan is switched off on this server
+"live: page, save and log with real rights",P4 designer in a group,page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: page, save and log with real rights",P7 role,page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: page, save and log with real rights","P8 role, in a group",page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: page, save and log with real rights",P13 no export rights,page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: page, save and log with real rights","P14 no create, rename or delete",page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: page, save and log with real rights",P15 expired,page,as in the local tests,not run,not-run,not done with the test account in this run
+"live: ""View project as user"" with a name that has no account",P2 administrator viewing as a clerk,page,as in the local tests,not run,not-run,"known defect, owned by the session of fix/view-as-no-account"
 live: API import,P17 API,import,the scan finds the blank,not run,not-run,no API token; keys are not entered by a session
 live: mobile app sync,P17 mobile app,import,the scan finds the blank,not run,not-run,needs a device with the REDCap app
 live: validation scan started by a designer who is no administrator,P17 scan,scan,findings listed,not run,not-run,the scan is switched off on this server; known defect: raw text of getRights()

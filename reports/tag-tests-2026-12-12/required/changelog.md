@@ -5,23 +5,27 @@ For `CHANGELOG.md`. Written by the `@UVREQUIRED` session; the coordinating sessi
 ### Fixed
 
 - **`@UVREQUIRED`: a field with nothing to pick no longer holds the save (REQUIRED-1).** An SQL field whose query found
-  no row, or a list or radio buttons whose every choice is disabled (`@MAXCHOICE` has used them up), held a
+  no row, or a list or radio buttons whose every choice is used up (`@MAXCHOICE`) or hidden (`@HIDECHOICE`), held a
   `"blockSave":"hard"` form for ever. The notice stands and the save goes through. The audit still logs the blank.
 - **`@UVREQUIRED`: `@HIDDEN` inside REDCap's `@IF(...)` counts only when its condition picks it (REQUIRED-2).**
   `@IF([role]='2', @HIDDEN, '')` took the field out of the save audit and the scan on every record. The condition is now
   read as branching logic is. One the module cannot read is logged as a rule problem.
 - **`@UVREQUIRED`: the rich text editor (REQUIRED-5).** With `@RICHTEXT` the page reads the editor, which fills its field
   only at the save. Markup that shows nothing (`<p>&nbsp;</p>`) is a blank on the page, in the audit and in the scan.
+- **A blank slider holds the save (REQUIRED-15)**, for every tag. REDCap 17 switches a slider on at the first press, and
+  the module took one nobody had touched for a read-only field.
 - **`@UVREQUIRED`: large forms (REQUIRED-6).** A click on a condition many required fields share, a save and the start of
-  the form read every row first and write after. Before, the browser laid the form out again for every field.
-- **`@UVREQUIRED`: a `"hard"` rule over another form says that it holds no save (REQUIRED-8)**, with the sentence
-  `@UVALIDATE` has.
+  the form read every row first and write after. Before, the browser worked out the styles of the form again for every
+  field: 501 times for one click with 500 fields, now once.
+- **`@UVREQUIRED`: an embedded field (`{field}` in a label) shows its notice when the form opens (REQUIRED-17).** It came
+  with the first change on the form.
 - **`@UVREQUIRED`: screen readers.** The buttons of a radio, yes/no or true/false field name the notice (REQUIRED-9). A
   notice that did not change is not written again, so it is not read out again (REQUIRED-10). A cleared notice leaves no
   text behind.
 - **The save message names the fields in the order of the form (REQUIRED-11)**, for every tag. It followed the order of
   the rules.
-- **A label longer than 80 characters ends in "…" where it is cut (REQUIRED-13)**, for every tag.
+- **The name of a field in the save message (REQUIRED-13, REQUIRED-16)**, for every tag. A label longer than 80 characters
+  ends in "…" where it is cut, and REDCap's own "* must provide value" is left out.
 - **`@UVREQUIRED` beside `@UVCOUNTER` shows no notice (REQUIRED-14).** The module writes that number at the save.
 
 ### Changed
