@@ -23,6 +23,7 @@ PHP = os.environ.get('PHP_BIN', 'php')
 UV = 'UniversalValidator.php'
 LI = 'php/Scan/LookupIndex.php'
 MYSQL = 'tests/mysql/run.php'
+FINAL = MYSQL + '#uniqueness'    # the same runner, the scan's duplicate groups alone
 CRON = 'tests/scan_cron_php.php'
 HOOK = 'tests/hook_php.php'
 KEYS = 'tests/lookup_key_php.php'
@@ -174,21 +175,21 @@ MUTATIONS = [
     ('the daily look does not say where to go on', LI,
      "                    $out['next'] = $pid . ':' . $name;\n", '', MYSQL),
     ('the scan counts the entries of a participant apart', 'php/Scan/UniqueFinalizer.php',
-     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_RECORD;', MYSQL),
+     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_RECORD;', FINAL),
     ('the scan takes --1 for an entry in every project', 'php/Scan/UniqueFinalizer.php',
-     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_PARTICIPANT;', MYSQL),
+     "empty($deps['doubleEntry']) ? self::BY_RECORD : self::BY_PARTICIPANT;", 'self::BY_PARTICIPANT;', FINAL),
 ]
 
 
 def run(suite, cwd):
     """The suite's result, or None for the database suite when no server is named."""
     env = None
-    if suite == MYSQL:
+    if suite in (MYSQL, FINAL):
         if not os.environ.get('UV_DB_HOST'):
             return None
-        cmd = [PHP, '-d', 'extension=mysqli', suite]
+        cmd = [PHP, '-d', 'extension=mysqli', MYSQL]
         # The walk's pinned part replays LKE-1 to LKE-3; two short walks follow it.
-        env = dict(os.environ, UV_CASES='lookup_index,lookup_walk,uniqueness', UV_WALK_SEEDS='2', UV_WALK_STEPS='40')
+        env = dict(os.environ, UV_CASES='uniqueness' if suite == FINAL else 'lookup_index,lookup_walk', UV_WALK_SEEDS='2', UV_WALK_STEPS='40')
     else:
         cmd = [PHP, suite]
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)

@@ -10,6 +10,11 @@
  * Run:  dbtest.sh my80 unique D:/.../worktree tests/rights_unique_db.php [case ...]
  * Writes one row per check to tests/out_unique/matrix_<engine>.csv.
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 
 require_once __DIR__ . '/rights_unique_world.php';
 

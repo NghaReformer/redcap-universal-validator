@@ -3,6 +3,11 @@
  * Two gaps in code all tags share, asked for @UVUNIQUE. No database needed.
  * Run: php tests/rights_unique_shared_php.php
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 require __DIR__ . '/rights_unique_mock.php';
 date_default_timezone_set('UTC');
 $rows = []; $fail = 0; $n = 0;

@@ -9,6 +9,11 @@
  * "load" makes the project and lets the cron build the index (its time is
  * printed). "time" is the part to run while holding the bench slot.
  */
+if (PHP_SAPI !== 'cli') {
+    // A test or a tool, never a page: answer a web request with 404 and stop.
+    http_response_code(404);
+    exit;
+}
 require_once __DIR__ . '/rights_unique_world.php';
 while (ob_get_level()) ob_end_clean();
 list(, $phase, $N) = $argv; $N = (int) $N; $RUNS = (int) ($argv[3] ?? 15);
