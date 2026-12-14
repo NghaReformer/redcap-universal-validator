@@ -97,6 +97,45 @@ for (const [what, left, held] of [['one button is left', [true, false], true], [
   is('nothing to pick and "confirm": the person is not asked about a question nobody can answer', P, 'save', [false, 0], [save(env), asked]);
 }
 
+// ---- buttons as REDCap 17.0.6 draws them (project 171, 2026-12-13): one that @MAXCHOICE has used up is disabled and has
+//      no name, one that @HIDECHOICE hides is not there; the box that carries the answer is "hiddenradio" ----
+for (const [what, left, held] of [
+  ['@MAXCHOICE, all used up', [['', true], ['', true]], false], ['@MAXCHOICE, one left', [['', true], ['q___radio', false]], true], ['@HIDECHOICE, all hidden', [], false],
+]) {
+  const b = left.map(([name, off], i) => input(name, { type: 'radio', id: 'opt-q_' + (i + 1), value: String(i + 1), disabled: off }));
+  const env = boot([input('q', { className: 'hiddenradio' })].concat(b), cfg([{ fields: ['q'] }]), { rows: true, rowOf: { q___radio: 'q', '': 'q' } });
+  is('a blank radio field as REDCap 17 draws it holds the save only when something can be picked: ' + what, P, 'save', held, save(env));
+}
+
+// ---- a slider that shows its number: the box is always read-only, and the widget waits disabled for the first press ----
+for (const [what, o, held] of [
+  ['nobody has touched it', {}, true], ['@READONLY', { row: ' @READONLY ' }, false], ['@READONLY-FORM on a staff form', { row: '@READONLY-FORM' }, false],
+  ['@READONLY-SURVEY on a staff form', { row: '@READONLY-SURVEY' }, true], ['disabled for another reason', { press: '' }, false], ['it has a number', { value: '40' }, false],
+  ['switched on, then cleared', { widget: 'slider ui-slider' }, true],
+]) {
+  const widget = Object.assign(makeEl('div'), { id: 'slider-q', name: '', className: o.widget || 'slider ui-slider ui-slider-disabled ui-state-disabled' });
+  const cell = makeEl('td'); cell.setAttribute('onmousedown', o.press === undefined ? "enableSldr('q',event.type);$('#slider-q').attr('modified','1');" : o.press);
+  const env = boot([input('q', { readOnly: true, className: 'sldrnum', value: o.value || '' }), widget], cfg([{ fields: ['q'] }]), { rows: true, rowOf: { '': 'q' }, before() {
+    const d = global.document, g = d.getElementById;
+    widget.parentNode = cell; g.call(d, 'q-tr').className = o.row || '';
+  } });
+  is('a blank slider that shows its number holds the save: ' + what, P, 'save', held, save(env));
+}
+
+// ---- an embedded field: REDCap takes it out of its own hidden row after the rules bound, and no event says so ----
+{
+  const wait = global.setTimeout, later = [], loads = []; global.setTimeout = (fn) => { later.push(fn); return later.length; };
+  const q = input('q'), env = boot([q], cfg([{ fields: ['q'] }]), { rows: true, hidden: ['q'], before(w) {
+    global.document.readyState = 'interactive'; w.doBranching = function () {}; w.addEventListener = (t, fn) => { if (t === 'load') loads.push(fn); };
+  } });
+  const shown = () => /must not be left blank/.test(rMsg(env, 'q').innerHTML);
+  const before = shown();
+  env.holders.q.style.display = ''; later.length = 0;                   // the field now stands in a row that is shown
+  loads.forEach((fn) => fn()); later.splice(0).forEach((fn) => fn());
+  global.setTimeout = wait;
+  is('an embedded field: no notice while its own row is hidden, and the notice once the page has loaded', P, 'page', [false, true], [before, shown()]);
+}
+
 // ---- the rich text editor keeps its own copy of the text ----
 for (const [what, box, editor, held] of [
   ['text typed, box not filled yet', '', '<p>seen</p>', false], ['emptied, box still holds the old text', '<p>old</p>', '', true],
@@ -132,19 +171,29 @@ for (const [what, box, editor, held] of [
   }
 }
 
+// ---- REDCap's own "* must provide value" is not part of the label (project 171, 2026-12-13) ----
+{
+  const own = Object.assign(makeEl('div'), { textContent: '* must provide value' });
+  const lab = Object.assign(makeEl('label'), { id: 'label-q', textContent: 'Weight* must provide value', querySelectorAll: (sel) => /\.requiredlabel/.test(sel) ? [own] : [] });
+  const env = boot([input('q')], cfg([{ fields: ['q'] }]), { rows: true, before() { const d = global.document, g = d.getElementById; d.getElementById = (id) => id === 'label-q' ? lab : g.call(d, id); } });
+  save(env);
+  is('the save message names the label without "* must provide value"', P, 'save', '• Weight', (env.win._alerts[0] || '').split('\n')[1]);
+}
+
 // ---- the order in the save message ----
 {
   const els = []; for (let i = 1; i <= 6; i++) els.push(input('q' + i));
   const env = boot(els, cfg([{ fields: ['q1', 'q3', 'q5'], message: 'A' }, { fields: ['q2', 'q4', 'q6'], message: 'B' }]), { rows: true });
   env.doc.querySelectorAll = () => els.slice();
   save(env);
+  is('the cursor goes to the first of them', P, 'save', true, els[0]._focused === true);
   is('the save message names the fields in the order of the form', P, 'save', ['• q1', '• q2', '• q3', '• q4', '• q5', '• q6'], (env.win._alerts[0] || '').split('\n').slice(1));
 }
 
 // ---- a rule over another form ----
 {
   const env = boot([input('q')], cfg([{ fields: ['q'], when: "[s]='1'", whenAst: ['const', true], snapshotFields: ['s'] }]), { rows: true });
-  is('a hard rule over another form: the notice names the field it was read from', P, 'page', true, /based on|read when|\[?s\]?.*reload/i.test(rMsg(env, 'q').innerHTML.replace(/while:.*$/, '')));
+  is('a hard rule over another form: the notice names the field it was read from', P, 'page', true, /\(checked because of s, read when this page was opened.*does not block saving/.test(rMsg(env, 'q').innerHTML));
   is('a hard rule over another form: the save goes through', P, 'save', false, save(env));
 }
 
