@@ -223,6 +223,17 @@ final class FakeLookupIndex
         return count($fieldMarks) + count($defs);
     }
 
+    /** LookupIndex::candidatesOfEach(): candidates() for each value. */
+    public function candidatesOfEach($pid, $field, $mark, array $values, $most)
+    {
+        $out = [];
+        foreach ($values as $i => $v) {
+            $recs = $this->candidates($pid, [$field => $mark], $v);
+            $out[$i] = count($recs) > $most ? null : $recs;
+        }
+        return $out;
+    }
+
     public function candidates($pid, array $fieldMarks, $value)
     {
         $this->asked[] = [(int) $pid, $fieldMarks, (string) $value];

@@ -728,6 +728,7 @@ final class ScanService
             'fence'     => $this->fence($pid),
             'read'      => $ctx['read'],
             'evaluate'  => $ctx['evaluate'],
+            'prepare'   => isset($ctx['prepare']) ? $ctx['prepare'] : null,
             'budget'    => new WorkBudget(['mode' => $mode, 'startedAt' => microtime(true)]),
             'owner'     => $this->owner(),
             'attempts'  => $policy['recordAttempts'],

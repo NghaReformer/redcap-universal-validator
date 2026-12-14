@@ -50,6 +50,9 @@ function firstCode($source)
 }
 
 const GUARD = "if(PHP_SAPI!=='cli'){http_response_code(404);exit;}";
+// The pages of a browser test, and what they load: PHP's own development server may run them, no other server.
+const DEV_GUARD = "if(PHP_SAPI!=='cli'&&PHP_SAPI!=='cli-server'){http_response_code(404);exit;}";
+const DEV_PAGES = ['tests/rights_exists_server.php', 'tests/rights_exists_world.php'];
 
 $root = dirname(__DIR__);
 $files = [];
@@ -65,7 +68,8 @@ check('the scripts are found (got ' . count($files) . ')', count($files) > 100);
 
 $bare = [];
 foreach ($files as $f) {
-    if (strpos(firstCode(file_get_contents($f)), GUARD) !== 0) $bare[] = substr($f, strlen($root) + 1);
+    $name = substr($f, strlen($root) + 1);
+    if (strpos(firstCode(file_get_contents($f)), in_array($name, DEV_PAGES, true) ? DEV_GUARD : GUARD) !== 0) $bare[] = $name;
 }
 check('every PHP file under tests/, tools/ and data/ opens with the CLI guard (without it: ' . json_encode($bare) . ')', $bare === []);
 
@@ -78,6 +82,8 @@ check('a guard that does not stop is no guard',
     strpos(firstCode("<?php\nif (PHP_SAPI !== 'cli') { http_response_code(404); }\necho 1;\n"), GUARD) !== 0);
 check('the guard may follow a docblock and a namespace line',
     strpos(firstCode("<?php\n/** doc */\nnamespace A\\B {\n    if (PHP_SAPI !== 'cli') {\n        // why\n        http_response_code(404);\n        exit;\n    }\n}\n"), GUARD) === 0);
+check('the guard that lets the development server in is no guard for another file',
+    strpos(firstCode("<?php\nif (PHP_SAPI !== 'cli' && PHP_SAPI !== 'cli-server') { http_response_code(404); exit; }\n"), GUARD) !== 0);
 check('...and a declare',
     strpos(firstCode("<?php\ndeclare(strict_types=1);\nnamespace A;\nif (PHP_SAPI !== 'cli') { http_response_code(404); exit; }\n"), GUARD) === 0);
 

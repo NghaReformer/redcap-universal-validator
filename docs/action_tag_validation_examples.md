@@ -2478,9 +2478,14 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   and says so; kept, the save would store one specimen beside another
   specimen's site. When entries disagree, the fields are kept only if they
   hold the values of one of those entries; the save judges the same way and
-  empties them otherwise. An import or API write has no page: there the save
-  empties them for disagreeing entries, and leaves them, with a rule problem
-  in the module log, when the lookup could not be made.
+  empties them otherwise.
+- **Imports.** REDCap runs no save hook for a Data Import Tool import (REDCap
+  17.0.6), and may run none for an API write, so nothing fills the fields
+  there: a specimen ID imported over another one keeps the other one's site
+  and date. The Validation scan reports each such field as "Returned value out
+  of date": it holds something other than the next save would write. Open the
+  form and save it to write the current values, or import the copied fields
+  too.
 - **Data Access Groups.** A user in a group gets values only from entries of
   their own group. When REDCap lets the module see the other groups' records
   for that user, a value found only in another group is still *found*, nothing
@@ -2491,7 +2496,11 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   who saved may change ("View & Edit" or "Edit survey responses"). A save of
   the form that holds a `match` field, by someone with read-only rights to the
   form the rule fills, leaves the copied fields, and the module log gets a
-  rule problem when the values would have changed. On a locked form, a locked
+  rule problem when the values would have changed. A locked form or a locked
+  record is not written either: its fields keep their values, the module log
+  names the record, the field and the form (`uvalidate-not-evaluated`), and
+  the fields of every other form are still written. The next save after the
+  form is unlocked fills it. On a locked form, a locked
   record (locked in the arm shown), a completed survey response not opened
   for editing, or a form the user may only read, the page fills nothing; when the
   entry found now holds other values than the ones shown, an amber line says
@@ -2556,7 +2565,7 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   by the answer it has. After
   the save, the post-save audit asks again as the person who saved and writes
   the values that differ, together with any `@UVRANGE` returned values, in one
-  save per event and instance of this record. A number field holding the same
+  save of this record. A number field holding the same
   number spelled another way (`7.80` for `7.8`) is not rewritten; any other
   field is written exactly, so `007` replaces `7`.
 - **A choice the page does not offer.** When `@HIDECHOICE` or `@UVCHOICES`
@@ -2569,14 +2578,18 @@ entry found. Up to 10 pairs. For `SP-1`, registered in record 12 with
   choice list holds it.
 - **A copy, not a link.** The values are copied when this record is judged. A
   later change to the entry found shows on the page when this form is opened,
-  and reaches the saved record when this record is saved again.
+  and reaches the saved record when this record is saved again. Until then the
+  Validation scan reports the field as "Returned value out of date".
 - **The cost.** A lookup that copies values reads the records the value index
   or the data table names as holding the value, 200 at a time, and stops once
-  two entries disagree. A value saved nowhere reads no record. Where the data
+  two entries disagree. More than 2,000 records that all hold the same values
+  are not compared to the end: the answer is *could not check*, and nothing is
+  copied. A value saved nowhere reads no record. Where the data
   table cannot be read, it reads every saved value of the searched field and
   of the copied fields, because a narrowed read can miss an entry spelled
   another way. That read is kept for the rest of the request and the signed-in user:
-  an import of many records by one user reads the searched project once, and
+  a request that saves many records for one user (an API import, where REDCap
+  runs the save hook for it) reads the searched project once, and
   each record saved during it is read back in. A lookup that copies nothing
   (a survey save, a save with no signed-in user or by someone without the
   rights, the save switch below) looks the value up as a rule without
@@ -2790,7 +2803,11 @@ this record.
   conditions hold" in the Issue column.
 - **The cost.** The `where` fields are read with the searched field, from the
   records the value index or the data table names as holding the value, 200
-  at a time; a value saved nowhere reads no record. Where the data table
+  at a time; a value saved nowhere reads no record. When 2,000 records that
+  hold the value have been read and none settles the answer, the lookup stops
+  with *could not check*, and the Validation scan decides. Put the field that
+  tells records apart in `in` (a specimen ID, not a site) and the site in
+  `match`. Where the data table
   cannot be read, a narrowed read names the candidate records and a second
   read of those records, with no filter logic, decides whether one passes,
   since the narrowed read may leave out rows `where` needs. A survey lookup
@@ -2837,6 +2854,10 @@ this record.
   before that read. With `"caseSensitive":true` only the exact ID is found. When the
   record-ID field is validated as an integer or number, IDs compare by value:
   `007` finds record `7`.
+- **Double Data Entry.** In a project with REDCap's Double Data Entry, REDCap
+  keeps the two entries of record 5 as `5--1` and `5--2` until a reviewer
+  merges them. `@UVEXISTS=record` looks for `5`, so it answers *not found*
+  until then. Use `"blockSave":"confirm"` or `"off"` there, never `"hard"`.
 - **Missing Data Codes.** A saved code is no value: `unk` typed here does not
   find `UNK` saved in the searched field.
 - **The record shown to staff.** When several entries match, the one in the
@@ -2878,8 +2899,8 @@ this record.
   At most 120 values a minute that the session has not asked about in the last
   ten minutes, per project and shared with `@UVUNIQUE` (the Control Center
   setting "Live lookups: new values a minute"). A value the session asked
-  about in that time is answered without counting; the session keeps the
-  newest 400. A
+  about in that time, or that the open record already holds, is answered
+  without counting; the session keeps the newest 400. A
   user in a Data Access Group may check only records of their own group; they
   learn whether a value is saved in another group, never which record holds
   it.
@@ -2940,7 +2961,13 @@ this record.
   not `dag`, and reports them as not evaluated, because a value saved only in
   another group would read as not found. A durable scan with `@UVEXISTS` rules
   claims coverage through its change fence only when no record changed during
-  the run.
+  the run. It compares the fields a rule copies (`return`) with the entries
+  found and reports one that the next save would change as "Returned value out
+  of date". Where several entries disagree, the values of any one of them
+  pass. Where the entry is in another Data Access Group than the record, blank
+  fields pass too. It does not compare fields copied from another project, nor
+  a value more than 2,000 records hold, nor anything while the project setting
+  "@UVEXISTS returned values" keeps the save from writing.
 - **A reason lets the value save.** With
   [`@UVJUSTIFY`](#uvjustify--values-saved-with-a-reason) on the field, a value
   that is *not found*, or saved only in entries that fail `where`, saves once
@@ -3982,13 +4009,14 @@ no `soft` or `hard`: none of the four is made from a limit.
   form as changed. After a change REDCap hears an input and a change event, so
   its calculations and branching logic that read the field run. On save: the
   post-save audit works out the same values from the saved record and writes
-  those that differ, for a save of a form or a survey, with one save per entry
-  (event and instance), the entry being saved first. An import or an API write
+  those that differ, for a save of a form or a survey, all in one save. An import or an API write
   leaves the fields as they were, because REDCap does not run the save hook for
   a Data Import Tool import; the Validation scan reports such a field as
-  "Returned value out of date". An entry
-  REDCap refuses to write (a locked form) is logged, and the others are still
-  written. The write appears in the record's log as an update by the user who
+  "Returned value out of date". A form
+  that is locked in an entry keeps its values there, and the module log names
+  it (`uvalidate-not-evaluated`). When REDCap refuses a value for another
+  reason, that form is logged as an audit error. The others are still
+  written in both cases. The write appears in the record's log as an update by the user who
   saved. It is not audited again. The rules that return values are checked
   first, those with event or instance references too, and their values are
   written before any other rule is checked, so a rule that reads a returned

@@ -13,14 +13,14 @@
  *     named keeps what it holds);
  *   - auditRule() queues each answer (queueReturns). redcap_save_record
  *     judges the rules that return values first and writes the queue
- *     (applyReturns) before it judges the others, one save per record
- *     context and only where a field differs, so a save the browser already
- *     filled writes nothing;
+ *     (applyReturns, saveOwnValues) before it judges the others, in one save
+ *     and only where a field differs, so a save the browser already filled
+ *     writes nothing;
  *   - the write is itself a save, and redcap_save_record skips it
  *     (self::$returnWriting) rather than audit its own fill a second time.
  *
- * The project scan never writes. For a mode whose values come from the record
- * itself (php/modes.json "returns" "scanCompare", @UVRANGE) it asks for them
+ * The project scan never writes. For a mode php/modes.json marks "returns"
+ * "scanCompare" (@UVRANGE, and @UVEXISTS through existsCopied) it asks for them
  * too and reports a returned field that holds something else as
  * "returned-stale" (returnsStale): an import does not run the save hook.
  */
@@ -28,9 +28,14 @@
 
 namespace INSPIRE\UniversalValidator;
 
+require_once __DIR__ . '/Faults.php';
+
 trait ReturnedValues
 {
-    /** @var array "event|instance" => ['event','instance','values' => [field => text],'fields' => measured fields] */
+    /**
+     * @var array "event|instance" => ['event','instance','values' => [field => text],'fields' => measured fields,
+     * 'loose','from' => [field => [rule index, the rule's field]]]
+     */
     private $returnQueue = [];
 
     /**
@@ -170,17 +175,21 @@ trait ReturnedValues
      * number spelled another way, whatever their validation (a mode whose
      * values are all numbers, php/modes.json "returns" "sameNumber":"always").
      * Any other field is compared that way only when it holds numbers
-     * (numberMarkOf), so "007" in a Text field is not "7".
+     * (numberMarkOf), so "007" in a Text field is not "7". $ruleIndex is the
+     * rule the values come from, for the log of one that is not written.
      */
-    private function queueReturns(array $values, array $measured, $event, $instance, array $loose = [], array $started = [])
+    private function queueReturns(array $values, array $measured, $event, $instance, array $loose = [], array $started = [], $ruleIndex = 0)
     {
         if (!$values) return;
         $inst = (int) ($instance ?: 1);
         $key = (string) $event . '|' . $inst;
         if (!isset($this->returnQueue[$key])) {
-            $this->returnQueue[$key] = ['event' => $event, 'instance' => $inst, 'values' => [], 'fields' => [], 'loose' => [], 'started' => []];
+            $this->returnQueue[$key] = ['event' => $event, 'instance' => $inst, 'values' => [], 'fields' => [], 'loose' => [], 'started' => [], 'from' => []];
         }
-        foreach ($values as $f => $text) $this->returnQueue[$key]['values'][(string) $f] = (string) $text;
+        foreach ($values as $f => $text) {
+            $this->returnQueue[$key]['values'][(string) $f] = (string) $text;
+            $this->returnQueue[$key]['from'][(string) $f] = [$ruleIndex, $measured ? (string) reset($measured) : (string) $f];
+        }
         foreach ($measured as $f) $this->returnQueue[$key]['fields'][(string) $f] = true;
         foreach ($loose as $f) $this->returnQueue[$key]['loose'][(string) $f] = true;
         foreach ($started as $f) $this->returnQueue[$key]['started'][(string) $f] = true;
@@ -270,10 +279,9 @@ trait ReturnedValues
 
     /**
      * Whether the scan compares what $rule returns with what the record holds
-     * (php/modes.json "returns" "scanCompare"): only for a mode whose values
-     * come from the record itself, and not where the project turned the write
-     * on save off (returnsOffOnSave), since the fields are then the project's
-     * to fill.
+     * (php/modes.json "returns" "scanCompare"): not where the project turned
+     * the write on save off (returnsOffOnSave), since the fields are then the
+     * project's to fill.
      */
     private function returnsComparedByScan(array $rule, $pid)
     {
@@ -319,12 +327,13 @@ trait ReturnedValues
      * The form being saved has data. The read asks REDCap to leave the status
      * of a form nobody opened blank, as the scan's does.
      *
-     * Each context is written by a save of its own, the saved one ($event,
-     * $instance) first. A rule with event or instance references is audited
-     * in every context of the record, so one save can refill the returned
-     * fields of other visits too (an input they read changed). A context that
-     * cannot be written (a locked form, a visit outside the user's rights) is
-     * logged on its own and the others are still written.
+     * A rule with event or instance references is audited in every context of
+     * the record, so one save can refill the returned fields of other visits
+     * too (an input they read changed). All go in one save (saveOwnValues),
+     * the saved context ($event, $instance) first. A form that is locked
+     * there keeps its values, logged for the record once
+     * (uvalidate-not-evaluated); one REDCap refuses is logged on its own. The
+     * others are still written.
      */
     private function applyReturns($logMode, $pid, $record, $instrument = null, $event = null, $instance = null)
     {
@@ -394,7 +403,7 @@ trait ReturnedValues
                 }
             }
             $choiceRules = null;   // field => its @UVCHOICES rules, read once (returnedChoiceText)
-            $writes = [];   // "event|repeatKey|instance" => ['event_id', 'instance', 'data']
+            $writes = [];   // "event|repeatKey|instance|form" => one part of saveOwnValues, with the rules it is 'from'
             foreach ($queue as $q) {
                 $byForm = [];
                 foreach ($q['values'] as $f => $text) {
@@ -404,7 +413,7 @@ trait ReturnedValues
                 foreach ($byForm as $form => $vals) {
                     $ctx = $this->returnContext($contexts, $form, $q['event'], $q['instance'], $pid);
                     if ($ctx === null) continue;
-                    $key = (string) $ctx['event_id'] . '|' . (string) $ctx['repeatKey'] . '|' . (int) $ctx['instance'];
+                    $key = (string) $ctx['event_id'] . '|' . (string) $ctx['repeatKey'] . '|' . (int) $ctx['instance'] . '|' . $form;
                     $open = $started($form, $ctx);
                     foreach ($vals as $f => $text) {
                         if (!$open && isset($q['started'][$f])) continue;
@@ -412,13 +421,11 @@ trait ReturnedValues
                         $cur = (isset($ctx['values'][$f]) && !is_array($ctx['values'][$f])) ? (string) $ctx['values'][$f] : '';
                         if (!self::returnedDiffers($cur, $text, isset($q['loose'][$f]) || self::numberMarkOf($dd[$f]) !== null)) continue;
                         if (!isset($writes[$key])) {
-                            $writes[$key] = ['event_id' => $ctx['event_id'], 'instance' => (int) $ctx['instance'], 'data' => []];
+                            $writes[$key] = ['form' => (string) $form, 'event_id' => $ctx['event_id'], 'repeatKey' => $ctx['repeatKey'],
+                                             'instance' => (int) $ctx['instance'], 'values' => [], 'from' => []];
                         }
-                        if ($ctx['repeatKey'] === null) {
-                            $writes[$key]['data'][$record][$ctx['event_id']][$f] = $text;
-                        } else {
-                            $writes[$key]['data'][$record]['repeat_instances'][$ctx['event_id']][$ctx['repeatKey']][$ctx['instance']][$f] = $text;
-                        }
+                        $writes[$key]['values'][$f] = $text;
+                        $writes[$key]['from'][$q['from'][$f][0]] = $q['from'][$f][1];
                     }
                 }
             }
@@ -430,42 +437,138 @@ trait ReturnedValues
                     $first[$key] = $w;
                 }
             }
-            $wrote = false;
-            foreach ($first + $writes as $w) {
-                $why = null;
-                self::$returnWriting = true;
-                try {
-                    $res = \REDCap::saveData($pid, 'array', $w['data'], 'overwrite');
-                    if (is_array($res) && !empty($res['errors'])) {
-                        $why = $res['errors'];
-                        if (is_array($why)) {
-                            $flat = [];
-                            array_walk_recursive($why, function ($v) use (&$flat) { $flat[] = (string) $v; });
-                            $why = implode('; ', $flat);
-                        }
+            $failed = $this->saveOwnValues($pid, $record, $first + $writes);
+            foreach ($failed as $key => $no) {
+                $w = $writes[$key];
+                if ($no['locked']) {
+                    foreach ($w['from'] as $ri => $rf) {
+                        $this->logNotEvaluated($logMode, $pid, $record, $ri, ['field' => $rf, 'why' => 'the form "' . $w['form']
+                            . '" is locked, so the values this rule fills there were not written — the next save after it is unlocked fills them'],
+                            $w['form'], $w['event_id'], $w['instance']);
                     }
-                } catch (\Throwable $e) {
-                    $why = $e->getMessage();
-                } finally {
-                    self::$returnWriting = false;
-                }
-                if ($why === null) {
-                    $wrote = true;
                     continue;
                 }
                 $this->logAuditError($logMode, $pid, $record, $instrument,
                     new \RuntimeException('the returned values could not be saved in event ' . (string) $w['event_id']
-                        . ', instance ' . $w['instance'] . ': ' . (string) $why), 'return values');
+                        . ', instance ' . $w['instance'] . ', form "' . $w['form'] . '": ' . $no['why']), 'return values');
             }
+            $wrote = count($failed) < count($writes);
             // This write is not audited (redcap_save_record returns at once),
             // so a read kept for later lookups learns of it here.
             if ($wrote) $this->refreshExistsReads($pid, $record);
             return $wrote;
         } catch (\Throwable $e) {
-            self::$returnWriting = false;
             $this->logAuditError($logMode, $pid, $record, $instrument, $e, 'return values');
             return false;
         }
+    }
+
+    /**
+     * Write values the module makes itself into saved entries of $record:
+     * what a rule returns (applyReturns), the number a counter gave. $parts is
+     * key => ['form', 'event_id', 'repeatKey' (null: the event's own row),
+     * 'instance', 'values' => [field => text]], one form of one entry each.
+     *
+     * All parts go in one REDCap::saveData. REDCap refuses a whole call for
+     * one field on a locked form, so one locked form kept the values of every
+     * other form from being written (EXISTS-5, COUNTER-1). Parts on a locked
+     * form are therefore set aside first, and when REDCap refuses the rest for
+     * another reason, the rest is halved until each part refused stands alone.
+     * The save audit stays off for these writes ($returnWriting).
+     *
+     * $overwrite is the one of saveData: 'overwrite' lets "" empty a field,
+     * 'normal' does not. Returns the parts NOT written, by their key:
+     * ['locked' => bool, 'why' => text]. Never throws.
+     *
+     * @return array
+     */
+    private function saveOwnValues($pid, $record, array $parts, $overwrite = 'overwrite')
+    {
+        $failed = [];
+        if (!$parts) return $failed;
+        $locks = $this->entryLocks($pid, $record);
+        foreach ($parts as $k => $p) {
+            if (!$locks['all'] && !isset($locks['events'][(string) $p['event_id']])
+                && !isset($locks['forms'][$p['event_id'] . '|' . $p['form'] . '|' . (int) $p['instance']])) continue;
+            $failed[$k] = ['locked' => true, 'why' => 'the form is locked'];
+            unset($parts[$k]);
+        }
+        $todo = $parts ? [$parts] : [];
+        while ($todo) {
+            $set = array_shift($todo);
+            $why = $this->saveOwnParts($pid, $record, $set, $overwrite);
+            if ($why === null) continue;
+            if (count($set) === 1) {
+                $failed[key($set)] = ['locked' => false, 'why' => $why];
+                continue;
+            }
+            list($a, $b) = array_chunk($set, (int) ceil(count($set) / 2), true);
+            array_unshift($todo, $a, $b);
+        }
+        return $failed;
+    }
+
+    /** One REDCap::saveData of $parts (saveOwnValues): null when REDCap took it, else why it did not. */
+    private function saveOwnParts($pid, $record, array $parts, $overwrite)
+    {
+        $data = [];
+        foreach ($parts as $p) {
+            foreach ($p['values'] as $f => $text) {
+                if ($p['repeatKey'] === null) $data[$record][$p['event_id']][$f] = $text;
+                else $data[$record]['repeat_instances'][$p['event_id']][$p['repeatKey']][$p['instance']][$f] = $text;
+            }
+        }
+        $was = self::$returnWriting;
+        self::$returnWriting = true;
+        try {
+            $res = \REDCap::saveData($pid, 'array', $data, $overwrite);
+            if (!is_array($res) || empty($res['errors'])) return null;
+            $flat = [];
+            $errors = (array) $res['errors'];
+            array_walk_recursive($errors, function ($v) use (&$flat) { $flat[] = (string) $v; });
+            return implode('; ', $flat) ?: 'REDCap refused the save';
+        } catch (\Throwable $e) {
+            return $e->getMessage() !== '' ? $e->getMessage() : get_class($e);
+        } finally {
+            self::$returnWriting = $was;
+        }
+    }
+
+    /**
+     * What is locked of $record: 'forms' "event|form|instance" => true, and
+     * 'events' event id => true for every event of an arm the whole record is
+     * locked in; 'all' where that lock cannot be read by arm (a REDCap whose
+     * redcap_locking_records has no arm_id) and the record has one. A lock that
+     * cannot be read counts as none, as on the page (formReadOnly): REDCap
+     * then refuses the form itself.
+     *
+     * @return array
+     */
+    private function entryLocks($pid, $record)
+    {
+        $out = ['forms' => [], 'events' => [], 'all' => false];
+        $db = new Scan\ModuleDb($this);
+        $who = [(int) $pid, (string) $record];
+        try {
+            foreach ($db->select('SELECT event_id, form_name, instance FROM redcap_locking_data WHERE project_id = ? AND record = ?', $who) ?: [] as $r) {
+                if (!isset($r[0], $r[1])) continue;
+                $out['forms'][$r[0] . '|' . $r[1] . '|' . (int) (empty($r[2]) ? 1 : $r[2])] = true;
+            }
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::entryLocks');
+        }
+        try {
+            foreach ($db->select('SELECT e.event_id FROM redcap_locking_records l JOIN redcap_events_metadata e ON e.arm_id = l.arm_id'
+                . ' WHERE l.project_id = ? AND l.record = ?', $who) ?: [] as $r) $out['events'][(string) $r[0]] = true;
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'UniversalValidator::entryLocks');
+            try {
+                $out['all'] = (bool) $db->select('SELECT 1 FROM redcap_locking_records WHERE project_id = ? AND record = ? LIMIT 1', $who);
+            } catch (\Throwable $e2) {
+                Faults::swallow($e2, 'UniversalValidator::entryLocks');
+            }
+        }
+        return $out;
     }
 
     /**

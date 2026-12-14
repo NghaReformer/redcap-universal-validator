@@ -886,7 +886,8 @@ namespace {
     check('dag read: reads that see the other groups keep "not found"', (ask(mod(), 'res_spec', ['res_spec' => 'SP-404'], '1', 7)['state'] ?? null) === 'not-found');
     check('dag read: a caller in no group keeps "not found"', (ask(mod(), 'res_spec', ['res_spec' => 'SP-404'], '1', null)['state'] ?? null) === 'not-found');
     $AG = $DATA; $AG['1'][351] += ['res_spec' => 'SP-2'];
-    $m = mod(); \REDCap::$data = $AG; \REDCap::$confineTo = 'north';
+    // The person who saves is in that group. The audit asks for theirs, not for the record's (EXISTS-2).
+    $m = mod(); \REDCap::$data = $AG; \REDCap::$confineTo = 'north'; \REDCap::$group = 7;
     $m->redcap_save_record(149, '1', 'result', 351, 7, null, null, 1);
     check('dag audit: no violation from a confined read', !array_filter(findings($m), function ($e) { return $e['field'] === 'res_spec'; }));
     check('dag audit: ...a rule problem that says why', (bool) array_filter(findings($m, 'uvalidate-unconfigurable'), function ($e) {

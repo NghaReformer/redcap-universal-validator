@@ -1015,6 +1015,9 @@ These log entry types make sure nothing passes silently:
   ASCII that the format pattern's regex reads differently in the two engines).
   Check those values by hand. A rule refused when it was read (its `why` starts
   with "configuration error:") is logged on the first save of its form.
+- `uvalidate-not-evaluated` — a growth rule could not work out a z-score, or a
+  value a rule fills in was not written because its form is locked. The entry
+  names the record, the field and the reason.
 - `uvalidate-audit-error` — the hook itself failed. With reason
   `record-unseen`, REDCap returned no data for the record the save had just
   written, not even its record ID (a save that REDCap stopped part way can
@@ -1480,8 +1483,11 @@ users who have rights". A copied value is then data of this project: anyone
 here with rights to the form it goes into can read it, whatever their rights in
 the lab project. The project setting "@UVEXISTS returned values" keeps
 the page fill and turns off the write on save. The values are a copy: a later
-change to the entry found reaches this record when it is saved again. The save
-writes them only into a form the person who saved may change, and a locked
+change to the entry found reaches this record when it is saved again, and an
+import fills nothing. The Validation scan lists both cases as "Returned value
+out of date": open the form and save it. The save
+writes them only into a form the person who saved may change and that is not
+locked; the other forms are still written. A locked
 form, or one the user may only read, is not filled on the page. A tag with
 `return` belongs on one field: copied onto a second field, both would fill
 the same fields, so both show a configuration error.
@@ -1759,8 +1765,8 @@ its own or another rule's. When the date of birth or another input sits in
 another event, saving that event refills the fields in every visit that reads
 it. The project setting "@UVRANGE returned values" keeps the page fill and
 turns off the write on save. The save writes only into a form the person who
-saved may change, and the page fills nothing on a locked form or one the user
-may only read.
+saved may change and that is not locked, and the page fills nothing on a
+locked form or one the user may only read.
 
 **Can a rule write the percentile, or the weight at -2 SD or at the median?**
 Yes. `return` also takes `percentile`, `valueAtZ:<z-score>` and

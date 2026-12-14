@@ -379,6 +379,9 @@ trait ScanRuns
                                                   $runSeq, $valueExpiry, $asOf, $settled);
         };
 
+        // What a batch's records copy from, read together before they are judged.
+        $prepare = function (array $nodes) use ($module, $plan, $pid) { $module->prepareScanBatch($plan, $pid, $nodes); };
+
         // The read the worker performs. Explicit records, and only the fields
         // the plan actually needs - the same narrowing the chunked legacy path
         // does, for the same reason.
@@ -453,7 +456,7 @@ trait ScanRuns
         if (ModeRegistry::rulesNeed($plan['live'], 'clock')) {
             $clock = $asOf !== null ? $asOf : Scan\ScanPlanner::clockOf($this->serverClock($pid));
         }
-        return ['ok' => true, 'why' => null, 'plan' => $plan, 'evaluate' => $evaluate,
+        return ['ok' => true, 'why' => null, 'plan' => $plan, 'evaluate' => $evaluate, 'prepare' => $prepare,
                 'read' => $read, 'rules' => $plan['live'], 'ownership' => $ownership,
                 'verifyFingerprint' => true, 'structure' => $facts['structure'],
                 'choices' => $facts['choices'], 'unread' => $this->configUnreadOf($pid),
@@ -1702,6 +1705,186 @@ trait ScanRuns
     }
 
     /**
+     * @var array what the records of the batch being scanned copy from
+     * (existsCopied), one read's key => value key => [record => getData node],
+     * or null for a value that is not compared, or false for one not read
+     */
+    private $scanCopies = [];
+    /** @var array existsCopied's answers for the values of $scanCopies: [outcome or null, groups of the entries, filtered] */
+    private $scanCopied = [];
+
+    /**
+     * Read, for a whole batch of records ($nodes: record => getData node),
+     * the saved entries its @UVEXISTS rules with "return" copy from, so the
+     * batch costs a few reads and not one per record. Only a saving: a value
+     * not read here is read when its record asks (existsCopied).
+     */
+    public function prepareScanBatch(array $plan, $pid, array $nodes)
+    {
+        $this->scanCopies = $this->scanCopied = [];
+        foreach ($plan['live'] as $i => $r) {
+            if (isset($plan['skip'][$i]) || ModeRegistry::modeOfType(isset($r['type']) ? $r['type'] : '') !== 'exists'
+                    || !$this->returnsComparedByScan($r, $pid)) continue;
+            $asked = [];   // event id => [value => true]
+            foreach ($nodes as $node) {
+                if (!is_array($node)) continue;
+                foreach (self::recordContexts($node) as $ctx) {
+                    foreach ($r['fields'] as $f) {
+                        $v = (isset($ctx['values'][$f]) && !is_array($ctx['values'][$f])) ? Logic::lookupTrim($ctx['values'][$f]) : '';
+                        if ($v !== '') $asked[(string) $ctx['event_id']][$v] = true;
+                    }
+                }
+            }
+            foreach (self::existsParts($r) as $p) {
+                if (!empty($p['existsPid']) || empty($p['existsReturn'])) continue;
+                $locals = (isset($p['existsLocal']) && is_array($p['existsLocal'])) ? array_fill_keys($p['existsLocal'], 'x') : [];
+                $reads = [];   // one per event the rule looks in
+                foreach ($asked as $event => $values) {
+                    $spec = $this->existsSpec($pid, $p, 'x', $locals, $event);
+                    if ($spec === null) continue;
+                    $k = (string) $spec['event'];
+                    $reads[$k] = [$spec, isset($reads[$k]) ? $reads[$k][1] + $values : $values];
+                }
+                foreach ($reads as $read) $this->loadScanCopies($pid, $read[0], array_map('strval', array_keys($read[1])));
+            }
+        }
+    }
+
+    /** What tells the reads of existsCopied apart: the field searched, the event, how values compare, and the fields read. */
+    private static function scanCopiesKey($pid, array $spec)
+    {
+        return serialize([(int) $pid, $spec['in'], (string) $spec['event'], $spec['fold'], self::existsReadParams($pid, $spec)['fields']]);
+    }
+
+    /**
+     * Read the entries that hold each of $values into $scanCopies. The value
+     * index names the records; where it cannot answer, the field is read once
+     * from the data table for all the values together, unless it is too large
+     * (wholeFieldRecords). Then the records are exported,
+     * EXISTS_CANDIDATE_CHUNK at a time. A value more than
+     * EXISTS_CANDIDATES_MAX records hold is not compared: the save cannot
+     * answer it either, and keeps the fields.
+     */
+    private function loadScanCopies($pid, array $spec, array $values)
+    {
+        $ck = self::scanCopiesKey($pid, $spec);
+        $isRecord = $spec['in'] === 'record';
+        $field = $isRecord ? $this->recordIdFieldOf($pid) : $spec['in'];
+        $mark = $isRecord ? $spec['recordMark'] : (isset($spec['marks'][$field]) ? $spec['marks'][$field] : null);
+        $codes = $isRecord ? [] : $spec['codes'];
+        $event = $isRecord ? null : $spec['event'];
+        $keyOf = function ($v) use ($spec, $mark) { return serialize(Logic::lookupKey(Logic::lookupTrim($v), $spec['fold'], $mark)); };
+        $want = [];    // value key => a value
+        foreach ($values as $v) $want[$keyOf($v)] = (string) $v;
+        $read = [];    // record => true
+        $many = [];
+        // One question to the index for all the values. A value it cannot give a
+        // full list for, or whose list does not fit, is asked alone: that list
+        // is confirmed against the rows (existsCandidates), this one is not.
+        $idx = $field === '' ? null : $this->lookupIndex();
+        $named = $idx === null ? null : $idx->candidatesOfEach($pid, $field, $mark, $want, self::EXISTS_CANDIDATES_MAX);
+        if ($named === null) $read = null;
+        foreach ($named === null ? [] : $want as $k => $v) {
+            $recs = $named[$k];
+            if ($recs === null || count($read) + count($recs) > self::SCAN_COPIES_MAX) {
+                $recs = $this->existsCandidates($pid, $field, $v, $spec['fold'], $mark, $codes, $event, null, 'index');
+            }
+            if ($recs === null) { $read = null; break; }
+            if (count($recs) > self::EXISTS_CANDIDATES_MAX) { $many[$k] = null; continue; }
+            if (count($read) + count($recs) > self::SCAN_COPIES_MAX) { $many[$k] = false; continue; }
+            foreach ($recs as $rec) $read[$rec] = true;
+        }
+        if ($read === null && $field !== '') {
+            $recs = $this->wholeFieldRecords($pid, [$field], $event, function ($f, $v) use ($want, $keyOf, $codes) {
+                return isset($want[$keyOf($v)]) && !($codes && self::isMissingCode(Logic::lookupTrim($v), $codes));
+            });
+            $read = $recs === null || count($recs) > self::SCAN_COPIES_MAX ? null : array_fill_keys($recs, true);
+        }
+        foreach ($want as $k => $v) $this->scanCopies[$ck][$k] = ($read === null || $field === '') ? false : (array_key_exists($k, $many) ? $many[$k] : []);
+        if (!$read || $field === '') return;
+        $params = self::existsReadParams($pid, $spec);
+        if ($isRecord) $params['fields'] = array_values(array_unique(array_merge([$field], $params['fields'])));
+        foreach (array_chunk(array_map('strval', array_keys($read)), self::EXISTS_CANDIDATE_CHUNK) as $chunk) {
+            $data = $this->dataWithGroups($params + ['records' => $chunk], true);
+            if (!is_array($data)) {
+                foreach ($want as $k => $v) $this->scanCopies[$ck][$k] = false;
+                return;
+            }
+            foreach ($data as $rec => $node) {
+                if (!is_array($node)) continue;
+                $held = $isRecord ? [(string) $rec] : [];
+                foreach ($isRecord ? [] : self::recordContexts($node) as $ctx) {
+                    if (isset($ctx['values'][$field]) && !is_array($ctx['values'][$field])) $held[] = (string) $ctx['values'][$field];
+                }
+                foreach ($held as $v) {
+                    $k = $keyOf($v);
+                    if (isset($want[$k]) && is_array($this->scanCopies[$ck][$k])) $this->scanCopies[$ck][$k][(string) $rec] = $node;
+                }
+            }
+        }
+    }
+
+    /**
+     * What a save of the record would be told by a lookup that copies values
+     * (existsLookup), for the scan to compare with what the fields hold
+     * (EXISTS-8): 'state' with 'returned', or with 'returnConflict' and
+     * 'returnOptions'. 'unknown' where the scan compares nothing: a rule
+     * that looks in another project (its entries are read and logged for a
+     * person, one lookup at a time), a value more records hold than a save
+     * reads, and a read that failed ('copiesUnread' says so).
+     *
+     * The scan cannot know who will save. It takes every entry of the project
+     * as seen, and where the record is in a Data Access Group that holds no
+     * such entry, blank fields are right too: a person of that group copies
+     * nothing.
+     */
+    private function existsCopied($pid, array $rule, $value, array $locals, $eventId, $record, array $meta)
+    {
+        $unknown = ['state' => 'unknown', 'record' => null, 'dag' => null];
+        if (!empty($rule['existsPid'])) return $unknown;
+        $group = array_key_exists('dag', $meta) ? $meta['dag'] : false;
+        $scope = isset($rule['existsScope']) ? $rule['existsScope'] : 'project';
+        if ($scope === 'dag' && $group === false) return $unknown;
+        $spec = $this->existsSpec($pid, $rule, $value, $locals, $eventId);
+        if ($spec === null) return $unknown;
+        $ck = self::scanCopiesKey($pid, $spec);
+        $isRecord = $spec['in'] === 'record';
+        $k = serialize($isRecord ? Logic::lookupKey($value, $spec['fold'], $spec['recordMark']) : $spec['keys'][$spec['in']]);
+        if (!isset($this->scanCopies[$ck]) || !array_key_exists($k, $this->scanCopies[$ck])) $this->loadScanCopies($pid, $spec, [$value]);
+        $nodes = $this->scanCopies[$ck][$k];
+        if ($nodes === false) {
+            return $unknown + ['copiesUnread' => 'the entries its values are copied from could not be read, so the fields this rule fills were not compared with them'];
+        }
+        if ($nodes === null) return $unknown;
+        $filtered = false;
+        if ($isRecord) {
+            $ids = self::recordIdMatches(self::recordIdsIn($nodes), $value, $spec['fold'], $scope, $group, (string) $record, $spec['recordMark']);
+            if ($spec['where'] !== null) $hit = self::recordWhereHit($spec, $ids, $nodes, $filtered);
+            else $hit = $ids ? ['record' => (string) key($ids), 'dag' => reset($ids)] : null;
+            $hits = $hit === null ? [] : [self::recordHitCopied($spec, $hit, $nodes[$hit['record']])];
+            $out = $hits ? self::existsReturnOutcome($hits, $spec['returns'], null) : null;
+            $groups = array_column($hits, 'dag');
+        } else {
+            // Records that look up the same value ask the same question: a site code judged 2,000 entries for each.
+            $mk = serialize([$ck, $spec['keys'], $spec['returns'], $scope === 'dag' ? [$group] : null,
+                $spec['where'] === null ? null : Logic::canonicalKey((string) $rule['existsWhere'], $spec['fold'])]);
+            if (!isset($this->scanCopied[$mk])) {
+                $hits = self::existsHitsIn($nodes, $spec, $scope, $group, $filtered);
+                $this->scanCopied[$mk] = [$hits ? self::existsReturnOutcome($hits, $spec['returns'], null) : null,
+                    array_values(array_unique(array_column($hits, 'dag'))), $filtered];
+            }
+            list($out, $groups, $filtered) = $this->scanCopied[$mk];
+        }
+        if ($out === null) return self::existsFilteredMiss(['state' => 'not-found', 'record' => null, 'dag' => null], $filtered);
+        if ($group !== null && $group !== false && !in_array($group, $groups, true)) {
+            $options = isset($out['returnOptions']) ? $out['returnOptions'] : [$out['returned']];
+            $options[] = array_fill_keys($spec['returns'], '');
+            $out = ['returnConflict' => count($options), 'returnOptions' => $options];
+        }
+        return ['state' => 'found', 'record' => null, 'dag' => null] + $out;
+    }
+
+    /**
      * Evaluate every live rule against ONE record, handing findings to the sink.
      *
      * Lifted out of scanProject()'s chunk loop in 1.7.0, unchanged. Everything
@@ -1801,10 +1984,11 @@ trait ScanRuns
                     // A scan request answers @UVEXISTS from one index per rule, not one
                     // whole-project read per record (findingsExists).
                     $f = $this->ruleFindings($evaluatedRule, $i, $ctx['values'], $plan['dupes'], $onForm, $pid, $rec, $ctx['event_id'], null, $resCache[$ck],
-                        ['dag' => $recDag, 'existsIndex' => true, 'instance' => $ctx['instance']] + ($cmpReturns ? ['returns' => true] : []));
+                        ['dag' => $recDag, 'existsIndex' => true, 'instance' => $ctx['instance']] + ($cmpReturns ? ['returns' => true, 'returnsHeld' => true] : []));
                     // A returned value out of date: REDCap does not run the save
                     // hook for a Data Import Tool import, so an imported or
-                    // corrected measurement leaves the old z-score (RNG-1).
+                    // corrected measurement leaves the old z-score (RNG-1), and an
+                    // imported specimen the values of the one before (EXISTS-8).
                     // Reported on the returned field; opening the form and
                     // saving it writes the current values.
                     // The save writes nothing into a form nobody opened (RANGE-3),

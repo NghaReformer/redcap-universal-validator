@@ -174,6 +174,26 @@ $KEY = uv_lix_secret();
     check('lookup index: a second lookup in the same request reads the log no more (got ' . count($mod->log) . ' statements)',
         $got === array('S1', 'S3') && $statements('redcap_log_event') === array() && count($mod->log) === 4);
 
+    // ---- many values in one question (the scan of copied fields) --------------------
+    $saved = array();
+    foreach ($A->query("SELECT DISTINCT `value` FROM redcap_data WHERE project_id = $PID AND field_name = 'tok'")->fetch_all() as $r) $saved[] = (string) $r[0];
+    $values = array_merge($saved, array('NOPE', 'dup-1', "two\nlines"));
+    $alone = array();
+    foreach ($values as $i => $v) $alone[$i] = $sorted($ix->candidates($PID, array('tok' => null), $v));
+    $mod->log = array();
+    $each = $ix->candidatesOfEach($PID, 'tok', null, $values, 1000);
+    check('lookup index: ' . count($values) . ' values in one question give the records each gives alone',
+        is_array($each) && array_map($sorted, $each) === $alone && count($values) > 250);
+    check('lookup index: ...in 5 statements (got ' . count($mod->log) . ')', count($mod->log) === 5);
+    $st = $statements('FROM ' . Schema::table('lookup_key'));
+    $plans = array();
+    foreach ($st as $q) $plans[] = array_slice(uv_index_columns($A, Schema::table('lookup_key'), uv_explain_key($A, $q[0], $q[1])), 0, 3);
+    check('lookup index: ...both through the primary key (got ' . json_encode($plans) . ')',
+        $plans === array_fill(0, 2, array('project_id', 'field_name', 'key_hash')));
+    $each = $ix->candidatesOfEach($PID, 'tok', null, array('a' => 'DUP-1', 'b' => 'NOPE'), 1);
+    check('lookup index: ...a value more records hold than asked for gives null, the others their list (got ' . json_encode($each) . ')',
+        $each === array('a' => null, 'b' => array()));
+
     // ---- one build a request ---------------------------------------------------------
     check('lookup index: two unbuilt fields in one request: one is built, no answer yet',
         $ask(array('scan' => null, 'num' => 'point'), 'DUP-1') === null);
@@ -1729,6 +1749,8 @@ $KEY = uv_lix_secret();
         $A->query("UPDATE $kt SET key_hash = UNHEX('$hex') WHERE project_id = $P14 AND field_name = '" . $A->real_escape_string($f) . "' AND record = 'L7'");
         check('lines: the key of [' . $f . '] is another one than 2.6 wrote', $A->affected_rows === 1);
     }
+    $got = $lix()->candidatesOfEach($P14, 'addr', null, array("Street 7\nFlat 3", "Street 8\r\nFlat 3"), 5);
+    check('lines: ...and the question for many values at once finds both kinds (got ' . json_encode($got) . ')', $got === array(array('L7'), array('L8')));
     $mod->log = array();
     $got = $three();
     check('lines: the entries 2.6 built answer too, until they are built again (got ' . json_encode($got) . ')', $got === $one);

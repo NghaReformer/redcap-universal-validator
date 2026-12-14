@@ -375,7 +375,7 @@ check('range returns values through returnsRange, from rangeReturn',
 // from other records, so a survey respondent's save writes none.
 check('exists returns values through returnsExists, from existsReturn, never on a survey save',
     ModeRegistry::returns('exists') === ['method' => 'returnsExists', 'targets' => 'existsReturn', 'noSave' => 'exists-return-no-save',
-                                         'noSurveySave' => true]);
+                                         'noSurveySave' => true, 'scanCompare' => true]);
 check('...while @UVRANGE values, made from the form itself, are', empty(ModeRegistry::returns('range')['noSurveySave']));
 // A bare value that IS a condition is read whole (@UVREQUIRED=[a]='1' and
 // [b]='2'); every other tag's bare value ends at the first space.

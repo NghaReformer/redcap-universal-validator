@@ -177,6 +177,8 @@ final class LookupIndex
     const BUILDS_PER_REQUEST = 1;
     /** Records per statement when indexing again. */
     const BATCH = 500;
+    /** Keys one statement of candidatesOfEach() looks for. */
+    const KEYS_AT_ONCE = 500;
     /** Keys per INSERT. */
     const INSERT_ROWS = 2000;
     /** Rows per DELETE when keys are cleared. */
@@ -242,6 +244,58 @@ final class LookupIndex
      */
     public function candidates($pid, array $fieldMarks, $value)
     {
+        return $this->named($pid, $fieldMarks, function ($pid) use ($fieldMarks, $value) { return $this->keysFor($pid, $fieldMarks, $value); });
+    }
+
+    /**
+     * candidates() of $field for many values at once: place in $values => its
+     * records, or null for a value that more than $most records may hold.
+     * Null when the index cannot answer. Asked one value at a time, a scan of
+     * 5,000 records that copy values took 25,000 statements.
+     *
+     * @param string[] $values
+     * @return array|null
+     */
+    public function candidatesOfEach($pid, $field, $mark, array $values, $most)
+    {
+        $field = (string) $field;
+        return $this->named($pid, [$field => $mark], function ($pid) use ($field, $mark, $values, $most) {
+            $keys = [];    // place => its keys, as hex in lower case
+            $records = []; // key => its records, null for too many
+            foreach ($values as $i => $v) {
+                $keys[$i] = $this->keysOf($pid, $v, $mark);
+                foreach ($keys[$i] as $hex) $records[$hex] = [];
+            }
+            $from = ' FROM ' . Schema::table('lookup_key') . ' FORCE INDEX (PRIMARY) WHERE project_id = ? AND field_name = ? AND key_hash IN (';
+            foreach (array_chunk(array_map('strval', array_keys($records)), self::KEYS_AT_ONCE) as $chunk) {
+                $in = function ($n) { return implode(', ', array_fill(0, $n, 'UNHEX(?)')) . ')'; };
+                $few = [];
+                foreach ($this->db->select('SELECT HEX(key_hash), COUNT(*)' . $from . $in(count($chunk)) . ' GROUP BY key_hash',
+                        array_merge([$pid, $field], $chunk)) as $r) {
+                    $hex = strtolower((string) $r[0]);
+                    if ((int) $r[1] > $most) $records[$hex] = null; else $few[] = $hex;
+                }
+                if (!$few) continue;
+                foreach ($this->db->select('SELECT HEX(key_hash), HEX(record)' . $from . $in(count($few)), array_merge([$pid, $field], $few)) as $r) {
+                    $records[strtolower((string) $r[0])][] = (string) hex2bin((string) $r[1]);
+                }
+            }
+            $out = [];
+            foreach ($keys as $i => $hexes) {
+                $out[$i] = [];
+                foreach ($hexes as $hex) {
+                    if ($records[$hex] === null) { $out[$i] = null; break; }
+                    foreach ($records[$hex] as $rec) $out[$i][] = $rec;
+                }
+                if ($out[$i] !== null && count($hexes) > 1) $out[$i] = array_values(array_unique($out[$i]));
+            }
+            return $out;
+        });
+    }
+
+    /** What $read gives once the entries of $fieldMarks are ready and up to date, under the project's lock; null when they are not. */
+    private function named($pid, array $fieldMarks, callable $read)
+    {
         $pid = (int) $pid;
         $this->why = null;
         if ($pid <= 0 || !$fieldMarks || !is_object($this->module) || !is_callable([$this->module, 'query'])) {
@@ -270,7 +324,7 @@ final class LookupIndex
                     if ($this->why === null) $this->why = 'building';
                     return null;
                 }
-                return $this->keysFor($pid, $fieldMarks, $value);
+                return $read($pid);
             } finally {
                 $this->unlock($pid);
             }

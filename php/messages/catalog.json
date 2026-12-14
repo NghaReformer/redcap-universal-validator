@@ -127,6 +127,10 @@
     "staff":  "The measurement is 0 or below.",
     "survey": "Please enter a measurement above 0."
   },
+  "exists/returned-stale": {
+    "staff":  "This field holds a value its lookup copied for an earlier value or from an entry changed since. An import does not refill it; open the form and save it to write the current value.",
+    "survey": "This value is out of date."
+  },
   "range/returned-stale": {
     "staff":  "This field holds a value its growth rule returned for an earlier measurement or input. An import does not refill it; open the form and save it to write the current value.",
     "survey": "This value is out of date."

@@ -509,8 +509,8 @@ A text saved with CR LF is found by the LF text the page sends, also in entries
 whose keys 2.6 and before wrote from the CR LF text. The daily look
 (`LookupIndex::verify`) leaves an entry with its keys alone, resets one whose
 keys are gone, and goes on where a run out of time stopped.
-`tests/lookup_index_mutations.py` applies 62 mutations of the value index,
-`want()`, and the cron and key code around them to a copy (the 56 of the SQL
+`tests/lookup_index_mutations.py` applies 65 mutations of the value index,
+`want()`, and the cron and key code around them to a copy (the 59 of the SQL
 against the server UV_DB_HOST names, cases `lookup_index`, `uniqueness` and two
 short runs of `lookup_walk`, whose pinned part kills the four of LKE-1 to LKE-3;
 `--shard I/N` to split them over two), and every one must fail its suite.
@@ -690,6 +690,24 @@ Management; the plain wording on a survey; and `return` fields emptied.
 `exists_where_mutations.py` applies 41 mutations of `"where"` and of reading a
 condition whole to a copy of the code, one at a time, and fails if the named
 suite still passes on any of them.
+
+`rights_exists_php.php` asks @UVEXISTS as every kind of person who meets it
+(administrator, designer, data entry staff with and without a group, a role,
+a person barred from a form, a survey respondent, an expired account) and
+compares the page, the live check, the save audit, the notice after the save,
+the copied values and the scan with what the guide says. `rights_exists_cases.php`
+holds the cases and `rights_exists_world.php` the stand-in for REDCap: rights in
+the raw text REDCap 17 hands out, and a save that is refused as a whole for one
+field on a locked form. An argument runs the parts whose name holds it
+(`php tests/rights_exists_php.php locks`). `rights_exists_js.cjs` boots the page
+with each answer. `rights_exists_mutations.py` breaks 22 of the fixes of the
+2026-12-12 test again, one at a time.
+
+Not in CI, since they need a database server or a browser:
+`rights_exists_index.php` asks the same questions in every state of the value
+index, `rights_exists_scale.php` times them on up to 400,000 records, and
+`rights_exists_browser.py` drives the page that `rights_exists_server.php`
+serves in Chromium.
 
 `repeat_metadata_php.php` covers where the module reads which forms and
 events repeat. REDCap 17.0.6 has the map only as `\Project::getRepeatingFormsEvents()`,
@@ -1674,8 +1692,8 @@ matching). On each PHP version it also runs the mutation runners,
 `tests/writeonce_mutations.py`, `tests/justify_mutations.py`,
 `tests/confirm_mutations.py`, `tests/counter_mutations.py`,
 `tests/lookup_index_mutations.py`, `tests/unique_max_mutations.py`,
-`tests/lookup_edge_mutations.py`, `tests/rights_mutations.py` and
-`tests/date_unit_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
+`tests/lookup_edge_mutations.py`, `tests/rights_mutations.py`,
+`tests/rights_exists_mutations.py` and `tests/date_unit_mutations.py`. `tests/ci_workflow_js.cjs` fails when a suite in
 `tests/` is named by no workflow, or when a plain `run:` has lines under it,
 which YAML folds into one command. `tests/scan_wiring_php.php` fails when a
 suite or a mutation runner in `tests/` is not named by the command of some

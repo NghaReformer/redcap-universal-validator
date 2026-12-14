@@ -108,6 +108,8 @@ jobs:
         run: node tests/exists_return_dom_js.cjs
       - name: JS @UVEXISTS "where" DOM contract (filtered line, whereMessage and its languages, surveys, save held)
         run: node tests/exists_where_dom_js.cjs
+      - name: JS @UVEXISTS on the page for each answer a person can get
+        run: node tests/rights_exists_js.cjs
       - name: JS lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture
         run: node tests/lookup_js.cjs
       - name: JS lookup keys of 620 hostile values vs the server's (lookup_edge_fixture.json)
@@ -393,6 +395,10 @@ jobs:
         run: php tests/exists_return_php.php
       - name: PHP @UVEXISTS "where" (grammar, setup checks, evaluation, confirming read, filtered outcome, audit, scan)
         run: php tests/exists_where_php.php
+      - name: PHP @UVEXISTS for every kind of person (page, live check, save, scan, import, surveys, locks, other projects)
+        run: php tests/rights_exists_php.php
+      - name: The fixes of the 2026-12-12 test of @UVEXISTS, each broken again
+        run: PHP_BIN=php python3 tests/rights_exists_mutations.py
       - name: PHP repeat map read from the Project object or the static method ("return"/"where" on REDCap 17)
         run: php tests/repeat_metadata_php.php
       - name: PHP lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture

@@ -785,6 +785,10 @@ class UniversalValidator extends AbstractExternalModule
             $hostContexts = $this->saveHostContexts($project_id, $record, array_keys($readSet), $event_id, $instrument, $logMode);
         }
 
+        // Whose group a lookup of this save answers for: the person's who
+        // saved, not the record's, which is what the hook passes (EXISTS-2).
+        $saver = $this->saverGroup($project_id, $group_id);
+
         // The unique rules of this save share their reads of the whole
         // project, one per event filter (PRF-1). Every rule below is caught on
         // its own, so nothing leaves the loop before endUniqueAudit().
@@ -826,7 +830,7 @@ class UniversalValidator extends AbstractExternalModule
                             $this->auditRule($rule, $ruleIndex, $hctx['values'], $dupes, $ownFields, $logMode,
                                 $project_id, $record, $hostForm, $hctx['event_id'], $hctx['instance'],
                                 isset($whenAst[$ruleIndex]) ? $whenAst[$ruleIndex] : null,
-                                $depResolution[$hk], ['callerGroup' => $group_id, 'returnsHeld' => true]);
+                                $depResolution[$hk], ['callerGroup' => $saver, 'returnsHeld' => true]);
                         }
                     }
                 }
@@ -840,7 +844,7 @@ class UniversalValidator extends AbstractExternalModule
                 // that hide a field on one kind of page only (hiddenByTag).
                 $this->auditRule($rule, $ruleIndex, $values, $dupes, $onForm, $logMode, $project_id, $record, $instrument, $event_id, $repeat_instance,
                     isset($whenAst[$ruleIndex]) ? $whenAst[$ruleIndex] : null, $auditResolution,
-                    ['callerGroup' => $group_id, 'returnsHeld' => true, 'page' => $this->surveySave ? 'survey' : 'form']);
+                    ['callerGroup' => $saver, 'returnsHeld' => true, 'page' => $this->surveySave ? 'survey' : 'form']);
             } catch (\Throwable $e) {
                 $this->logAuditError($logMode, $project_id, $record, $instrument, $e, 'rule ' . ($ruleIndex + 1));
             }
@@ -907,7 +911,7 @@ class UniversalValidator extends AbstractExternalModule
                 $f['returns'] = array_diff_key($f['returns'], $barred);
             }
             $this->queueReturns($f['returns'], (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [], $event_id, $repeat_instance,
-                self::looseReturns($rule, $f['returns']), self::startedReturns($rule, $f['returns']));
+                self::looseReturns($rule, $f['returns']), self::startedReturns($rule, $f['returns']), $ruleIndex);
         }
         foreach ($f['unconfigurable'] as $u) {
             $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
@@ -1450,6 +1454,11 @@ class UniversalValidator extends AbstractExternalModule
      * copied when the entries found disagree on the values, or are all in
      * other Data Access Groups than the saver's, or when the lookup could not
      * be made (findingsExists logs that one).
+     *
+     * The Validation scan ($meta['existsIndex']) asks too, to report a copied
+     * field an import left behind (EXISTS-8). It asks whoever runs it, for
+     * no value leaves it: only the field of this record is named. Its answer
+     * comes from existsCopied(), and it reports no 'problem' of its own.
      */
     private function returnsExists(array $rule, array $values, array $dupes, $onForm, $project_id, array $resolution, array $meta, $record = null, $event_id = null)
     {
@@ -1470,15 +1479,16 @@ class UniversalValidator extends AbstractExternalModule
         if (Logic::lookupTrim($raw) === '' || ($codes && self::isMissingCode($raw, $codes))) {
             return ['values' => array_fill_keys(array_values($ret), ''), 'problem' => null, 'field' => $field];
         }
+        $scan = !empty($meta['existsIndex']);
         $user = $this->currentUsername();
-        if ($user === null) return $keep();
+        if ($user === null && !$scan) return $keep();
         // The same fields the page asks rights for (existsCheck): the field
         // searched and the "match" fields tell which entry holds the value as
         // much as the fields copied do. For a rule that searches another
         // project these are the fields here it reads; crossLookup checks
         // the rest there.
-        if ($this->firstUnreadableField($project_id, $user, self::existsReadFields($rule, $field)) !== null) {
-            return $keep('the person who saved may not open every form this lookup reads, so ' . $targets
+        if ($user !== null && $this->firstUnreadableField($project_id, $user, self::existsReadFields($rule, $field)) !== null) {
+            return $scan ? $keep() : $keep('the person who saved may not open every form this lookup reads, so ' . $targets
                 . ' keep their values — the next save by someone who may fills them');
         }
         $lv = [];
@@ -1489,10 +1499,11 @@ class UniversalValidator extends AbstractExternalModule
             if ($state !== 'ok' || is_array($v) || Logic::lookupTrim($v) === '' || ($codes && self::isMissingCode($v, $codes))) return $keep();
             $lv[$lf] = Logic::lookupTrim($v);
         }
-        $r = $this->existsLookup($project_id, $this->existsAskedOnSave($project_id, $rule, $field, $meta),
-            Logic::lookupTrim($raw), $lv, $event_id, $record, $meta);
+        $r = $scan ? $this->existsCopied($project_id, $rule, Logic::lookupTrim($raw), $lv, $event_id, $record, $meta)
+            : $this->existsLookup($project_id, $this->existsAskedOnSave($project_id, $rule, $field, $meta),
+                Logic::lookupTrim($raw), $lv, $event_id, $record, $meta);
         if ($r['state'] === 'not-found') return ['values' => array_fill_keys(array_values($ret), ''), 'problem' => null, 'field' => $field];
-        if ($r['state'] !== 'found') return $keep();
+        if ($r['state'] !== 'found') return $keep(isset($r['copiesUnread']) ? $r['copiesUnread'] : null);
         if (isset($r['returned']) && is_array($r['returned'])) {
             $out = [];
             foreach ($ret as $s => $t) $out[$t] = isset($r['returned'][$s]) ? (string) $r['returned'][$s] : '';
@@ -1506,11 +1517,11 @@ class UniversalValidator extends AbstractExternalModule
             // by auditPhase): a blank that was not read is not a blank.
             $options = (!empty($meta['returnsHeld']) && isset($r['returnOptions']) && is_array($r['returnOptions'])) ? $r['returnOptions'] : null;
             if (self::returnedIsAnOption($ret, $options, $values, $this->dataDictionary($project_id))) {
-                return $keep((int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, so ' . $targets
+                return $scan ? $keep() : $keep((int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, so ' . $targets
                     . ' keep their values — narrow the lookup with "match"');
             }
             return ['values' => array_fill_keys(array_values($ret), ''), 'field' => $field,
-                    'problem' => (int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, and '
+                    'problem' => $scan ? null : (int) $r['returnConflict'] . ' saved entries hold this value with different values to copy, and '
                         . $targets . ' held the values of none of them, so they are left empty — narrow the lookup with "match"'];
         }
         if (!empty($r['returnWithheld'])) {
@@ -1829,7 +1840,8 @@ class UniversalValidator extends AbstractExternalModule
      * $meta['dag'] is the DAG of the record being checked when the caller knows
      * it (a scan does); otherwise it is read here, and only for "scope":"dag".
      * $meta['callerGroup'] is the group id of the user whose request this is
-     * (the saving user, for the audit); see findExisting for why it matters.
+     * (for the audit the one saverGroup() gives, never the record's group the
+     * save hook passes); see findExisting for why it matters.
      * $meta['existsIndex'] asks for the scan's one-read index.
      */
     private function existsLookup($pid, array $rule, $value, array $locals, $eventId, $record, array $meta = [])
@@ -2090,12 +2102,7 @@ class UniversalValidator extends AbstractExternalModule
                 if ($beyond) return $beyondWhy;
                 return self::existsFilteredMiss($this->existsMiss($pid, $scope, $opts, $dag), $filtered);
             }
-            $fields = array_keys($spec['target']);
-            foreach ($spec['where'] !== null ? $spec['where']['fields'] : [] as $f) $fields[] = $f;
-            foreach ($spec['returns'] as $f) if ($f !== 'record') $fields[] = $f;
-            $params = ['project_id' => $pid, 'return_format' => 'array', 'fields' => array_values(array_unique($fields)),
-                       'exportDataAccessGroups' => true];
-            if ($spec['event'] !== null) $params['events'] = [$spec['event']];
+            $params = self::existsReadParams($pid, $spec);
             // A rule that copies values ("return") must see every entry that
             // holds the value, to tell one answer from several: the narrowed
             // read can miss one (collisionFilterLogic), so it reads in full.
@@ -2789,6 +2796,18 @@ class UniversalValidator extends AbstractExternalModule
         return $hits;
     }
 
+    /** The getData parameters that read every field a lookup tests or copies (existsSpec), of every record. */
+    private static function existsReadParams($pid, array $spec)
+    {
+        $fields = array_keys($spec['target']);
+        foreach ($spec['where'] !== null ? $spec['where']['fields'] : [] as $f) $fields[] = $f;
+        foreach ($spec['returns'] as $f) if ($f !== 'record') $fields[] = $f;
+        $params = ['project_id' => $pid, 'return_format' => 'array', 'fields' => array_values(array_unique($fields)),
+                   'exportDataAccessGroups' => true];
+        if ($spec['event'] !== null) $params['events'] = [$spec['event']];
+        return $params;
+    }
+
     /** The values a rule copies out of one row of record $rec (existsHitsIn). */
     private static function copiedValues(array $row, $rec, array $spec)
     {
@@ -2867,7 +2886,7 @@ class UniversalValidator extends AbstractExternalModule
     {
         $out = ['state' => 'found'] + $hit;
         if (!$spec['returns']) return $out;
-        $row = [];
+        $node = [];
         $fields = array_values(array_diff($spec['returns'], ['record']));
         if ($fields) {
             $p = ['project_id' => $pid, 'return_format' => 'array', 'records' => [$hit['record']], 'fields' => $fields];
@@ -2875,15 +2894,21 @@ class UniversalValidator extends AbstractExternalModule
             $d = \REDCap::getData($p);
             if (!is_array($d)) return ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => 'the values to copy could not be read just now'];
             $node = isset($d[$hit['record']]) && is_array($d[$hit['record']]) ? $d[$hit['record']] : [];
-            foreach (self::recordContexts($node) as $ctx) {
-                if ($ctx['repeatKey'] !== null) continue;
-                if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
-                $row = $ctx['values'];
-                break;
-            }
         }
-        $h = $hit + ['exact' => true, 'values' => self::copiedValues($row, $hit['record'], $spec)];
-        return $out + self::existsReturnOutcome([$h], $spec['returns'], $prefer);
+        return $out + self::existsReturnOutcome([self::recordHitCopied($spec, $hit, $node)], $spec['returns'], $prefer);
+    }
+
+    /** $hit of a record-ID lookup with the values the rule copies from that record's row in $node (recordFoundWithReturns). */
+    private static function recordHitCopied(array $spec, array $hit, array $node)
+    {
+        $row = [];
+        foreach (self::recordContexts($node) as $ctx) {
+            if ($ctx['repeatKey'] !== null) continue;
+            if ($spec['event'] !== null && (string) $ctx['event_id'] !== (string) $spec['event']) continue;
+            $row = $ctx['values'];
+            break;
+        }
+        return $hit + ['exact' => true, 'values' => self::copiedValues($row, $hit['record'], $spec)];
     }
 
     /**
@@ -8472,7 +8497,8 @@ class UniversalValidator extends AbstractExternalModule
      * A value a growth rule could not work out a z-score for (a blank or
      * unreadable input, a sex code that is neither code, an age outside the
      * reference): not a finding and not a rule problem, but a project missing
-     * its dates of birth should not read as one with no findings. Holds no
+     * its dates of birth should not read as one with no findings. Also a value
+     * a rule worked out for a locked form and did not write (applyReturns). Holds no
      * value; the record follows the project's log mode, as a finding's does.
      */
     private function logNotEvaluated($mode, $pid, $record, $ruleIndex, array $u, $instrument, $event_id, $repeat_instance)
@@ -15677,7 +15703,7 @@ class UniversalValidator extends AbstractExternalModule
         'clockZoneMemo', 'loggedBefore', 'logWrites', 'deltaTagsMemo', 'deltaHeldMemo', 'lookupIndexer', 'fieldValuesReader',
         'uniqueMaxLimits', 'temporalOptionsMemo', 'referenceDirMemo', 'parseCache',
         'counterEntryMemo', 'counterEntryLoaded', 'counterDefMemo', 'counterLogMemo', 'counterStoreMemo',
-        'counterGroupMemo', 'counterUnitMemo', 'doubleEntryMemo', 'ownSaved',
+        'counterGroupMemo', 'counterUnitMemo', 'doubleEntryMemo', 'ownSaved', 'scanCopies', 'scanCopied',
     ];
 
     /**
@@ -17007,7 +17033,9 @@ class UniversalValidator extends AbstractExternalModule
      * never), in event $event (null: any), less $skip; read from the data
      * table (Scan\FieldValues) or the lookup index, neither of which REDCap
      * confines to the user's Data Access Group. Null when neither can be
-     * read; $via as for collisionCandidates.
+     * read; $via as for collisionCandidates. Where the index names them, not
+     * all are given of a value more than EXISTS_CANDIDATES_MAX records hold:
+     * no caller reads more.
      */
     private function existsCandidates($pid, $field, $value, $fold, $mark, array $codes, $event, $skip = null, $via = 'any')
     {
@@ -17022,7 +17050,7 @@ class UniversalValidator extends AbstractExternalModule
             return Logic::lookupKey($t, $fold, $mark) === $key;
         };
         $this->liveReadSkipped = false;
-        $recs = $via === 'table' ? null : $this->indexedRecords($pid, [$field], [$field => $mark], $value, $event, $accept);
+        $recs = $via === 'table' ? null : $this->indexedRecords($pid, [$field], [$field => $mark], $value, $event, $accept, self::EXISTS_CANDIDATES_MAX);
         if ($recs === null && $via !== 'index') $recs = $this->wholeFieldRecords($pid, [$field], $event, $accept);
         if ($recs === null || $skip === null || $skip === '') return $recs;
         $skip = (string) $skip;
@@ -17061,7 +17089,9 @@ class UniversalValidator extends AbstractExternalModule
         // and no further than the answer needs (EXI-9): a site code 5,000
         // records hold was 5,000 records exported for a rule the first one
         // settles. A rule that copies values reads on until two entries
-        // disagree; a miss reads every candidate, a chunk in memory at a time.
+        // disagree, and a miss reads every candidate, up to
+        // EXISTS_CANDIDATES_MAX: past it the answer is "could not check"
+        // (EXISTS-11).
         $filtered = false;
         $beyond = false;
         $unseen = false;
@@ -17070,6 +17100,9 @@ class UniversalValidator extends AbstractExternalModule
         $read = 0;
         $plain = count($spec['target']) === 1 && $spec['where'] === null && !$spec['returns'];
         foreach (array_chunk($cands, self::EXISTS_CANDIDATE_CHUNK) as $chunk) {
+            if ($read >= self::EXISTS_CANDIDATES_MAX) {
+                return ['state' => 'unknown', 'record' => null, 'dag' => null, 'why' => self::EXISTS_CANDIDATES_WHY];
+            }
             $data = $this->dataWithGroups($params + ['records' => $chunk], $scope === 'dag' || $spec['judgeIn'] !== null);
             if (!is_array($data)) return ['state' => 'unknown', 'record' => null, 'dag' => null];
             $read += count($chunk);
@@ -17110,6 +17143,16 @@ class UniversalValidator extends AbstractExternalModule
 
     /** Records one getData call reads of the candidates the data table names (existsFromTable). */
     const EXISTS_CANDIDATE_CHUNK = 200;
+    /**
+     * The most candidates one lookup reads (existsFromTable). A site code 40,000
+     * records hold, under a "where" none of them meets, was 200 exports for one
+     * question and 200 more in the save hook: 3 to 30 seconds on 400,000 records.
+     */
+    const EXISTS_CANDIDATES_MAX = 2000;
+    /** The most entries the scan reads for the copies of one batch (prepareScanBatch); a value past it is said not to be compared, so a batch fits in memory. Here, since a PHP 7.4 trait cannot hold a constant. */
+    const SCAN_COPIES_MAX = 20000;
+    /** Why a lookup is unknown when EXISTS_CANDIDATES_MAX of them settled nothing. */
+    const EXISTS_CANDIDATES_WHY = 'too many records hold this value to read them all for one answer';
     /** Candidates read looking for a holder in the caller's own group, once one outside it is known. */
     const EXISTS_PREFER_READS = 1000;
 
@@ -17141,9 +17184,9 @@ class UniversalValidator extends AbstractExternalModule
      * cannot answer (Scan\LookupIndex) or is turned off, and the caller reads
      * the whole field instead. The confirmed list is the one the whole-field
      * read gives, restricted to records the index names, and the index names
-     * every record that holds the value.
+     * every record that holds the value. $enough as for recordsAmong.
      */
-    private function indexedRecords($pid, array $fields, array $marks, $value, $eventId, callable $accept)
+    private function indexedRecords($pid, array $fields, array $marks, $value, $eventId, callable $accept, $enough = 0)
     {
         $idx = $this->lookupIndex();
         if ($idx === null) return null;
@@ -17151,7 +17194,7 @@ class UniversalValidator extends AbstractExternalModule
         foreach ($fields as $f) $fm[(string) $f] = isset($marks[$f]) ? $marks[$f] : null;
         $cand = $idx->candidates($pid, $fm, $value);
         if ($cand === null) return null;
-        return $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $cand, $accept);
+        return $this->fieldValues()->recordsAmong($pid, $fields, $eventId, $cand, $accept, $enough);
     }
 
     /**

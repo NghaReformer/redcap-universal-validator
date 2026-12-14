@@ -1157,6 +1157,34 @@ namespace INSPIRE\UniversalValidator\Scan {
         'startedAt' => microtime(true)]); };
     $fin = function () { return new Finalizer(); };
 
+    // -- reading ahead for a batch (EXISTS-8) --------------------------------
+    //
+    // The worker hands the records it read to 'prepare' once, before it judges
+    // the first. It is only a saving: one that fails changes nothing.
+    foreach (['works' => false, 'throws' => true] as $how => $throws) {
+        $store = new ArrayScanStore();
+        $r = $store->startRun(801, ['created_by' => 'alice', 'fence_open' => '1']);
+        $recs = [];
+        foreach (['A', 'B', 'C'] as $id) $recs[] = ['id_bin' => $id, 'hash' => hash('sha256', $id, true), 'dag' => null];
+        $store->writeManifest((int) $r['run']['run_id'], $recs);
+        $calls = [];
+        $w = new ScanWorker($store, ['fence' => null, 'read' => $reader,
+            'prepare' => function (array $nodes) use (&$calls, $throws) {
+                $calls[] = 'ahead ' . implode(',', array_keys($nodes));
+                if ($throws) throw new \RuntimeException('no table');
+            },
+            'evaluate' => function ($id) use (&$calls) {
+                $calls[] = $id;
+                return ['findings' => [], 'bytes' => 0, 'contexts' => 0, 'why' => null];
+            },
+            'budget' => new WorkBudget(['mode' => 'cron', 'memoryLimit' => null, 'timeLimit' => null,
+                'min' => 1, 'max' => 100, 'first' => 10, 'startedAt' => microtime(true)]),
+            'owner' => 'w1', 'attempts' => 3, 'finalizer' => new Finalizer()]);
+        $w->work(801, (int) $r['run']['run_id']);
+        check('worker: what a batch copies from is read ahead once, and every record is judged (the read ' . $how . '; got '
+            . json_encode($calls) . ')', $calls === ['ahead A,B,C', 'A', 'B', 'C']);
+    }
+
     // -- unchanged since planning (review rvc2-1) ----------------------------
     //
     // A date with no saved day is judged against the run's frozen day only

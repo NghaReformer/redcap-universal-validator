@@ -1,0 +1,393 @@
+what,size,ms_median,ms_p95,queries,bytes
+first question ever (no index yet) (found record 2) - MariaDB 10.11 [bench slot],1000,141.7,141.7,27,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 0 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.11 [bench slot]",1000,143,143,43,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.11 [bench slot]",1000,10.5,14.0,12,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.11 [bench slot]",1000,8.1,16.6,11,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.11 [bench slot]",1000,10.7,26.7,12,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.11 [bench slot]",1000,8.3,10.4,12,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.11 [bench slot]",1000,8.0,12.0,12,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.11 [bench slot],1000,7.8,24.5,11,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.11 [bench slot]",1000,122.5,162.1,142,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.11 [bench slot],1000,4.6,8.8,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.11 [bench slot],1000,4.4,5.4,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.11 [bench slot]",1000,15.2,18.8,11,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.11 [bench slot],1000,150.7,178.1,141,2
+"scan: the whole project, values in a rule with no ""where"" (exports 6) - MariaDB 10.11 [bench slot]",1000,211.3,218.8,9,32820
+"scan: the whole project, values in a rule with ""where"" too (exports 8) - MariaDB 10.11 [bench slot]",1000,337.3,369.3,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (exports 1) - MariaDB 10.11 [bench slot]",1000,16.0,19.8,12,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 1) - MariaDB 10.11 [bench slot]",1000,25.3,30.2,12,35
+"AJAX: found, index turned off (exports 1) - MariaDB 10.11 [bench slot]",1000,13.6,18.2,5,30
+first question ever (no index yet) (found record 2) - MariaDB 10.11 [bench slot],10000,669.7,669.7,32,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.11 [bench slot]",10000,1114,1114,82,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.11 [bench slot]",10000,16.2,24.8,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.11 [bench slot]",10000,11.7,17.2,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.11 [bench slot]",10000,13.5,25.8,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.11 [bench slot]",10000,12.9,20.8,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.11 [bench slot]",10000,13.4,17.9,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.11 [bench slot],10000,11.3,21.4,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.11 [bench slot]",10000,164.3,218.7,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.11 [bench slot],10000,8.5,10.3,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.11 [bench slot],10000,7.7,9.3,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.11 [bench slot]",10000,25.2,34.0,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.11 [bench slot],10000,181.6,200.3,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 51) - MariaDB 10.11 [bench slot]",10000,2357.7,2637.0,9,32823
+"scan: the whole project, values in a rule with ""where"" too (exports 62) - MariaDB 10.11 [bench slot]",10000,2632.4,2644.8,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (exports 5) - MariaDB 10.11 [bench slot]",10000,68.2,70.3,14,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 5) - MariaDB 10.11 [bench slot]",10000,74.6,77.1,14,35
+"AJAX: found, index turned off (exports 1) - MariaDB 10.11 [bench slot]",10000,47.3,48.1,5,30
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MariaDB 10.11 [bench slot],100000,82.6,82.6,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.11 [bench slot]",100000,14008,14008,233,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.11 [bench slot]",100000,11.9,18.5,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.11 [bench slot]",100000,9.2,25.7,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.11 [bench slot]",100000,15.2,19.5,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.11 [bench slot]",100000,9.9,16.7,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.11 [bench slot]",100000,10.4,18.2,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.11 [bench slot],100000,9.2,18.2,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.11 [bench slot]",100000,131.0,176.0,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.11 [bench slot],100000,4.6,8.4,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.11 [bench slot],100000,4.2,4.5,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.11 [bench slot]",100000,17.3,21.7,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.11 [bench slot],100000,168.8,271.7,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 501) - MariaDB 10.11 [bench slot]",100000,23399.2,23399.2,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 602) - MariaDB 10.11 [bench slot]",100000,31326.7,31326.7,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.11 [bench slot]",100000,263.7,263.7,32,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.11 [bench slot]",100000,262.4,262.4,32,106
+"AJAX: found, index turned off (exports 0) - MariaDB 10.11 [bench slot]",100000,23.6,24.5,4,130
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MariaDB 10.11 [bench slot],400000,82.3,82.3,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.11 [bench slot]",400000,85519,85519,707,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.11 [bench slot]",400000,17.8,24.9,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.11 [bench slot]",400000,10.3,12.8,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.11 [bench slot]",400000,10.0,19.8,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.11 [bench slot]",400000,16.2,21.4,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.11 [bench slot]",400000,12.8,17.6,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.11 [bench slot],400000,12.0,15.1,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.11 [bench slot]",400000,199.2,207.6,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.11 [bench slot],400000,5.9,8.6,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.11 [bench slot],400000,4.5,5.0,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.11 [bench slot]",400000,18.8,26.4,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.11 [bench slot],400000,152.2,183.4,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 2001) - MariaDB 10.11 [bench slot]",400000,131689.1,131689.1,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 2003) - MariaDB 10.11 [bench slot]",400000,154029.0,154029.0,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.11 [bench slot]",400000,3046.3,3046.3,92,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.11 [bench slot]",400000,3448.3,3448.3,92,106
+"AJAX: found, index turned off (exports 0) - MariaDB 10.11 [bench slot]",400000,27.4,46.2,4,130
+first question ever (no index yet) (found record 2) - MariaDB 10.5 [bench slot],1000,145.8,145.8,27,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 0 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.5 [bench slot]",1000,157,157,43,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.5 [bench slot]",1000,23.2,47.0,12,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.5 [bench slot]",1000,15.6,58.3,11,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.5 [bench slot]",1000,18.1,38.6,12,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.5 [bench slot]",1000,16.7,26.3,12,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.5 [bench slot]",1000,15.2,17.5,12,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.5 [bench slot],1000,13.5,17.3,11,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.5 [bench slot]",1000,314.1,320.8,142,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.5 [bench slot],1000,10.1,13.2,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.5 [bench slot],1000,6.3,10.3,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.5 [bench slot]",1000,46.5,57.8,11,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.5 [bench slot],1000,444.7,478.2,141,2
+"scan: the whole project, values in a rule with no ""where"" (exports 6) - MariaDB 10.5 [bench slot]",1000,373.4,411.3,9,32820
+"scan: the whole project, values in a rule with ""where"" too (exports 8) - MariaDB 10.5 [bench slot]",1000,483.5,523.9,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (exports 1) - MariaDB 10.5 [bench slot]",1000,27.5,38.2,12,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 1) - MariaDB 10.5 [bench slot]",1000,25.8,31.7,12,35
+"AJAX: found, index turned off (exports 1) - MariaDB 10.5 [bench slot]",1000,23.9,25.0,5,30
+first question ever (no index yet) (found record 2) - MariaDB 10.5 [bench slot],10000,1606.2,1606.2,32,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.5 [bench slot]",10000,2234,2234,82,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.5 [bench slot]",10000,28.8,54.0,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.5 [bench slot]",10000,26.8,78.5,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.5 [bench slot]",10000,33.2,44.6,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.5 [bench slot]",10000,31.9,52.7,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.5 [bench slot]",10000,31.4,47.1,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.5 [bench slot],10000,31.2,61.3,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.5 [bench slot]",10000,270.9,408.5,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.5 [bench slot],10000,5.4,11.6,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.5 [bench slot],10000,4.7,10.9,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.5 [bench slot]",10000,51.7,88.6,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.5 [bench slot],10000,394.0,479.3,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 51) - MariaDB 10.5 [bench slot]",10000,3679.0,6607.3,9,32823
+"scan: the whole project, values in a rule with ""where"" too (exports 62) - MariaDB 10.5 [bench slot]",10000,5028.1,5352.0,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (exports 5) - MariaDB 10.5 [bench slot]",10000,254.4,275.5,14,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 5) - MariaDB 10.5 [bench slot]",10000,160.3,238.0,14,35
+"AJAX: found, index turned off (exports 1) - MariaDB 10.5 [bench slot]",10000,177.4,179.3,5,30
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MariaDB 10.5 [bench slot],100000,189.7,189.7,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.5 [bench slot]",100000,17037,17037,233,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.5 [bench slot]",100000,10.8,13.8,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.5 [bench slot]",100000,12.9,15.9,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.5 [bench slot]",100000,10.9,14.0,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.5 [bench slot]",100000,11.2,22.7,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.5 [bench slot]",100000,11.8,20.8,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.5 [bench slot],100000,11.8,18.6,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.5 [bench slot]",100000,193.1,238.1,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.5 [bench slot],100000,6.1,6.3,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.5 [bench slot],100000,4.9,5.2,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.5 [bench slot]",100000,17.7,20.6,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.5 [bench slot],100000,181.9,222.2,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 501) - MariaDB 10.5 [bench slot]",100000,32934.8,32934.8,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 602) - MariaDB 10.5 [bench slot]",100000,42664.4,42664.4,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.5 [bench slot]",100000,260.0,260.0,17,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.5 [bench slot]",100000,257.5,257.5,17,106
+"AJAX: found, index turned off (exports 0) - MariaDB 10.5 [bench slot]",100000,37.0,37.2,4,130
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MariaDB 10.5 [bench slot],400000,70.5,70.5,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MariaDB 10.5 [bench slot]",400000,72090,72090,707,0
+"AJAX: found, index ready (exports 1) - MariaDB 10.5 [bench slot]",400000,12.0,39.3,13,30
+"AJAX: found nowhere, index ready (exports 0) - MariaDB 10.5 [bench slot]",400000,11.1,12.5,12,35
+"AJAX: match, index ready (exports 1) - MariaDB 10.5 [bench slot]",400000,12.6,22.6,13,30
+"AJAX: where, index ready (exports 1) - MariaDB 10.5 [bench slot]",400000,14.5,20.5,13,51
+"AJAX: return, index ready (exports 1) - MariaDB 10.5 [bench slot]",400000,15.5,29.0,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MariaDB 10.5 [bench slot],400000,14.9,24.3,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MariaDB 10.5 [bench slot]",400000,191.9,210.8,143,1029
+page load: form with 7 lookups (exports 1) - MariaDB 10.5 [bench slot],400000,5.8,11.3,4,1026
+page load: form with 30 lookups (exports 1) - MariaDB 10.5 [bench slot],400000,5.5,6.6,1,877
+"save: form with 1 lookup filled, found (exports 4) - MariaDB 10.5 [bench slot]",400000,21.4,40.3,12,2
+save: form with 30 lookups filled (exports 16) - MariaDB 10.5 [bench slot],400000,201.8,233.2,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 2001) - MariaDB 10.5 [bench slot]",400000,148349.2,148349.2,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 2003) - MariaDB 10.5 [bench slot]",400000,166859.2,166859.2,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.5 [bench slot]",400000,553.0,553.0,17,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MariaDB 10.5 [bench slot]",400000,473.2,473.2,17,106
+"AJAX: found, index turned off (exports 0) - MariaDB 10.5 [bench slot]",400000,42.9,44.7,4,130
+first question ever (no index yet) (found record 2) - MySQL 5.7 [bench slot],1000,201.0,201.0,27,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 0 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 5.7 [bench slot]",1000,409,409,43,0
+"AJAX: found, index ready (exports 1) - MySQL 5.7 [bench slot]",1000,18.9,37.8,12,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 5.7 [bench slot]",1000,18.4,28.6,11,35
+"AJAX: match, index ready (exports 1) - MySQL 5.7 [bench slot]",1000,18.5,28.1,12,30
+"AJAX: where, index ready (exports 1) - MySQL 5.7 [bench slot]",1000,15.7,27.4,12,51
+"AJAX: return, index ready (exports 1) - MySQL 5.7 [bench slot]",1000,16.1,26.8,12,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 5.7 [bench slot],1000,11.5,21.7,11,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 5.7 [bench slot]",1000,263.0,287.3,142,1029
+page load: form with 7 lookups (exports 1) - MySQL 5.7 [bench slot],1000,6.0,19.4,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 5.7 [bench slot],1000,9.5,10.6,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 5.7 [bench slot]",1000,36.2,93.4,11,2
+save: form with 30 lookups filled (exports 16) - MySQL 5.7 [bench slot],1000,301.8,347.0,141,2
+"scan: the whole project, values in a rule with no ""where"" (exports 6) - MySQL 5.7 [bench slot]",1000,266.0,298.6,9,32820
+"scan: the whole project, values in a rule with ""where"" too (exports 8) - MySQL 5.7 [bench slot]",1000,389.5,432.8,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (exports 1) - MySQL 5.7 [bench slot]",1000,34.3,40.7,12,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 1) - MySQL 5.7 [bench slot]",1000,24.6,24.6,12,35
+"AJAX: found, index turned off (exports 1) - MySQL 5.7 [bench slot]",1000,16.9,19.0,5,30
+first question ever (no index yet) (found record 2) - MySQL 5.7 [bench slot],10000,712.9,712.9,32,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 5.7 [bench slot]",10000,1175,1175,82,0
+"AJAX: found, index ready (exports 1) - MySQL 5.7 [bench slot]",10000,10.7,27.5,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 5.7 [bench slot]",10000,9.1,18.6,12,35
+"AJAX: match, index ready (exports 1) - MySQL 5.7 [bench slot]",10000,11.4,23.9,13,30
+"AJAX: where, index ready (exports 1) - MySQL 5.7 [bench slot]",10000,11.2,25.9,13,51
+"AJAX: return, index ready (exports 1) - MySQL 5.7 [bench slot]",10000,9.9,14.9,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 5.7 [bench slot],10000,7.4,9.6,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 5.7 [bench slot]",10000,139.7,162.9,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 5.7 [bench slot],10000,5.1,10.2,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 5.7 [bench slot],10000,5.1,14.4,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 5.7 [bench slot]",10000,20.2,26.2,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 5.7 [bench slot],10000,148.0,171.0,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 51) - MySQL 5.7 [bench slot]",10000,3695.2,3751.8,9,32823
+"scan: the whole project, values in a rule with ""where"" too (exports 62) - MySQL 5.7 [bench slot]",10000,4531.1,4655.2,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (exports 5) - MySQL 5.7 [bench slot]",10000,88.4,88.6,14,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 5) - MySQL 5.7 [bench slot]",10000,79.1,82.0,14,35
+"AJAX: found, index turned off (exports 1) - MySQL 5.7 [bench slot]",10000,44.8,50.6,5,30
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MySQL 5.7 [bench slot],100000,75.0,75.0,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 5.7 [bench slot]",100000,20021,20021,233,0
+"AJAX: found, index ready (exports 1) - MySQL 5.7 [bench slot]",100000,26.5,343.8,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 5.7 [bench slot]",100000,17.2,30.9,12,35
+"AJAX: match, index ready (exports 1) - MySQL 5.7 [bench slot]",100000,17.4,733.6,13,30
+"AJAX: where, index ready (exports 1) - MySQL 5.7 [bench slot]",100000,27.1,373.0,13,51
+"AJAX: return, index ready (exports 1) - MySQL 5.7 [bench slot]",100000,22.4,472.2,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 5.7 [bench slot],100000,21.1,237.9,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 5.7 [bench slot]",100000,257.5,516.0,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 5.7 [bench slot],100000,4.9,11.4,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 5.7 [bench slot],100000,5.4,14.4,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 5.7 [bench slot]",100000,120.9,477.7,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 5.7 [bench slot],100000,604.1,792.5,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 501) - MySQL 5.7 [bench slot]",100000,39019.9,39019.9,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 602) - MySQL 5.7 [bench slot]",100000,58381.1,58381.1,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MySQL 5.7 [bench slot]",100000,266.7,266.7,17,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MySQL 5.7 [bench slot]",100000,372.1,372.1,17,106
+"AJAX: found, index turned off (exports 0) - MySQL 5.7 [bench slot]",100000,44.2,48.0,4,130
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MySQL 5.7 [bench slot],400000,82.8,82.8,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 5.7 [bench slot]",400000,96888,96888,707,0
+"AJAX: found, index ready (exports 1) - MySQL 5.7 [bench slot]",400000,22.2,45.1,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 5.7 [bench slot]",400000,12.6,26.3,12,35
+"AJAX: match, index ready (exports 1) - MySQL 5.7 [bench slot]",400000,19.6,38.2,13,30
+"AJAX: where, index ready (exports 1) - MySQL 5.7 [bench slot]",400000,11.7,21.6,13,51
+"AJAX: return, index ready (exports 1) - MySQL 5.7 [bench slot]",400000,10.9,26.9,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 5.7 [bench slot],400000,10.7,29.4,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 5.7 [bench slot]",400000,325.5,435.3,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 5.7 [bench slot],400000,6.8,9.6,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 5.7 [bench slot],400000,5.4,6.5,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 5.7 [bench slot]",400000,53.4,62.2,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 5.7 [bench slot],400000,246.9,318.3,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 2001) - MySQL 5.7 [bench slot]",400000,201894.7,201894.7,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 2003) - MySQL 5.7 [bench slot]",400000,205132.0,205132.0,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MySQL 5.7 [bench slot]",400000,2759.2,2759.2,17,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MySQL 5.7 [bench slot]",400000,1320.1,1320.1,17,106
+"AJAX: found, index turned off (exports 0) - MySQL 5.7 [bench slot]",400000,63.2,67.3,4,130
+first question ever (no index yet) (found record 2) - MySQL 8.0 [bench slot],1000,237.7,237.7,27,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 0 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 8.0 [bench slot]",1000,457,457,43,0
+"AJAX: found, index ready (exports 1) - MySQL 8.0 [bench slot]",1000,27.3,61.5,12,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 8.0 [bench slot]",1000,15.2,29.8,11,35
+"AJAX: match, index ready (exports 1) - MySQL 8.0 [bench slot]",1000,17.2,58.7,12,30
+"AJAX: where, index ready (exports 1) - MySQL 8.0 [bench slot]",1000,34.0,46.5,12,51
+"AJAX: return, index ready (exports 1) - MySQL 8.0 [bench slot]",1000,25.7,89.7,12,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 8.0 [bench slot],1000,26.5,49.1,11,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 8.0 [bench slot]",1000,314.7,328.4,142,1029
+page load: form with 7 lookups (exports 1) - MySQL 8.0 [bench slot],1000,6.2,20.4,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 8.0 [bench slot],1000,10.8,13.0,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 8.0 [bench slot]",1000,72.6,149.3,11,2
+save: form with 30 lookups filled (exports 16) - MySQL 8.0 [bench slot],1000,370.8,467.7,141,2
+"scan: the whole project, values in a rule with no ""where"" (exports 6) - MySQL 8.0 [bench slot]",1000,367.5,598.4,9,32820
+"scan: the whole project, values in a rule with ""where"" too (exports 8) - MySQL 8.0 [bench slot]",1000,412.0,439.4,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (exports 1) - MySQL 8.0 [bench slot]",1000,30.8,32.5,12,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 1) - MySQL 8.0 [bench slot]",1000,38.9,43.4,12,35
+"AJAX: found, index turned off (exports 1) - MySQL 8.0 [bench slot]",1000,9.4,15.5,5,30
+first question ever (no index yet) (found record 2) - MySQL 8.0 [bench slot],10000,1483.3,1483.3,32,30
+"cron: build the index of every field a rule names (lookup index: 2 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 8.0 [bench slot]",10000,2673,2673,82,0
+"AJAX: found, index ready (exports 1) - MySQL 8.0 [bench slot]",10000,28.7,59.2,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 8.0 [bench slot]",10000,30.1,53.2,12,35
+"AJAX: match, index ready (exports 1) - MySQL 8.0 [bench slot]",10000,21.6,35.5,13,30
+"AJAX: where, index ready (exports 1) - MySQL 8.0 [bench slot]",10000,24.0,68.2,13,51
+"AJAX: return, index ready (exports 1) - MySQL 8.0 [bench slot]",10000,20.8,33.4,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 8.0 [bench slot],10000,21.9,36.9,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 8.0 [bench slot]",10000,216.2,256.6,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 8.0 [bench slot],10000,4.7,5.9,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 8.0 [bench slot],10000,4.9,8.0,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 8.0 [bench slot]",10000,60.4,139.3,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 8.0 [bench slot],10000,461.1,564.9,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 51) - MySQL 8.0 [bench slot]",10000,3103.7,4723.9,9,32823
+"scan: the whole project, values in a rule with ""where"" too (exports 62) - MySQL 8.0 [bench slot]",10000,6424.3,8400.5,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (exports 5) - MySQL 8.0 [bench slot]",10000,86.7,94.2,14,51
+"AJAX: match, a value a tenth of the records hold, none passes (exports 5) - MySQL 8.0 [bench slot]",10000,166.9,176.6,14,35
+"AJAX: found, index turned off (exports 1) - MySQL 8.0 [bench slot]",10000,64.2,118.0,5,30
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MySQL 8.0 [bench slot],100000,145.0,145.0,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 8.0 [bench slot]",100000,34165,34165,233,0
+"AJAX: found, index ready (exports 1) - MySQL 8.0 [bench slot]",100000,16.9,31.1,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 8.0 [bench slot]",100000,17.9,36.9,12,35
+"AJAX: match, index ready (exports 1) - MySQL 8.0 [bench slot]",100000,18.8,32.2,13,30
+"AJAX: where, index ready (exports 1) - MySQL 8.0 [bench slot]",100000,15.8,20.9,13,51
+"AJAX: return, index ready (exports 1) - MySQL 8.0 [bench slot]",100000,16.4,32.2,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 8.0 [bench slot],100000,19.0,28.3,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 8.0 [bench slot]",100000,207.0,219.1,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 8.0 [bench slot],100000,5.2,12.9,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 8.0 [bench slot],100000,5.9,9.4,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 8.0 [bench slot]",100000,31.3,41.5,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 8.0 [bench slot],100000,221.6,282.7,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 501) - MySQL 8.0 [bench slot]",100000,33931.5,33931.5,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 602) - MySQL 8.0 [bench slot]",100000,44639.6,44639.6,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MySQL 8.0 [bench slot]",100000,294.7,294.7,32,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MySQL 8.0 [bench slot]",100000,299.3,299.3,32,106
+"AJAX: found, index turned off (exports 0) - MySQL 8.0 [bench slot]",100000,31.3,36.1,4,130
+first question ever (no index yet) (unknown: the lookup for this field is still being prepared) - MySQL 8.0 [bench slot],400000,70.8,70.8,22,91
+"cron: build the index of every field a rule names (lookup index: 3 field(s) built, 3 dropped, 0 waiting, 0 left for the next run, 0 project(s) brought up to date; 1 project(s) read for the fields their rules look in (3 entries)) - MySQL 8.0 [bench slot]",400000,140502,140502,707,0
+"AJAX: found, index ready (exports 1) - MySQL 8.0 [bench slot]",400000,15.3,20.9,13,30
+"AJAX: found nowhere, index ready (exports 0) - MySQL 8.0 [bench slot]",400000,14.8,16.0,12,35
+"AJAX: match, index ready (exports 1) - MySQL 8.0 [bench slot]",400000,18.0,26.9,13,30
+"AJAX: where, index ready (exports 1) - MySQL 8.0 [bench slot]",400000,15.3,25.6,13,51
+"AJAX: return, index ready (exports 1) - MySQL 8.0 [bench slot]",400000,15.0,23.9,13,60
+AJAX: a record ID in another letter case or absent (exports 1) - MySQL 8.0 [bench slot],400000,14.8,20.8,12,35
+"AJAX: 30 lookups of one form in one request, all new (exports 15) - MySQL 8.0 [bench slot]",400000,206.8,240.6,143,1029
+page load: form with 7 lookups (exports 1) - MySQL 8.0 [bench slot],400000,6.1,6.8,4,1026
+page load: form with 30 lookups (exports 1) - MySQL 8.0 [bench slot],400000,5.7,6.5,1,877
+"save: form with 1 lookup filled, found (exports 4) - MySQL 8.0 [bench slot]",400000,24.4,31.7,12,2
+save: form with 30 lookups filled (exports 16) - MySQL 8.0 [bench slot],400000,171.7,200.7,142,2
+"scan: the whole project, values in a rule with no ""where"" (exports 2001) - MySQL 8.0 [bench slot]",400000,172459.1,172459.1,9,32826
+"scan: the whole project, values in a rule with ""where"" too (exports 2003) - MySQL 8.0 [bench slot]",400000,204722.6,204722.6,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (exports 10) - MySQL 8.0 [bench slot]",400000,5106.8,5106.8,92,106
+"AJAX: match, a value a tenth of the records hold, none passes (exports 10) - MySQL 8.0 [bench slot]",400000,3780.0,3780.0,92,106
+"AJAX: found, index turned off (exports 0) - MySQL 8.0 [bench slot]",400000,51.7,67.0,4,130
+locks of one record among 400000 - MariaDB 10.11 [no bench slot],200000,2.00,2.93,2,0
+a value 1900 records hold (with the index) (records read 1900) - MariaDB 10.11 [no bench slot],1900,226,226,15,0
+a value 1900 records hold (with the index) (records read 600) - MariaDB 10.11 [no bench slot],1900,108,108,15,0
+a value 5000 records hold (with the index) (records read 2000) - MariaDB 10.11 [no bench slot],5000,227,227,16,0
+a value 5000 records hold (with the index) (records read 600) - MariaDB 10.11 [no bench slot],5000,165,165,16,0
+a value 20000 records hold (with the index) (records read 2000) - MariaDB 10.11 [no bench slot],20000,648,648,16,0
+a value 1900 records hold (index turned off) (records read 1900) - MariaDB 10.11 [no bench slot],1900,120,120,5,0
+a value 1900 records hold (index turned off) (records read 1600) - MariaDB 10.11 [no bench slot],1900,94,94,5,0
+a value 5000 records hold (index turned off) (records read 2000) - MariaDB 10.11 [no bench slot],5000,129,129,5,0
+a value 5000 records hold (index turned off) (records read 200) - MariaDB 10.11 [no bench slot],5000,40,40,5,0
+a value 20000 records hold (index turned off) (records read 2000) - MariaDB 10.11 [no bench slot],20000,217,217,5,0
+scan of copied fields (with the index; one read a batch) (exports 11; peak 24 MB) - MariaDB 10.11 [no bench slot],1000,385,385,38,0
+scan of copied fields (with the index; one read a record) (exports 1006; peak 24 MB) - MariaDB 10.11 [no bench slot],1000,7850,7850,5013,0
+scan of copied fields (index turned off; one read a batch) (exports 11; peak 24 MB) - MariaDB 10.11 [no bench slot],1000,353,353,19,0
+scan of copied fields (index turned off; one read a record) (exports 1006; peak 26 MB) - MariaDB 10.11 [no bench slot],1000,14788,14788,2009,0
+scan of copied fields (with the index; one read a batch) (exports 51; peak 32 MB) - MariaDB 10.11 [no bench slot],5000,2007,2007,138,0
+scan of copied fields (index turned off; one read a batch) (exports 51; peak 32 MB) - MariaDB 10.11 [no bench slot],5000,3589,3589,59,0
+locks of one record among 400000 - MariaDB 10.5 [no bench slot],200000,2.23,4.04,2,0
+a value 1900 records hold (with the index) (records read 1900) - MariaDB 10.5 [no bench slot],1900,155,155,15,0
+a value 1900 records hold (with the index) (records read 600) - MariaDB 10.5 [no bench slot],1900,97,97,15,0
+a value 5000 records hold (with the index) (records read 2000) - MariaDB 10.5 [no bench slot],5000,247,247,16,0
+a value 5000 records hold (with the index) (records read 600) - MariaDB 10.5 [no bench slot],5000,166,166,16,0
+a value 20000 records hold (with the index) (records read 2000) - MariaDB 10.5 [no bench slot],20000,429,429,16,0
+a value 1900 records hold (index turned off) (records read 1900) - MariaDB 10.5 [no bench slot],1900,112,112,5,0
+a value 1900 records hold (index turned off) (records read 1600) - MariaDB 10.5 [no bench slot],1900,123,123,5,0
+a value 5000 records hold (index turned off) (records read 2000) - MariaDB 10.5 [no bench slot],5000,156,156,5,0
+a value 5000 records hold (index turned off) (records read 200) - MariaDB 10.5 [no bench slot],5000,47,47,5,0
+a value 20000 records hold (index turned off) (records read 2000) - MariaDB 10.5 [no bench slot],20000,222,222,5,0
+scan of copied fields (with the index; one read a batch) (exports 11; peak 24 MB) - MariaDB 10.5 [no bench slot],1000,379,379,38,0
+scan of copied fields (with the index; one read a record) (exports 1006; peak 24 MB) - MariaDB 10.5 [no bench slot],1000,7975,7975,5013,0
+scan of copied fields (index turned off; one read a batch) (exports 11; peak 24 MB) - MariaDB 10.5 [no bench slot],1000,362,362,19,0
+scan of copied fields (index turned off; one read a record) (exports 1006; peak 26 MB) - MariaDB 10.5 [no bench slot],1000,16220,16220,2009,0
+scan of copied fields (with the index; one read a batch) (exports 51; peak 32 MB) - MariaDB 10.5 [no bench slot],5000,2103,2103,138,0
+scan of copied fields (index turned off; one read a batch) (exports 51; peak 32 MB) - MariaDB 10.5 [no bench slot],5000,3079,3079,59,0
+locks of one record among 400000 - MySQL 5.7 [no bench slot],200000,2.99,3.74,2,0
+a value 1900 records hold (with the index) (records read 1900) - MySQL 5.7 [no bench slot],1900,218,218,15,0
+a value 1900 records hold (with the index) (records read 600) - MySQL 5.7 [no bench slot],1900,129,129,15,0
+a value 5000 records hold (with the index) (records read 2000) - MySQL 5.7 [no bench slot],5000,238,238,16,0
+a value 5000 records hold (with the index) (records read 600) - MySQL 5.7 [no bench slot],5000,153,153,16,0
+a value 20000 records hold (with the index) (records read 2000) - MySQL 5.7 [no bench slot],20000,436,436,16,0
+a value 1900 records hold (index turned off) (records read 1900) - MySQL 5.7 [no bench slot],1900,183,183,5,0
+a value 1900 records hold (index turned off) (records read 1600) - MySQL 5.7 [no bench slot],1900,142,142,5,0
+a value 5000 records hold (index turned off) (records read 2000) - MySQL 5.7 [no bench slot],5000,208,208,5,0
+a value 5000 records hold (index turned off) (records read 200) - MySQL 5.7 [no bench slot],5000,53,53,5,0
+a value 20000 records hold (index turned off) (records read 2000) - MySQL 5.7 [no bench slot],20000,318,318,5,0
+scan of copied fields (with the index; one read a batch) (exports 11; peak 24 MB) - MySQL 5.7 [no bench slot],1000,384,384,38,0
+scan of copied fields (with the index; one read a record) (exports 1006; peak 24 MB) - MySQL 5.7 [no bench slot],1000,7381,7381,5013,0
+scan of copied fields (index turned off; one read a batch) (exports 11; peak 24 MB) - MySQL 5.7 [no bench slot],1000,470,470,19,0
+scan of copied fields (index turned off; one read a record) (exports 1006; peak 26 MB) - MySQL 5.7 [no bench slot],1000,11940,11940,2009,0
+scan of copied fields (with the index; one read a batch) (exports 51; peak 32 MB) - MySQL 5.7 [no bench slot],5000,2332,2332,138,0
+scan of copied fields (index turned off; one read a batch) (exports 51; peak 32 MB) - MySQL 5.7 [no bench slot],5000,2915,2915,59,0
+locks of one record among 400000 - MySQL 8.0 [no bench slot],200000,1.93,2.48,2,0
+a value 1900 records hold (with the index) (records read 1900) - MySQL 8.0 [no bench slot],1900,129,129,15,0
+a value 1900 records hold (with the index) (records read 800) - MySQL 8.0 [no bench slot],1900,78,78,15,0
+a value 5000 records hold (with the index) (records read 2000) - MySQL 8.0 [no bench slot],5000,162,162,16,0
+a value 5000 records hold (with the index) (records read 600) - MySQL 8.0 [no bench slot],5000,70,70,16,0
+a value 20000 records hold (with the index) (records read 2000) - MySQL 8.0 [no bench slot],20000,218,218,16,0
+a value 1900 records hold (index turned off) (records read 1900) - MySQL 8.0 [no bench slot],1900,131,131,5,0
+a value 1900 records hold (index turned off) (records read 1600) - MySQL 8.0 [no bench slot],1900,93,93,5,0
+a value 5000 records hold (index turned off) (records read 2000) - MySQL 8.0 [no bench slot],5000,150,150,5,0
+a value 5000 records hold (index turned off) (records read 200) - MySQL 8.0 [no bench slot],5000,40,40,5,0
+a value 20000 records hold (index turned off) (records read 2000) - MySQL 8.0 [no bench slot],20000,267,267,5,0
+scan of copied fields (with the index; one read a batch) (exports 11; peak 24 MB) - MySQL 8.0 [no bench slot],1000,420,420,38,0
+scan of copied fields (with the index; one read a record) (exports 1006; peak 24 MB) - MySQL 8.0 [no bench slot],1000,7744,7744,5013,0
+scan of copied fields (index turned off; one read a batch) (exports 11; peak 24 MB) - MySQL 8.0 [no bench slot],1000,379,379,19,0
+scan of copied fields (index turned off; one read a record) (exports 1006; peak 26 MB) - MySQL 8.0 [no bench slot],1000,11382,11382,2009,0
+scan of copied fields (with the index; one read a batch) (exports 51; peak 32 MB) - MySQL 8.0 [no bench slot],5000,695,695,138,0
+scan of copied fields (index turned off; one read a batch) (exports 51; peak 32 MB) - MySQL 8.0 [no bench slot],5000,2579,2579,59,0
+"page: from the module's first line to the engine's end, the form drawn in between, 5 lookups (Chromium) [bench slot]",50 fields,25.0,30.9,,697
+"page: first run of the engine, 5 lookups (Chromium) [bench slot]",50 fields,2.1,17.2,,697
+"page: one change event on a lookup, 5 lookups (Chromium) [bench slot]",50 fields,0.5,1.3,,
+"page: one change event on a field with no rule, 5 lookups (Chromium) [bench slot]",50 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every tenth field (Chromium) [bench slot]",50 fields,26.1,30.1,,697
+"page: first run of the engine, a lookup on every tenth field (Chromium) [bench slot]",50 fields,2.0,7.4,,697
+"page: one change event on a lookup, a lookup on every tenth field (Chromium) [bench slot]",50 fields,0.7,1.1,,
+"page: one change event on a field with no rule, a lookup on every tenth field (Chromium) [bench slot]",50 fields,0.0,0.0,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every field (Chromium) [bench slot]",50 fields,26.0,35.0,,1007
+"page: first run of the engine, a lookup on every field (Chromium) [bench slot]",50 fields,3.6,9.1,,1007
+"page: one change event on a lookup, a lookup on every field (Chromium) [bench slot]",50 fields,0.5,0.9,,
+"page: one change event on a field with no rule, a lookup on every field (Chromium) [bench slot]",50 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, 5 lookups (Chromium) [bench slot]",500 fields,298.7,397.9,,697
+"page: first run of the engine, 5 lookups (Chromium) [bench slot]",500 fields,3.1,7.0,,697
+"page: one change event on a lookup, 5 lookups (Chromium) [bench slot]",500 fields,0.7,1.2,,
+"page: one change event on a field with no rule, 5 lookups (Chromium) [bench slot]",500 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every tenth field (Chromium) [bench slot]",500 fields,266.3,289.5,,1007
+"page: first run of the engine, a lookup on every tenth field (Chromium) [bench slot]",500 fields,7.4,10.2,,1007
+"page: one change event on a lookup, a lookup on every tenth field (Chromium) [bench slot]",500 fields,0.7,1.1,,
+"page: one change event on a field with no rule, a lookup on every tenth field (Chromium) [bench slot]",500 fields,0.0,0.0,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every field (Chromium) [bench slot]",500 fields,251.0,344.1,,4557
+"page: first run of the engine, a lookup on every field (Chromium) [bench slot]",500 fields,34.6,53.7,,4557
+"page: one change event on a lookup, a lookup on every field (Chromium) [bench slot]",500 fields,0.6,1.3,,
+"page: one change event on a field with no rule, a lookup on every field (Chromium) [bench slot]",500 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, 5 lookups (Chromium) [bench slot]",2000 fields,1157.3,1467.5,,697
+"page: first run of the engine, 5 lookups (Chromium) [bench slot]",2000 fields,10.8,12.2,,697
+"page: one change event on a lookup, 5 lookups (Chromium) [bench slot]",2000 fields,0.7,1.4,,
+"page: one change event on a field with no rule, 5 lookups (Chromium) [bench slot]",2000 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every tenth field (Chromium) [bench slot]",2000 fields,924.0,1401.4,,2157
+"page: first run of the engine, a lookup on every tenth field (Chromium) [bench slot]",2000 fields,50.0,57.5,,2157
+"page: one change event on a lookup, a lookup on every tenth field (Chromium) [bench slot]",2000 fields,0.7,0.9,,
+"page: one change event on a field with no rule, a lookup on every tenth field (Chromium) [bench slot]",2000 fields,0.0,0.1,,
+"page: from the module's first line to the engine's end, the form drawn in between, a lookup on every field (Chromium) [bench slot]",2000 fields,980.9,1106.7,,17557
+"page: first run of the engine, a lookup on every field (Chromium) [bench slot]",2000 fields,620.8,649.0,,17557
+"page: one change event on a lookup, a lookup on every field (Chromium) [bench slot]",2000 fields,0.7,1.2,,
+"page: one change event on a field with no rule, a lookup on every field (Chromium) [bench slot]",2000 fields,0.0,0.0,,

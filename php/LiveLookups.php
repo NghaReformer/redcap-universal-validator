@@ -721,6 +721,26 @@ trait LiveLookups
     }
 
     /**
+     * The Data Access Group the lookups of a save answer for: the one of the
+     * person who saved (callerGroup), null for a person in none. The group
+     * redcap_save_record passes is the RECORD's. Taken for the person's, it
+     * confined a person in no group to the entries of the record's group: the
+     * page found a value and copied what is saved with it, and the save of
+     * the same form copied nothing and kept the old values (EXISTS-2).
+     *
+     * The record's group stands in where no person's group can be read: a
+     * survey respondent, an import with no user, rights that say nothing. It
+     * only ever narrows what such a save is told.
+     */
+    private function saverGroup($pid, $group_id)
+    {
+        $user = $this->surveySave ? null : $this->currentUsername();
+        if ($user === null) return $group_id;
+        $group = $this->callerGroup($pid, $user, $group_id);
+        return $group === false ? $group_id : $group;
+    }
+
+    /**
      * Whether the page was drawn for a record not saved yet. Its id is
      * REDCap's guess, so a record saved under it since is another person's:
      * one the lookup must find (UNQ-6, EXI-12), and where it is in another
