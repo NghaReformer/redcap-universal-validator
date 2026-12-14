@@ -19,9 +19,12 @@ const pair = (a, b, rule, cfg, opts) => { const x = text('phone', a), y = text('
 
 { // CONFIRM-1
   const [a, b, env] = pair('', '');
-  const inSecond = refused(b, 'paste') || refused(b, 'beforeinput', { inputType: 'insertFromPaste' });
-  if (!inSecond) type(env, b, '677123456');
-  if (!refused(a, 'paste')) type(env, a, '677123456');
+  /* as a browser pastes: two events that can be refused, then an input event that names its kind */
+  const paste = (el) => {
+    if (refused(el, 'paste') || refused(el, 'beforeinput', { inputType: 'insertFromPaste' })) return;
+    el.value = '677123456'; el.fire('input', { inputType: 'insertFromPaste', isTrusted: true }); el.fire('change'); el.fire('blur'); flush();
+  };
+  paste(b); paste(a);
   check('CONFIRM-1', 'DOM stub: the same text pasted into the second box, then the first: the save is held', 'P5 clerk', 'save', 'held', save(env));
 }
 { // CONFIRM-4
@@ -46,7 +49,7 @@ const pair = (a, b, rule, cfg, opts) => { const x = text('phone', a), y = text('
 }
 { // CONFIRM-9
   const x = text('phone', ''), y = text('phone2', ''), c = text('calc2', '');
-  const env = boot([x, y, c], { rules: [R()] });
+  const env = boot([x, y, c], { rules: [R({ confirmEchoSecond: ['calc2'] })] });   /* the list the dictionary hook writes */
   type(env, y, '677123456'); c.value = '677123456'; env.poll();
   check('CONFIRM-9', 'DOM stub: second entry typed first: hidden, and the calc that reads it too', 'P5 clerk', 'page', [true, 'hidden'], [masked(y), c.style.getPropertyValue('visibility')]);
 }

@@ -1,6 +1,7 @@
 /* rights_confirm_growth.cjs - how the page work of @UVCONFIRM grows with the number of
    confirmed pairs, counted on the DOM stub of confirm_dom_js.cjs: calls, not milliseconds,
    so a busy computer does not change them. CPU time of the stub is given as a hint only.
+   Fails when the page is searched more than once for one event, however many pairs there are.
    Run:  node tests/rights_confirm_growth.cjs [--csv FILE] */
 'use strict';
 const fs = require('fs'), path = require('path'), Module = require('module');
@@ -16,7 +17,7 @@ src = src.replace('getElementsByName(name) { return allEls.filter((e) => e.name 
 if (!/C\.byName\+\+/.test(src) || !/C\.queryAll\+\+/.test(src)) { console.error('the stub changed: fix the replacements'); process.exit(2); }
 const m = new Module(file); m.filename = file; m.paths = Module._nodeModulePaths(__dirname);
 m._compile('const C = { byName: 0, byId: 0, queryAll: 0, style: 0 }; let receivers = [];\n' + src + '\nmodule.exports = { C, boot, text, makeEl, typing, type, flush, setReceivers(r) { receivers = r; } };', file);
-const H = m.exports, out = [], rows = [];
+const H = m.exports, out = [], rows = []; let fail = 0;
 function cost(env, fn, n = 20) {
   Object.keys(H.C).forEach((k) => { H.C[k] = 0; });
   const t = process.cpuUsage();
@@ -47,10 +48,11 @@ for (const pairs of [1, 10, 100, 250, 1000]) {
     for (const [what, c] of Object.entries(now)) {
       const r = (x) => Math.round(x * 100) / 100;
       console.log(`${String(pairs).padStart(5)} pairs, ${state.padEnd(18)} ${what.padEnd(58)} page searches ${String(r(c.queryAll)).padStart(7)}  by name ${String(r(c.byName)).padStart(8)}  styles ${String(r(c.style)).padStart(6)}  stub CPU ${r(c.cpu)} ms`);
+      if (what !== 'page start' && c.queryAll > 1) { fail++; console.log(`FAIL: ${what}, ${pairs} pairs: the page is searched ${r(c.queryAll)} times, not once`); }
       rows.push([`${what}, ${state}: searches of the whole page`, `${pairs} pairs`, '', '', r(c.queryAll), '']);
     }
   }
 }
 const at = process.argv.indexOf('--csv');
 if (at > 0) fs.writeFileSync(process.argv[at + 1], rows.map((r) => r.map((x) => /[",\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(',')).join('\n') + '\n');
-process.exit(0);
+process.exit(fail ? 1 : 0);

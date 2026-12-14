@@ -79,6 +79,13 @@ php  tests/confirm_module_php.php # @UVCONFIRM hooks, pairing across the project
 php  tests/confirm_live_twin_php.php  # @UVCONFIRM live run sheet: every answer, from the module
 node tests/confirm_live_twin_js.cjs   # @UVCONFIRM live run sheet: every note, hold and refusal, from the engine
 python3 tests/confirm_mutations.py  # @UVCONFIRM: every mutation must make a named suite fail
+php  tests/rights_confirm_php.php     # @UVCONFIRM for 20 kinds of person: page configuration, endpoint, save audit, scan
+node tests/rights_confirm_dom.cjs     # the findings of the 2026-12-12 test that need no real browser
+node tests/rights_confirm_fuzz.cjs    # 200,000 random pairs: the page's verdict and the server's are the same
+node tests/rights_confirm_growth.cjs  # one change of the page is one search of it, with 1 pair or 100
+python tests/rights_confirm_browser.py   # a real browser (Playwright, by hand): paste, focus, zoom, screen reader tree, keyboard
+python tests/rights_confirm_autofill.py  # full Chromium, by hand: one pick from a saved profile never confirms a pair
+python tests/rights_confirm_perf.py      # browser timings with many pairs, by hand
 php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger
 php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
 php  tests/counter_history_php.php  # @UVCOUNTER: was the record deleted or its id made again since its number
@@ -1157,8 +1164,11 @@ the registry entry and the report's sentences.
   REDCap works out from it, a `when` that reads either entry, a first entry
   confirmed twice, a chain of second entries, and a pair on two survey
   pages. It checks the fields worked out from the first entry the page is
-  told to hide (`confirmEcho`): calc fields, `@CALCTEXT`, `@CALCDATE`,
-  `@DEFAULT`, `@SETVALUE` and `@PREFILL`, in chains and in dictionary order.
+  told to hide (`confirmEcho`, and `confirmEchoSecond` for the second entry):
+  calc fields, `@CALCTEXT`, `@CALCDATE`, `@DEFAULT`, `@SETVALUE` and
+  `@PREFILL`, in chains and in dictionary order, the fields whose
+  `@PLACEHOLDER` pipes the first (`confirmHint`), that the dictionary is read
+  once for all pairs, and that a form the person may only read says so.
   It then runs the audit and the scan on saved pairs, in a longitudinal
   project and on a repeating form too, with branching logic hiding either
   field, Missing Data Codes that cannot be read, and each log mode.
@@ -1177,7 +1187,13 @@ the registry entry and the report's sentences.
   conflicts and deferred branches, values changed with no event and
   branching logic run again, hidden rows, partial survey saves, status
   regions written only when their text changes, and the rule's message
-  escaped. It never sees either value changed by the module.
+  escaped. Its last section holds one block for each finding of the
+  2026-12-12 test: a first entry pasted under a pasted second, a browser
+  profile that fills both, a read-only form, another window looked at while
+  typing, entries that only look the same, a respondent's wording, a refused
+  copy, and one search of the page for all hidden entries. The module takes
+  text out of a box only when the browser filled it in and the rule refuses
+  that; it changes neither value otherwise.
 - `confirm_live_twin_php.php` runs the module over
   `docs/testbed/uvconfirm_test_fields.csv` on a copy of pid 149's events and
   forms, with REDCap's data and log kept as each save and import of
@@ -1198,7 +1214,7 @@ the registry entry and the report's sentences.
   line under each field, each hold, each refusal and each line of the alert
   and the "Save anyway?" dialog. Of section L's device checks it covers the
   engine's side only, the dot overlay and which `inputType` values are refused.
-- `confirm_mutations.py` applies 174 mutations to a copy of the code, one at
+- `confirm_mutations.py` applies 202 mutations to a copy of the code, one at
   a time, and fails if the named suite still passes on any of them.
 
 ## `counter_*` — numbering the records that qualify (`@UVCOUNTER`)

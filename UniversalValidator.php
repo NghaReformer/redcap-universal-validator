@@ -6973,8 +6973,9 @@ class UniversalValidator extends AbstractExternalModule
      */
     private function confirmReads(array $dd, $form, $pid)
     {
-        $key = $pid ?: 0;
-        if (!isset($this->confirmReadsCache[$key])) {
+        // without a project id there is no telling whose dictionary it is: read again
+        $all = $pid && isset($this->confirmReadsCache[$pid]) ? $this->confirmReadsCache[$pid] : null;
+        if ($all === null) {
             $refs = function ($text) {
                 return strpos($text, '[') !== false && preg_match_all('/\[([a-z][a-z0-9_]*)(?=[\]:(])/', $text, $m) ? array_values(array_unique($m[1])) : [];
             };
@@ -6994,10 +6995,9 @@ class UniversalValidator extends AbstractExternalModule
                 }
                 if ($r = $refs($text)) $all[$at]['value'][(string) $g] = $r;
             }
-            $this->confirmReadsCache[$key] = $all;
+            if ($pid) $this->confirmReadsCache[$pid] = $all;
         }
-        $of = $this->confirmReadsCache[$key];
-        return ['value' => isset($of[$form]['value']) ? $of[$form]['value'] : [], 'hint' => isset($of[$form]['hint']) ? $of[$form]['hint'] : []];
+        return ['value' => isset($all[$form]['value']) ? $all[$form]['value'] : [], 'hint' => isset($all[$form]['hint']) ? $all[$form]['hint'] : []];
     }
 
     /**

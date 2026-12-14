@@ -386,7 +386,39 @@ namespace {
     check('an integer validation compares as numbers (got ' . json_encode(confirmOn($p, 'ci2')) . ')', confirmOn($p, 'ci2')['confirmMark'] === 'point');
     check('the fields worked out from the first entry travel to the page, in dictionary order, chains included (got '
         . json_encode(confirmOn($p, 'ec2')) . ')', confirmOn($p, 'ec2')['confirmEcho'] === ['ec_pre', 'ec_calc', 'ec_txt', 'ec_def', 'ec_set', 'ec_date']);
-    check('... and a pair with none carries no list', !isset(confirmOn($p, 'phone2')['confirmEcho']));
+    check('... and a pair with none carries no list', !isset(confirmOn($p, 'phone2')['confirmEcho']) && !isset(confirmOn($p, 'phone2')['confirmEchoSecond']) && !isset(confirmOn($p, 'phone2')['confirmHint']));
+    // ---- the findings of 2026-12-12 ----
+    $OWN = $DICT + [
+        'eb'        => f('visit_form'),
+        'eb2'       => f('visit_form', $C('eb')),
+        'eb_calc'   => f('visit_form', '', '', 'calc', '[eb]*2'),
+        'eb2_calc'  => f('visit_form', '', '', 'calc', '[eb2]*2'),
+        'eb2_text'  => f('visit_form', '@CALCTEXT(concat([eb2_calc], " mg"))'),
+        'eb_hint'   => f('visit_form', "@PLACEHOLDER='As typed: [eb]'"),
+        'eb_hint2'  => f('visit_form', '@PLACEHOLDER="Twice: [eb_calc]"'),
+        'eb_other'  => f('visit_form', "@PLACEHOLDER='As typed: [phone]'"),
+        'eb_away'   => f('enrol_form', "@PLACEHOLDER='[eb]' @DEFAULT='[eb2]'"),
+    ];
+    $pp = page(mod($OWN, $data(), $FULL), '2', 'visit_form');
+    $r = confirmOn($pp, 'eb2');
+    check('CONFIRM-9: what REDCap works out from the second entry travels too, chains included (got ' . json_encode($r) . ')',
+        $r['confirmEcho'] === ['eb_calc'] && $r['confirmEchoSecond'] === ['eb2_calc', 'eb2_text']);
+    check('CONFIRM-9: ... and the fields whose @PLACEHOLDER pipes the first, or a field worked out from it (got ' . json_encode($r['confirmHint'] ?? null) . ')',
+        ($r['confirmHint'] ?? null) === ['eb_hint', 'eb_hint2']);
+    $reads = new \ReflectionMethod(UniversalValidator::class, 'confirmReads');
+    $reads->setAccessible(true);
+    $m = mod($OWN, $data(), $FULL);
+    $first = $reads->invoke($m, $OWN, 'visit_form', PID);
+    check('CONFIRM-14: the dictionary is read once for a project, not once for each pair', $first['value'] && $reads->invoke($m, [], 'visit_form', PID) === $first);
+    check('CONFIRM-14: ... and read again when no project is named', $reads->invoke($m, $OWN, 'visit_form', null) === $first
+        && $reads->invoke($m, [], 'visit_form', null) === ['value' => [], 'hint' => []]);
+    foreach (['1' => false, '2' => true] as $level => $only) {
+        $who = ['ro' => ['forms' => ['enrol_form' => '1', 'visit_form' => (string) $level], 'group_id' => null, 'expiration' => '']];
+        $m = mod($DICT, $data(), $who);
+        $GLOBALS['__TEST_USER'] = 'ro';
+        $cfg = page($m, '2', 'visit_form')['cfg'];
+        check('CONFIRM-4: rights level ' . $level . ' on the form: the page is ' . ($only ? '' : 'not ') . 'told it is read only', (($cfg['formReadOnly'] ?? null) === true) === $only);
+    }
     check('the "when" travels with its AST', confirmOn($p, 'acc2')['when'] === "[taken]='1'" && isset(confirmOn($p, 'acc2')['whenAst']));
     $br = confirmOn($p, 'br');
     check('two @UVCONFIRM on one field with one "of" become branches (got ' . json_encode($br) . ')',
