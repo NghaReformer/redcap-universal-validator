@@ -41,6 +41,8 @@ class UniversalValidator extends AbstractExternalModule
      * cache. See dataDictionary().
      */
     private $ddCache = [];
+    /** @var array pid => form => what its fields read (confirmReads) */
+    private $confirmReadsCache = [];
 
     /** pid => conditionNumbers() map, built once per request from the dictionary. */
     private $conditionNumbersCache = [];
@@ -6870,7 +6872,9 @@ class UniversalValidator extends AbstractExternalModule
      * and nothing around this field may show the first entry: its label,
      * note, section header or @PLACEHOLDER piping "of", or a field REDCap
      * works out from it (confirmEchoes; the page hides those, named in
-     * confirmEcho, while it hides the first entry). Whether each field is
+     * confirmEcho, while it hides the first entry, those of the second entry,
+     * named in confirmEchoSecond, while it hides that one, and the grey text
+     * of the fields in confirmHint). Whether each field is
      * confirmed once, whether a save writes either, and whether both are on
      * one survey page is asked once every rule is known (confirmPairs).
      */
@@ -6919,12 +6923,21 @@ class UniversalValidator extends AbstractExternalModule
             $why = self::confirmFieldProblem($dd[$f], $who);
             if ($why !== null) return $err($why);
         }
-        // the fields on this form that REDCap works out from the first entry
-        // and shows; the page hides them while it hides the first entry
-        unset($frag['confirmEcho']);
-        $echoes = self::confirmEchoes($dd, $form, $of, $name);
+        // the fields on this form that REDCap works out from either entry and
+        // shows; the page hides them while it hides that entry. A field whose
+        // @PLACEHOLDER pipes the first is typed in, so only its grey text goes.
+        unset($frag['confirmEcho'], $frag['confirmEchoSecond'], $frag['confirmHint']);
+        $reads = $this->confirmReads($dd, $form, $pid);
+        $echoes = self::confirmEchoes($reads['value'], $of, $name);
         if ($echoes) $frag['confirmEcho'] = $echoes;
+        $back = self::confirmEchoes($reads['value'], $name, $of);
+        if ($back) $frag['confirmEchoSecond'] = $back;
         $shown = array_merge([$of], $echoes);
+        $hints = [];
+        foreach ($reads['hint'] as $g => $refs) {
+            if ((string) $g !== $name && (string) $g !== $of && !in_array((string) $g, $echoes, true) && array_intersect($refs, $shown)) $hints[] = (string) $g;
+        }
+        if ($hints) $frag['confirmHint'] = $hints;
         $pipe = '/\[(' . implode('|', array_map(function ($f) { return preg_quote($f, '/'); }, $shown)) . ')(?=[\]:(])/';
         $what = function ($f) use ($of) {
             return '"[' . $f . ']"' . ($f === $of ? '' : ' (worked out from "[' . $of . ']")');
@@ -6948,39 +6961,58 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
-     * The fields on $form, other than the pair, whose shown value REDCap
-     * works out from the first entry $of: a calc field whose equation reads
-     * it, a @CALCTEXT or @CALCDATE whose expression reads it, a @DEFAULT,
-     * @SETVALUE or @PREFILL whose text pipes it, and, in turn, any such field
-     * that reads one of those. REDCap recalculates the calcs as the first
-     * entry is typed, so they would show it while its box is hidden; the
-     * page hides them with it (confirmEcho). Reads are looked for in those
-     * expressions only, not in the rest of the annotation. In dictionary
-     * order, each once.
+     * What each field of $form reads, for confirmEchoes and the page's grey
+     * texts, read from the dictionary once per request and not once per pair
+     * (CONFIRM-14). 'value': field => the fields its shown value is worked
+     * out from: a calc's equation, a @CALCTEXT or @CALCDATE expression, the
+     * text of a @DEFAULT, @SETVALUE or @PREFILL. 'hint': field => the fields
+     * its @PLACEHOLDER pipes. Those expressions only, not the rest of the
+     * annotation. In dictionary order.
+     *
+     * @return array{value: array<string, string[]>, hint: array<string, string[]>}
+     */
+    private function confirmReads(array $dd, $form, $pid)
+    {
+        $key = $pid ?: 0;
+        if (!isset($this->confirmReadsCache[$key])) {
+            $refs = function ($text) {
+                return strpos($text, '[') !== false && preg_match_all('/\[([a-z][a-z0-9_]*)(?=[\]:(])/', $text, $m) ? array_values(array_unique($m[1])) : [];
+            };
+            $all = [];
+            foreach ($dd as $g => $meta) {
+                if (!is_array($meta)) continue;
+                $at = isset($meta['form_name']) ? (string) $meta['form_name'] : '';
+                $ann = isset($meta['field_annotation']) ? (string) $meta['field_annotation'] : '';
+                $text = (isset($meta['field_type']) ? (string) $meta['field_type'] : '') === 'calc' && isset($meta['select_choices_or_calculations'])
+                    ? (string) $meta['select_choices_or_calculations'] : '';
+                if ($ann !== '' && strpos($ann, '[') !== false) {
+                    if (preg_match('/@(?:CALCTEXT|CALCDATE)(?![\w-])/i', $ann)) {
+                        foreach (self::annotationTags($ann, ['CALCTEXT', 'CALCDATE']) as $t) $text .= ' ' . (string) $t[1];
+                    }
+                    if (preg_match_all('/@(?:DEFAULT|SETVALUE|PREFILL)\s*=\s*(["\'])(.*?)\1/is', $ann, $vm)) $text .= ' ' . implode(' ', $vm[2]);
+                    if (preg_match_all('/@PLACEHOLDER\s*=\s*(["\'])(.*?)\1/is', $ann, $vm) && ($r = $refs(implode(' ', $vm[2])))) $all[$at]['hint'][(string) $g] = $r;
+                }
+                if ($r = $refs($text)) $all[$at]['value'][(string) $g] = $r;
+            }
+            $this->confirmReadsCache[$key] = $all;
+        }
+        $of = $this->confirmReadsCache[$key];
+        return ['value' => isset($of[$form]['value']) ? $of[$form]['value'] : [], 'hint' => isset($of[$form]['hint']) ? $of[$form]['hint'] : []];
+    }
+
+    /**
+     * The fields, other than the pair, whose shown value REDCap works out
+     * from the entry $of ($reads: confirmReads' 'value'), and, in turn, any
+     * such field that reads one of those. REDCap recalculates the calcs as
+     * the entry is typed, so they would show it while its box is hidden; the
+     * page hides them with it. In dictionary order, each once.
      *
      * @return string[]
      */
-    private static function confirmEchoes(array $dd, $form, $of, $name)
+    private static function confirmEchoes(array $reads, $of, $other)
     {
-        $reads = [];
-        foreach ($dd as $g => $meta) {
-            $g = (string) $g;
-            if ($g === $name || $g === $of || !is_array($meta)) continue;
-            if ((isset($meta['form_name']) ? (string) $meta['form_name'] : '') !== $form) continue;
-            $text = '';
-            if ((isset($meta['field_type']) ? (string) $meta['field_type'] : '') === 'calc') {
-                $text .= ' ' . (isset($meta['select_choices_or_calculations']) ? (string) $meta['select_choices_or_calculations'] : '');
-            }
-            $ann = isset($meta['field_annotation']) ? (string) $meta['field_annotation'] : '';
-            if ($ann !== '' && preg_match('/@(?:CALCTEXT|CALCDATE|DEFAULT|SETVALUE|PREFILL)(?![\w-])/i', $ann)) {
-                foreach (self::annotationTags($ann, ['CALCTEXT', 'CALCDATE']) as $t) $text .= ' ' . (string) $t[1];
-                if (preg_match_all('/@(?:DEFAULT|SETVALUE|PREFILL)\s*=\s*(["\'])(.*?)\1/is', $ann, $vm)) $text .= ' ' . implode(' ', $vm[2]);
-            }
-            if (strpos($text, '[') === false) continue;
-            if (preg_match_all('/\[([a-z][a-z0-9_]*)(?=[\]:(])/', $text, $m)) $reads[$g] = array_unique($m[1]);
-        }
+        unset($reads[$of], $reads[$other]);
         $echo = [$of => true];
-        $out = [];
         do {
             $grew = false;
             foreach ($reads as $g => $refs) {
@@ -6988,15 +7020,12 @@ class UniversalValidator extends AbstractExternalModule
                 foreach ($refs as $r) {
                     if (!isset($echo[$r])) continue;
                     $echo[$g] = true;
-                    $out[] = $g;
                     $grew = true;
                     break;
                 }
             }
         } while ($grew);
-        $order = array_flip(array_map('strval', array_keys($dd)));
-        usort($out, function ($x, $y) use ($order) { return $order[$x] - $order[$y]; });
-        return $out;
+        return array_map('strval', array_keys(array_intersect_key($reads, $echo)));
     }
 
     /**
@@ -8697,10 +8726,11 @@ class UniversalValidator extends AbstractExternalModule
         // Quiet mode: a field that passes shows no line (QRID_QUIET_OK).
         if ($pid !== null && $config['rules'] && $this->quietOk($pid)) $config['quietOk'] = true;
         // A form the person may only read, or a locked one, shows the record
-        // as it is saved: the page fills no field a rule returns to (EXS-2).
+        // as it is saved: the page fills no field a rule returns to (EXS-2),
+        // and hides no entry of a @UVCONFIRM pair nobody can type (CONFIRM-4).
         if ($context !== 'survey' && $record !== null && $record !== '' && $pid !== null) {
             foreach ($rules as $r) {
-                if (!is_array($r) || !ModeRegistry::returnFields($r)) continue;
+                if (!is_array($r) || (($r['type'] ?? '') !== 'confirm' && !ModeRegistry::returnFields($r))) continue;
                 if ($this->formReadOnly($pid, $record, $instrument, $event_id, $repeat_instance)) $config['formReadOnly'] = true;
                 break;
             }
@@ -15317,7 +15347,7 @@ class UniversalValidator extends AbstractExternalModule
      * until it is put in one of the two.
      */
     const SCAN_MEMOS = [
-        'ddCache', 'hmacKey', 'existsIndexes', 'groupVisibility', 'groupVisibilityRead', 'existsLookupMemo',
+        'ddCache', 'confirmReadsCache', 'hmacKey', 'existsIndexes', 'groupVisibility', 'groupVisibilityRead', 'existsLookupMemo',
         'existsReads', 'recordIds', 'recordRows', 'crossConsents', 'projectObjects', 'rightsIn', 'groupRefusals',
         'crossReadFailed', 'configUnread', 'missingCodesMemo', 'crossIds', 'crossBudgetFailSaid',
         'crossExtraRead', 'crossSource', 'valueStampsMemo', 'clockMemo', 'rulesMemo', 'repeatFormsCache',

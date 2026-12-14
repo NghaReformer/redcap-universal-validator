@@ -4256,8 +4256,8 @@ class AnnotationRules
      * Semantic validation for a confirm (@UVCONFIRM) fragment: confirmOf is
      * a list of one field name, "compare" is exact or digits, "paste" refuse
      * or allow, confirmMark (written by the dictionary hook) point or comma,
-     * confirmEcho (written by the dictionary hook too) a list of field
-     * names, and no "references". Whether the field exists, and is alike, needs the
+     * confirmEcho, confirmEchoSecond and confirmHint (written by the
+     * dictionary hook too) lists of field names, and no "references". Whether the field exists, and is alike, needs the
      * data dictionary (UniversalValidator::annotateConfirmDictionary).
      */
     public static function checkConfirm(array $frag, array $opts = [])
@@ -4276,8 +4276,9 @@ class AnnotationRules
         if (array_key_exists('confirmMark', $frag) && !in_array($frag['confirmMark'], ['point', 'comma'], true)) {
             $errors[] = 'the number mark of a confirmed field must be point or comma.';
         }
-        if (array_key_exists('confirmEcho', $frag)) {
-            $echo = $frag['confirmEcho'];
+        foreach (['confirmEcho', 'confirmEchoSecond', 'confirmHint'] as $k) {
+            if (!array_key_exists($k, $frag)) continue;
+            $echo = $frag[$k];
             $ok = is_array($echo) && $echo && array_keys($echo) === range(0, count($echo) - 1);
             foreach ($ok ? $echo : [] as $f) {
                 if (!is_string($f) || !preg_match('/^[a-z][a-z0-9_]*$/D', $f)) { $ok = false; break; }

@@ -524,9 +524,9 @@
       "refKeys": [
         {"key": "confirmOf", "kind": "fieldList", "role": "test"}
       ],
-      "branchKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark", "confirmEcho", "blockSave", "caseSensitive", "message", "i18n"],
+      "branchKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark", "confirmEcho", "confirmEchoSecond", "confirmHint", "blockSave", "caseSensitive", "message", "i18n"],
       "uniformBranchKeys": {"confirmOf": "of"},
-      "clientKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark", "confirmEcho",
+      "clientKeys": ["confirmOf", "confirmCompare", "confirmPaste", "confirmMark", "confirmEcho", "confirmEchoSecond", "confirmHint",
                      "blockSave", "when", "whenAst", "caseSensitive", "message", "deferred", "deferredWhy", "deferredChecked", "snapshotFields", "i18n"],
       "textKeys": ["message"],
       "needs": [],

@@ -139,7 +139,7 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     // @UVCONFIRM: the first entry, the compare and paste settings, and the
     // number mark and the fields worked out from the first entry, which the
     // dictionary hook writes
-    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark', 'confirmEcho',
+    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark', 'confirmEcho', 'confirmEchoSecond', 'confirmHint',
 ]);
 
 // The engine's DEFAULT_KEYS, in order.
@@ -207,7 +207,7 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
     'justifyReason', 'justifyStale',
     // @UVCONFIRM: the first entry, the compare and paste settings, the number
     // mark, the fields worked out from the first entry
-    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark', 'confirmEcho',
+    'confirmOf', 'confirmCompare', 'confirmPaste', 'confirmMark', 'confirmEcho', 'confirmEchoSecond', 'confirmHint',
 ]);
 // Which modes a reason (@UVJUSTIFY) stands for (php/modes.json "justify"). A
 // duplicate is about two records, a lock does not give a role, a reason does

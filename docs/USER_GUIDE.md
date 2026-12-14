@@ -1653,8 +1653,10 @@ default for this tag; `"confirm"` asks first and `"off"` only warns). A match
 shows `phone` again with a tick. A second entry typed before the first is
 hidden the same way until the first is typed. Paste, drag and drop and the
 browser's suggested text are refused in the second field while the first holds
-a value (`"paste":"allow"` lets them through), and copy, cut and drag out of
-either field are refused until the two match. `"compare":"digits"` compares
+a value (`"paste":"allow"` lets them through), and in the first while the
+second holds one that was pasted, so one of the two is always typed. Copy, cut
+and drag out of either field are refused until the two match. On a form that
+is read only or locked nothing is hidden and nobody is asked to type. `"compare":"digits"` compares
 only the digits, so `677 12 34 56` and `677-123-456` match; on a field with a
 number validation the entries compare as numbers. A missing data code in one
 entry is matched only by the same code or a blank in the other. Live piping of

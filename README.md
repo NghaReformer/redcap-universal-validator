@@ -2444,8 +2444,10 @@ record:
 - **`paste`**: `"refuse"` (the default) turns off paste, drag and drop,
   and the browser's other insertions of text the person did not type,
   suggested text among them, in the second field while the first entry
-  holds a value, and turns autocomplete off in both fields. `"allow"` lets them
-  through. A barcode reader that types the value as keys works either way.
+  holds a value, and in the first while the second holds one that was pasted
+  or filled in by the browser, so one of the two is always typed. What a
+  saved profile of the browser puts there all the same is taken out again.
+  Autocomplete is off in both fields. `"allow"` lets them through. A barcode reader that types the value as keys works either way.
   Copy, cut and drag out of either entry are refused until the two match,
   either way.
 - **`blockSave`**: `"hard"` (the default), `"confirm"` or `"off"`, while the
@@ -2466,10 +2468,12 @@ record:
   show the first entry elsewhere on the page is hidden with it: REDCap's
   live piping of it, also when drawn later, and the fields REDCap works out
   from it, such as a calc field or `@CALCTEXT` that reads it. A screen
-  reader is told why the field is hidden. A first field with
-  `@PASSWORDMASK` gets no Show button. The entries are compared when the
-  person leaves either field and at save, never while a field is being typed
-  in. A match shows the first entry again with "✓ The two entries match."; a
+  reader is told why the field is hidden, and can still read its text. A
+  first field with `@PASSWORDMASK` gets no Show button. The entries are
+  compared when the person leaves either field and at save, never while a
+  field is being typed in; looking at another window is not leaving. On a
+  form that is read only or locked nothing is hidden, and the line says only
+  what is saved. A match shows the first entry again with "✓ The two entries match."; a
   difference keeps it hidden and holds the save, and when three second entries
   in a row differ the note adds that the first entry may be the wrong one. On
   a survey, Previous Page and Save & Return Later are not held.
