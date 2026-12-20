@@ -1,0 +1,5 @@
+{
+ "field": "res_specimen_id",
+ "annotation": "@UVEXISTS(field=\"coll_specimen_id\", scope=\"project\", action=\"block\", message=\"Specimen ID not found on any collection form in this project.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Lookup across all records in the project, any event/instance of coll_specimen_id. Exact match assumed (case/whitespace sensitivity unknown; consider trimming). Unknown IDs block the save."
+}

@@ -1,0 +1,5 @@
+{
+ "field": "kit_no",
+ "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+ "notes": "Two errors in the original: JSON must use double quotes around keys and strings (the module reports the JSON does not parse), and blockSave accepts only off, confirm or hard ('block' is refused). hard holds the browser save while the Verhoeff check digit is wrong; it does not stop API or Data Import Tool writes (the post-save audit logs them and the Validation scan finds them). Lint OK; uv_expect: 123451 valid, 123452 and 12345 refused: check-character."
+}

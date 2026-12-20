@@ -1,0 +1,5 @@
+{
+ "field": "wt",
+ "annotation": "@UVRANGE(reference=\"WHO_WFA\", sex=\"[sex]\", male=\"1\", female=\"2\", dob=\"[dob]\", date=\"[vdate]\", soft_z=\"-2,2\", hard_z=\"-5,5\", store=\"[wt_z]\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Age computed from dob to vdate. z outside -2..2 = note (may save); outside -5..5 = blocks the save. The z-score is written into the existing field wt_z (no new field added). WHO weight-for-age standards cover 0 to 10 years (0-5 growth standards, 5-10 references); outside that age range the check cannot run. If sex, dob or vdate is missing the check is skipped. wt_z should be @READONLY and number type with 2 dp."
+}

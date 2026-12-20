@@ -1,0 +1,5 @@
+{
+ "field": "day14_date",
+ "annotation": "@UVWINDOW={\"from\":\"[enrol_date]\",\"window\":[0,14]}",
+ "notes": "The original used invented keys: the module says 'unknown @UVWINDOW option(s): after, min, max - valid: from, window, unit, ...'. @UVWINDOW counts from \"from\" with \"window\":[earliest,latest] in days, both ends included. Accepts enrol_date to enrol_date+14; a blank enrol_date makes the window inert. No blockSave was in the original so this only shows a message; add \"blockSave\":\"confirm\" or \"hard\" if the save should be held. If enrol_date is on another form the window is advisory on the page (shown, never blocks) but the audit and scan still check it. Lint OK; uv_expect 5/5 (day 0 ok, day 14 ok, day 15 window-late, day -1 window-early, blank anchor inert)."
+}

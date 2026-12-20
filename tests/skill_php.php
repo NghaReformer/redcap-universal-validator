@@ -69,6 +69,8 @@ $code = $run("$php " . $s('scripts/uv_lint.php') . " '@UVVALIDATE=3736'", $out);
 $check('uv_lint names a misspelled tag', $code === 1 && strpos(implode("\n", $out), 'is not a tag of this module') !== false);
 $code = $run("$php " . $s('scripts/uv_expect.php') . " '@UVALIDATE=verhoeff' '123451 => valid' '12345 => refused: check-character'", $out);
 $check('uv_expect: Verhoeff verdicts', $code === 0);
+$code = $run("$php " . $s('scripts/uv_expect.php') . " '@UVDELTA={\"vs\":\"[w0]\",\"maxPct\":10}' \"'' from 60 => blank\" \"70 from '' => blank\" '70 from 60 => up' '62 from 60 => ok'", $out);
+$check('uv_expect: a blank side of @UVDELTA is blank, as in the module', $code === 0);
 $code = $run("$php " . $s('scripts/uv_make_id.php') . ' 3736 ST1-00359', $out);
 $check('uv_make_id mints ST1-003590', $code === 0 && strpos($out[0] ?? '', 'ST1-003590') === 0);
 $rows = array_map('str_getcsv', file("$skill/examples/growth_zscores_after.csv", FILE_IGNORE_NEW_LINES));

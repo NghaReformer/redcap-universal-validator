@@ -93,10 +93,13 @@ final class UvVerdicts
                 return $r['tier'] === 'ok' ? 'ok' : ($r['tier'] === 'inert' ? 'blank' : $r['reason']);
             }
             if ($type === 'delta') {
-                $f = stripos($input, ' from ');
-                if ($f === false) throw new \InvalidArgumentException('a @UVDELTA case is "<value> from <earlier>"');
-                $earlier = trim(substr($input, $f + 6));
-                $value = trim(substr($input, 0, $f));
+                // "<value> from <earlier>"; either side may be '' or "" (or left out) for a blank
+                if (!preg_match('/^(.*?)(?:^|\s)from(?:\s+(.*))?$/is', $input, $mm)) {
+                    throw new \InvalidArgumentException('a @UVDELTA case is "<value> from <earlier>" (use \'\' for a blank side)');
+                }
+                $blank = function ($s) { $s = trim((string) $s); return ($s === "''" || $s === '""') ? '' : $s; };
+                $value = $blank($mm[1]);
+                $earlier = $blank($mm[2] ?? '');
                 $spec = ['max' => $frag['deltaMax'] ?? null, 'maxPct' => $frag['deltaMaxPct'] ?? null,
                          'direction' => $frag['deltaDirection'] ?? 'both', 'decimalComma' => false, 'earlierComma' => false];
                 $r = Logic::deltaVerdict($spec, $value, $earlier);

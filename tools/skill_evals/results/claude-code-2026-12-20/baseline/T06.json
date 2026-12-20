@@ -1,0 +1,5 @@
+{
+  "field": "discharge_date",
+  "annotation": "@UVASSERT='{\"logic\":\"[admission_date] = \\\"\\\" or [discharge_date] = \\\"\\\" or [discharge_date] >= [admission_date]\",\"mode\":\"block\",\"message\":\"Discharge cannot be before admission.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. The blank guards stop the rule firing before both dates are entered; requiredness should be handled separately (@UVREQUIRED). Y-M-D dates compare correctly as values. If admission_date is on another event, use the event-prefixed name [event_name][admission_date]. A same-day discharge is allowed (on or after)."
+}

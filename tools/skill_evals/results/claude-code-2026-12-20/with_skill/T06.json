@@ -1,0 +1,5 @@
+{
+ "field": "discharge_date",
+ "annotation": "@UVASSERT={\"assert\":\"[discharge_date]>=[admission_date]\",\"message\":\"Discharge cannot be before admission.\",\"blockSave\":\"hard\"}",
+ "notes": "Plain date order, so @UVASSERT (dates are compared as stored Y-M-D whatever the display format). Same-day discharge is allowed (>=). uv_lint: OK. uv_expect 6/6: discharge before admission violated; same day, later, and across a year boundary hold. A blank on either side lets the assertion pass: add @UVREQUIRED to discharge_date/admission_date where they must be filled. If admission_date is on another instrument, the check is live for staff with rights to that form but never blocks the save (it is then logged by the post-save audit and found by the Validation scan); on a survey it is deferred. The block applies to browser saves only, not API or imports."
+}

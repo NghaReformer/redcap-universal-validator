@@ -1,0 +1,5 @@
+{
+  "field": "symptoms_other",
+  "annotation": "@UVREQUIRED='{\"when\":\"[symptoms(99)] = \\\"1\\\"\",\"mode\":\"block\",\"message\":\"Please specify the other symptom.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Checkbox choices are referenced as [symptoms(99)] = '1' when ticked. Hold the save was assumed (task says 'must be filled in'). Optionally add branching logic [symptoms(99)] = '1' so the box only shows when Other is ticked, and an @UVASSERT to stop text being left there when Other is unticked."
+}

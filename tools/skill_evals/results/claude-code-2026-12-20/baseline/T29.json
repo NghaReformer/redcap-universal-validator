@@ -1,0 +1,5 @@
+{
+  "field": "kit_no",
+  "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+  "notes": "Two errors: the JSON used single quotes (JSON requires double quotes), and 'block' is not a valid blockSave value - use 'hard' (stops the save) or 'soft' (warning only). Verhoeff works on digits only, so kit_no must be all-numeric with the check digit as the last digit."
+}

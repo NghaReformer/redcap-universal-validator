@@ -1,0 +1,5 @@
+{
+ "field": "total_score",
+ "annotation": "@UVASSERT={\"assert\":\"[total_score] = [q1] + [q2] + [q3]\",\"message\":\"The total score must equal q1 + q2 + q3.\",\"blockSave\":\"hard\"}",
+ "notes": "Needs 'Enable arithmetic in conditions' ON (stated as ON): linted with --arith OK; the same tag is refused with the setting off. Arithmetic is exact (no floating-point drift). uv_expect 5/5: 2+3+4 with total 9 holds, totals 8 and 10 violated, all zeros hold, blank total holds. Important: a blank item gives no answer, so the test passes while any of q1-q3 is empty, whatever the total says. To stop that, add @UVREQUIRED={\"when\":\"[total_score]<>''\"} to each of q1, q2 and q3 (linted OK) - those are annotations on other fields, not written here. q1-q3 and total_score must hold numbers (integer/number validation, or radio/dropdown with numeric codes). If total_score were a calc field, the rule would show its message but could never block. Block is browser-only (API/imports audited and scanned, not stopped)."
+}

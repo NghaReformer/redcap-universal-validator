@@ -1,0 +1,5 @@
+{
+ "field": "pregnancy_test",
+ "annotation": "@UVREQUIRED={\"when\":\"[sex]='2' and [age_years]>='15'\",\"message\":\"Pregnancy test result is required for female participants aged 15 or over.\",\"blockSave\":\"hard\"}",
+ "notes": "Conditional required with a real block. Numbers compare as numbers, so age 9 does not count as >= '15'. uv_lint: OK. uv_expect 8/8: blank with sex=2 and age 15, 15.5, 30, 100 -> missing; a value -> ok; sex=1, or age 14 or 9 -> not applicable. While sex or age_years is blank the condition is inert and nothing is required: add @UVREQUIRED to sex and age_years if they must be filled first. If branching logic or @HIDDEN hides pregnancy_test, it is not required. Do not also tick REDCap's Required flag on this field. Browser-only block (API/imports logged by the audit and found by the scan)."
+}

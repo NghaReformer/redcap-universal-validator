@@ -1,0 +1,5 @@
+{
+ "field": "fu_visit_date",
+ "annotation": "@UVWINDOW(anchor=\"[baseline_date]\", min=\"21d\", max=\"35d\", action=\"block\", message=\"Follow-up visit must be 21 to 35 days after the baseline date.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Inclusive window day 21 to day 35 after baseline_date; 'block' holds the save. If baseline_date is empty the check cannot run (assume it is skipped; consider @UVREQUIRED on baseline_date)."
+}

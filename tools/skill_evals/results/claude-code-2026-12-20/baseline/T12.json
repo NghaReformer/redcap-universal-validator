@@ -1,0 +1,5 @@
+{
+ "field": "hospital_no",
+ "annotation": "@UVUNIQUE(scope=\"dag\", action=\"warn\", message=\"This hospital number is already used at this site (DAG).\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Uniqueness scoped to the record's Data Access Group; 'warn' = message only, the save is not blocked. Records with no DAG would be compared only with other unassigned records (assumption)."
+}

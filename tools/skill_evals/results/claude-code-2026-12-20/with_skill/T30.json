@@ -1,0 +1,5 @@
+{
+ "field": "d2",
+ "annotation": "@UVWINDOW={\"from\":\"[d1]\",\"window\":[0,14]}",
+ "notes": "datediff() and all other functions are refused in conditions; date spans are done with @UVWINDOW. This accepts d2 from d1 (day 0) to d1 + 14 days, both ends included, and flags d2 before d1 or later than 14 days after. A blank d1 makes the rule inert; add @UVREQUIRED if d1/d2 must exist. Default is a message only; add \"blockSave\":\"hard\" (or confirm) to hold the save. d1 and d2 must be date-validated Text fields of the same kind (date with date). Lint OK; uv_expect 3/3."
+}

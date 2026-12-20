@@ -1,0 +1,5 @@
+{
+ "field": "reason_text",
+ "annotation": "@UVREQUIRED={\"when\":\"[a]='1' and [b]<>'2'\"}",
+ "notes": "Refused because the condition language does not take && or == or != (module: 'uses \"&&\" - write \"and\" instead'); use and, =, <>. Note a blank b counts as 'not 2' here, so reason_text is required when a=1 and b is blank; if b must be answered first, use \"[a]='1' and [b]<>'2' and [b]<>''\". Default blockSave is off (message only); add \"blockSave\":\"hard\" to hold the save. Lint OK; uv_expect 5/5."
+}

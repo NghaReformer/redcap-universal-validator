@@ -307,7 +307,7 @@
   {
    "id": "T15",
    "area": "@UVWINDOW today",
-   "prompt": "Field specimen_date (Text, date_ymd) must be within the last 7 days, counting today, and never in the future. Write the annotation.",
+   "prompt": "Field specimen_date (Text, date_ymd) may be today or up to 7 days before today (a date exactly 7 days ago is still fine), and never in the future. Write the annotation.",
    "checks": {
     "field": "specimen_date",
     "require": [

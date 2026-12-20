@@ -1,0 +1,5 @@
+{
+ "field": "participant_id",
+ "annotation": "@UVALIDATE={\"algorithm\":\"3736\",\"pattern\":\"TB-[0-9]{5}[0-9A-Z]\",\"blockSave\":\"hard\"}",
+ "notes": "ISO 7064 Mod 37,36 (shorthand 3736) plus a format pattern; the shape (TB-, 5 digits, 1 check character) is tested first, then the check character, and blockSave hard holds the form save for either error. The default strip removes the dash before the check is computed, which matches the example TB-000424 (minted with uv_make_id.php). @UVALIDATE has no 'message' key (the linter refuses it), so the module's own format/check-character message shows. uv_lint: OK. uv_expect 8/8: TB-000424, TB-12345L, tb-000424 valid; TB-000434 and TB-000425 refused: check-character; TB000424, TB-00042, XX-000424 refused: format. A blank value passes (@UVALIDATE never demands a value): add @UVREQUIRED if the ID is mandatory, and consider @UVUNIQUE={\"blockSave\":\"hard\"} where the ID is created. The block is browser-only: API and Data Import Tool writes are not stopped (the post-save audit logs them and the Validation scan finds them)."
+}

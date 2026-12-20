@@ -1,0 +1,5 @@
+{
+ "field": "referral_id",
+ "annotation": "@UVEXISTS(field=\"screening_id\", where=\"[eligible]='1'\", scope=\"project\", action=\"block\", message=\"Referral ID must match the screening ID of an eligible record.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Matches only records whose eligible = 1. Action assumed block since 'must match'; the task did not say. If eligible sits on a different event than screening_id in a longitudinal project, the filter may need an event qualifier."
+}

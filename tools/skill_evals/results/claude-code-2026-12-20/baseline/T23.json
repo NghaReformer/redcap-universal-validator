@@ -1,0 +1,5 @@
+{
+  "field": "rand_arm",
+  "annotation": "@UVWRITEONCE={\"exemptRoles\":[\"Data manager\"]}",
+  "notes": "Locks rand_arm once it has a saved value; only users whose user role name is exactly 'Data manager' may change it. Role matching is assumed to be by role name (case-sensitive); if the module matches by unique_role_name instead, use that value. Unsure of exact key name (assumed exemptRoles). Consider also requiring a reason (@UVJUSTIFY) when the Data manager changes it, so the change is documented."
+}

@@ -3,6 +3,10 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**An agent skill for coding agents.** `skills/redcap-validation-architect` is an [Agent Skills](https://agentskills.io) folder for Claude Code, Codex, Gemini CLI and Antigravity. With it, an agent writes `@UV` annotations, lints them with the module's own parser and tests them against values offline, with the rule engine bundled in the skill. It can also tag the Field Annotation column of a data dictionary without changing anything else. The skill is not in the module zip, and the module's code does not change. CI rebuilds the skill from the guide and the engine and fails when the two differ (`tools/build_skill.py --check`, `tests/skill_php.php`). Evaluation tasks and results are in `tools/skill_evals`.
+
 ## 2.6.2 — 2026-12-12
 
 **On REDCap 15.6 and later the module barred everyone but administrators from every form.** Reported on a production project (REDCap 17.0.6, module 2.6.0): people in a Data Access Group got "Could not check whether this value is already recorded just now" on every `@UVUNIQUE` field, an administrator did not. The group had nothing to do with it. REDCap 15.6 changed how it writes a person's level for a form: 128 no access, 129 read only, 130 view and edit, with 8 (edit survey responses) and 16 (delete) added to 130, where it had been 0, 2, 1 and 3. Since 2.3.0-rc.3 (SEC-1) the module let only 1, 2 and 3 through, so 129 and 130 read as no access. Before that it let anything but 0 through, so on REDCap 15.6 and later 128, no access, read as access. Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together.

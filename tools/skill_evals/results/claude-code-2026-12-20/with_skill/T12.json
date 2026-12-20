@@ -1,0 +1,5 @@
+{
+  "field": "hospital_no",
+  "annotation": "@UVUNIQUE={\"scope\":\"dag\",\"message\":\"This hospital number is already recorded at your site.\"}",
+  "notes": "Unique within each Data Access Group (scope dag); the same number may repeat across sites. blockSave is left at its default (off), so a duplicate shows the message and the save goes through (message only, as asked). Values are trimmed and letter case is ignored (add \"caseSensitive\":true if case distinguishes numbers). Records in no DAG form one group of their own. Two saves at the same moment can both pass the live check; the post-save audit logs the collision (type unique, reason duplicate-value). uv_lint: OK. Field name not checked against a dictionary (none supplied)."
+}

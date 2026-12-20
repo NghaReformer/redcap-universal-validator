@@ -1,0 +1,5 @@
+{
+  "field": "weight",
+  "annotation": "@UVASSERT={\"assert\":\"[weight] = '' or [baseline_arm_1][weight] = '' or [weight] >= [baseline_arm_1][weight]\",\"blockSave\":\"hard\"}",
+  "notes": "Uses REDCap's cross-event smart reference [baseline_arm_1][weight] (event references are ON). Blank current or blank baseline weight is allowed so the rule does not misfire before baseline is entered. At baseline itself the rule compares the field with itself and always passes. A hard block may be too strict - real weight loss is common in TB; consider blockSave 'soft' (warning) or allowing a reason via @UVJUSTIFY. In a repeating event/instrument add [current-instance]/instance references as needed. If the module's key for the expression differs from 'assert', adjust."
+}

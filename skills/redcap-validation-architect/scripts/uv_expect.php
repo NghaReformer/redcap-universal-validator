@@ -15,6 +15,7 @@
  *   @UVRANGE    <number> [with ...]     ok | soft-low | soft-high | hard-low | hard-high | not-a-number | blank
  *               growth rules give "ok, z 0.12" and read their inputs from "with" (dates Y-M-D)
  *   @UVDELTA    <value> from <earlier>  ok | up | down | blank | not-a-number | earlier-not-a-number
+ *               (either side may be '' for a blank: '' from 60 => blank)
  *   @UVASSERT   with <values>           holds | violated
  *   @UVREQUIRED <value> [with ...]      ok | missing
  *   @UVWINDOW   <date> [with <from-field>=<date>]   ok | window-early | window-late | future | past | inert | unknown
