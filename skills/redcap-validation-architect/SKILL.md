@@ -32,7 +32,9 @@ engine's code.
 3. **IDs are proved with samples.** Before writing a check-character rule or an ID pattern, run the ID interview
    in `references/clarifying-questions.md`. Get 5 to 10 valid IDs from the team's ID generator or unused labels (never
    IDs of enrolled participants) and run `scripts/uv_id_detect.php` on them. Use the algorithm, `source`, `strip` and
-   pattern that accept every sample, and nothing else. Without samples, write no check-character rule. A pattern
+   pattern that accept every sample, and nothing else. Without samples, write no check-character rule, except for a
+   sibling format from the same generator whose algorithm the team named and you proved on another format: then
+   use `"blockSave":"confirm"` and list it as unproven. A pattern
    comes only from a format the person stated, never from a placeholder or `@CHARLIMIT`.
 4. **Data dictionary edits: Field Annotation of existing fields only.** Never add, remove, rename or reorder
    fields, rows or columns, and never change any other cell. If a rule truly needs a new field (a reason field for
@@ -56,6 +58,8 @@ engine's code.
    A field the dictionary already marks Required (`required_field` = `y`) counts as asked: give it
    `@UVREQUIRED={"blockSave":"hard"}`, since REDCap's own flag only warns. Never pair that flag with a `confirm` rule.
    Skip read-only fields (`@READONLY`, `@CALCTEXT`, `@CALCDATE`, calc): nobody can fill them on the form.
+   A limit, window or delay you chose yourself is a placeholder: it is always `confirm`, even when the team says
+   definite errors block. Only a limit the team gave, or a value that is impossible, may be `hard`.
 9. **Saved data before a new block.** Before a rule that can hold a save goes on a project that already has records,
    tell the person to run the module's Validation scan for it first. A saved record that breaks the rule is held the
    next time someone saves its form (`hard`), or the person is asked each time (`confirm`). `uv_lint_dictionary

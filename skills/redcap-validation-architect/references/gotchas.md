@@ -115,6 +115,14 @@ says; `uv_lint.php` shows it for your tag.
   held, and the post-save audit may not log them either (it did not run for a Data Import Tool import on REDCap
   17.0.6; see `references/module/scan-and-audit.md`). A Validation scan finds them. When the team uses these
   routes, say so in the hand-over and recommend a scan after each sync or import.
+- **`@UVUNIQUE` never compares a record with itself.** Two fields of one record holding the same number pass it,
+  even with `also`. Within one record use `@UVASSERT` (`[id_2]<>[id_1]` with `"when":"[id_2]<>''"`).
+- **A time compared without its date fails across midnight.** "Result time after test time" with no result date
+  refuses a run started at 23:30 and read at 00:36. Compare times only under `"when":"[res_date]=[test_date]"`, or,
+  with no second date, make it `confirm`.
+- **Anchor a date on the event just before it**, not on the first date of the study. Sample 2 is counted from sample 1,
+  receipt from collection, result from receipt. A window counted from consent refuses a late second sample that the
+  protocol allows.
 - **IDs are upper-cased before they are matched**, so a pattern cannot refuse lower-case letters.
 - **Same-kind tags on one field must have conditions that can never both be true.** Two `@UVASSERT`s with
   `"when":"[a]='1'"` and `"when":"[b]='1'"` are a conflict when both hold: the field shows a validation conflict,
