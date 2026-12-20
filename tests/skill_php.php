@@ -54,7 +54,8 @@ $check('SKILL.md is under 24,000 bytes (Antigravity preloads at most that)', str
 preg_match('/^description: (.*)$/m', $md, $dm);
 $desc = $dm[1] ?? '';
 $check('description is in the third person ("Designs ..."), never "I" or "you"', preg_match('/^[A-Z][a-z]+s\b/', $desc) === 1 && !preg_match('/\b(I|you|You)\b/', $desc));
-$check('description says when to use the skill', stripos($desc, 'Use when') !== false);
+$check('description is a plain YAML scalar (no ": " or " #", which break the frontmatter)', strpos($desc, ': ') === false && strpos($desc, ' #') === false);
+$check('description says when to use the skill', preg_match('/\bUse (it )?(when|whenever)\b/', $desc) === 1);
 $check('name is lowercase, digits and single hyphens, at most 64 characters', preg_match('/^name: ([a-z0-9]+(-[a-z0-9]+)*)$/m', $md, $nm) === 1 && strlen($nm[1]) <= 64);
 $body = preg_replace('/^---\n.*?\n---\n/s', '', $md);
 $check('SKILL.md body is under 500 lines (got ' . substr_count($body, "\n") . ')', substr_count($body, "\n") < 500);
@@ -93,6 +94,8 @@ $code = $run("$php " . $s('scripts/uv_expect.php') . " '@UVALIDATE=verhoeff' '12
 $check('uv_expect: Verhoeff verdicts', $code === 0);
 $code = $run("$php " . $s('scripts/uv_expect.php') . " '@UVDELTA={\"vs\":\"[w0]\",\"maxPct\":10}' \"'' from 60 => blank\" \"70 from '' => blank\" '70 from 60 => up' '62 from 60 => ok'", $out);
 $check('uv_expect: a blank side of @UVDELTA is blank, as in the module', $code === 0);
+$code = $run("$php " . $s('scripts/uv_expect.php') . " --today 2026-12-20 '@UVWINDOW={\"from\":\"[a]\",\"window\":[0,14]}' \"'' with a=2026-01-01 => blank\"", $out);
+$check('uv_expect: after a miss it names the result words of the tag', $code === 1 && strpos(implode("\n", $out), 'this tag answers: ok | window-early') !== false);
 $code = $run("$php " . $s('scripts/uv_make_id.php') . ' 3736 ST1-00359', $out);
 $check('uv_make_id mints ST1-003590', $code === 0 && strpos($out[0] ?? '', 'ST1-003590') === 0);
 $rows = array_map('str_getcsv', file("$skill/examples/growth_zscores_after.csv", FILE_IGNORE_NEW_LINES));

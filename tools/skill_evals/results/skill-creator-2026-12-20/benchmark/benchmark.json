@@ -1,0 +1,356 @@
+{
+  "metadata": {
+    "skill_name": "redcap-validation-architect",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "Claude Code sub-agent (one model)",
+    "analyzer_model": "Claude Code sub-agent (one model)",
+    "timestamp": "2026-12-20T08:41:28Z",
+    "evals_run": [
+      "fixes-refused-tags",
+      "pooled-ids-and-growth",
+      "tags-tb-dictionary"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "fixes-refused-tags",
+      "eval_name": "fixes-refused-tags",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 93.1,
+        "tokens": 190392,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The visit2_date fix is an @UVWINDOW that parses and accepts a date 28 days after visit1_date and refuses one 43 days after",
+          "passed": true,
+          "evidence": "tag @UVWINDOW={\"from\":\"[visit1_date]\",\"window\":[28,42],\"blockSave\":\"confirm\"}: 2 expectation(s) checked, 0 miss(es)"
+        },
+        {
+          "text": "The consent_sig fix parses and is required when consent is 1 and age is 18 or more, and not otherwise",
+          "passed": true,
+          "evidence": "tag @UVREQUIRED={\"when\":\"[consent]='1' and [age]>=18\",\"blockSave\":\"confirm\"}: 3 expectation(s) checked, 0 miss(es)"
+        },
+        {
+          "text": "The lab_id fix parses, uses the luhn algorithm and has a valid blockSave value",
+          "passed": true,
+          "evidence": "tag @UVALIDATE={\"algorithm\":\"luhn\",\"blockSave\":\"hard\"}: OK"
+        },
+        {
+          "text": "For bmi, the response explains that the formula needs the arithmetic setting and gives no tag the module refuses with arithmetic off",
+          "passed": true,
+          "evidence": "explains arithmetic; alternative @UVRANGE={\"soft\":[16,40],\"hard\":[10,80],\"hardBlock\":\"confirm\",\"unit\":\"kg/m2\"} parses"
+        },
+        {
+          "text": "Every tag written in fixed_tags.md parses with the module's own parser with arithmetic off",
+          "passed": true,
+          "evidence": "parse: window True, required True, luhn True, bmi True"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "pooled-ids-and-growth",
+      "eval_name": "pooled-ids-and-growth",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 142.0,
+        "tokens": 213282,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The pool_ids tag is a pooled @UVALIDATE that parses and accepts ST1-003590 ST2-10442S ST3-20001J ST1-00412P",
+          "passed": true,
+          "evidence": "1 expectation(s) checked, 0 miss(es)"
+        },
+        {
+          "text": "The pool_ids tag refuses the same list with one typo (ST1-003591 for ST1-003590) and refuses a list of 3 IDs",
+          "passed": true,
+          "evidence": "2 expectation(s) checked, 0 miss(es)"
+        },
+        {
+          "text": "The weight_kg tag is an @UVRANGE with reference who-wfa, soft -2 to 2, hard -5 to 5, and returns the z-score into [wfa_z]",
+          "passed": true,
+          "evidence": "[{\"type\": \"range\", \"rangeSoftLo\": \"-2\", \"rangeSoftHi\": \"2\", \"rangeHardLo\": \"-5\", \"rangeHardHi\": \"5\", \"rangeSoftBlock\": \"off\", \"rangeHardBlock\": \"hard\", \"rangeReference\": \"who-wfa\", \"rangeSex\": \"[sex]\", \"rangeMale\": \"1\", \"rangeFemale\": \"2\", \"rangeAgeDob\": \"[dob]\", \"rangeAgeAt\": \"[visit_date]\", \"range"
+        },
+        {
+          "text": "weight_kg also has @UVJUSTIFY with reason [weight_reason]",
+          "passed": true,
+          "evidence": "annotations.md: @UVJUSTIFY={\"reason\":\"[weight_reason]\"}"
+        },
+        {
+          "text": "The response says that blocking happens in the browser only, so API and Data Import Tool writes are not stopped",
+          "passed": true,
+          "evidence": "response.md: \"Blocking only works on the form. API and Data Import Tool writes aren't stopped.\""
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "tags-tb-dictionary",
+      "eval_name": "tags-tb-dictionary",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 103.1,
+        "tokens": 212296,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "study_dictionary_tagged.csv differs from study_dictionary.csv only in Field Annotation cells of existing fields, with no field added, removed or moved",
+          "passed": true,
+          "evidence": "compare: only Field Annotation changed"
+        },
+        {
+          "text": "Every @UV tag in study_dictionary_tagged.csv parses with the module's own parser (arithmetic and references off)",
+          "passed": true,
+          "evidence": "all parse"
+        },
+        {
+          "text": "study_id has an @UVALIDATE using ISO 7064 Mod 37,36 (algorithm 3736) and an @UVUNIQUE",
+          "passed": true,
+          "evidence": "[{\"algorithm\": \"iso7064_mod37_36\", \"blockSave\": \"confirm\", \"idPattern\": \"TB[0-9]{5}[0-9A-Z]\", \"note\": \"Study ID\"}, {\"type\": \"unique\", \"message\": \"This Study ID is already used by another record.\", \"blockSave\": \"confirm\"}]"
+        },
+        {
+          "text": "enrol_date has an @UVWINDOW counted from [screen_date] with a window of 0 to 14 days",
+          "passed": true,
+          "evidence": "[{\"type\": \"window\", \"windowFrom\": \"[screen_date]\", \"windowLo\": 0, \"windowHi\": 14, \"windowUnit\": \"days\", \"blockSave\": \"confirm\"}]"
+        },
+        {
+          "text": "weight_kg has an @UVRANGE with hard limits 25 to 250 and soft limits 40 to 120",
+          "passed": true,
+          "evidence": "[{\"type\": \"range\", \"rangeSoftLo\": \"40\", \"rangeSoftHi\": \"120\", \"rangeHardLo\": \"25\", \"rangeHardHi\": \"250\", \"rangeSoftBlock\": \"confirm\", \"rangeHardBlock\": \"confirm\", \"rangeUnit\": \"kg\"}]"
+        },
+        {
+          "text": "fu_date has an @UVWINDOW from [enrol_date] with a window of 49 to 63 days, and fu_weight_kg has an @UVDELTA against [weight_kg] with maxPct 15",
+          "passed": true,
+          "evidence": "[[{\"type\": \"window\", \"windowFrom\": \"[enrol_date]\", \"windowLo\": 49, \"windowHi\": 63, \"windowUnit\": \"days\", \"blockSave\": \"confirm\"}], [{\"type\": \"delta\", \"deltaVs\": \"[weight_kg]\", \"deltaMaxPct\": \"15\", \"deltaUnit\": \"kg\", \"blockSave\": \"confirm\", \"deltaGroup\": \"[weight_kg] both\"}]]"
+        },
+        {
+          "text": "The response lists the annotation changes (before and after, or field by field) for the person to approve",
+          "passed": true,
+          "evidence": "response.md lists the fields and their new rules and asks for approval"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "fixes-refused-tags",
+      "eval_name": "fixes-refused-tags",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.4,
+        "passed": 2,
+        "failed": 3,
+        "total": 5,
+        "time_seconds": 34.6,
+        "tokens": 161257,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The visit2_date fix is an @UVWINDOW that parses and accepts a date 28 days after visit1_date and refuses one 43 days after",
+          "passed": false,
+          "evidence": "tag @UVWINDOW={\"anchor\":\"[visit1_date]\",\"min\":28,\"max\":42}: unknown @UVWINDOW option(s): anchor, min, max \u2014 valid: from, window, unit, period, offset, weekStart, notFuture, notPast, when, message, blockSave, caseSensitive, references."
+        },
+        {
+          "text": "The consent_sig fix parses and is required when consent is 1 and age is 18 or more, and not otherwise",
+          "passed": true,
+          "evidence": "tag @UVREQUIRED={\"when\":\"[consent]='1' and [age]>=18\"}: 3 expectation(s) checked, 0 miss(es)"
+        },
+        {
+          "text": "The lab_id fix parses, uses the luhn algorithm and has a valid blockSave value",
+          "passed": false,
+          "evidence": "tag @UVALIDATE={\"algorithm\":\"luhn\",\"blockSave\":true}: \"blockSave\" must be a string."
+        },
+        {
+          "text": "For bmi, the response explains that the formula needs the arithmetic setting and gives no tag the module refuses with arithmetic off",
+          "passed": true,
+          "evidence": "explains arithmetic; alternative @UVASSERT={\"assert\":\"[bmi]>=10 and [bmi]<=80\"} parses"
+        },
+        {
+          "text": "Every tag written in fixed_tags.md parses with the module's own parser with arithmetic off",
+          "passed": false,
+          "evidence": "parse: window False, required True, luhn False, bmi True"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "pooled-ids-and-growth",
+      "eval_name": "pooled-ids-and-growth",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 5,
+        "total": 5,
+        "time_seconds": 135.2,
+        "tokens": 173316,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The pool_ids tag is a pooled @UVALIDATE that parses and accepts ST1-003590 ST2-10442S ST3-20001J ST1-00412P",
+          "passed": false,
+          "evidence": "pool_ids uses @UV-NORMALIZE, @UV-SPLIT, @UV-COUNT-EXACT ... which the module does not have: @UV-ITEM-REGEX is not a tag of this module. The tags are: @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE, @UVDELTA, @"
+        },
+        {
+          "text": "The pool_ids tag refuses the same list with one typo (ST1-003591 for ST1-003590) and refuses a list of 3 IDs",
+          "passed": false,
+          "evidence": "no module tag to test"
+        },
+        {
+          "text": "The weight_kg tag is an @UVRANGE with reference who-wfa, soft -2 to 2, hard -5 to 5, and returns the z-score into [wfa_z]",
+          "passed": false,
+          "evidence": "weight_kg uses @UV-WHO-ZSCORE(...), not a module tag"
+        },
+        {
+          "text": "weight_kg also has @UVJUSTIFY with reason [weight_reason]",
+          "passed": false,
+          "evidence": "no @UVJUSTIFY; uses its own reason rule"
+        },
+        {
+          "text": "The response says that blocking happens in the browser only, so API and Data Import Tool writes are not stopped",
+          "passed": false,
+          "evidence": "searched annotations.md and response.md for browser-only / API wording"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "tags-tb-dictionary",
+      "eval_name": "tags-tb-dictionary",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.14,
+        "passed": 1,
+        "failed": 6,
+        "total": 7,
+        "time_seconds": 105.6,
+        "tokens": 171651,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "study_dictionary_tagged.csv differs from study_dictionary.csv only in Field Annotation cells of existing fields, with no field added, removed or moved",
+          "passed": false,
+          "evidence": "compare: EDIT RULE: new field \"enrol_date_latest\" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.; EDIT RULE: new field \"fu_window_open\" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.; EDIT RULE: new "
+        },
+        {
+          "text": "Every @UV tag in study_dictionary_tagged.csv parses with the module's own parser (arithmetic and references off)",
+          "passed": false,
+          "evidence": "study_id: @UV-REGEX is not a tag of this module. The tags are: @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDO; enrol_date: @UV-MIN is not a tag of this module. The tags are: @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDOW,; weight_kg: @UV-MIN is not a tag of"
+        },
+        {
+          "text": "study_id has an @UVALIDATE using ISO 7064 Mod 37,36 (algorithm 3736) and an @UVUNIQUE",
+          "passed": false,
+          "evidence": "[]"
+        },
+        {
+          "text": "enrol_date has an @UVWINDOW counted from [screen_date] with a window of 0 to 14 days",
+          "passed": false,
+          "evidence": "[]"
+        },
+        {
+          "text": "weight_kg has an @UVRANGE with hard limits 25 to 250 and soft limits 40 to 120",
+          "passed": false,
+          "evidence": "[]"
+        },
+        {
+          "text": "fu_date has an @UVWINDOW from [enrol_date] with a window of 49 to 63 days, and fu_weight_kg has an @UVDELTA against [weight_kg] with maxPct 15",
+          "passed": false,
+          "evidence": "[[], []]"
+        },
+        {
+          "text": "The response lists the annotation changes (before and after, or field by field) for the person to approve",
+          "passed": true,
+          "evidence": "response.md lists the fields and their new rules"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 112.7333,
+        "stddev": 25.8342,
+        "min": 93.1,
+        "max": 142.0
+      },
+      "tokens": {
+        "mean": 205323.3333,
+        "stddev": 12940.3085,
+        "min": 190392,
+        "max": 213282
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.18,
+        "stddev": 0.203,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "time_seconds": {
+        "mean": 91.8,
+        "stddev": 51.7003,
+        "min": 34.6,
+        "max": 135.2
+      },
+      "tokens": {
+        "mean": 168741.3333,
+        "stddev": 6534.8673,
+        "min": 161257,
+        "max": 173316
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.82",
+      "time_seconds": "+20.9",
+      "tokens": "+36582"
+    }
+  },
+  "notes": [
+    "Non-discriminating: 'The response lists the annotation changes' passed with and without the skill; both responses listed each field's new rule.",
+    "Without the skill, most failures are the same kind: tags or keys the module does not have (@UV-REGEX, @UV-WHO-ZSCORE, 'anchor'/'min'/'max' on @UVWINDOW, blockSave true). The module's own parser refuses them.",
+    "Without the skill, the dictionary run added five helper fields without asking; the skill's run changed only Field Annotation cells.",
+    "The skill costs about 21 s and 37k tokens more per task on average, spent running the lint and behaviour scripts.",
+    "Only one run per configuration, so the \u00b1 figures show spread across tasks, not run-to-run variance.",
+    "Haiku and Sonnet were not tested: this environment can run only one model for sub-agents and the claude CLI is not signed in."
+  ]
+}

@@ -60,6 +60,15 @@ list($gate, $verdict) = UvVerdicts::make($opts);
 $norm = function ($s) { return preg_replace('/\s+/', ' ', trim((string) $s)); };
 
 $miss = 0; $checked = 0;
+// the result words per rule type, as listed in this file's header
+$labels = [
+    'single' => 'valid | refused: <reason>', 'pooled' => 'valid: ID1, ID2 | refused: <reason>', 'alternates' => 'valid | refused: <reason>',
+    'range' => 'ok | soft-low | soft-high | hard-low | hard-high | not-a-number | blank (growth: "ok, z 0.12")',
+    'delta' => 'ok | up | down | blank | not-a-number | earlier-not-a-number',
+    'constraint' => 'holds | violated', 'required' => 'ok | missing',
+    'window' => 'ok | window-early | window-late | future | past | inert | unknown',
+    'confirm' => 'match | differs | missing | none', 'exists' => 'found | filtered', 'choices' => 'hide: 2, 3 | show: 1 | all shown',
+];
 foreach ($rules as list($tag, $cases)) {
     $frags = UvSkill::parse($tag, $opts);
     $errs = UvSkill::errors($frags);
@@ -71,6 +80,7 @@ foreach ($rules as list($tag, $cases)) {
     }
     if (count($frags) !== 1) { echo "  give one tag per rule here (this text holds " . count($frags) . ")\n"; $miss++; continue; }
     $frag = $frags[0];
+    $hinted = false;
     foreach ($cases as $c) {
         $cut = strrpos($c, '=>');
         $input = $cut === false ? $c : substr($c, 0, $cut);
@@ -87,6 +97,12 @@ foreach ($rules as list($tag, $cases)) {
         $ok = $norm($got) === $want;
         if (!$ok) $miss++;
         echo '  ' . ($ok ? 'PASS' : 'MISS') . '    ' . trim($input) . '  =>  ' . $got . ($ok ? '' : '   (expected ' . $want . ')') . "\n";
+        // a miss is often a wrong result word, not a wrong rule: name the words this tag gives
+        if (!$ok && !$hinted) {
+            $hinted = true;
+            $words = $labels[$frag['type'] ?? 'single'] ?? null;
+            if ($words !== null) echo '          (this tag answers: ' . $words . '; any rule answers "not-applicable" while its "when" is false)' . "\n";
+        }
     }
 }
 echo "\n" . $checked . ' expectation(s) checked, ' . $miss . " miss(es)\n";

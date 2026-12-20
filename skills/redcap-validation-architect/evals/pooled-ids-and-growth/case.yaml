@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pooled-ids-and-growth
+expected_outcome: |
+  annotations.md holds a pooled @UVALIDATE for pool_ids that accepts the four example IDs and refuses a typo or a
+  wrong count, and a WHO weight-for-age @UVRANGE on weight_kg with soft -2..2 and hard -5..5 limits, the z-score
+  returned into wfa_z, and @UVJUSTIFY with weight_reason.

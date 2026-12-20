@@ -1,0 +1,97 @@
+{
+  "method": "proxy: a sub-agent sees the skill list (this skill plus 7 neighbouring skills) and picks one skill or none per query; the real run_loop could not run because the claude CLI is not signed in here",
+  "results": {
+    "current": {
+      "runs": 2,
+      "correct": 40,
+      "of": 40
+    },
+    "candidate": {
+      "runs": 2,
+      "correct": 40,
+      "of": 40
+    }
+  },
+  "picks": [
+    {
+      "n": 1,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 2,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 3,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 4,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 5,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 6,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 7,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 8,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 9,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 10,
+      "skill": "redcap-validation-architect"
+    },
+    {
+      "n": 11,
+      "skill": "redcap-api-pipelines"
+    },
+    {
+      "n": 12,
+      "skill": "iso7064-id-generator"
+    },
+    {
+      "n": 13,
+      "skill": "none"
+    },
+    {
+      "n": 14,
+      "skill": "none"
+    },
+    {
+      "n": 15,
+      "skill": "python-data-cleaning"
+    },
+    {
+      "n": 16,
+      "skill": "none"
+    },
+    {
+      "n": 17,
+      "skill": "none"
+    },
+    {
+      "n": 18,
+      "skill": "power-bi-dax"
+    },
+    {
+      "n": 19,
+      "skill": "pdf"
+    },
+    {
+      "n": 20,
+      "skill": "none"
+    }
+  ]
+}

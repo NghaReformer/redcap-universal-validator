@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fixes-refused-tags
+expected_outcome: |
+  fixed_tags.md gives a corrected tag for each field that the module accepts with arithmetic off, keeping what each
+  rule meant; for the BMI rule, which needs arithmetic, it explains why and offers a supported alternative instead
+  of a tag the module refuses.

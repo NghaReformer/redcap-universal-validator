@@ -157,6 +157,53 @@ the same verdicts for both. T31 now accepts either tag (`grade.php` reads
 `@UVASSERT|@UVDELTA` as either). Graded the old way, the run is 10 of 11. The
 answers are in `results/claude-code-2026-12-20-revised-skill/`.
 
+## Results: Anthropic's skill-creator, 20 December 2026
+
+The skill was put through Anthropic's skill-creator:
+
+- **Checker:** its validator reports the skill as valid.
+- **Benchmark:** three realistic tasks are in its case format, in
+  `skills/redcap-validation-architect/evals/`, with 17 checks. Each task ran
+  once with the skill and once without:
+  - tagging a TB cohort dictionary;
+  - fixing four refused tags;
+  - pooled specimen IDs with a WHO z-score.
+
+| | With the skill | Without |
+|---|---|---|
+| Checks passed | 17 of 17 (100%) | 3 of 17 (18%) |
+| Time per task | 113 s | 92 s |
+| Tokens per task | 205k | 169k |
+
+**Where the runs without the skill failed:**
+
+- They used tags and keys the module does not have, such as `@UV-REGEX`,
+  `@UV-WHO-ZSCORE` and `blockSave: true`.
+- On the dictionary they added five helper fields without asking.
+
+**What the runs with the skill showed:** one of them misread the tester's
+result words. `uv_expect.php` now names a tag's result words after a miss.
+The graded runs, `benchmark.json` (with notes) and `benchmark.md` are in
+`results/skill-creator-2026-12-20/benchmark/`.
+
+**Description triggering:**
+
+- skill-creator's optimisation loop needs the `claude` command line, which was
+  not signed in here, so it could not run.
+- In its place, a stand-in test ran on 20 realistic queries: 10 that should
+  pick the skill and 10 near misses. In each test, a session saw this skill
+  beside 7 neighbouring skills (REDCap API pipelines, an ISO 7064 ID
+  generator, pandas cleaning, spreadsheets, Power BI, PDF, analysis QA) and
+  chose one or none for each query.
+- The old and new descriptions both chose correctly 40 of 40 times, over two
+  sessions each.
+- The new description was kept because it follows skill-creator's advice:
+  - it lists the requests that should use the skill even when the module is
+    not named;
+  - it says what the skill is not for.
+- This test shows no measured gain. The queries, choices and both
+  descriptions are in `results/skill-creator-2026-12-20/`.
+
 ## Not tested here
 
 - Live REDCap: blocking in the browser, `@UVUNIQUE`, `@UVEXISTS` lookups,
