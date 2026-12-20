@@ -9624,8 +9624,10 @@ function QRID_confirmMask(el, fieldName, opts){
     }
     return out;
   }
-  /* hints: the fields whose @PLACEHOLDER pipes this one. The person types in
-     them, so only the grey text is taken away, not the box. */
+  /* hints: the fields whose @PLACEHOLDER, or a dropdown whose choices, pipe
+     this one. The person types or chooses in them, so only the grey text or
+     the text of the choice that shows the value is taken away, not the box
+     (CONFIRM-9, CONFIRM-16). */
   var echo = names_(opts.echo), hints = names_(opts.hints);
   /* compiled once, not at each look */
   var names = [fieldName].concat(echo).map(function(f){ return String(f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
@@ -9675,9 +9677,39 @@ function QRID_confirmMask(el, fieldName, opts){
       if(now[i].style.visibility !== "hidden") now[i].style.visibility = "hidden";
     }
     covered = now;
-    for(i = 0; i < hints.length; i++) QRID_attrHold(QRID_findAnchor(hints[i]), "placeholder", "", "mask " + fieldName, hiding);
+    for(i = 0; i < hints.length; i++){
+      var h = QRID_findAnchor(hints[i]);
+      if(h && String(h.tagName || "").toLowerCase() === "select") choices(h);
+      else QRID_attrHold(h, "placeholder", "", "mask " + fieldName, hiding);
+    }
     /* a line that came or went above the box moved it: the dots go along */
     if(overlay && hiding) place();
+  }
+  /* REDCap writes a piped value into a dropdown's choices a moment after the
+     box is left: each choice that holds the hidden value, or a value worked
+     out from it, shows dots instead while it hides. A choice REDCap wrote
+     again in the meantime is left as REDCap wrote it. */
+  var CHOICE_DOTS = "\u2022\u2022\u2022\u2022\u2022\u2022";
+  function choices(sel){
+    var vals = [], i, k, o, t;
+    if(hiding){
+      vals.push(value().trim());
+      for(i = 0; i < echo.length; i++){ var b = QRID_findAnchor(echo[i]); if(b && typeof b.value === "string") vals.push(b.value.trim()); }
+    }
+    var opts = sel.options || [];
+    for(i = 0; i < opts.length; i++){
+      o = opts[i];
+      if(o.__qridDots && !hiding){
+        if(o.text === CHOICE_DOTS) o.text = o.__qridDots;
+        o.__qridDots = null;
+        continue;
+      }
+      if(!hiding || o.value === "" || (o.__qridDots && o.text === CHOICE_DOTS)) continue;
+      t = String(o.text || "");
+      for(k = 0; k < vals.length; k++){
+        if(vals[k] !== "" && t.indexOf(vals[k]) >= 0){ o.__qridDots = t; o.text = CHOICE_DOTS; break; }
+      }
+    }
   }
   function dots(){
     var v = value(), n = 0;

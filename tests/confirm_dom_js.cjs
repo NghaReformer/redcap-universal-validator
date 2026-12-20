@@ -1172,6 +1172,23 @@ function autofill(env, el, value) {
   Object.defineProperty(el, 'value', { get() { return value; }, set(v) { value = String(v); mark = false; }, configurable: true });
   el.fire('input', { isTrusted: true }); el.fire('change', { isTrusted: true }); el.fire('blur', { isTrusted: true }); flush();
 }
+{
+  /* CONFIRM-16: a dropdown whose choice pipes the first entry; REDCap writes the value into it after the box is left */
+  const DOTS = '\u2022\u2022\u2022\u2022\u2022\u2022';
+  const a = text('phone', ''), b = text('phone2', '');
+  const pick = makeEl('select'); pick.name = 'call_on'; pick.id = 'call_on';
+  const opt = (value, t) => ({ value, text: t });
+  pick.options = [opt('', ''), opt('1', '______'), opt('2', 'Another number')];
+  const env = boot([a, b, pick], { rules: [R({ confirmHint: ['call_on'] })] });
+  type(env, a, '677');
+  pick.options[1].text = '677'; env.mutate();
+  check('CONFIRM-16: the choice that shows the hidden first entry shows dots, the others are left', pick.options[1].text === DOTS && pick.options[2].text === 'Another number', pick.options.map((o) => o.text));
+  check('... the box itself stays, to be chosen in', pick.style.visibility !== 'hidden');
+  type(env, a, '6789'); pick.options[1].text = '6789'; env.mutate();
+  check('... a new value REDCap writes is hidden too', pick.options[1].text === DOTS);
+  type(env, b, '6789');
+  check('... and shows again with the match', pick.options[1].text === '6789', pick.options[1].text);
+}
 const NO_PASTE_FIRST = 'This entry was pasted or filled in by the browser, so paste and suggested text are turned off in “phone”: type it.';
 {
   const a = text('phone', ''), b = text('phone2', '');
@@ -1192,6 +1209,14 @@ const NO_PASTE_FIRST = 'This entry was pasted or filled in by the browser, so pa
   type(env, b, '');
   type(env, b, '677');
   check('CONFIRM-1: the second emptied and typed: paste goes into the first', putIn(env, a, '677', 'insertFromPaste'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  putIn(env, b, '677', 'insertFromPaste');
+  typing(env, b, ''); typing(env, b, '6'); typing(env, b, '677');
+  b.fire('change'); b.fire('blur'); flush();
+  check('CONFIRM-1: the second emptied and typed again without leaving the box: paste goes into the first', putIn(env, a, '677', 'insertFromPaste'));
 }
 {
   const a = text('phone', ''), b = text('phone2', '');

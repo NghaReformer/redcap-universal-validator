@@ -7155,7 +7155,7 @@ class UniversalValidator extends AbstractExternalModule
      * (CONFIRM-14). 'value': field => the fields its shown value is worked
      * out from: a calc's equation, a @CALCTEXT or @CALCDATE expression, the
      * text of a @DEFAULT, @SETVALUE or @PREFILL. 'hint': field => the fields
-     * its @PLACEHOLDER pipes. Those expressions only, not the rest of the
+     * its @PLACEHOLDER pipes, or, for a dropdown, its choices. Those expressions only, not the rest of the
      * annotation. In dictionary order.
      *
      * @return array{value: array<string, string[]>, hint: array<string, string[]>}
@@ -7183,6 +7183,11 @@ class UniversalValidator extends AbstractExternalModule
                     if (preg_match_all('/@PLACEHOLDER\s*=\s*(["\'])(.*?)\1/is', $ann, $vm) && ($r = $refs(implode(' ', $vm[2])))) $all[$at]['hint'][(string) $g] = $r;
                 }
                 if ($r = $refs($text)) $all[$at]['value'][(string) $g] = $r;
+                // a dropdown's choices may pipe a field: REDCap writes the value into them (CONFIRM-16)
+                if ((isset($meta['field_type']) ? (string) $meta['field_type'] : '') === 'dropdown' && isset($meta['select_choices_or_calculations'])
+                        && ($r = $refs((string) $meta['select_choices_or_calculations']))) {
+                    $all[$at]['hint'][(string) $g] = array_values(array_unique(array_merge($all[$at]['hint'][(string) $g] ?? [], $r)));
+                }
             }
             if ($pid) $this->confirmReadsCache[$pid] = $all;
         }

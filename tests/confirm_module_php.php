@@ -398,14 +398,15 @@ namespace {
         'eb_hint'   => f('visit_form', "@PLACEHOLDER='As typed: [eb]'"),
         'eb_hint2'  => f('visit_form', '@PLACEHOLDER="Twice: [eb_calc]"'),
         'eb_other'  => f('visit_form', "@PLACEHOLDER='As typed: [phone]'"),
+        'eb_pick'   => f('visit_form', '', '', 'dropdown', '1, Call [eb] | 2, Another number'),
         'eb_away'   => f('enrol_form', "@PLACEHOLDER='[eb]' @DEFAULT='[eb2]'"),
     ];
     $pp = page(mod($OWN, $data(), $FULL), '2', 'visit_form');
     $r = confirmOn($pp, 'eb2');
     check('CONFIRM-9: what REDCap works out from the second entry travels too, chains included (got ' . json_encode($r) . ')',
         $r['confirmEcho'] === ['eb_calc'] && $r['confirmEchoSecond'] === ['eb2_calc', 'eb2_text']);
-    check('CONFIRM-9: ... and the fields whose @PLACEHOLDER pipes the first, or a field worked out from it (got ' . json_encode($r['confirmHint'] ?? null) . ')',
-        ($r['confirmHint'] ?? null) === ['eb_hint', 'eb_hint2']);
+    check('CONFIRM-9, CONFIRM-16: ... and the fields whose @PLACEHOLDER or dropdown choices pipe the first, or a field worked out from it (got ' . json_encode($r['confirmHint'] ?? null) . ')',
+        ($r['confirmHint'] ?? null) === ['eb_hint', 'eb_hint2', 'eb_pick']);
     $reads = new \ReflectionMethod(UniversalValidator::class, 'confirmReads');
     $reads->setAccessible(true);
     $m = mod($OWN, $data(), $FULL);

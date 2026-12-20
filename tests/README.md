@@ -1246,7 +1246,7 @@ the registry entry and the report's sentences.
   line under each field, each hold, each refusal and each line of the alert
   and the "Save anyway?" dialog. Of section L's device checks it covers the
   engine's side only, the dot overlay and which `inputType` values are refused.
-- `confirm_mutations.py` applies 202 mutations to a copy of the code, one at
+- `confirm_mutations.py` applies 205 mutations to a copy of the code, one at
   a time, and fails if the named suite still passes on any of them.
 
 ## `counter_*` — numbering the records that qualify (`@UVCOUNTER`)

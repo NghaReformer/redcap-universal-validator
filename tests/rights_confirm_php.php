@@ -296,21 +296,37 @@ namespace {
 
         // ---- page: the pair is compared and held for everybody who gets the form
         $pg = page(mod($user, $DD, $DATA, $rr), $rec, 't_main', 'form', 351, 1, $g);
+        $live = ($user !== 'admin' && ($rights === null || !empty($o['throw']))) ? 'no rule' : 'confirm hard live';
         $json = json_encode($pg['cfg'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $r = rulesOn($pg['cfg'], 'phone2');
-        check('the pair is judged and holds the save', $tag, 'page', 'confirm hard live',
+        check('the pair is judged and holds the save' . ($live === 'no rule' ? ': no rule at all, as the rights are unknown' : ''), $tag, 'page', $live,
             $r ? $r[0]['type'] . ' ' . ($r[0]['blockSave'] ?? '-') . ' ' . (!empty($r[0]['deferred']) ? 'deferred' : 'live') . (isset($r[0]['configError']) ? ' ' . $r[0]['configError'] : '') : 'no rule');
         $r = rulesOn($pg['cfg'], 'nid2');
-        check('a "when" on the same form: judged and holds the save', $tag, 'page', 'confirm hard live',
+        check('a "when" on the same form: judged and holds the save' . ($live === 'no rule' ? ': no rule at all, as the rights are unknown' : ''), $tag, 'page', $live,
             $r ? $r[0]['type'] . ' ' . ($r[0]['blockSave'] ?? '-') . ' ' . (!empty($r[0]['deferred']) || !empty($r[0]['snapshotFields']) ? 'deferred' : 'live') : 'no rule');
         // a "when" on a form the person may not read: never its value, and the page must say the pair is not judged
         $forms = $rights === null ? null : (isset($rights['forms']) ? $rights['forms'] : (isset($rights[PID]['forms']) ? $rights[PID]['forms'] : []));
-        $may = $user === 'admin' || ($forms !== null && empty($o['throw']) && ScanPageView::formLevelReads($forms['t_secret'] ?? null));
+        // an account past its expiry date reads no other form (REDCap shows it no page at all)
+        $expired = is_array($rights) && !empty($rights['expiration']) && $rights['expiration'] < date('Y-m-d');
+        $may = $user === 'admin' || ($forms !== null && empty($o['throw']) && !$expired && ScanPageView::formLevelReads($forms['t_secret'] ?? null));
         $r = rulesOn($pg['cfg'], 'sec2');
         // The guide ("The when condition language"): a comparison of another form's field with a literal is settled
         // on the server and sent as true or false to everybody, and the rule turns advisory for everybody.
-        check('a "when" on another form: settled on the server, sent as true or false' . ($may ? '' : ' to a person with no rights to that form too'), $tag, 'page',
-            '["const",true] snapshot', $r ? json_encode($r[0]['whenAst'] ?? null) . (!empty($r[0]['snapshotFields']) ? ' snapshot' : '') . (!empty($r[0]['deferred']) ? ' deferred' : '') : 'no rule');
+        // Since 2.7.4 a person whose rights cannot be read, or who was removed, gets no rule of the module; since
+        // 2.8.0 a page tells a person nothing about a form they may not open, not even whether a condition on it holds.
+        $noRights = $user !== 'admin' && ($rights === null || !empty($o['throw']));
+        $whenSaid = function ($r) {
+            return $r ? json_encode($r[0]['whenAst'] ?? null) . (!empty($r[0]['snapshotFields']) ? ' snapshot' : '') . (!empty($r[0]['deferred']) ? ' deferred' : '') : 'no rule';
+        };
+        check('a "when" on another form: ' . ($may ? 'settled on the server, sent as true or false' : 'not judged on the page of a person with no rights to that form'), $tag, 'page',
+            $noRights ? 'no rule' : ($may ? '["const",true] snapshot' : '["const",true] deferred'), $whenSaid($r));
+        if (!$may && !$noRights) {
+            $other = $DATA;
+            foreach ($other as $k => $node) $other[$k][351]['secret_yn'] = '0';
+            $pf = page(mod($user, $DD, $other, $rr), $rec, 't_main', 'form', 351, 1, $g);
+            check('... and the page is the same when that condition is false, so it does not tell the answer', $tag, 'page',
+                $whenSaid($r), $whenSaid(rulesOn($pf['cfg'], 'sec2')));
+        }
         check('no saved entry and no value of the other form is in the page\'s configuration', $tag, 'page', false,
             strpos($json, $V1) !== false || strpos($json, $V2) !== false || strpos($json, $SECRET) !== false || strpos($json, 'S-1') !== false);
 
