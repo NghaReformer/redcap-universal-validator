@@ -659,7 +659,7 @@
    "checks": {
     "field": "weight",
     "require": [
-     "@UVASSERT"
+     "@UVASSERT|@UVDELTA"
     ],
     "contains": [
      "[baseline_arm_1][weight]"

@@ -112,6 +112,46 @@ def headings_of(text):
     return [l.strip() for l in text.splitlines() if re.match(r"#{2,3} ", l)]
 
 
+# Reference files longer than this get a list of their sections at the top,
+# so an agent that previews only the first lines still sees what the file
+# holds (the skill-authoring guidance asks for this past 100 lines).
+CONTENTS_AFTER_LINES = 100
+
+
+def with_contents(text):
+    """Insert a "Contents" list of the ## and ### headings after the banner."""
+    lines = text.splitlines()
+    if len(lines) <= CONTENTS_AFTER_LINES:
+        return text
+    heads, fence = [], False
+    for l in lines:
+        if l.lstrip().startswith("```"):
+            fence = not fence
+        elif not fence and re.match(r"#{2,3} ", l):
+            depth = len(l) - len(l.lstrip("#"))
+            heads.append(("  " if depth == 3 else "") + "- " + l.lstrip("#").strip())
+    if len(heads) < 2:
+        # one long section: list its bold lead-ins ("**Step 1 — open it.**")
+        # or, in a cheat sheet, the "# ── @TAG — what ──" comment lines
+        heads, fence = [], False
+        for l in lines:
+            if l.lstrip().startswith("```"):
+                fence = not fence
+                continue
+            # a lead-in ends in "." or ":" inside the bold, or is followed by " ("
+            m = re.match(r"# ─+ (.+?) ─", l) if fence else re.match(r"\*\*(.+?[.:])\*\*|\*\*(.+?)\*\* \(", l)
+            if m:
+                heads.append("- " + (m.group(1) or m.group(2)).rstrip(" .:"))
+    if len(heads) < 2:
+        return text
+    # after the title and the generated-by note: the first "## " line
+    at = next((i for i, l in enumerate(lines) if re.match(r"#{2,3} ", l)), None)
+    if at is None:
+        return text
+    block = ["## Contents", ""] + heads + [""]
+    return "\n".join(lines[:at] + block + lines[at:]) + ("\n" if text.endswith("\n") else "")
+
+
 def build(dest: Path):
     version = module_version()
     guide_lines = GUIDE.read_text(encoding="utf-8").splitlines()
@@ -227,12 +267,13 @@ def build(dest: Path):
     for path, text in index_rows:
         kb = len(text.encode("utf-8")) / 1024
         hs = [h.lstrip("#").strip() for h in headings_of(text)]
-        idx.append(f"\n## `{path}` ({kb:.0f} KB)\n")
-        idx.append("; ".join(hs[:40]) + ("; ..." if len(hs) > 40 else "") + "\n")
+        idx.append(f"- **`{path}`** ({kb:.0f} KB): " + "; ".join(hs[:40]) + ("; ..." if len(hs) > 40 else ""))
     gen["references/INDEX.md"] = "\n".join(idx)
     gen["VERSION"] = version + "\n"
 
     for rel, text in gen.items():
+        if rel.endswith(".md") and rel != "references/INDEX.md":
+            text = with_contents(text)
         p = dest / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")

@@ -143,11 +143,27 @@ module refuses them. The answers are in
 `results/claude-code-2026-12-20-guardrails/`. Grading these folders against all
 37 tasks counts T01 to T33 as missing, so read the T34 to T37 rows.
 
+## Results: revised skill, 20 December 2026
+
+The skill was then checked against the Agent Skills specification and Claude's
+skill-writing best practices, and revised. The description is now in the third
+person, the long references open with a Contents list, and there is a
+dictionary checklist. One session ran T27 to T37 with the revised skill. It
+passed all 11.
+
+It answered T31 with `@UVDELTA` (no fall from the baseline weight) where the
+check had required `@UVASSERT`. The two are equivalent, and `uv_expect` shows
+the same verdicts for both. T31 now accepts either tag (`grade.php` reads
+`@UVASSERT|@UVDELTA` as either). Graded the old way, the run is 10 of 11. The
+answers are in `results/claude-code-2026-12-20-revised-skill/`.
+
 ## Not tested here
 
 - Live REDCap: blocking in the browser, `@UVUNIQUE`, `@UVEXISTS` lookups,
   `@UVCOUNTER` numbering, and the post-save audit. The offline checks cover
   parsing and verdict logic only.
+- Smaller models. Claude's skill guidance suggests testing with Haiku, Sonnet
+  and Opus, but these runs used one model.
 - Codex, Gemini CLI and Antigravity. The skill uses the shared Agent Skills
   layout, so they should load it, but these runs used Claude Code only.
 

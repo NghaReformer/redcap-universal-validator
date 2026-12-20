@@ -50,6 +50,28 @@ $md = file_get_contents("$skill/SKILL.md");
 $check('SKILL.md names the skill as its folder', preg_match('/^---\nname: redcap-validation-architect\ndescription: .{100,1024}\n---\n/s', $md) === 1);
 $check('SKILL.md frontmatter has only name and description', preg_match('/^---\n(?:name|description): [^\n]*\n(?:name|description): [^\n]*\n---\n/', $md) === 1);
 $check('SKILL.md is under 24,000 bytes (Antigravity preloads at most that)', strlen($md) < 24000);
+// skill-authoring guidance (agentskills.io specification; Claude's skill best practices)
+preg_match('/^description: (.*)$/m', $md, $dm);
+$desc = $dm[1] ?? '';
+$check('description is in the third person ("Designs ..."), never "I" or "you"', preg_match('/^[A-Z][a-z]+s\b/', $desc) === 1 && !preg_match('/\b(I|you|You)\b/', $desc));
+$check('description says when to use the skill', stripos($desc, 'Use when') !== false);
+$check('name is lowercase, digits and single hyphens, at most 64 characters', preg_match('/^name: ([a-z0-9]+(-[a-z0-9]+)*)$/m', $md, $nm) === 1 && strlen($nm[1]) <= 64);
+$body = preg_replace('/^---\n.*?\n---\n/s', '', $md);
+$check('SKILL.md body is under 500 lines (got ' . substr_count($body, "\n") . ')', substr_count($body, "\n") < 500);
+$refs = [];
+$it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$skill/references", \FilesystemIterator::SKIP_DOTS));
+foreach ($it as $f) if (substr($f->getFilename(), -3) === '.md') $refs[] = substr($f->getPathname(), strlen($skill) + 1);
+sort($refs);
+$noToc = array_filter($refs, function ($r) use ($skill) {
+    $t = file_get_contents("$skill/$r");
+    return substr_count($t, "\n") > 100 && $r !== 'references/INDEX.md' && strpos($t, "\n## Contents\n") === false;
+});
+$check('every reference file over 100 lines opens with a Contents list: ' . implode(', ', $noToc), !$noToc);
+$unnamed = array_filter($refs, function ($r) use ($md) {
+    return strpos($md, $r) === false && !(strpos($r, 'references/tags/') === 0 && strpos($md, 'references/tags/<tag>.md') !== false);
+});
+$check('SKILL.md names every reference file directly (one level deep): ' . implode(', ', $unnamed), !$unnamed);
+$check('SKILL.md uses forward slashes in paths', !preg_match('/[a-z_]+\\\\[a-z_]+\.(md|php|csv)/', $md));
 
 // 2. worked examples
 foreach (glob("$skill/examples/*_before.csv") as $before) {

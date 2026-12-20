@@ -8,6 +8,16 @@ Extended browser checks are advisory, except the parts of `@UVWINDOW` that read 
 
 For worked action tags, see the [event/repeat examples](action_tag_validation_examples.md#validation-across-events-and-repeating-instruments). The same examples guide includes [mixed ID formats](action_tag_validation_examples.md#several-formats-on-one-field-alternates) and [dropdown/autocomplete choice filters](action_tag_validation_examples.md#uvchoices--dropdowns-autocomplete-radio-and-checkbox-choices).
 
+## Contents
+
+- Scalar references
+- Named bindings and matching
+- Collections and exact numbers
+- Typed dates and elapsed time
+- Within-record uniqueness
+- Permissions, unresolved results, and operations
+- Deployment acceptance
+
 ## Scalar references
 
 ```text

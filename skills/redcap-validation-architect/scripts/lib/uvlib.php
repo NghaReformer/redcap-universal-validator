@@ -24,6 +24,15 @@ final class UvSkill
 
     public static function boot()
     {
+        // the module needs these two; without them its parser fails half-way with an obscure error
+        $missing = array_values(array_filter(['mbstring', 'ctype'], function ($x) { return !extension_loaded($x); }));
+        if (PHP_VERSION_ID < 70400 || $missing) {
+            fwrite(STDERR, 'The checkers need PHP 7.4 or later with the mbstring and ctype extensions; this is PHP '
+                . PHP_VERSION . ($missing ? ' without ' . implode(' and ', $missing) : '') . ".\n"
+                . "Install them (for example php-mbstring), or check tags by hand against references/guide/refusals.md\n"
+                . "and paste them into a REDCap test project, where the module shows any error under the field.\n");
+            exit(2);
+        }
         $cands = [];
         $env = getenv('UV_MODULE_DIR');
         if (is_string($env) && $env !== '') $cands[] = [rtrim($env, '/\\'), 'UV_MODULE_DIR'];

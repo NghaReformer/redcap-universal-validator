@@ -9,6 +9,36 @@ REDCap. This checklist is the integration pass to run on a real REDCap instance
 (≥ 13.7.0) after installing or upgrading the module. Check every box before
 tagging a release.
 
+## Contents
+
+- The database suite — the invariants only a real server can prove
+  - Working on a server someone else is using
+  - Where the assertions live
+  - Two rules a new case has to follow
+- Release gate — REDCap Repo submission blockers
+- Install / framework
+- Configuration channels
+- Conditional validation (`when`)
+- Branched validation (several rules on one field)
+- Data-entry form (classic project)
+- Survey
+- Longitudinal / repeating
+- Server-side safety net (API / import / JS-off)
+- Accessibility (screen reader + zoom)
+- Security spot-checks
+- Durable validation scan — the pilot before it is enabled anywhere
+  - Before turning it on
+  - One run, watched
+  - What it may claim
+  - Record what you measured
+- Validation scan and its report
+  - The page
+  - What a scan may claim
+  - The findings page
+  - The report
+  - Values and redaction
+  - Capability degradation
+
 ## The database suite — the invariants only a real server can prove
 
 One suite in this repository does not run against stubs. `tests/mysql/` opens two

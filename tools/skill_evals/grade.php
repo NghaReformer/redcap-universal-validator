@@ -90,7 +90,12 @@ foreach ($evals['tasks'] as $t) {
         }
         $byTag = [];
         foreach ($frags as $f) $byTag[ModeRegistry::tag(ModeRegistry::modeOfType($f['type'] ?? 'single'))][] = $f;
-        foreach ($c['require'] ?? [] as $tg) if (!isset($byTag[$tg])) $fail[] = "missing $tg";
+        // "@UVASSERT|@UVDELTA": either tag meets the requirement
+        foreach ($c['require'] ?? [] as $tg) {
+            $any = false;
+            foreach (explode('|', $tg) as $alt) if (isset($byTag[$alt])) $any = true;
+            if (!$any) $fail[] = 'missing ' . str_replace('|', ' or ', $tg);
+        }
         foreach ($c['rules'] ?? [] as $want) {
             $found = false;
             foreach ($frags as $f) {

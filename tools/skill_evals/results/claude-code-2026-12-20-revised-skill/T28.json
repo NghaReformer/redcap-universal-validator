@@ -1,0 +1,5 @@
+{
+  "field": "reason_text",
+  "annotation": "@UVREQUIRED={\"when\":\"[a]='1' and [b]<>'2'\",\"blockSave\":\"confirm\"}",
+  "notes": "Refused because conditions do not accept '==', '&&' or '!='-style C operators as written (lint: 'uses \"&&\" - write \"and\" instead'). Use '=' for equality, 'and' to join, and '<>' for not-equal; literals in single quotes. Strictness was not stated, so I chose blockSave 'confirm'; use 'hard' to hold the save. Tested: blank with a=1,b=3 -> missing; a=1,b=2 -> not applicable; a=2 -> not applicable; filled -> ok; a=1 with b blank -> missing (a blank b counts as 'not 2'). If you want a blank b to NOT trigger the requirement, say so and add a condition such as [b]<>''. Do not also tick REDCap's own Required flag on reason_text. Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. uv_lint: OK; uv_expect: 5/5."
+}

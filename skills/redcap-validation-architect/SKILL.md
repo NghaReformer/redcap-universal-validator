@@ -1,6 +1,6 @@
 ---
 name: redcap-validation-architect
-description: Design, write, check and debug REDCap data validation with the Universal REDCap Validation Toolkit external module and its 13 action tags (@UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE, @UVDELTA, @UVWRITEONCE, @UVJUSTIFY, @UVCOUNTER, @UVCONFIRM). Use it whenever someone mentions any @UV tag, the Universal Validator or Universal Field Validator module, check-character or check-digit IDs (ISO 7064, Luhn, Verhoeff, Damm, GS1) in REDCap, cross-field, conditional, date-window, range, growth z-score, duplicate or lookup validation in REDCap, or adding validation to the Field Annotation column of a REDCap data dictionary. It ships checkers that run the module's own parser, so every tag can be proved before it reaches REDCap.
+description: Designs, writes, checks and debugs REDCap data validation with the Universal REDCap Validation Toolkit external module and its 13 action tags (@UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDOW, @UVEXISTS, @UVRANGE, @UVDELTA, @UVWRITEONCE, @UVJUSTIFY, @UVCOUNTER, @UVCONFIRM). Use when someone mentions any @UV tag, the Universal Validator or Universal Field Validator module, check-character or check-digit IDs (ISO 7064, Luhn, Verhoeff, Damm, GS1) in REDCap, cross-field, conditional, date-window, range, growth z-score, duplicate or lookup validation in REDCap, or adding validation to the Field Annotation column of a REDCap data dictionary. Ships checkers that run the module's own parser, so every tag is proved before it reaches REDCap.
 ---
 
 # REDCap Validation Architect
@@ -13,6 +13,10 @@ message, asks before saving, or holds the save.
 The module is a small language with hundreds of exact rules. **Do not write a tag from memory and hand it over.**
 Every tag goes through `scripts/uv_lint.php`, which runs the module's own parser and returns the module's own error
 text. Your job is to be right, not plausible. The module version this skill was built from is in `VERSION`.
+
+**Requires** PHP 7.4 or later with the `mbstring` and `ctype` extensions (check with `php -m`). No REDCap server and
+no network are needed: the module's rule engine is bundled in `scripts/engine/`. Run the scripts; do not read the
+engine's code.
 
 ## Hard rules
 
@@ -71,6 +75,21 @@ text. Your job is to be right, not plausible. The module version this skill was 
 7. Hand over: the tag, what it does in one sentence, what the person entering data sees, what it cannot stop, and
    the settings it needs. For anything only a live project can show (lookups, roles, surveys, events), give the
    check to run from `references/module/testing.md`.
+
+## Checklist for a data dictionary
+
+Copy this into your reply and tick it off as you go:
+
+```
+Dictionary progress:
+- [ ] 1. Ask: module version on the server, the two project settings, how strict each rule should be
+- [ ] 2. Copy the original CSV; edit only the copy's Field Annotation cells
+- [ ] 3. Lint and test every new tag (uv_lint, uv_expect)
+- [ ] 4. Propose any field a rule needs; add it only on a yes
+- [ ] 5. Run uv_lint_dictionary --compare --module-version; fix and rerun until 0 problems
+- [ ] 6. Show the CHANGES list and the NOW HOLDS A SAVE fields; wait for approval
+- [ ] 7. Hand back the CSV (upload only on express authorisation)
+```
 
 ## The scripts
 
@@ -136,6 +155,7 @@ z-scores, @UVDELTA, @UVASSERT, @UVREQUIRED, @UVWINDOW, @UVCONFIRM, @UVEXISTS `wh
 | Editing a data dictionary | `references/dictionary-editing.md` |
 | Worked end-to-end examples (IDs, visit windows, growth z-scores) | `references/worked-examples.md`, `examples/` |
 | Install, project settings, Configure dialog | `references/module/install-and-settings.md`, `references/guide/configure-dialog.md` |
+| How the module evaluates rules (browser, save audit, lookups) | `references/module/how-it-works.md` |
 | Live testing on REDCap | `references/module/testing.md` |
 | Map of every generated file and its headings | `references/INDEX.md` |
 

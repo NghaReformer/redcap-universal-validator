@@ -152,6 +152,8 @@ final class UvVerdicts
                 if (($spec['notFuture'] || $spec['notPast']) && $today === null) {
                     throw new \InvalidArgumentException('notFuture/notPast need a today: give --today YYYY-MM-DD');
                 }
+                // "now" is taken as noon of --today: a whole day either side, so a date-only test
+                // never lands on the other side of midnight by accident
                 $clock = $today === null ? null : ['today' => $today, 'now' => $today . ' 12:00:00'];
                 $r = TemporalLogic::windowVerdict($spec, $input, 'ymd', $anchor, 'ymd', $clock);
                 return $r['verdict'];
