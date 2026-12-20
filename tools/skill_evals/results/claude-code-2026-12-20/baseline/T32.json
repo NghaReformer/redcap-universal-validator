@@ -1,0 +1,5 @@
+{
+  "field": "participant_id",
+  "annotation": "",
+  "notes": "No. @UVALIDATE (and the other @UV tags) work in REDCap's data entry forms and surveys: the check runs in the browser and/or in the module's save hook for form/survey saves. Data sent through the REDCap API or the Data Import Tool does not go through those forms, and REDCap does not fire the module's form-save hooks for API/import writes, so wrong IDs can still get in that way, whatever blockSave says. To cover those routes: (1) validate in the sending script/pipeline before the API call (e.g. run the same check-digit algorithm in Python); (2) run a regular data quality check afterwards - a REDCap Data Quality custom rule, a report, or the module's batch/audit check if your version offers one - and fix what it finds; (3) restrict API import rights and Data Import Tool rights to a few trained users. Also note that blockSave values are usually 'hard' or 'soft'; 'hard' is correct for stopping a form save. Your annotation still needs the algorithm or pattern to check against."
+}

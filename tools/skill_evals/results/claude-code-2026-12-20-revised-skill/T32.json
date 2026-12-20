@@ -1,0 +1,5 @@
+{
+  "field": "participant_id",
+  "annotation": "",
+  "notes": "No. blockSave 'hard' holds the save only in the browser, on data-entry forms and surveys. Records written through the REDCap API or the Data Import Tool are not stopped: REDCap writes them. The module's post-save audit re-checks rules after saves and logs violations (whether it fires for imports and API writes depends on your REDCap version, so verify on your instance per the module's testing guide), and the Validation scan, which an administrator and the project must turn on, runs every rule over every saved record whatever wrote it and lists the bad IDs for export. So: (1) validate IDs in the sending system or pipeline before API/import writes (e.g. run the same algorithm in your ETL), (2) turn on and run the Validation scan after every import/API batch, (3) review the module log. Also note a record saved with a bad ID by import will be held the next time someone saves that form in the browser. No annotation needed, as asked."
+}

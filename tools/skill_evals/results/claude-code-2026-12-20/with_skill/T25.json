@@ -1,0 +1,5 @@
+{
+ "field": "enrol_no",
+ "annotation": "@UVCOUNTER={\"when\":\"[eligible]='1'\",\"scope\":\"dag\",\"format\":\"S-{seq:4}\"}",
+ "notes": "Writes S-0001, S-0002, ... into enrol_no after the save, only for records whose saved eligible = 1, with a separate count per Data Access Group (records in no DAG form a count of their own). Numbers can have gaps, never repeats; a number once given stays if eligible is later corrected (reported as 'Numbered, but no longer counted'). enrol_no must be a Text field with no validation (format is used); the box is read-only on the form. eligible must be saved on the event that holds enrol_no's form. Changing scope/each/key/with later pauses the counter, so settle these before go-live. Imports/API writes may not run the save hook (Data Import Tool runs none on REDCap 17.0.6), so imported records may not be numbered until a form save. If you want the DAG name in the number, use format \"{dag}-{seq:4}\" instead. Lint OK."
+}

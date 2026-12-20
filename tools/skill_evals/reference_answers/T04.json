@@ -1,0 +1,5 @@
+{
+ "field": "pool_ids",
+ "annotation": "@UVALIDATE={\"type\":\"pooled\",\"algorithm\":\"3736\",\"pattern\":\"[A-Z]{2}[0-9]{5}[0-9A-Z]\",\"idLengths\":[8],\"expectedIds\":3,\"blockSave\":\"hard\"}",
+ "notes": ""
+}

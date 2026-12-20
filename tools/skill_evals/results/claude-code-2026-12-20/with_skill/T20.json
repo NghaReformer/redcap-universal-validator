@@ -1,0 +1,5 @@
+{
+  "field": "hb2",
+  "annotation": "@UVRANGE={\"soft\":[12,15.5],\"softBlock\":\"off\",\"hard\":[3,25],\"unit\":\"g/dL\",\"when\":\"[sex]='2'\"} @UVRANGE={\"soft\":[13.5,17.5],\"softBlock\":\"off\",\"hard\":[3,25],\"unit\":\"g/dL\",\"when\":\"[sex]='1'\"} @UVRANGE={\"hard\":[3,25],\"unit\":\"g/dL\"}",
+  "notes": "Three branches of one rule: women (sex=2) usual 12-15.5, men (sex=1) usual 13.5-17.5, both plausible 3-25 g/dL. The third tag has no when and is the 'otherwise' branch: while sex is blank (or another code) the plausible 3-25 range still holds, instead of nothing being checked. Outside the usual range is a note only (softBlock off, matching T19's 'note, may save'); remove softBlock to get the default 'save anyway?' question. Outside 3-25 or not a number holds the browser save (hardBlock default hard; browser-only). If sex is on another form, the branch choice is read when the page opens and the rule is advisory there (audit still checks). uv_lint: OK (3 rules); uv_expect: 8/8."
+}

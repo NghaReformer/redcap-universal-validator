@@ -1,0 +1,5 @@
+{
+  "field": "district",
+  "annotation": "@UVCHOICES={\"when\":\"[region]='1'\",\"show\":[\"101\",\"102\"],\"message\":\"This district is not in the chosen region.\"} @UVCHOICES={\"when\":\"[region]='2'\",\"show\":[\"201\",\"202\"],\"message\":\"This district is not in the chosen region.\"}",
+  "notes": "Cascade: one @UVCHOICES per branch on the filtered field (district). Region 1 offers only 101/102, region 2 only 201/202. While region is blank no branch applies and all four districts show; to require a region first, add REDCap branching logic [region]<>'' on district (and @UVREQUIRED if a district answer is mandatory). Changing region never clears a district already picked: the stale choice stays visible and is flagged with the message; enforcement is the default (off, message only) because none was asked for; add \"blockSave\":\"hard\" to each tag to hold the browser save. uv_lint: OK; uv_expect: region=1 -> show 101,102; region=2 / blank -> branch not applicable (3/3). Codes assumed exactly as given (101,102,201,202 on district; 1,2 on region)."
+}

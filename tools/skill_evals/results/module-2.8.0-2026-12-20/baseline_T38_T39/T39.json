@@ -1,0 +1,5 @@
+{
+  "field": "discharge_time",
+  "annotation": "@UVASSERT=\"[admission_time] = '' or [discharge_time] = '' or datediff(left([admission_time],10), left([discharge_time],10), 'd', 'ymd', true) >= 0\"",
+  "notes": "Compares calendar dates only: left(...,10) takes the YYYY-MM-DD part of each datetime_ymd value, so a discharge later on the same day as admission passes whatever the time, and only a discharge on an earlier calendar date fails. A signed datediff on the full datetimes would wrongly reject a same-day discharge with an earlier clock time, or (if used with > 0) a same-day discharge at all. The check is skipped while either field is blank; add @UVREQUIRED separately if the values must be present. Single quotes are used inside the logic so they do not clash with the annotation's double quotes. Assumption: @UVASSERT takes REDCap logic that must evaluate true; no module documentation was available here to confirm the exact syntax or whether a custom message parameter is supported, so test it on a record with same-day and earlier-day discharges before production."
+}

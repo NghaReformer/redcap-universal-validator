@@ -1,0 +1,5 @@
+{
+  "field": "rand_arm",
+  "annotation": "@UVWRITEONCE={\"roles\":[\"Data manager\"]}",
+  "notes": "Locks rand_arm after its first saved value; members of the user role 'Data manager' (matched by role name, case-insensitive) can still change it. The role must exist in the project or the field shows a configuration error. The lock is browser-only: API, Data Import Tool, Mobile App, and a page opened before the first save are not stopped; such changes are found afterwards by the post-save audit and the Validation scan (the value is not written back). Survey respondents hold no role, so on a survey it is locked for everyone. If the project already holds data, consider adding \"since\":\"YYYY-MM-DD\". If rand_arm is filled by REDCap's randomization module, that is not a tested use of this tag - test on a dev project. uv_lint: OK (syntax; role names need a live project). Settings assumed: arithmetic in conditions off, event/instance references off (tags work with both off). Module 2.8.0 assumed (skill VERSION); confirm the server's universal_validator_vX.Y.Z folder. Not uploaded anywhere; paste into a development/test project first. "
+}

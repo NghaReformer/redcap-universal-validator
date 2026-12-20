@@ -1,0 +1,5 @@
+{
+  "field": "end_date",
+  "annotation": "@UVASSERT={\"assert\":\"[end_date]>=[start_date]\",\"blockSave\":\"confirm\"}",
+  "notes": "Plain date order, so @UVASSERT (REDCap stores dates as Y-M-D, which compare correctly). Assumes start_date is also a date_ymd Text field. Strictness not stated, so 'confirm' (asks before saving); use 'hard' to hold the save. A blank on either side lets the assertion pass, so add @UVREQUIRED to end_date and/or start_date if they must exist. Equivalent: @UVWINDOW={\"from\":\"[start_date]\",\"window\":[0,null],\"blockSave\":\"confirm\"}. If start_date is on another form, the check reads its saved value when the page opens. Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. uv_lint: OK; uv_expect: 4/4 (before -> violated, same day -> holds, after -> holds, blank -> holds)."
+}

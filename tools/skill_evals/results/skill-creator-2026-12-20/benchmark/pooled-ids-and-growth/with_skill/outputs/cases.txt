@@ -1,0 +1,53 @@
+# php scripts/uv_expect.php -f cases.txt   (run from the skill folder; give this file's full path)
+# Made-up test IDs, minted with: php scripts/uv_make_id.php 3736 ST1-00359 ST2-10442 ST3-20001 ST1-00412 ST4-55555
+
+# pool_ids: required
+@UVREQUIRED={"blockSave":"hard"}
+'' => missing
+ST1-003590 ST2-10442S ST3-20001J ST1-00412P => ok
+
+# pool_ids: exactly 4 valid IDs
+@UVALIDATE={"type":"pooled","algorithm":"3736","pattern":"ST[0-9]-[0-9]{5}[0-9A-Z]","idLengths":[10],"expectedIds":4,"blockSave":"hard"}
+ST1-003590 ST2-10442S ST3-20001J ST1-00412P => valid: ST1-003590, ST2-10442S, ST3-20001J, ST1-00412P
+ST1-003590,ST2-10442S,ST3-20001J,ST1-00412P => valid: ST1-003590, ST2-10442S, ST3-20001J, ST1-00412P
+st1-003590 st2-10442s st3-20001j st1-00412p => valid: ST1-003590, ST2-10442S, ST3-20001J, ST1-00412P
+ST1-003590 ST2-10443S ST3-20001J ST1-00412P => refused: check-character
+ST1-003590 ST2-10442S ST3-20001J => refused: count
+ST1-003590 ST2-10442S ST3-20001J ST1-00412P ST4-555550 => refused: count
+ST1-003590 ST2-10442S ST3-20001J ST1-003590 => refused: duplicate
+ST1003590 ST2-10442S ST3-20001J ST1-00412P => refused: junk, count
+ST1-003590 ST2-10442S ST3-20001J XX1-00412P => refused: junk, count
+ST0-12345B ST2-10442S ST3-20001J ST1-00412P => valid: ST0-12345B, ST2-10442S, ST3-20001J, ST1-00412P
+
+# weight_kg: WHO weight-for-age, child born 2025-01-15, weighed 2026-01-15 (12 months)
+@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"soft":[-2,2],"softBlock":"off","hard":[-5,5],"hardBlock":"hard","return":{"z":"[wfa_z]"}}
+9.6 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => ok, z -0.04
+9.6 with sex=2, dob=2025-01-15, visit_date=2026-01-15 => ok, z 0.57
+7.7 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => soft-low, z -2.05
+12.0 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => soft-high, z 2.01
+5.3 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => soft-low, z -5.00
+5.2 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => hard-low, z -5.12
+16 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => soft-high, z 4.96
+16.5 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => hard-high, z 5.33
+96 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => hard-high, z 63.86
+0 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => not-positive
+9.6 with sex=, dob=2025-01-15, visit_date=2026-01-15 => not evaluated
+9.6 with sex=3, dob=2025-01-15, visit_date=2026-01-15 => not evaluated
+15 with sex=1, dob=2020-01-15, visit_date=2026-01-15 => not evaluated
+
+# ---- Optional extras (only if you add them) ----
+# sex
+@UVREQUIRED={"blockSave":"confirm"}
+'' => missing
+1 => ok
+
+# dob
+@UVWINDOW={"notFuture":true,"blockSave":"confirm"}
+2025-01-15 with today=2026-12-20 => ok
+2026-12-21 with today=2026-12-20 => future
+
+# visit_date
+@UVWINDOW={"from":"[dob]","window":[0,5],"unit":"years","notFuture":true,"blockSave":"confirm"}
+2026-01-15 with dob=2025-01-15, today=2026-12-20 => ok
+2024-12-31 with dob=2025-01-15, today=2026-12-20 => window-early
+2030-01-16 with dob=2025-01-15, today=2030-12-20 => window-late

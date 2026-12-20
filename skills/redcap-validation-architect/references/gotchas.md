@@ -1,0 +1,100 @@
+# Gotchas: mistakes to avoid, with the fix
+
+Each line is a mistake an agent fluent in plain REDCap makes with this module. The quoted text is what the module
+says; `uv_lint.php` shows it for your tag.
+
+## Writing tags
+
+| Mistake | What the module does | Fix |
+| --- | --- | --- |
+| Inventing keys (`"after"`, `"min"`, `"max"` on `@UVWINDOW`; `"field"` on `@UVCONFIRM`) | "unknown @UVWINDOW option(s): after, min, max — valid: from, window, unit, ..." | Read the tag's parameter table; lint. `@UVWINDOW` uses `"from"` and `"window":[lo,hi]` |
+| Single quotes around JSON keys, trailing comma | configuration error under the field | Double quotes outside; REDCap literals inside use single quotes: `{"when":"[consent]='1'"}` |
+| A key written twice, or a key set to `null` | "names \"when\" twice" / "\"when\" must be a string." | Keep one; leave a setting out to mean none |
+| `"blockSave":"block"` or `"yes"` | refused | `off`, `confirm` or `hard` (`@UVRANGE`: `softBlock`, `hardBlock`) |
+| `"suggestFix":"true"` | refused: true/false must not be quoted | `"suggestFix":true` |
+| Bare `@UVASSERT`, `@UVEXISTS`, `@UVCONFIRM`, or bare `@UVWINDOW`/`@UVRANGE`/`@UVDELTA`/`@UVCHOICES`/`@UVJUSTIFY` | refused, with the form it needs | Give the condition, field or JSON |
+| `@UVALIDATE=none` | refused: format-only needs a pattern | `@UVALIDATE={"algorithm":"none","pattern":"..."}` |
+| `@UVUNIQUE=site` | refused: scope is project, dag or event (record with references on) | `@UVUNIQUE={"with":["site"]}` for a composite key |
+| `"also":"field"` as a string on `@UVUNIQUE` | refused | a list: `"also":["field"]` |
+| `@UVCHOICES` with both `show` and `hide`, or neither | refused | one of them; a cascade is one tag per branch |
+| `@UVRANGE` with soft limits outside the hard ones | refused | keep both soft limits inside the hard range |
+| `@UVDELTA` without `max` or `maxPct` | refused | give a limit |
+| A typo in a tag name (`@UVVALIDATE`, `@UV_ASSERT`) | ignored by REDCap, no rule | `uv_lint.php` reports unknown `@UV` words; tags are the 13 listed in SKILL.md |
+| Tag text inside REDCap's `@IF(...)` | the module does not read `@IF` | put the condition in `when` |
+| `@UVREQUIRED=` or `@UVREQUIRED=""` | refused since 2.7.6 (it was read as the bare tag before), and the field is not checked until fixed | `@UVREQUIRED` alone for always, or give the condition |
+| A slow regex inside a group, such as `(AB\|ABC)+X` | refused since 2.7.2 as catastrophically backtracking | make the alternatives not overlap, or bound the repeat |
+
+## Conditions
+
+| Mistake | What the module does | Fix |
+| --- | --- | --- |
+| `datediff()`, `sum()`, `if()`, `round()` | refused: functions are not supported | `@UVWINDOW` for date spans; a calc field checked by `@UVASSERT`/`@UVRANGE`; arithmetic setting for `+ - * /` |
+| `&&`, `\|\|`, `!`, `==`, `=<`, `=>` | refused, naming the operator to use | `and`, `or`, `not`, `=`, `<=`, `>=` |
+| A date span with `datediff` | refused | `[d2]>=[d1] by day` for an order check, `@UVWINDOW` for a span in days |
+| A curly quote or other non-ASCII character pasted from an email | refused, naming the character's code | retype the quotes |
+| `weight > 0` (no brackets) | refused: field references are written `[weight]` | `[weight]>0` |
+| `[a]='[b]'` (piping) | refused | `[a]=[b]` |
+| `[record-name]`, `[event-name]`, other smart variables | refused | not supported; use a field |
+| `[visit_arm_1][weight]` with references off | refused | turn on event and instance references (`--refs`) or keep fields in one event |
+| `@UVDELTA` `"vs":"previous-event"` (or `first-event`, `previous-instance`) with references off | refused: reads another event or instance | needs event and instance references; otherwise compare with a field (`"vs":"[weight_screening]"`) |
+| A checkbox without a code (`[symptoms]='1'`) | refused (dictionary check) | `[symptoms(2)]='1'` |
+| Arithmetic with the setting off | "uses arithmetic ... Enable arithmetic in conditions in project settings first." | ask whether the setting is on; lint with `--arith` only if it is |
+| Dates written `'01-03-2026'` | the module reads dates only as Y-M-D; another form is refused where the module can see the field is a date (at save time), and otherwise compares as text | always `'2026-03-01'`, whatever the field's display format |
+| `.5`, `+5`, `1e5` unquoted | refused | `0.5`, `5` |
+| A field compared with itself (`[a]=[a]`) | refused | compare with the other field |
+| A condition over two lines, unquoted | refused or cut | quote the whole condition |
+
+## Meaning (parses, but does not do what was meant)
+
+- **A blank passes `@UVASSERT`.** `[end]>=[start]` holds while either is blank. Add `@UVREQUIRED` to the fields that
+  must exist.
+- **A blank makes a `when` inert.** `"when":"[age]<=18"` does nothing while age is blank.
+- **Text ignores letter case** in conditions, lookups and uniqueness. Add `"caseSensitive":true` where case matters;
+  `"exact":true` on `@UVASSERT` also keeps `007` different from `7`.
+- **Numbers compare as numbers** when both sides look numeric, so `'10' > '9'`. Ordering a number against text is
+  false both ways.
+- **A false `when` never erases the value.** It only skips the rule (unlike REDCap branching). Fields a `return` fills
+  are the exception: the rule owns them.
+- **Blocking is browser-only.** `"blockSave":"hard"` does not stop the API or the Data Import Tool. See
+  `enforcement-and-coverage.md`.
+- **Read-only fields never block** (the person cannot fix them); they still show the note.
+- **Multi-page surveys.** A rule comparing fields on two survey pages does not block on the page; put them in one
+  section.
+- **Fields on another form** are read when the page opens, and such a rule never holds the save. On a survey, or for
+  a person without rights to that form, the page gives no answer at all (no message, no required mark, no filtered
+  choices) unless the project lists the field under "Shared reference fields"; since 2.8.0 this also covers a
+  comparison with a fixed value such as `"when":"[hiv]='1'"`. The post-save audit and the scan still check it.
+- **A date literal against a datetime field** stands for the whole day (since 2.7.0): `[result_time]<='2026-03-01'`
+  accepts 08:30 that day. For midnight write `'2026-03-01 00:00'`.
+- **A Missing Data Code in another event or instance** (`UNK`) gives no answer to `< > <= >=` (since 2.8.0); `=` and
+  `<>` still read it, so `[baseline_arm_1][max_dose]<>'UNK'` works.
+- **Punctuation beside a tag counts** (since 2.7.2): `@UVALIDATE, @READONLY` is a working rule. An old annotation that
+  was silently ignored may start checking after an upgrade, so lint existing annotations too.
+- **`@UVUNIQUE` on surveys** is off unless `"surveys":true`; it tells a respondent a value is used.
+- **`suggestFix` is off by default on purpose**: showing the expected check character tempts staff to force-fit a
+  typo. Turn it on only when asked.
+- **Patterns are matched against the upper-cased value**, so write them in capitals: `"fc[0-9]{4}"` can never match.
+- **Backslashes are doubled inside JSON**: `{"pattern":"FC\\d{4}"}`. A single backslash makes the JSON unreadable (the
+  Configure dialog's pattern box takes `FC\d{4}` as typed). Explicit classes like `[0-9]` avoid the problem.
+- **Pooled fields: separators that are part of the printed ID go in the pattern and count in `idLengths`**
+  (`ST[1-9]-[0-9]{5}[0-9A-Z]` is `[10]` long). Test with the exact text the scanner produces; see
+  `worked-examples.md`.
+- **Pooled lengths** where one is the sum of others (`[4,5,9]`) are refused: one token could swallow two members.
+- **`alternates`** carry their own `pattern`; the rule-level `pattern`, `idLengths`, `idMinLen` and `idMaxLen` must be
+  unset. A format-only entry may not accept a value a check-bearing entry accepts.
+- **Patterns** must work in JavaScript and PHP: no `\p{L}`, POSIX classes, inline flags, atomic groups,
+  possessive quantifiers; nested quantifiers like `(A+)+` are refused as catastrophic. Use explicit classes.
+- **Do not also tick REDCap's Required flag** on a field with `@UVREQUIRED`.
+- **`@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER` once per field**, even two identical copies are refused.
+- **Only four tags exist in the Configure dialog** (`@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVUNIQUE`). The other
+  nine are action tags only.
+- **`@UVCOUNTER` changes pause it.** Changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` after it
+  has given numbers pauses it (no new numbers) until they are put back; to count another way, number a new field.
+  Plan these before go-live.
+
+## Data dictionary CSV
+
+- In a CSV cell, every `"` inside the annotation is doubled and the cell is wrapped in quotes:
+  `"@UVALIDATE={""algorithm"":""3736""}"`. Use a CSV library, never hand-built strings.
+- Keep other action tags in the cell (`@HIDDEN`, `@READONLY`, `@DEFAULT`). Separate tags with a space or a new line.
+- Change only the Field Annotation column of existing rows. See `dictionary-editing.md`.

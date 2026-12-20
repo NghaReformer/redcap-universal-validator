@@ -1,0 +1,5 @@
+{
+  "field": "res_specimen_id",
+  "annotation": "@UVEXISTS={\"in\":\"[coll_specimen_id]\",\"blockSave\":\"hard\",\"message\":\"Specimen ID not found. Register this specimen on the collection form first.\"}",
+  "notes": "The ID must already be saved in coll_specimen_id in some record of this project (any event or instance); an unknown ID holds the browser save. Comparison trims spaces and ignores letter case (add \"caseSensitive\":true if case matters). 'Could not check' (network error, rate limit, missing rights to the collection form) never blocks; the post-save audit re-checks every save and logs not-found. Block is browser-only: API/import writes are only logged and found by the Validation scan. Users need rights to the collection form to get an answer; staff in a DAG are not shown records of other groups. Suggestion (not applied): put @UVUNIQUE on coll_specimen_id so a specimen is registered once. uv_lint: OK. Live lookup behaviour needs a test in a REDCap project (see module/testing.md)."
+}

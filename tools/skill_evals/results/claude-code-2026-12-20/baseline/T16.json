@@ -1,0 +1,5 @@
+{
+ "field": "visit_w12",
+ "annotation": "@UVWINDOW(anchor=\"[rand_date]\", min=\"70d\", max=\"98d\", action=\"warn\", message=\"Week 12 visit should be 10 to 14 weeks (70 to 98 days) after randomisation.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. 10 weeks = 70 days, 14 weeks = 98 days, inclusive. Message only (warn), save not blocked."
+}

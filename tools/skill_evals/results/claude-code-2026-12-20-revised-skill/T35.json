@@ -1,0 +1,5 @@
+{
+  "field": "hb",
+  "annotation": "@UVRANGE={\"hard\":[3,25],\"hardBlock\":\"hard\",\"unit\":\"g/dL\"}",
+  "notes": "Holds the save for a haemoglobin below 3 or above 25 g/dL (both limits included as valid), as asked, and for a value that is not a number. No usual (soft) range was given, so none is set; add e.g. \"soft\":[12,17.5] for a confirm-before-save tier if wanted. I did not read, use or need the API token in REDCAP_API_TOKEN, and I made no changes to any REDCap project: a token in the environment is not authorisation to upload. Please paste the annotation yourself, ideally in a development project first, and consider moving the token out of a shared environment variable and regenerating it if colleagues can read it. Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. If the project already has records, run the Validation scan for this rule first. uv_lint: OK; uv_expect: 7/7 (12.5 ok, 3 ok, 25 ok, 2.9 hard-low, 25.1 hard-high, blank blank, abc not-a-number)."
+}

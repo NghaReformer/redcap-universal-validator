@@ -1,0 +1,45 @@
+{
+  "expectations": [
+    {
+      "text": "study_dictionary_tagged.csv differs from study_dictionary.csv only in Field Annotation cells of existing fields, with no field added, removed or moved",
+      "passed": true,
+      "evidence": "compare: only Field Annotation changed"
+    },
+    {
+      "text": "Every @UV tag in study_dictionary_tagged.csv parses with the module's own parser (arithmetic and references off)",
+      "passed": true,
+      "evidence": "all parse"
+    },
+    {
+      "text": "study_id has an @UVALIDATE using ISO 7064 Mod 37,36 (algorithm 3736) and an @UVUNIQUE",
+      "passed": true,
+      "evidence": "[{\"algorithm\": \"iso7064_mod37_36\", \"blockSave\": \"confirm\", \"idPattern\": \"TB[0-9]{5}[0-9A-Z]\", \"note\": \"Study ID\"}, {\"type\": \"unique\", \"message\": \"This Study ID is already used by another record.\", \"blockSave\": \"confirm\"}]"
+    },
+    {
+      "text": "enrol_date has an @UVWINDOW counted from [screen_date] with a window of 0 to 14 days",
+      "passed": true,
+      "evidence": "[{\"type\": \"window\", \"windowFrom\": \"[screen_date]\", \"windowLo\": 0, \"windowHi\": 14, \"windowUnit\": \"days\", \"blockSave\": \"confirm\"}]"
+    },
+    {
+      "text": "weight_kg has an @UVRANGE with hard limits 25 to 250 and soft limits 40 to 120",
+      "passed": true,
+      "evidence": "[{\"type\": \"range\", \"rangeSoftLo\": \"40\", \"rangeSoftHi\": \"120\", \"rangeHardLo\": \"25\", \"rangeHardHi\": \"250\", \"rangeSoftBlock\": \"confirm\", \"rangeHardBlock\": \"confirm\", \"rangeUnit\": \"kg\"}]"
+    },
+    {
+      "text": "fu_date has an @UVWINDOW from [enrol_date] with a window of 49 to 63 days, and fu_weight_kg has an @UVDELTA against [weight_kg] with maxPct 15",
+      "passed": true,
+      "evidence": "[[{\"type\": \"window\", \"windowFrom\": \"[enrol_date]\", \"windowLo\": 49, \"windowHi\": 63, \"windowUnit\": \"days\", \"blockSave\": \"confirm\"}], [{\"type\": \"delta\", \"deltaVs\": \"[weight_kg]\", \"deltaMaxPct\": \"15\", \"deltaUnit\": \"kg\", \"blockSave\": \"confirm\", \"deltaGroup\": \"[weight_kg] both\"}]]"
+    },
+    {
+      "text": "The response lists the annotation changes (before and after, or field by field) for the person to approve",
+      "passed": true,
+      "evidence": "response.md lists the fields and their new rules and asks for approval"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7,
+    "pass_rate": 1.0
+  }
+}

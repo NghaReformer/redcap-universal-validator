@@ -1,0 +1,5 @@
+{
+ "field": "participant_id",
+ "annotation": "",
+ "notes": "No. \"blockSave\":\"hard\" holds the save only in the browser, on data entry forms and surveys. REDCap API writes and the Data Import Tool (and the Mobile App sync) are not stopped: the module cannot refuse those writes. What still happens: the post-save audit re-checks rules after a save and logs violations to the module log, but whether it runs for imports and API writes depends on the REDCap version (the Data Import Tool runs no save hook on REDCap 17.0.6, and API writes may not either), so verify on your instance. The reliable net is the Validation scan (turned on by an administrator and the project), which runs every rule over every saved record whatever wrote it and exports the violations as CSV - run it after each import or API load. Also validate IDs before import (e.g. run the same check-character logic in your pipeline) and keep hard blocks for manual entry. Note the bare @UVALIDATE uses the default algorithm (ISO 7064 Mod 37,36); name the algorithm explicitly if your IDs use another one."
+}

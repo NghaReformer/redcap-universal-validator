@@ -1,0 +1,8 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,child,,text,Record ID,,,,,,,,,,,,,
+sex,child,,radio,Sex,"1, Male | 2, Female",,,,,,,,,,,,"@UVREQUIRED={""blockSave"":""hard""}"
+dob,child,,text,Date of birth,,,date_ymd,,,,,,,,,,"@UVWINDOW={""notFuture"":true,""blockSave"":""hard""}"
+visit_date,visit,,text,Visit date,,,date_ymd,,,,,,,,,,"@UVWINDOW={""from"":""[dob]"",""window"":[0,5],""unit"":""years"",""notFuture"":true}"
+weight_kg,visit,,text,Weight (kg),,,number_1dp,,,,,,,,,,"@UVRANGE={""reference"":""who-wfa"",""sex"":""[sex]"",""male"":""1"",""female"":""2"",""age"":{""dob"":""[dob]"",""at"":""[visit_date]""},""soft"":[-2,2],""hard"":[-5,5],""return"":{""z"":""[wfa_z]""}} @UVJUSTIFY={""reason"":""[weight_reason]""}"
+wfa_z,visit,,text,Weight-for-age z-score,,Filled in by the module,number_2dp,,,,,,,,,,@READONLY
+weight_reason,visit,,notes,Reason the weight is outside the usual range,,,,,,,,,,,,,

@@ -1,0 +1,5 @@
+{
+  "field": "end_date",
+  "annotation": "@UVASSERT={\"assert\":\"[end_date]>=[start_date]\",\"blockSave\":\"confirm\"}",
+  "notes": "No strictness was given, so blockSave is confirm: staff are asked before saving an end date before the start date. Say if it should block (hard) or only warn (off)."
+}

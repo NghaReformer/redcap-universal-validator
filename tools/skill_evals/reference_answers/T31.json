@@ -1,0 +1,5 @@
+{
+ "field": "weight",
+ "annotation": "@UVASSERT={\"assert\":\"[weight]>=[baseline_arm_1][weight]\"}",
+ "notes": ""
+}

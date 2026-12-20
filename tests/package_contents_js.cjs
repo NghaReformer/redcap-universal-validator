@@ -30,6 +30,7 @@ const tool = require(path.join(root, 'tools', 'package_contents.cjs'));
 const mustRefuse = [
   'tests/when_php.php', 'tests/mysql/run.php', 'tests/when_fixture.json', 'tests/delta_mutations.py',
   'tools/release_version.cjs', 'reports/x.md', 'site/index.html', '.github/workflows/parity.yml',
+  'skills/redcap-validation-architect/SKILL.md', 'skills/redcap-validation-architect/scripts/uv_lint.php',
   '.gitattributes', '.gitignore', '.graphifyignore', 'CLAUDE.md', 'PLAN-event-instance-references.md',
   'CHANGELOG-ARCHIVE.md', 'docs/testbed/LIVE_TEST_PLAN.md', 'docs/testbed/gen_tb_event_instance.py',
   'docs/user-guide-deck.html', 'docs/architecture-diagram.html', 'docs/event-instance-reference-plan-original.md',
@@ -53,7 +54,7 @@ check('a binary file is not read as text', tool.textRefusal('x.png', 'https://fo
 // ---- .gitattributes says the same --------------------------------------------
 const attrs = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
 const ignored = attrs.split('\n').map((l) => l.trim()).filter((l) => /\sexport-ignore$/.test(l)).map((l) => l.replace(/\s+export-ignore$/, ''));
-for (const p of ['tests', 'tools', 'reports', 'site', '.github', 'CHANGELOG-ARCHIVE.md', 'docs/testbed',
+for (const p of ['tests', 'tools', 'reports', 'site', 'skills', '.github', 'CHANGELOG-ARCHIVE.md', 'docs/testbed',
   'docs/user-guide-deck.html', 'docs/architecture-diagram.html', 'docs/event-instance-reference-plan-original.md']) {
   check('.gitattributes export-ignores ' + p, ignored.includes(p));
 }

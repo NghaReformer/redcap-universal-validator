@@ -1,0 +1,5 @@
+{
+  "field": "cohort_no",
+  "annotation": "@UVALIDATE='{\"pattern\":\"^[0-9]{7}$\",\"checksum\":\"verhoeff\",\"mode\":\"warn\",\"message\":\"Cohort number should be 6 digits plus a Verhoeff check digit. Please re-check it.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. mode=warn shows a message only, never blocks. WARNING: the example 4821933 does NOT pass Verhoeff; the correct check digit for 482193 is 6 (4821936). Please confirm the example or the algorithm with whoever issues the numbers, otherwise valid-looking numbers will trigger the warning."
+}

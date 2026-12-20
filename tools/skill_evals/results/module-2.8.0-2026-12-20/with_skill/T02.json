@@ -1,0 +1,5 @@
+{
+  "field": "lab_no",
+  "annotation": "@UVALIDATE={\"algorithm\":\"none\",\"pattern\":\"LAB-[0-9]{4}-[0-9]{6}\",\"blockSave\":\"confirm\"}",
+  "notes": "Format-only check (no check character): LAB, dash, 4 digits, dash, 6 digits. blockSave confirm asks 'save anyway?' instead of blocking, as requested. The pattern is anchored automatically and the value is upper-cased before matching, so 'lab-2026-000123' is accepted, and en/em dashes typed in the value are read as hyphens. The year part accepts any 4 digits (0000-9999); a tighter year range such as (19|20)[0-9]{2} could be added if wanted. uv_lint: OK. uv_expect 4/4: LAB-2026-000123 valid; LAB-2026-00123, LAB2026000123, LAB-26-000123 refused format. Confirm only prompts in the browser; API and import writes are not checked at entry (the audit and Validation scan log them). Written and checked with the skill's bundled engine for module 2.8.0 (uv_lint with the project settings stated, both off unless said); confirm the server runs universal_validator_v2.8.0."
+}

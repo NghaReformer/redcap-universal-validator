@@ -278,6 +278,21 @@ PAGES = [
         priority="0.7",
         related=("uvalidate", "install", "index"),
     ),
+    Page(
+        slug="ai-skill",
+        title="REDCap validation agent skill for Claude Code, Codex and Gemini CLI",
+        heading="Agent skill for coding agents",
+        description=(
+            "redcap-validation-architect teaches Claude Code, Codex, Gemini CLI and Antigravity to "
+            "write, lint and test REDCap @UV validation tags and tag a data dictionary."
+        ),
+        nav_label="AI agent skill",
+        keywords=("REDCap AI", "agent skill", "Claude Code skill", "Codex skill", "Gemini CLI skill",
+                  "Antigravity", "Agent Skills", "REDCap data dictionary", "REDCap validation",
+                  "action tags", "redcap-validation-architect"),
+        priority="0.7",
+        related=("index", "install", "uvalidate", "uvwindow", "uvrange"),
+    ),
 ]
 
 PAGES_BY_SLUG = {p.slug: p for p in PAGES}

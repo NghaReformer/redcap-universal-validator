@@ -1,0 +1,5 @@
+{
+ "field": "wt",
+ "annotation": "@UVRANGE={\"reference\":\"who-wfa\",\"sex\":\"[sex]\",\"male\":\"1\",\"female\":\"2\",\"age\":{\"dob\":\"[dob]\",\"at\":\"[vdate]\"},\"soft\":[-2,2],\"softBlock\":\"off\",\"hard\":[-5,5],\"return\":{\"z\":\"[wt_z]\"}}",
+ "notes": ""
+}

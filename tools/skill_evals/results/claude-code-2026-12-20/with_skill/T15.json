@@ -1,0 +1,5 @@
+{
+  "field": "specimen_date",
+  "annotation": "@UVWINDOW={\"from\":\"today\",\"window\":[-6,0],\"notFuture\":true}",
+  "notes": "'Within the last 7 days, counting today' is read as today plus the 6 days before it, so the window is [-6,0] from the server's today (with today 2026-12-20: 2026-12-14 to 2026-12-20 pass, 2026-12-13 is too early, 2026-12-21 is in the future). If you meant today plus 7 previous days, use [-7,0]. notFuture is kept explicitly so a future date gets the 'future' message. Today is the server's date (project setting 'Time zone for @UVWINDOW notFuture' can set the zone); a saved value is judged against the day it was saved, so it does not turn red as time passes. No strictness was given, so blockSave is the default (off, message only); add \"blockSave\":\"confirm\" or \"hard\" if needed (confirm is advisable for late entry from paper). Blocks are browser-only. uv_lint: OK; uv_expect --today 2026-12-20: 5/5."
+}

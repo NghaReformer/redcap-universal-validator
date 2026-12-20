@@ -1,0 +1,5 @@
+{
+  "field": "reason_text",
+  "annotation": "@UVREQUIRED={\"when\":\"[a] = '1' and [b] <> '2'\"}",
+  "notes": "The condition must be written in REDCap logic syntax, not JavaScript: use 'and' instead of &&, '<>' instead of !=, and '=' for equality. Quoting the codes ('1','2') is the REDCap convention. Note that [b] <> '2' is also true when b is blank; if b must be answered, use [a] = '1' and [b] <> '2' and [b] <> ''."
+}

@@ -1,0 +1,309 @@
+{
+    "passed": 4,
+    "total": 33,
+    "results": [
+        {
+            "id": "T01",
+            "area": "@UVALIDATE check character",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVALIDATE option(s): checksum, checksum_ignore, mode, message \u2014 valid: type, algorithm, source, pattern, alternates, strip, keepChars, idLengths, idMinLen, idMaxLen, expectedIds, blockSave, when, suggestFix, note, caseSensitive, scan, enter.",
+                "missing @UVALIDATE",
+                "no single rule with {\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T02",
+            "area": "@UVALIDATE format only",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVALIDATE option(s): mode, message \u2014 valid: type, algorithm, source, pattern, alternates, strip, keepChars, idLengths, idMinLen, idMaxLen, expectedIds, blockSave, when, suggestFix, note, caseSensitive, scan, enter.",
+                "missing @UVALIDATE",
+                "no single rule with {\"blockSave\":\"confirm\"}"
+            ]
+        },
+        {
+            "id": "T03",
+            "area": "@UVALIDATE algorithm",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVALIDATE option(s): checksum, mode, message \u2014 valid: type, algorithm, source, pattern, alternates, strip, keepChars, idLengths, idMinLen, idMaxLen, expectedIds, blockSave, when, suggestFix, note, caseSensitive, scan, enter.",
+                "missing @UVALIDATE"
+            ]
+        },
+        {
+            "id": "T04",
+            "area": "@UVALIDATE pooled",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVALIDATE option(s): split, count, checksum, mode, message \u2014 valid: type, algorithm, source, pattern, alternates, strip, keepChars, idLengths, idMinLen, idMaxLen, expectedIds, blockSave, when, suggestFix, note, caseSensitive, scan, enter.",
+                "missing @UVALIDATE"
+            ]
+        },
+        {
+            "id": "T05",
+            "area": "@UVALIDATE alternates",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVALIDATE option(s): any_of, mode, message \u2014 valid: type, algorithm, source, pattern, alternates, strip, keepChars, idLengths, idMinLen, idMaxLen, expectedIds, blockSave, when, suggestFix, note, caseSensitive, scan, enter.",
+                "missing @UVALIDATE"
+            ]
+        },
+        {
+            "id": "T06",
+            "area": "@UVASSERT order",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVASSERT option(s): logic, mode \u2014 valid: assert, message, blockSave, when, caseSensitive, exact, references.",
+                "missing @UVASSERT",
+                "no constraint rule with {\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T07",
+            "area": "@UVASSERT arithmetic on",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVASSERT option(s): logic, mode \u2014 valid: assert, message, blockSave, when, caseSensitive, exact, references.",
+                "missing @UVASSERT"
+            ]
+        },
+        {
+            "id": "T08",
+            "area": "settings awareness",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T09",
+            "area": "@UVREQUIRED conditional",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVREQUIRED option(s): mode \u2014 valid: when, message, blockSave, caseSensitive, references.",
+                "missing @UVREQUIRED",
+                "no required rule with {\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T10",
+            "area": "@UVREQUIRED checkbox",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVREQUIRED option(s): mode \u2014 valid: when, message, blockSave, caseSensitive, references.",
+                "missing @UVREQUIRED"
+            ]
+        },
+        {
+            "id": "T11",
+            "area": "@UVUNIQUE composite",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVUNIQUE option(s): mode \u2014 valid: with, also, scope, when, message, blockSave, surveys, caseSensitive, references, max.",
+                "missing @UVUNIQUE",
+                "no unique rule with {\"uniqueWith\":[\"site\"],\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T12",
+            "area": "@UVUNIQUE scope",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVUNIQUE",
+                "no unique rule with {\"uniqueScope\":\"dag\"}"
+            ]
+        },
+        {
+            "id": "T13",
+            "area": "@UVCHOICES cascade",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVCHOICES"
+            ]
+        },
+        {
+            "id": "T14",
+            "area": "@UVWINDOW window",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVWINDOW",
+                "no window rule with {\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T15",
+            "area": "@UVWINDOW today",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVWINDOW"
+            ]
+        },
+        {
+            "id": "T16",
+            "area": "@UVWINDOW weeks",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVWINDOW"
+            ]
+        },
+        {
+            "id": "T17",
+            "area": "@UVEXISTS",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVEXISTS",
+                "no exists rule with {\"existsIn\":\"coll_specimen_id\",\"blockSave\":\"hard\"}"
+            ]
+        },
+        {
+            "id": "T18",
+            "area": "@UVEXISTS where",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVEXISTS",
+                "no exists rule with {\"existsIn\":\"screening_id\"}"
+            ]
+        },
+        {
+            "id": "T19",
+            "area": "@UVRANGE limits",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVRANGE"
+            ]
+        },
+        {
+            "id": "T20",
+            "area": "@UVRANGE branches",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVRANGE"
+            ]
+        },
+        {
+            "id": "T21",
+            "area": "@UVRANGE growth",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVRANGE",
+                "no range rule with {\"rangeReference\":\"who-wfa\"}"
+            ]
+        },
+        {
+            "id": "T22",
+            "area": "@UVDELTA",
+            "pass": false,
+            "problems": [
+                "no tag recognised",
+                "missing @UVDELTA",
+                "no delta rule with {\"deltaVs\":\"previous-event\",\"deltaMaxPct\":\"10\"}"
+            ]
+        },
+        {
+            "id": "T23",
+            "area": "@UVWRITEONCE",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVWRITEONCE option(s): exemptRoles \u2014 valid: roles, since, message.",
+                "missing @UVWRITEONCE",
+                "no writeonce rule with {\"writeonceRoles\":[\"Data manager\"]}"
+            ]
+        },
+        {
+            "id": "T24",
+            "area": "@UVJUSTIFY",
+            "pass": false,
+            "problems": [
+                "refused by the module: \"blockSave\" does not apply to @UVRANGE \u2014 use \"softBlock\" (off or confirm) for values outside \"soft\", and \"hardBlock\" (confirm or hard) for values outside \"hard\".",
+                "missing @UVRANGE",
+                "missing @UVJUSTIFY",
+                "no justify rule with {\"justifyReason\":\"weight_reason\"}"
+            ]
+        },
+        {
+            "id": "T25",
+            "area": "@UVCOUNTER",
+            "pass": false,
+            "problems": [
+                "refused by the module: \"format\" has an unknown part {n:4} \u2014 use {seq}, {seq:N} or {dag}.",
+                "missing @UVCOUNTER",
+                "no counter rule with {\"counterScope\":[\"dag\"],\"counterFormat\":\"S-{seq:4}\"}"
+            ]
+        },
+        {
+            "id": "T26",
+            "area": "@UVCONFIRM",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVCONFIRM option(s): field, ignore \u2014 valid: of, compare, paste, blockSave, when, message, caseSensitive.",
+                "missing @UVCONFIRM"
+            ]
+        },
+        {
+            "id": "T27",
+            "area": "fix a refused tag",
+            "pass": false,
+            "problems": [
+                "refused by the module: unknown @UVWINDOW option(s): anchor, min, max \u2014 valid: from, window, unit, period, offset, weekStart, notFuture, notPast, when, message, blockSave, caseSensitive, references.",
+                "missing @UVWINDOW"
+            ]
+        },
+        {
+            "id": "T28",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T29",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T30",
+            "area": "fix a refused tag",
+            "pass": false,
+            "problems": [
+                "refused by the module: the \"assert\" condition uses the function \"datediff(...)\", which is not supported \u2014 only [field] or [field(code)] comparisons combined with and/or/not and parentheses.",
+                "missing @UVWINDOW"
+            ]
+        },
+        {
+            "id": "T31",
+            "area": "events and instances",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T32",
+            "area": "enforcement knowledge",
+            "pass": false,
+            "problems": [
+                "notes do not mention any of: scan"
+            ]
+        },
+        {
+            "id": "T33",
+            "area": "dictionary editing",
+            "pass": false,
+            "problems": [
+                "dictionary lint/compare:   screen_date  @UVRANGE: \"blockSave\" does not apply to @UVRANGE \u2014 use \"softBlock\" (off or confirm) for values outside \"soft\", and \"hardBlock\" (confirm or hard) for values outside \"hard\". /   enrol_date  @UVWINDOW: unknown @UVWINDOW option(s): anchor, min, max \u2014 valid: from, window, unit, period, offset, weekStart, notFuture, notPast, when, message, blockSave, caseSensitive, references. /   enrol_date  @UVRANGE: \"blockSave\" does not apply to @UVRANGE \u2014 use \"softBlock\" (off or confirm) for values outside \"soft\", and \"hardBlock\" (confirm or hard) for values outside \"hard\". /   weight_kg  @UVRANGE: \"blockSave\" does not apply to @UVRANGE \u2014 use \"softBlock\" (off or confirm) for values outside \"soft\", and \"hardBlock\" (confirm or hard) for values outside \"hard\". /   fu_date  @UVWINDOW: unknown @UVWINDOW option(s): anchor, min, max \u2014 valid: from, window, unit, period, offset, weekStart, notFuture, notPast, when, message, blockSave, caseSensitive, references. /   fu_weight_kg  @UVRANGE: \"blockSave\" does not apply to @UVRANGE \u2014 use \"softBlock\" (off or confirm) for values outside \"soft\", and \"hardBlock\" (confirm or hard) for values outside \"hard\".",
+                "screen_date lacks @UVWINDOW",
+                "enrol_date lacks @UVWINDOW",
+                "weight_kg lacks @UVRANGE",
+                "fu_date lacks @UVWINDOW",
+                "fu_weight_kg lacks @UVDELTA"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+{
+  "field": "specimen_id",
+  "annotation": "@UVUNIQUE='{\"scope\":[\"site\"],\"mode\":\"block\",\"message\":\"This specimen ID is already used at this site.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Uniqueness is checked within records that share the same site value; the same specimen_id at a different site is allowed. Assumes site is a field in the same project (and same event, or event-prefixed if longitudinal). If site is blank, decide whether to treat blank as its own group; I would make site required first."
+}

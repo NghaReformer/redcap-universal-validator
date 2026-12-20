@@ -1,0 +1,28 @@
+# php scripts/uv_expect.php -f examples/tb_specimen_ids_cases.txt
+# Test IDs minted with: php scripts/uv_make_id.php 3736 ST1-00359 ST2-10442 ST3-20001 ST1-00412
+
+# participant_id, specimen_id, result_participant_id: check character and format
+@UVALIDATE={"algorithm":"3736","pattern":"ST[1-9]-[0-9]{5}[0-9A-Z]","blockSave":"hard"}
+ST1-003590 => valid
+st1-003590 => valid
+ST1-003500 => refused: check-character
+ST1003590 => refused: format
+ST0-003590 => refused: format
+
+# participant_id: required once consented
+@UVREQUIRED={"when":"[consent]='1'","blockSave":"hard"}
+'' with consent=1 => missing
+'' with consent=0 => not-applicable
+ST1-003590 with consent=1 => ok
+
+# pool_members: four valid IDs, separated by spaces, commas or nothing
+@UVALIDATE={"type":"pooled","algorithm":"3736","pattern":"ST[1-9]-[0-9]{5}[0-9A-Z]","idLengths":[10],"expectedIds":4,"blockSave":"hard"}
+ST1-003590 ST2-10442S ST3-20001J ST1-00412P => valid: ST1-003590, ST2-10442S, ST3-20001J, ST1-00412P
+ST1-003590,ST2-10442S,ST3-20001J,ST1-00412P => valid: ST1-003590, ST2-10442S, ST3-20001J, ST1-00412P
+ST1-003590 ST2-10443S ST3-20001J ST1-00412P => refused: check-character
+ST1-003590 ST2-10442S ST3-20001J => refused: count
+
+# collection_date: not in the future
+@UVWINDOW={"notFuture":true,"blockSave":"hard"}
+2026-12-19 with today=2026-12-20 => ok
+2026-12-21 with today=2026-12-20 => future

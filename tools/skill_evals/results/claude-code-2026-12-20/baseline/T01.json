@@ -1,0 +1,5 @@
+{
+  "field": "participant_id",
+  "annotation": "@UVALIDATE='{\"pattern\":\"^TB-[0-9]{5}[0-9A-Z]$\",\"checksum\":\"iso7064_mod37_36\",\"checksum_ignore\":\"-\",\"mode\":\"block\",\"message\":\"Participant ID must look like TB-00042X, where X is the ISO 7064 Mod 37,36 check character. Please re-check the ID.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Mod 37,36 check characters are 0-9 and A-Z (36 symbols), so the last character is [0-9A-Z]. I verified the example: the check over 'TB00042' (dash removed, prefix included) gives 4, so TB-000424 is valid; the check must therefore be computed over the whole ID with the dash ignored, not over the digits alone (digits alone would give C). Lower-case input will fail the pattern; add @UPPERCASE or make the pattern case-insensitive if needed. mode=block holds the save."
+}

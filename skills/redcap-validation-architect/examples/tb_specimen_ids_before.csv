@@ -1,0 +1,9 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,registration,,text,Record ID,,,,,,,,,,,,,
+consent,registration,,yesno,Participant consented?,,,,,,,,,,,,,
+participant_id,registration,,text,Participant ID (ST + site + 5 digits + check),,Scan the label,,,,,,,,,,,
+collection_date,specimen,,text,Date sputum collected,,,date_ymd,,,,,,,,,,
+specimen_id,specimen,,text,Specimen ID on the tube,,,,,,,,,,,,,
+pool_members,pooling,,notes,IDs of the 4 specimens in this pool (scan each tube),,,,,,,,,,,,,
+result_participant_id,lab_result,,text,Participant ID on the lab sheet,,,,,,,,,,,,,
+xpert_result,lab_result,,radio,Xpert result,"1, MTB detected | 2, MTB not detected | 3, Invalid/error",,,,,,,,,,,,

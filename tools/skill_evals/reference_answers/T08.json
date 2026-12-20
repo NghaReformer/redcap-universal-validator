@@ -1,0 +1,5 @@
+{
+ "field": "dose_mg",
+ "annotation": "",
+ "notes": "The rule dose_mg <= 15 * weight_kg needs arithmetic in conditions, which is off for this project, so the module cannot express it as asked. Options: turn the setting on, or add a calc field max_dose = 15*[weight_kg] and use @UVASSERT=[dose_mg]<=[max_dose]."
+}

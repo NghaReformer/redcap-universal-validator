@@ -1,0 +1,5 @@
+{
+ "field": "pregnancy_test",
+ "annotation": "@UVREQUIRED={\"when\":\"[sex]='2' and [age_years]>=15\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}

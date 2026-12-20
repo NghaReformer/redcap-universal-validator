@@ -3,6 +3,10 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## Unreleased
+
+**An agent skill for coding agents.** `skills/redcap-validation-architect` is an [Agent Skills](https://agentskills.io) folder for Claude Code, Codex, Gemini CLI and Antigravity. With it, an agent writes `@UV` annotations, lints them with the module's own parser and tests them against values offline, with the rule engine bundled in the skill. It can also tag the Field Annotation column of a data dictionary without changing anything else. The skill is not in the module zip, and the module's code does not change. CI rebuilds the skill from the guide and the engine and fails when the two differ (`tools/build_skill.py --check`, `tests/skill_php.php`). The skill keeps to guardrails. It uses `confirm` when no strictness is given and asks for a Validation scan before new blocks on saved records. It uploads to a REDCap project only on express authorisation, and never reads participant records. It shows annotation changes for approval and warns on a module version mismatch. Evaluation tasks and results are in `tools/skill_evals`.
+
 ## 2.9.0 — 2026-12-14
 
 **`@UVEXISTS`: the findings of the 2026-12-12 test.** Two things to know before the update. The first scan can list copied fields that are out of date; they were wrong before, and no version looked for them. A lookup with `match`, `where` or `return` on a value that more than 2,000 records hold can answer "could not check"; that never holds a save. See "Added" and "Changed". Nothing in the database changes.

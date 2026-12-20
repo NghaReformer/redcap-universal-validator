@@ -1,0 +1,5 @@
+{
+  "field": "total_score",
+  "annotation": "@UVASSERT='{\"logic\":\"[q1] = \\\"\\\" or [q2] = \\\"\\\" or [q3] = \\\"\\\" or [total_score] = \\\"\\\" or [total_score] = [q1] + [q2] + [q3]\",\"mode\":\"block\",\"message\":\"Total score must equal q1 + q2 + q3.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Relies on 'Enable arithmetic in conditions' being ON. Blank guards avoid false failures while items are still being entered; make total_score required separately if needed. A REDCap @CALCTEXT/calc field would remove the need to type the total at all - suggestion only."
+}

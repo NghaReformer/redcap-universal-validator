@@ -22,6 +22,7 @@ module fails the build.
 | [Documentation site](https://nghareformer.github.io/redcap-universal-validator/) | One short page per action tag |
 | [Install and configure](docs/INSTALL.md) | Installing the module, project and system settings, and "Version numbers" |
 | [Event and instance references](docs/EVENT-INSTANCE-REFERENCES.md) | Opt-in event and repeat validation: qualified references, matching, collections, dates, record-local uniqueness, activation and rollback |
+| [Agent skill](skills/redcap-validation-architect/SKILL.md) | `redcap-validation-architect`, a skill that teaches coding agents (Claude Code, Codex, Gemini CLI, Antigravity) to write and test these tags ([below](#use-with-ai-coding-agents)) |
 | [Changelog](CHANGELOG.md) | Features, migration notes and verification limits of each release |
 
 **Version:** the first version heading of the changelog, below any
@@ -3282,6 +3283,60 @@ folder by URL; `tools/package_rules.json` lists what it must not hold and CI
 checks the built archive against it. Each PHP script under `tests/`, `tools/`
 and `data/` also answers a web request with 404, for a server that holds a git
 checkout instead of the archive. To run the suites, clone the repository.
+
+## Use with AI coding agents
+
+`skills/redcap-validation-architect` is an agent skill. It follows the open
+[Agent Skills](https://agentskills.io) format, so Claude Code, OpenAI Codex,
+Gemini CLI and Google Antigravity can load it. With the skill, an agent can:
+
+- choose the right `@UV` tag for a field;
+- write the annotation in the module's syntax;
+- check the annotation with the module's own parser;
+- test it against values that must pass and values that must fail;
+- tag a whole data dictionary.
+
+The skill edits only the Field Annotation of fields that already exist. It
+proposes a new field only when one is truly needed, and adds it only if you
+agree. It also keeps to these guardrails:
+
+- It uses `confirm` when you do not say how strict a rule should be.
+- Before a rule that can hold a save goes on a project that already has
+  records, it tells you to run the Validation scan.
+- It never uploads to a REDCap project unless you expressly authorise that
+  upload.
+- It works from the data dictionary and never from participant records.
+- It shows each changed annotation, before and after, for your approval.
+- It warns when your server runs a different module version from the skill.
+
+The skill ships the module's PHP rule engine, so its checks work offline with
+no REDCap server. They need PHP 7.4 or later with `mbstring` and `ctype`. The
+skill is not in the module zip, so install it from a clone of this
+repository:
+
+```bash
+git clone --depth 1 https://github.com/NghaReformer/redcap-universal-validator.git
+# Claude Code: for all your projects, or use .claude/skills/ inside one project
+cp -r redcap-universal-validator/skills/redcap-validation-architect ~/.claude/skills/
+# Codex, Gemini CLI and Antigravity: for all your projects, or use .agents/skills/ inside one project
+cp -r redcap-universal-validator/skills/redcap-validation-architect ~/.agents/skills/
+```
+
+Gemini CLI can also install the skill straight from GitHub:
+
+```bash
+gemini skills install https://github.com/NghaReformer/redcap-universal-validator.git --path skills/redcap-validation-architect
+```
+
+Then ask your agent something like "add validation to this REDCap data
+dictionary" or "write a @UVWINDOW for a visit 21 to 35 days after
+enrolment". The skill's version matches the module release it was built
+from, and CI checks that the two stay in step.
+
+In a test of 33 annotation tasks graded by the module's own parser and
+verdict code, Claude Code passed 4 without the skill and 32 with it. It passed
+33 once one unclearly worded task was reworded and run again. The tasks, the grader
+and the results are in [`tools/skill_evals`](tools/skill_evals/README.md).
 
 ## Install
 

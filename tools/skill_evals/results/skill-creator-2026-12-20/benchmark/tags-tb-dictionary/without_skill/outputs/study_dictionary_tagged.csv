@@ -1,0 +1,19 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,screening,,text,Record ID,,,,,,,,,,,,,
+screen_date,screening,,text,Screening date,,,date_ymd,,,,,,,,,,
+eligible,screening,,yesno,Eligible for enrolment?,,,,,,,,,,,,,
+study_id,screening,,text,Study ID (TB + 5 digits + Mod 37/36 check character),,,,,,,,,,,,,"@UV-REGEX=""^TB[0-9]{5}[0-9A-Z]$"" @UV-CHECKDIGIT=""ISO7064-MOD37-36"" @UV-UNIQUE"
+enrol_date,enrolment,,text,Enrolment date,,,date_ymd,,,,,,,,,,"@UV-MIN=""[screen_date]"" @UV-WARN-MAX=""[enrol_date_latest]"""
+enrol_date_latest,enrolment,,text,Latest protocol enrolment date (screening + 14 days) [helper for validation],,,date_ymd,,,,,,,,,,"@CALCDATE([screen_date],14,'d') @HIDDEN"
+sex,enrolment,,radio,Sex,"1, Male | 2, Female",,,,,,,,,,,,
+age_years,enrolment,,text,Age (years),,,integer,,,,,,,,,,
+pregnant,enrolment,,yesno,Currently pregnant?,,,,,,,,,,,,,@HIDDEN-SURVEY
+weight_kg,enrolment,,text,Weight (kg),,,number_1dp,,,,,,,,,,"@UV-MIN=""25"" @UV-MAX=""250"" @UV-WARN-MIN=""40"" @UV-WARN-MAX=""120"""
+symptoms,enrolment,,checkbox,Symptoms,"1, Cough | 2, Fever | 3, Weight loss | 99, Other",,,,,,,,,,,,
+symptoms_other,enrolment,,text,Other symptom (specify),,,,,,,[symptoms(99)] = '1',,,,,,
+fu_window_open,followup,,text,Week 8 window opens (enrolment + 49 days) [helper for validation],,,date_ymd,,,,,,,,,,"@CALCDATE([enrol_date],49,'d') @HIDDEN"
+fu_window_close,followup,,text,Week 8 window closes (enrolment + 63 days) [helper for validation],,,date_ymd,,,,,,,,,,"@CALCDATE([enrol_date],63,'d') @HIDDEN"
+fu_date,followup,,text,Week 8 follow-up date,,,date_ymd,,,,,,,,,,"@UV-MIN=""[enrol_date]"" @UV-WARN-MIN=""[fu_window_open]"" @UV-WARN-MAX=""[fu_window_close]"""
+fu_weight_min15,followup,,calc,Baseline weight minus 15% (kg) [helper for validation],"round([weight_kg]*0.85,1)",,,,,,,,,,,,@HIDDEN
+fu_weight_max15,followup,,calc,Baseline weight plus 15% (kg) [helper for validation],"round([weight_kg]*1.15,1)",,,,,,,,,,,,@HIDDEN
+fu_weight_kg,followup,,text,Weight at follow-up (kg),,,number_1dp,,,,,,,,,,"@UV-MIN=""25"" @UV-MAX=""250"" @UV-WARN-MIN=""[fu_weight_min15]"" @UV-WARN-MAX=""[fu_weight_max15]"""
