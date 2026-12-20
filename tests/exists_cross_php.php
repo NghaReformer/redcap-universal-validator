@@ -157,12 +157,15 @@ namespace ExternalModules {
         public function getRights($pid = null) {
             // A database blip in the rights read of that project (R3U-1).
             if (isset(\REDCap::$rightsThrowFor[(int) $pid])) throw new \RuntimeException('rights table unreadable just now');
-            return isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null;
+            $r = \raw_rights(isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null);
+            if ($this->n === 'untold' && (int) $pid === 300) unset($r['group_id']);
+            return $r;
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];          // pid => records
         public static $dictionaries = [];  // pid => dictionary
@@ -231,7 +234,7 @@ namespace {
         }
         // The project of the request (149) only.
         public static function getEventNames($unique = false, $assoc = false, $id = null) { return [351 => 'enrolment_arm_1']; }
-        public static function getGroupNames($unique = false, $g = null) { return [7 => 'north', 8 => 'south'][$g] ?? ''; }
+        public static function getGroupNames($unique = false, $g = null) { $all = [7 => 'north', 8 => 'south']; return $g === null ? $all : ($all[$g] ?? ''); }
         public static function getRecordIdField() { return 'record_id'; }
         // No build-wide map: nothing repeats in either project.
         public static function getRepeatingFormsEvents($pid = null) { return null; }
@@ -346,13 +349,14 @@ namespace {
         if ($switch) $m->systemSettings['exists-system-cross-project'] = true;
         \REDCap::$dictionaries = [149 => $DICT_A, 300 => $DICT_B, 301 => $DICT_B, 302 => $DICT_B];
         \REDCap::$data = [149 => $DATA_A, 300 => $DATA_B, 301 => $DATA_B, 302 => $DATA_B];
-        $users = ['nurse', 'outsider', 'lapsed', 'grouped', 'nogroup', 'nolab', 'admin'];
+        $users = ['nurse', 'outsider', 'lapsed', 'grouped', 'nogroup', 'nolab', 'untold', 'admin'];
         \REDCap::$rightsBy = [149 => array_fill_keys($users, $RIGHTS_A), 300 => [
             'nurse'   => $RIGHTS_B,
             'lapsed'  => ['expiration' => date('Y-m-d')] + $RIGHTS_B,
             'grouped' => ['group_id' => 51] + $RIGHTS_B,
             'nogroup' => ['group_id' => 99] + $RIGHTS_B,
             'nolab'   => ['forms' => ['lab' => '0']] + $RIGHTS_B,
+            'untold'  => $RIGHTS_B,      // TestUser leaves its group out
         ]];
         \REDCap::reset();
         return $m;
@@ -506,6 +510,12 @@ namespace {
     $r = ask(mod('nogroup'), 'x_spec', ['x_spec' => 'SP-1']);
     check('rights: a group there that cannot be named is unknown', ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'could not be read') !== false);
     $r = ask(mod('nogroup'), 'x_spec', ['x_spec' => 'SP-1']);
+    $r = ask(mod('untold'), 'x_spec', ['x_spec' => 'SP-1']);
+    check('rights: rights there that do not say which group are not those of a person in none (got ' . json_encode($r) . ')',
+        ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'Data Access Group in the other project could not be read') !== false);
+    $r = ask(mod('untold', [consent('answer', 'specimen_id, site_code, spec_date')]), 'x_spec', ['x_spec' => 'SP-1']);
+    check('answer: ...nor under that agreement (got ' . json_encode($r) . ')',
+        ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'Data Access Group in the other project could not be read') !== false);
     $m = mod(); \REDCap::$emptyFor = [300];
     $r = ask($m, 'x_spec', ['x_spec' => 'SP-404']);
     check('an empty read there is never "not found"', ($r['state'] ?? null) === 'unknown' && strpos($r['why'], 'showed no records') !== false);

@@ -60,10 +60,10 @@ $P = [
     'P13 identifiers removed' => ['user' => 'p13c', 'export' => '3', 'forms' => $forms('130', '130', '128'), 'reads' => false],
     'P14 no create, rename or delete' => ['user' => 'p14a', 'create' => '0', 'forms' => $forms('130', '130', '130'), 'reads' => true],
     'P14 form locked' => ['user' => 'p14b', 'lock' => true, 'forms' => $forms('130', '130', '130'), 'reads' => true],
-    'P15 expired person' => ['user' => 'p15a', 'expiration' => '2020-01-01', 'forms' => $forms('130', '130', '128'), 'reads' => false],
-    'P15 removed from the project' => ['user' => 'p15b', 'rights' => null, 'reads' => false],
-    'P15 rights cannot be read' => ['user' => 'p15c', 'rightsThrow' => true, 'reads' => false],
-    'P15 user cannot be read' => ['user' => 'p15d', 'userThrows' => true, 'reads' => false],
+    'P15 expired person' => ['user' => 'p15a', 'expiration' => '2020-01-01', 'forms' => $forms('130', '130', '128'), 'reads' => false, 'noPage' => true],
+    'P15 removed from the project' => ['user' => 'p15b', 'rights' => null, 'reads' => false, 'noPage' => true],
+    'P15 rights cannot be read' => ['user' => 'p15c', 'rightsThrow' => true, 'reads' => false, 'noPage' => true],
+    'P15 user cannot be read' => ['user' => 'p15d', 'userThrows' => true, 'reads' => false, 'noPage' => true],
     'P18 data entry person 1' => ['user' => 'dde1', 'record' => '1--1', 'forms' => $forms('130', '130', '130'), 'reads' => true],
     'P18 data entry person 2' => ['user' => 'dde2', 'record' => '1--2', 'forms' => $forms('130', '130', '128'), 'reads' => false],
     'P20 capitals' => ['user' => 'Jane.DOE', 'forms' => $forms('130', '130', '130'), 'reads' => true],
@@ -78,7 +78,9 @@ foreach ($P as $who => $p) {
     if (!empty($p['lock'])) REDCap::$formLocked = true;
     $h = html($m, false, $r);
     $cfg = config($h);
-    check('page configuration present', $who, 'page', 'a configuration', $cfg === null ? 'none' : 'a configuration', $cfg !== null);
+    // A person whose rights cannot be read, on a saved record of a project with groups: whose record it is cannot be told.
+    $page = empty($p['noPage']);
+    check('page configuration only where the rights can be read', $who, 'page', $page ? 'a configuration' : 'none', $cfg === null ? 'none' : 'a configuration', ($cfg !== null) === $page);
     $pagesOut[$who] = ['person' => array_diff_key($p, ['rights' => 1]), 'config' => $cfg, 'readonly' => isset($p['forms']['t_main']) && in_array((string) $p['forms']['t_main'], ['129', '2'], true) || !empty($p['lock'])];
 
     // 1. Parent on this form: live for everybody, same two branches, hard.
@@ -86,15 +88,17 @@ foreach ($P as $who => $p) {
     $live = $x && empty($x['deferred']) && count($x['branches'] ?? []) === 2
         && json_encode($x['branches'][0]['whenAst'] ?? null) === '["cmp","=",["ref","country",null],["lit","1"]]'
         && ($x['branches'][0]['blockSave'] ?? null) === 'hard' && empty($x['branches'][0]['snapshotGate']);
-    check('parent on this form: the filter is live and hard', $who, 'page', 'live', $live ? 'live' : json_encode($x), $live);
+    if ($page) check('parent on this form: the filter is live and hard', $who, 'page', 'live', $live ? 'live' : json_encode($x), $live);
 
-    // 2. Parent on another form, fixed value: settled on the server for
-    //    everybody (examples.md, "Semantics worth knowing").
+    // 2. Parent on another form, fixed value: settled on the server, and told
+    //    to a person who may read that form. Anybody else gets the rule as left
+    //    to the save, the same page whatever the parent holds (ASSERT-2).
     $x = ruleOf($cfg, 'ward');
     $ast = [$x['branches'][0]['whenAst'] ?? null, $x['branches'][1]['whenAst'] ?? null];
-    $ok = empty($x['deferred']) && $ast === [['const', true], ['const', false]];
-    check('parent on another form against a fixed value: settled on the server', $who, 'page', '[true,false]', json_encode($ast), $ok);
-    check('off-page parent is advisory', $who, 'page', 'advisory', !empty($x['branches'][0]['snapshotGate']) ? 'advisory' : 'blocks', !empty($x['branches'][0]['snapshotGate']));
+    $ok = !empty($x['deferred']) === !$p['reads'] && $ast === [['const', true], ['const', !$p['reads']]];
+    if ($page) check('parent on another form against a fixed value: settled on the server, told only with rights to its form', $who, 'page',
+        $p['reads'] ? '[true,false]' : 'left to the save', json_encode($ast) . (empty($x['deferred']) ? '' : ', left to the save'), $ok);
+    if ($page && $p['reads']) check('off-page parent is advisory', $who, 'page', 'advisory', !empty($x['branches'][0]['snapshotGate']) ? 'advisory' : 'blocks', !empty($x['branches'][0]['snapshotGate']));
 
     // 3. Parent on another form, compared with a field of this form: the
     //    saved value only for a person who may read that form.
@@ -103,7 +107,7 @@ foreach ($P as $who => $p) {
     $anywhere = strpos(str_replace('["lit","' . SECRET . '"]', '', $h), SECRET) !== false;
     check('the parent value is in the page only with rights to its form', $who, 'page', $p['reads'] ? 'present' : 'absent', $has ? 'present' : 'absent', $has === $p['reads']);
     check('the parent value is nowhere else in the page', $who, 'page', 'absent', $anywhere ? 'present' : 'absent', !$anywhere);
-    check('without rights the rule is deferred, with rights it is not', $who, 'page', $p['reads'] ? 'not deferred' : 'deferred',
+    if ($page) check('without rights the rule is deferred, with rights it is not', $who, 'page', $p['reads'] ? 'not deferred' : 'deferred',
         !empty($x['deferred']) ? 'deferred' : 'not deferred', !empty($x['deferred']) === !$p['reads']);
     // 4. Other forms' configuration errors only for a designer (LIVE-4).
     $bad = strpos($h, 't_bad') !== false;
@@ -233,11 +237,11 @@ foreach (['P1 administrator' => true, 'P5 no design rights, no group' => true, '
     $h = html($m, false, '1', 't_main', 42);
     $x = ruleOf(config($h), 'ward');
     $def = !empty($x['deferred']);
-    // EVENT-INSTANCE-REFERENCES.md, "Rights and surveys": a wholly server-resolved Boolean is allowed for everybody
-    // and the saved operand itself only goes to a person who may read its form
+    // EVENT-INSTANCE-REFERENCES.md, "Rights and surveys": a person who may read the form is sent the saved operand.
+    // Anybody else is told nothing, and the rule is left to the save (ASSERT-2)
     $ast = json_encode($x['whenAst'] ?? null);
     $want = $reads ? '["temporal",["cmp","=",["lit","1"],["lit","1"]]]' : '["const",true]';
-    check('parent in another event against a fixed value: settled for everybody, the operand only with rights', $who, 'page', $want . ', not deferred', $ast . ($def ? ', deferred' : ', not deferred'), !$def && $ast === $want);
+    check('parent in another event against a fixed value: settled only with rights to its form', $who, 'page', $want . ($reads ? ', not deferred' : ', deferred'), $ast . ($def ? ', deferred' : ', not deferred'), $def === !$reads && $ast === $want);
     $pagesOut['event ' . $who] = ['person' => $P[$who], 'config' => config($h)];
     $m = module($P[$who], ['1' => [41 => ['record_id' => '1', 's_status' => '1', 's_code' => SECRET], 42 => ['record_id' => '1', 'ward' => '2']]], ['enable-event-instance-refs' => '1']);
     REDCap::$dictionary = $evDict(); Project::$events = [41 => 'baseline_arm_1', 42 => 'visit_arm_1'];

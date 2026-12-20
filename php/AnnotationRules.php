@@ -349,7 +349,7 @@ class AnnotationRules
             // "=" with nothing after it, or only the next tag: an empty value,
             // which each tag's parser judges as it always has
             if ($start >= $len || $ann[$start] === '@') {
-                $out[] = ['value' => '', 'error' => $inIf];
+                $out[] = ['value' => '', 'error' => $inIf !== null ? $inIf : self::emptyValueError($tag)];
                 $offset = $start;
                 continue;
             }
@@ -366,7 +366,7 @@ class AnnotationRules
                         . 'condition in quotes, e.g. ' . $eg . (isset($read['arithOff']) ? ' Arithmetic is off for this project. '
                         . self::ARITH_OFF . ' Functions are not read;' : (empty($opts['arith']) ? ' Arithmetic and functions are not read;'
                         : ' Functions other than abs() are not read;')) . ' a note is words only, with no [field], =, < or >.'
-                : (!$read['continues'] ? null
+                : (!$read['continues'] ? (trim($read['value']) === '' ? self::emptyValueError($tag) : null)
                 : (isset($read['hint'])
                     ? 'reads as the condition "' . $read['value'] . '" followed by more of a condition, which ' . $read['hint']
                         . ' Then put the whole condition in quotes, e.g. ' . $eg
@@ -398,9 +398,63 @@ class AnnotationRules
     /** The no-break space a copy from a document leaves, in UTF-8. */
     const NBSP = "\xC2\xA0";
 
+    /**
+     * The problem with a tag that has "=" and nothing after it, or null when
+     * that reads as the bare tag. @UVREQUIRED="" is what is left when a
+     * condition was deleted, and it made the field required on every record
+     * without a word (REQUIRED-12); {"when":""} was refused already.
+     */
+    private static function emptyValueError($tag)
+    {
+        return $tag !== self::TAG_REQUIRED ? null : 'has "=" with nothing after it. Write ' . $tag
+            . ' alone to ask for an answer always, or give the condition, e.g. ' . $tag . '="[consent]=\'1\'".';
+    }
+
     /** Why a module tag inside REDCap's @IF(...) is refused (AST-6). */
     const IF_ERROR = 'sits inside @IF(...). The module does not read @IF, so the rule would apply whatever the '
         . 'condition says. Move the tag out of @IF and put the condition in the rule\'s "when" instead.';
+
+    /**
+     * An annotation read as REDCap reads @IF(condition, tags if true, tags if
+     * false): ['rest' => the text outside every @IF, 'ifs' => a list of
+     * [condition, tags if true, tags if false]]. A branch may hold another @IF,
+     * so the caller asks again with its text. A branch that is not there is ''.
+     */
+    public static function ifParts($annotation)
+    {
+        $ann = (string) $annotation;
+        $rest = '';
+        $ifs = [];
+        $at = 0;
+        foreach (self::ifSpans($ann) as $sp) {
+            $rest .= substr($ann, $at, $sp[0] - $at) . ' ';
+            $at = $sp[1];
+            $text = substr($ann, $sp[0], $sp[1] - $sp[0]);
+            $i = strpos($text, '(') + 1;
+            $end = substr($text, -1) === ')' ? strlen($text) - 1 : strlen($text);
+            $parts = [''];
+            $depth = 0;
+            $quote = null;
+            for (; $i < $end; $i++) {
+                $c = $text[$i];
+                if ($quote !== null) {
+                    if ($c === $quote) $quote = null;
+                } elseif ($c === '"' || $c === "'") {
+                    $quote = $c;
+                } elseif ($c === '(' || $c === '[' || $c === '{') {
+                    $depth++;
+                } elseif ($c === ')' || $c === ']' || $c === '}') {
+                    $depth--;
+                } elseif ($c === ',' && $depth === 0 && count($parts) < 3) {
+                    $parts[] = '';
+                    continue;
+                }
+                $parts[count($parts) - 1] .= $c;
+            }
+            $ifs[] = array_map('trim', array_pad($parts, 3, ''));
+        }
+        return ['rest' => $rest . substr($ann, $at), 'ifs' => $ifs];
+    }
 
     /**
      * The spans of REDCap's @IF(...) action tags in an annotation, as

@@ -933,7 +933,7 @@ class ScanPageView
             // is_callable, NEVER method_exists. The framework serves some methods
             // through __call(), for which method_exists() answers false — and
             // gating a SECURITY decision on it makes that decision fail OPEN.
-            if (!$user || !is_callable([$user, 'hasDesignRights']) || !$user->hasDesignRights()) {
+            if (!self::designs($user, $pid)) {
                 return $no('You need project design rights to run the validation scan.');
             }
             // Whether this user is confined to a Data Access Group decides what
@@ -942,11 +942,18 @@ class ScanPageView
             if (!is_callable([$user, 'getRights'])) {
                 return $no('Your Data Access Group could not be established, so the validation scan was not run.');
             }
-            $rights = $user->getRights($pid);
-            // Some framework builds key rights by project id. Read THROUGH that
-            // shape, not past it: $rights['group_id'] on a pid-keyed array is
-            // simply unset, which reads as "no DAG" and confines nothing.
-            if (is_array($rights) && isset($rights[$pid]) && is_array($rights[$pid])) $rights = $rights[$pid];
+            $rights = self::ofInstruments(self::withFormLevels(self::rightsRow($user, $pid)), self::instrumentsOf($module, $pid));
+            $admin = self::isAdministrator($user);
+            if (self::rightsExpired($rights) && !$admin) {
+                return $no('Your access to this project has expired, so the validation scan was not run.');
+            }
+            // An administrator need not be listed in the project. Anybody else
+            // needs a row that says which group they are in: one that does
+            // not say is not the row of a person in none.
+            if ($rights === null && $admin) $rights = [];
+            if (!$admin && (!is_array($rights) || !array_key_exists('group_id', $rights))) {
+                return $no('Your Data Access Group could not be established, so the validation scan was not run.');
+            }
             // Resolve an administrator's entitlement before any gate reads it.
             // A super-user has no rights row to read, and every gate downstream
             // treated that absence as "no rights" - see normalizeRights().
@@ -1179,6 +1186,117 @@ class ScanPageView
     }
 
     /**
+     * The framework's row of rights for $user in $pid, as it hands it over.
+     *
+     * Some framework builds key rights by project id. Read THROUGH that
+     * shape, not past it: $row['group_id'] on a pid-keyed array is simply
+     * unset, which reads as "no DAG" and confines nothing.
+     *
+     * The framework looks the row up by the name as it was typed and REDCap
+     * files it in lower case, so a name with a capital in it gets no row. It
+     * is then asked of REDCap under the name in lower case.
+     */
+    public static function rightsRow($user, $pid)
+    {
+        if (!$user || !is_callable([$user, 'getRights'])) return null;
+        $r = $user->getRights($pid);
+        if ($r === null) $r = self::rowFiledInLowerCase($user, $pid);
+        return (is_array($r) && isset($r[$pid]) && is_array($r[$pid])) ? $r[$pid] : $r;
+    }
+
+    /** $user's row of rights in $pid as REDCap files it, under the name in lower case, or null. */
+    private static function rowFiledInLowerCase($user, $pid)
+    {
+        if (!is_callable([$user, 'getUsername']) || !is_callable(['\UserRights', 'getPrivileges'])) return null;
+        $name = strtolower((string) $user->getUsername());
+        $all = $name === '' ? null : \UserRights::getPrivileges($pid, $name);
+        return isset($all[$pid][$name]) && is_array($all[$pid][$name]) ? $all[$pid][$name] : null;
+    }
+
+    /**
+     * Whether $user has design rights in $pid. The framework is asked first.
+     * It looks the rights up by the name as typed (see rightsRow), so its
+     * "no" about a name it finds no row for is not an answer.
+     */
+    public static function designs($user, $pid)
+    {
+        if (!$user || !is_callable([$user, 'hasDesignRights'])) return false;
+        if ($user->hasDesignRights()) return true;
+        if (!is_callable([$user, 'getRights']) || $user->getRights($pid) !== null) return false;
+        $r = self::rowFiledInLowerCase($user, $pid);
+        return isset($r['design']) && (string) $r['design'] === '1';
+    }
+
+    /** The instruments of $pid when it is the project of this request, or [] when they cannot be told. */
+    private static function instrumentsOf($module, $pid)
+    {
+        try {
+            $here = is_callable([$module, 'getProjectId']) ? $module->getProjectId() : null;
+            if ($here !== null && $here !== '' && (int) $here !== (int) $pid) return [];
+            $all = is_callable(['\REDCap', 'getInstrumentNames']) ? \REDCap::getInstrumentNames() : null;
+            return is_array($all) ? array_map('strval', array_keys($all)) : [];
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'ScanPageView::instrumentsOf');
+            return [];
+        }
+    }
+
+    /**
+     * $rights with their levels for $instruments only, as the text REDCap
+     * stores may still name an instrument that is gone, and not yet name a
+     * new one. A level for the first is no level of the project; the second
+     * is on the list with none, which grants nothing.
+     */
+    private static function ofInstruments($rights, array $instruments)
+    {
+        if (!is_array($rights) || !$instruments) return $rights;
+        foreach (['forms', 'forms_export'] as $list) {
+            if (!isset($rights[$list]) || !is_array($rights[$list])) continue;
+            $of = [];
+            foreach ($instruments as $form) $of[$form] = isset($rights[$list][$form]) ? $rights[$list][$form] : '';
+            $rights[$list] = $of;
+        }
+        return $rights;
+    }
+
+    /**
+     * A row of rights with its levels per instrument as lists, "forms" to
+     * read and "forms_export" to export, whichever of REDCap's two shapes it
+     * came in.
+     *
+     * \REDCap::getUserRights gives the lists. The framework's
+     * User::getRights() gives the columns of redcap_user_rights, where they
+     * are text: "[demographics,130][visit,128]" in "data_entry" and
+     * "data_export_instruments". Read as if it had lists, the framework's row
+     * named no instrument and no export level, so on a real REDCap no
+     * designer but an administrator could start a validation scan, and a
+     * lookup in another project refused everybody but an administrator.
+     *
+     * A column that is there and empty grants nothing. One that is not there
+     * leaves the list out: REDCap up to 12.1 has no export level per
+     * instrument, and the one of the project counts (exportLevel).
+     */
+    public static function withFormLevels($rights)
+    {
+        if (!is_array($rights)) return $rights;
+        foreach (['forms' => 'data_entry', 'forms_export' => 'data_export_instruments'] as $list => $column) {
+            if ((isset($rights[$list]) && is_array($rights[$list])) || !array_key_exists($column, $rights)) continue;
+            $rights[$list] = [];
+            if (!is_string($rights[$column])) continue;
+            preg_match_all('/\[([^\[\],]+),([^\[\],]*)\]/', $rights[$column], $m, PREG_SET_ORDER);
+            foreach ($m as $one) $rights[$list][$one[1]] = $one[2];
+        }
+        return $rights;
+    }
+
+    /** Whether a row of rights has run out. REDCap ends access ON the expiration date. */
+    public static function rightsExpired($rights)
+    {
+        $until = (is_array($rights) && isset($rights['expiration']) && is_scalar($rights['expiration'])) ? trim((string) $rights['expiration']) : '';
+        return $until !== '' && $until <= date('Y-m-d');
+    }
+
+    /**
      * The reader's export level, under whichever key this build supplies it.
      *
      * ONE READER, THREE CALLERS, and that is the point. The export level decides
@@ -1188,8 +1306,8 @@ class ScanPageView
      * lesson from the v1.6.0 rounds is that a shared helper has to arrive with
      * every caller already converted.
      *
-     * `data_export_tool` is the column in `redcap_user_rights` and what the
-     * framework's User::getRights() returns. `data_export` is the name the same
+     * `data_export_tool` is the column in `redcap_user_rights`, for the whole
+     * project up to REDCap 12.1. `data_export` is the name the same
      * value carries in REDCap's own API payloads. A build that hands back the
      * API shape would otherwise read as no export rights at all - a denial
      * indistinguishable from a correctly refused user, which is exactly how the
@@ -1197,7 +1315,7 @@ class ScanPageView
      * showed as Full Data Set.
      *
      * REDCap 12.2 and later keep the level per instrument ("forms_export",
-     * the same four values), so a designer with Full Data Set everywhere was
+     * the same four values, see withFormLevels), so a designer with Full Data Set everywhere was
      * refused where the one for the project is empty. The level is then the
      * lowest one over the instruments (lowestFormExport). Where REDCap gives
      * levels per instrument they decide, whatever an older key beside them
@@ -1220,9 +1338,10 @@ class ScanPageView
      * to 12.1). A scan and its report cover every instrument, so the lowest
      * one counts.
      *
-     * The instruments are those of "forms", which REDCap lists from the
-     * project: a level left for one that is gone counts for nothing, and one
-     * with no level, or a level REDCap does not define, counts as no access.
+     * The instruments are those of "forms", which scanScope() has brought
+     * down to the ones the project has (ofInstruments): a level left for one
+     * that is gone counts for nothing, and one with no level, or a level
+     * REDCap does not define, counts as no access.
      * Such gaps exist (a production project, 2026-12-12); not exporting
      * is the safe reading of one, and of a list with no level at all.
      *
@@ -1268,7 +1387,8 @@ class ScanPageView
      *
      * The REDCap global is a fallback and is consulted ONLY when a user object
      * exists, so it cannot be read in a cron or survey context where it might
-     * describe somebody else.
+     * describe somebody else. Nor while the project is viewed as another
+     * person (viewedAs), when it may describe the administrator looking.
      */
     public static function isAdministrator($user)
     {
@@ -1278,9 +1398,27 @@ class ScanPageView
         } catch (\Throwable $e) {
             Faults::swallow($e, 'ScanPageView::isAdministrator');
         }
+        if (self::viewedAs() !== null) return false;
         if (isset($GLOBALS['super_user'])) return ((string) $GLOBALS['super_user'] === '1');
         if (defined('SUPER_USER')) return ((string) constant('SUPER_USER') === '1');
         return false;
+    }
+
+    /**
+     * The name an administrator is viewing the project as (REDCap's "View
+     * project as user"), null when nobody is viewed as, or '' when REDCap
+     * says that somebody is and not who, which grants nothing.
+     */
+    public static function viewedAs()
+    {
+        try {
+            if (!is_callable(['\UserRights', 'isImpersonatingUser']) || !\UserRights::isImpersonatingUser()) return null;
+            $name = is_callable(['\UserRights', 'getUsernameImpersonating']) ? \UserRights::getUsernameImpersonating() : '';
+            return is_string($name) ? $name : '';
+        } catch (\Throwable $e) {
+            Faults::swallow($e, 'ScanPageView::viewedAs');
+            return '';
+        }
     }
 
     /**

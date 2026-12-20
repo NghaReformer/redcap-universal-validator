@@ -71,7 +71,9 @@ function pageSays($p) {
 $PAGE = ['sid' => 'hard', 'near' => 'hard when ["cmp","=",["ref","flag",null],["lit","1"]]', 'far' => 'hard, saved value read when ["const",true]',
     'farno' => 'hard, saved value read when ["const",false]', 'mixed' => 'hard, saved value read when ["cmp","<>",["lit","SECRET-77"],["ref","flag",null]]',
     'two' => 'branches, saved value read when ["const",true]', 'saved value of the other form in the page' => true, 'scan buttons' => 'far farno good hid mixed near pool ro sid two'];
-$BARRED = ['mixed' => 'not checked here (says why)', 'saved value of the other form in the page' => false] + $PAGE;
+$BARRED = ['mixed' => 'not checked here (says why)', 'far' => 'not checked here (says why)', 'farno' => 'not checked here (says why)', 'two' => 'not checked here (says why)', 'saved value of the other form in the page' => false] + $PAGE;
+// A record of another group, or a person whose rights cannot be read: no rule of the module is in the page.
+$NONE = ['saved value of the other form in the page' => false, 'scan buttons' => ''] + array_fill_keys(array_keys($PAGE), 'no rule');
 
 $levels = ['before 15.6' => ['none' => '0', 'read' => '2', 'edit' => '1', 'resp' => '3'], '15.6 and later' => ['none' => '128', 'read' => '129', 'edit' => '130', 'resp' => '138'],
     '15.6 as numbers' => ['none' => 128, 'read' => 129, 'edit' => 130, 'resp' => 138], '15.6 with delete' => ['none' => '128', 'read' => '129', 'edit' => '146', 'resp' => '154']];
@@ -91,7 +93,7 @@ foreach ($levels as $gen => $L) {
         'P6 no design rights, in a group' => [['user' => 'clerk', 'rights' => $r([], 7)], $PAGE],
         'P7 role, no group' => [['user' => 'clerk', 'rights' => $r([], null, $role)], $PAGE],
         'P8 role in a group, role bars the other form' => [['user' => 'clerk', 'rights' => $r(['t_secret' => $L['none']], 7, $role)], $BARRED],
-        'P9 several groups, switched to the other' => [['user' => 'clerk', 'rights' => $r([], 8)], $PAGE],
+        'P9 several groups, switched to the other' => [['user' => 'clerk', 'rights' => $r([], 8)], $NONE],
         'P11a this form read only' => [['user' => 'clerk', 'rights' => $r(['t_main' => $L['read']])], $PAGE],
         'P11a this form with edit survey responses' => [['user' => 'clerk', 'rights' => $r(['t_main' => $L['resp']])], $PAGE],
         'P11c when-form: none' => [['user' => 'clerk', 'rights' => $r(['t_secret' => $L['none']])], $BARRED],
@@ -103,9 +105,9 @@ foreach ($levels as $gen => $L) {
         'P13 no export rights' => [['user' => 'clerk', 'rights' => ['data_export_tool' => '0', 'data_export_instruments' => ['t_secret' => '0']] + $r()], $PAGE],
         'P14 locked form' => [['user' => 'clerk', 'rights' => $r(), 'locked' => true], $PAGE],
         'P14 locked record' => [['user' => 'clerk', 'rights' => $r(), 'recordLocked' => true], $PAGE],
-        'P15 rights expired' => [['user' => 'clerk', 'rights' => ['expiration' => '2020-01-01'] + $r()], $PAGE],
-        'P15 removed from the project' => [['user' => 'clerk'], $BARRED],
-        'P15 rights unreadable' => [['user' => 'clerk', 'rightsThrow' => true], $BARRED],
+        'P15 rights expired' => [['user' => 'clerk', 'rights' => ['expiration' => '2020-01-01'] + $r()], $BARRED],
+        'P15 removed from the project' => [['user' => 'clerk'], $NONE],
+        'P15 rights unreadable' => [['user' => 'clerk', 'rightsThrow' => true], $NONE],
         "P20 o'brien" => [['user' => "o'brien", 'rights' => $r()], $PAGE],
         'P20 e-mail address as name' => [['user' => 'a.b+c@x.org', 'rights' => $r()], $PAGE],
         'P20 mixed case' => [['user' => 'ClerK', 'rights' => $r()], $PAGE],
@@ -138,10 +140,18 @@ foreach (['P16 respondent, nobody signed in' => ['user' => null], 'P16 browser w
     row('page: the bad ID is checked and held', $who, 'survey', 'hard', uvp_rule($p['cfg'], 'sid')['blockSave'] ?? null);
     row('page: no saved value, condition, or field of another form', $who, 'survey', [false, false, false],
         [strpos($p['html'], 'SECRET') !== false, strpos($p['html'], '[kind]') !== false, strpos($p['html'], '"kind"') !== false]);
-    row('page: a condition settled on the server still decides', $who, 'survey', [['const', true], ['const', false]], [uvp_rule($p['cfg'], 'far')['whenAst'], uvp_rule($p['cfg'], 'farno')['whenAst']]);
+    row('page: a condition on another form is left to the save, true or false alike', $who, 'survey', [[true, ['const', true]], [true, ['const', true]]],
+        array_map(function ($f) use ($p) { $r = uvp_rule($p['cfg'], $f); return [!empty($r['deferred']), $r['whenAst']]; }, ['far', 'farno']));
+    $q = uvp_page(uvp_mod($D, $DATA, $o + ['settings' => ['shared-reference-fields' => 'kind']]), 't_main', '1', true);
+    row('page: once the project shares the field, the condition settled on the server decides', $who, 'survey', [['const', true], ['const', false], false],
+        [uvp_rule($q['cfg'], 'far')['whenAst'], uvp_rule($q['cfg'], 'farno')['whenAst'], strpos($q['html'], 'SECRET') !== false]);
     row('page: a condition that mixes both forms is not checked', $who, 'survey', true, !empty(uvp_rule($p['cfg'], 'mixed')['deferred']));
     $log = uvp_save(uvp_mod($D, $DATA, $o), 't_main', '1', 1, true); sort($log);
-    row('save audit finds the 8 bad IDs', $who, 'survey', $AUDIT, $log);
+    // beside them, one line a rule tells the study team which rules the survey page says nothing about
+    $hint = array_values(array_filter($log, function ($l) { return strpos($l, 'Shared reference fields') !== false; }));
+    row('save audit finds the 8 bad IDs', $who, 'survey', $AUDIT, array_values(array_diff($log, $hint)));
+    row('the log names the rules the survey page says nothing about', $who, 'survey', ['far', 'farno', 'mixed', 'two'],
+        array_map(function ($l) { return preg_match('/^uvalidate-unconfigurable (\w+):/', $l, $x) ? $x[1] : $l; }, $hint));
 }
 // a survey that shows one section per page: the condition on the first page, the ID on the second
 $PG = ['record_id' => uvp_f('t_main'), 'kind' => uvp_f('t_main'), 'sid' => uvp_f('t_main', '@UVALIDATE={"when":"[kind]=\'1\'","blockSave":"hard"}', 'text', '', ['section_header' => 'Page two']), 'near' => uvp_f('t_main', '@UVALIDATE={"blockSave":"hard"}')];

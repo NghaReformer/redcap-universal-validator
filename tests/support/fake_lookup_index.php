@@ -49,6 +49,9 @@ final class FakeLookupIndex
     /** @var string[] records named on every page whatever they hold (stale keys) */
     public $extra = [];
 
+    /** @var bool the combined entries cannot answer yet: they are being built */
+    public $noComposite = false;
+
     /** @var int the last stranger named */
     private $strangers = 0;
 
@@ -102,7 +105,7 @@ final class FakeLookupIndex
         $page = null;
         if ($this->mode === 'strangers') {
             $page = $this->strangerPage($limit);
-        } elseif ($this->mode !== 'null') {
+        } elseif ($this->mode !== 'null' && !$this->noComposite) {
             $norm = self::real('compositeDef', $def);
             if ($norm !== null) {
                 $want = self::real('compositeMaterial', $norm, isset($parts['value']) ? (string) $parts['value'] : '',
@@ -218,6 +221,17 @@ final class FakeLookupIndex
         if ($this->wantThrows) throw new \RuntimeException('want failed');
         $this->wants[] = [(int) $pid, $fieldMarks, $defs];
         return count($fieldMarks) + count($defs);
+    }
+
+    /** LookupIndex::candidatesOfEach(): candidates() for each value. */
+    public function candidatesOfEach($pid, $field, $mark, array $values, $most)
+    {
+        $out = [];
+        foreach ($values as $i => $v) {
+            $recs = $this->candidates($pid, [$field => $mark], $v);
+            $out[$i] = count($recs) > $most ? null : $recs;
+        }
+        return $out;
     }
 
     public function candidates($pid, array $fieldMarks, $value)

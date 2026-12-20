@@ -318,7 +318,8 @@ Rules for the annotation form:
 - The module does not read REDCap's `@IF(...)`. A module tag inside it would
   apply whatever the condition says, so it is refused with a configuration
   error. Put the tag outside `@IF` and give the rule a `"when"` with the
-  condition instead.
+  condition instead. (The condition is read for one thing only: whether a
+  `@HIDDEN` inside `@IF` hides a `@UVREQUIRED` field from the audit and the scan.)
 - A tag name inside the value of another tag is text, not a tag. A
   `"message"` that names `@UVREQUIRED`, or `@DEFAULT='see @UVALIDATE rules'`,
   makes no rule. The same holds for a name that follows a letter or digit,
@@ -1014,6 +1015,9 @@ These log entry types make sure nothing passes silently:
   ASCII that the format pattern's regex reads differently in the two engines).
   Check those values by hand. A rule refused when it was read (its `why` starts
   with "configuration error:") is logged on the first save of its form.
+- `uvalidate-not-evaluated` — a growth rule could not work out a z-score, or a
+  value a rule fills in was not written because its form is locked. The entry
+  names the record, the field and the reason.
 - `uvalidate-audit-error` — the hook itself failed. With reason
   `record-unseen`, REDCap returned no data for the record the save had just
   written, not even its record ID (a save that REDCap stopped part way can
@@ -1329,8 +1333,8 @@ in the Configure dialog) checks the value against every other record when it is
 entered or changed, with optional composite keys (`with`), project/DAG/event
 scopes, and a real save block. When the check cannot be made, staff see "Could
 not check" with the reason, and the save goes through; the limit on lookups
-(120 values a minute that the session has not asked about before) is no
-exception. The live check is advisory: an answer is as old as the check that
+(120 values a minute that the session has not asked about before and the
+record does not hold) is no exception. The live check is advisory: an answer is as old as the check that
 gave it. Save never asks the server; it goes by the answer the page has. Only a
 lookup already on its way holds the save, with no dialog, for at most 1.5
 seconds, and the save goes on by itself; nobody is asked to wait and save again.
@@ -1400,7 +1404,7 @@ this one is open. On a survey, or for a user without rights to that form, the
 `notPast`, and
 the window is checked when the record is saved. To check it live on data-entry
 forms for users without rights to that form, name the `from` field in the
-project setting **Shared reference fields**, which never applies on surveys. The same tag checks dates
+project setting **Shared reference fields**; a survey page is never sent that date. The same tag checks dates
 counted from today (`"from":"today","window":[-7,0]`), calendar periods
 (`"period":"month","offset":-1` for last month) and `"notPast":true`; those parts
 judge a saved value against the day it was saved, so an old record never turns
@@ -1479,8 +1483,11 @@ users who have rights". A copied value is then data of this project: anyone
 here with rights to the form it goes into can read it, whatever their rights in
 the lab project. The project setting "@UVEXISTS returned values" keeps
 the page fill and turns off the write on save. The values are a copy: a later
-change to the entry found reaches this record when it is saved again. The save
-writes them only into a form the person who saved may change, and a locked
+change to the entry found reaches this record when it is saved again, and an
+import fills nothing. The Validation scan lists both cases as "Returned value
+out of date": open the form and save it. The save
+writes them only into a form the person who saved may change and that is not
+locked; the other forms are still written. A locked
 form, or one the user may only read, is not filled on the page. A tag with
 `return` belongs on one field: copied onto a second field, both would fill
 the same fields, so both show a configuration error.
@@ -1760,8 +1767,8 @@ its own or another rule's. When the date of birth or another input sits in
 another event, saving that event refills the fields in every visit that reads
 it. The project setting "@UVRANGE returned values" keeps the page fill and
 turns off the write on save. The save writes only into a form the person who
-saved may change, and the page fills nothing on a locked form or one the user
-may only read.
+saved may change and that is not locked, and the page fills nothing on a
+locked form or one the user may only read.
 
 **Can a rule write the percentile, or the weight at -2 SD or at the median?**
 Yes. `return` also takes `percentile`, `valueAtZ:<z-score>` and
@@ -1816,6 +1823,26 @@ reference's own values at each birthday for the child's sex instead, at most
 Multi-Language Management language, and the chart's x title can hold `{unit}`
 for the word of the unit it counts in. Earlier visits are not shown yet.
 
+**Why does a rule that reads another form say nothing on a survey, or for some people?**
+Whether a rule on a field holds says something about that field: a message that
+appears only when `[hiv]='1'` tells the reader the HIV result. So a person who
+may not open the form the field is on gets no verdict from such a rule. Under
+the field they read that it "reads an answer on a form you may not open" and is
+checked after the save; a survey respondent sees nothing. This holds for every
+tag, for a `when` as for a test, and the save is never held. The check after the
+save and the Validation scan judge the value for everybody. A person with
+read-only rights to the other form counts as one who may open it.
+
+To let such a rule act for everybody, a project administrator lists the field
+under **Shared reference fields** in the project settings. Every data-entry form
+may then read it. A survey page is told only whether the condition holds, so a
+respondent can tell from the rule what the field holds: list for a survey only
+what every respondent may know. A comparison with what the respondent types, and
+a `from`, `vs` or growth input on another form, stay with the check after the
+save. The module log names each survey rule that stays silent
+(`uvalidate-unconfigurable`, with the field to list). Up to 2.7.6 a comparison
+with a fixed value, such as `"when":"[hiv]='1'"`, was answered on every page.
+
 **What happens to a field marked with a missing data code?**
 A field marked with one of the project's missing data codes (REDCap's "M"
 button, or an imported `UNK` or `-99`) holds the code itself. REDCap does not
@@ -1837,8 +1864,10 @@ code is the one value that need not be written as Y-M-D. `<`, `>`, `<=` and
 `>=` get no answer from a code, as from a blank field, so
 `[end_date]>=[start_date]` with the start marked `UNK` is no violation and a
 `when` of `[start_date]>='2025-01-01'` does not apply. A reference to another
-event or instance, such as `[start_date][baseline_arm_1]`, reads the code as
-written in every comparison.
+event or instance, such as `[baseline_arm_1][start_date]`, follows the same
+rule: no answer to `<`, `>`, `<=` and `>=`, and `=` and `<>` read the code as
+written. Up to 2.7.6 such a reference read the code as text in every
+comparison, so a date in this event was reported against a start marked `UNK`.
 
 **Why did `@UVUNIQUE` miss a duplicate date while it was being typed?**
 In 2.1.0 and earlier, on a D-M-Y or M-D-Y date field the page sent the date as

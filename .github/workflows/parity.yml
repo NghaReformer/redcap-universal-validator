@@ -75,9 +75,16 @@ jobs:
       - name: JS constraint (@UVASSERT) DOM contract (assert test, compose, branches)
         run: node tests/constraint_dom_js.cjs
       - name: JS required (@UVREQUIRED) DOM contract (blank, when-gate, compose)
-        run: node tests/required_dom_js.cjs
+        run: |
+          node tests/required_dom_js.cjs
+          node tests/rights_required_js.cjs
       - name: JS unique (@UVUNIQUE) DOM contract (transport, fail-open, cache)
-        run: node tests/unique_dom_js.cjs
+        run: |
+          node tests/unique_dom_js.cjs
+          node tests/rights_unique_js.cjs
+          node tests/rights_unique_steps.cjs
+      - name: An answer while the mouse button is down, an answer asked again once it is old, and the words of the free line
+        run: node tests/lookup_answer_dom_js.cjs
       - name: A save never stops for a lookup that has not answered
         run: node tests/lookup_save_hold_dom_js.cjs
       - name: The lookups a page asks as it opens go out as one request
@@ -88,6 +95,8 @@ jobs:
         run: |
           node tests/choices_dom_js.cjs
           node tests/rights_choices_steps_js.cjs
+      - name: JS random @UVASSERT conditions against an oracle written from the guide
+        run: node tests/rights_assert_fuzz_js.cjs
       - name: JS window (@UVWINDOW) verdict vs fixture, its DOM contract (server clock, snapshot, midnight), and the page's glue vs the server's
         run: |
           node tests/window_js.cjs
@@ -99,6 +108,8 @@ jobs:
         run: node tests/exists_return_dom_js.cjs
       - name: JS @UVEXISTS "where" DOM contract (filtered line, whereMessage and its languages, surveys, save held)
         run: node tests/exists_where_dom_js.cjs
+      - name: JS @UVEXISTS on the page for each answer a person can get
+        run: node tests/rights_exists_js.cjs
       - name: JS lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture
         run: node tests/lookup_js.cjs
       - name: JS lookup keys of 620 hostile values vs the server's (lookup_edge_fixture.json)
@@ -341,11 +352,36 @@ jobs:
         run: php tests/messages_fixture_php.php
       - name: PHP @UVCHOICES choices parser + branching
         run: php tests/choices_php.php
+      - name: PHP @UVREQUIRED for every kind of person, its forms, the settings dialog, events and repeats
+        run: |
+          php tests/rights_required_php.php
+          UV_RIGHTS=lists php tests/rights_required_php.php
+          php tests/rights_required_config_php.php
+          php tests/rights_required_settings_php.php
+          php tests/rights_required_events_php.php
+          php tests/rights_required_shared_php.php
       - name: PHP @UVCHOICES for every kind of person, the 2026-12-12 findings, and the memory of a page
         run: |
           php tests/rights_choices_php.php
           php tests/rights_choices_findings_php.php
           php tests/rights_choices_memory_php.php
+      - name: PHP @UVASSERT for every kind of person, what its answers give away, the 2026-12-12 findings, and page, audit and scan on random rules
+        run: |
+          php tests/rights_assert_php.php
+          php tests/rights_assert_oracle_php.php
+          php tests/rights_assert_findings_php.php
+          php tests/rights_assert_events_php.php
+          php tests/rights_assert_rules_php.php
+          php tests/rights_assert_channels_php.php
+          php tests/rights_assert_config_php.php
+          php tests/rights_assert_page_php.php
+          php tests/rights_assert_fuzz_php.php
+      - name: PHP no tag tells what a form a person may not open holds, and a Missing Data Code in another event
+        run: |
+          php tests/hidden_answers_php.php
+          php tests/missing_codes_events_php.php
+      - name: '@UVASSERT mutations (what an answer may tell a person without rights, codes in another event, and which rules a save checks)'
+        run: PHP_BIN=php python3 tests/assert_mutations.py
       - name: PHP @UVWINDOW verdict vs fixture, hooks, fold, audit and scan clock
         run: |
           php tests/window_php.php
@@ -361,6 +397,10 @@ jobs:
         run: php tests/exists_return_php.php
       - name: PHP @UVEXISTS "where" (grammar, setup checks, evaluation, confirming read, filtered outcome, audit, scan)
         run: php tests/exists_where_php.php
+      - name: PHP @UVEXISTS for every kind of person (page, live check, save, scan, import, surveys, locks, other projects)
+        run: php tests/rights_exists_php.php
+      - name: The fixes of the 2026-12-12 test of @UVEXISTS, each broken again
+        run: PHP_BIN=php python3 tests/rights_exists_mutations.py
       - name: PHP repeat map read from the Project object or the static method ("return"/"where" on REDCap 17)
         run: php tests/repeat_metadata_php.php
       - name: PHP lookup comparison (@UVEXISTS/@UVUNIQUE letter case and numbers) vs fixture
@@ -427,8 +467,10 @@ jobs:
         run: php tests/value_parity_php.php
       - name: PHP @UVREQUIRED and what REDCap shows (branching logic in the audit and scan, survey pages)
         run: php tests/required_pages_php.php
-      - name: PHP @UVUNIQUE scope and reads (group records, "with" placement, throttle answer, one read per save)
-        run: php tests/unique_scope_php.php
+      - name: PHP @UVUNIQUE scope and reads (group records, "with" placement, throttle answer, one read per save), double data entry, and the findings of the 2026-12-12 test
+        run: |
+          php tests/unique_scope_php.php
+          php tests/rights_unique_shared_php.php
       - name: PHP @UVUNIQUE "max" (parse, settings, live count, value index pages, save audit; with and without the data table)
         run: php tests/unique_max_php.php
       - name: PHP @UVUNIQUE "max" in the scan (groups over the cap, shapes, durable candidates, finalizer, store)
@@ -469,6 +511,8 @@ jobs:
         run: php tests/faults_php.php
       - name: Every PHP script under tests/, tools/ and data/ refuses a web request
         run: php tests/cli_guard_php.php
+      - name: PHP no loop over a call returns an array variable (PHP frees the array too early)
+        run: php tests/return_in_loop_php.php
       - name: The module reads its classes on first use, and the loader finds each one
         run: php tests/autoload_php.php
       - name: A project with no rule reads no dictionary, and the parse cache is keyed on content and sealed

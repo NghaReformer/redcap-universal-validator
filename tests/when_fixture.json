@@ -797,6 +797,17 @@
     {"name": "by_unknown_unit", "expr": "[a]>=[b] by week", "errorContains": "has \"by\" without a unit it knows"},
     {"name": "by_plural_unit", "expr": "[a]>=[b] by days", "errorContains": "write by year, by month, by day"},
     {"name": "by_joined_word", "expr": "[a]>=[b] by day_1", "errorContains": "has \"by\" without a unit it knows"},
+    {"name": "double_equals_apart", "expr": "[a] = = [b]", "errorContains": "uses \"==\" — write \"=\" instead."},
+    {"name": "equals_less", "expr": "[a]=<[b]", "errorContains": "uses \"=<\" — write \"<=\" instead."},
+    {"name": "equals_greater", "expr": "[a]=>[b]", "errorContains": "uses \"=>\" — write \">=\" instead."},
+    {"name": "two_other_operators", "expr": "[a]><[b]", "errorContains": "has \"<\" where a [field] or quoted value was expected."},
+    {"name": "non_ascii_letter", "expr": "[a]='Yaoundé'", "errorContains": "only: \"é\" (U+00E9) is not. Compare the code a choice stores"},
+    {"name": "curly_quote", "expr": "[a]=‘1’", "errorContains": "only: \"‘\" (U+2018) is not."},
+    {"name": "no_break_space", "expr": "[a]= '1'", "errorContains": "only: the character U+00A0 is not."},
+    {"name": "soft_hyphen", "expr": "[a]='x­y'", "errorContains": "only: the character U+00AD is not."},
+    {"name": "emoji", "expr": "[a]='😀'", "errorContains": "only: the character U+1F600 is not."},
+    {"name": "control_character", "expr": "[a]='\u0007'", "errorContains": "only: the character U+0007 is not."},
+    {"name": "event_prefix_names_the_setting", "expr": "[enrol_arm_1][a]='1'", "errorContains": "enable event and instance references in the project settings."},
     {"name": "by_before_the_comparison", "expr": "by day [a]>=[b]", "errorContains": "has \"by\" where a [field]"},
     {"name": "by_after_the_brackets", "expr": "([a]>=[b]) by day", "errorContains": "unexpected content"},
     {"name": "by_twice", "expr": "[a]>=[b] by day by hour", "errorContains": "unexpected content"},
@@ -896,7 +907,7 @@
     {
       "name": "double_equals",
       "expr": "[a]=='1'",
-      "errorContains": "expected"
+      "errorContains": "uses \"==\" — write \"=\" instead."
     },
     {
       "name": "missing_rhs",

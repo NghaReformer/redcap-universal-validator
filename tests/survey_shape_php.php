@@ -5,11 +5,13 @@
  *
  * A survey link is public, and the page shows a respondent no rule detail. Its
  * config must not carry any either:
- *   1) AST-5: a condition over another form is settled on the server to
- *      ["const", bool]; next to the condition text that constant states the
- *      saved value ("[hiv]='1'" + true). The text goes, the snapshot keeps
- *      only that there is one, and a rule deferred as a whole sends a fixed
- *      constant. Staff forms keep everything.
+ *   1) AST-5: a condition over a field of another form the project shares is
+ *      settled on the server to ["const", bool]; next to the condition text
+ *      that constant states the saved value ("[hiv]='1'" + true). The text
+ *      goes, the snapshot keeps only that there is one, and a rule deferred
+ *      as a whole sends a fixed constant. Staff forms keep everything.
+ *      ASSERT-2: a field the project does not share gives no answer at all,
+ *      so such a rule is always deferred as a whole.
  *   2) LIVE-2, CHO-6: the page carried every configuration error of the
  *      project, with field names, codes and conditions of other forms. A
  *      survey page keeps only the errors of its own fields (of this page, on a
@@ -63,12 +65,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -76,7 +79,7 @@ namespace {
         public static function getData($p) { return self::$data; }
         public static function getDataDictionary($pid, $f = 'array') { return self::$dictionary; }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     /** The survey of "s1" is shown one section per page. */
@@ -157,7 +160,11 @@ namespace {
     }
 
     // ---- 1) AST-5: a condition over another form ------------------------------------
-    $sv = page(mod($DICT, $DATA, null), 'survey', 's1', 1);
+    $asks = function ($hiv) use ($DICT, $DATA) { $d = $DATA; $d['1'][351]['hiv'] = $hiv; return ruleFor(page(mod($DICT, $d, null), 'survey', 's1', 1), 's_q'); };
+    check('survey: a field of another form the project does not share: one and the same rule whatever it holds, deferred (got ' . json_encode($asks('1')) . ')',
+        $asks('1') === $asks('0') && !empty($asks('1')['deferred']) && ($asks('1')['whenAst'] ?? null) === ['const', true]);
+    $sharing = function ($data) use ($DICT) { $m = mod($DICT, $data, null); $m->projectSettings['shared-reference-fields'] = 'hiv'; return $m; };
+    $sv = page($sharing($DATA), 'survey', 's1', 1);
     $q = ruleFor($sv, 's_q');
     check('survey: the rule over another form is sent (got ' . json_encode($q) . ')', $q !== null);
     check('survey: its condition text is a placeholder', $q && ($q['when'] ?? null) === '(condition)');
@@ -173,7 +180,7 @@ namespace {
     check('survey: ...and no reason naming the other form', $dose && !isset($dose['deferredWhy']) && strpos(json_encode($dose), 'lab_max') === false);
     // The settled answer of the deferred test would be false: 55 > 40. The
     // page must not carry it, whatever the saved values are.
-    $sv0 = page(mod($DICT, ['1' => [351 => ['record_id' => '1', 'hiv' => '0', 'lab_max' => '99']]], null), 'survey', 's1', 1);
+    $sv0 = page($sharing(['1' => [351 => ['record_id' => '1', 'hiv' => '0', 'lab_max' => '99']]]), 'survey', 's1', 1);
     check('survey: the deferred rule sends the same constant for other saved values',
         (ruleFor($sv0, 's_dose')['assertAst'] ?? null) === ['const', true]);
     check('survey: the settled gate follows the saved value, as the page behaves',

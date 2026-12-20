@@ -1,0 +1,27 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,t_main,,text,Record ID,,,,,,,,,,,,,
+a,t_main,,text,A: lowest value allowed,,,integer,,,,,,,,,,
+h,t_main,,text,H: must be at least A (compulsory),,,integer,,,,,,,,,,"@UVASSERT={""assert"": ""[h]>=[a]"", ""message"": ""H must be at least A."", ""blockSave"": ""hard""}"
+d1,t_main,,text,First visit,,,date_dmy,,,,,,,,,,
+d2,t_main,,text,"Second visit, on or after the first (advisory)",,,date_mdy,,,,,,,,,,"@UVASSERT={""assert"": ""[d2]>=[d1]"", ""message"": ""The second visit is before the first."", ""blockSave"": ""confirm""}"
+yn,t_main,,yesno,Consent given?,,,,,,,,,,,,,
+r,t_main,,radio,Arm: C needs consent,"1, A | 2, B | 3, C",,,,,,,,,,,,"@UVASSERT={""assert"": ""[r]<>'3' or [yn]='1'"", ""message"": ""Arm C needs consent."", ""blockSave"": ""hard""}"
+cb,t_main,,checkbox,Symptoms,"1, Cough | 2, Fever | 99, None",,,,,,,,,,,,
+other,t_main,,text,Text only with Cough ticked,,,,,,,,,,,,,"@UVASSERT={""assert"": ""[cb(1)]='1'"", ""message"": ""Tick Cough first."", ""blockSave"": ""hard""}"
+hb,t_main,,text,Shown with consent: must be under 10,,,integer,,,,[yn]='1',,,,,,"@UVASSERT={""assert"": ""[hb]<10"", ""message"": ""Must be under 10."", ""blockSave"": ""hard""}"
+p1,t_main,,text,Part 1,,,integer,,,,,,,,,,
+p2,t_main,,text,Part 2,,,integer,,,,,,,,,,
+total,t_main,,calc,Total (calculated),[p1]+[p2],,,,,,,,,,,,
+cap,t_main,,text,Cap: at least the total,,,integer,,,,,,,,,,"@UVASSERT={""assert"": ""[cap]>=[total]"", ""message"": ""The cap is below the total."", ""blockSave"": ""hard""}"
+m_low,t_main,,text,"At least LOW, which is on the form Secret",,,integer,,,,,,,,,,"@UVASSERT={""assert"": ""[m_low]>=[low]"", ""message"": ""Below the value of the other form."", ""blockSave"": ""hard""}"
+probe,t_main,,text,Any text: compares GUESS (form Other) with SECRET (form Secret),,,,,,,,,,,,,"@UVASSERT={""assert"": ""[guess]>=[secret]"", ""message"": ""Guess is below.""}"
+e_f,t_main,,text,E: one tag on two forms,,,date_ymd,,,,,,,,,,"@UVASSERT={""assert"": ""[v_f]>=[e_f]"", ""message"": ""V is before E.""}"
+ml,t_main,,text,Message in two languages: at least A,,,integer,,,,,,,,,,"@UVASSERT={""assert"": ""[ml]>=[a]"", ""message"": {""default"": ""Below A."", ""fr"": ""Plus petit que A.""}}"
+fixed,t_main,,text,Any text: ARM (form Secret) must be 2,,,,,,,,,,,,,"@UVASSERT={""assert"": ""[arm]='2'"", ""message"": ""Not for this person."", ""blockSave"": ""hard""}"
+req,t_main,,text,Needed when ARM (form Secret) is 2,,,,,,,,,,,,,"@UVREQUIRED={""when"": ""[arm]='2'"", ""message"": ""Needed in arm 2."", ""blockSave"": ""hard""}"
+html,t_main,,text,Message with markup: never true,,,,,,,,,,,,,"@UVASSERT={""assert"": ""[html]='never'"", ""message"": ""<img src=x onerror=window.uvHit=1> <b>bold</b> & \""quotes\"" [a] {x}""}"
+guess,t_other,,text,Guess,,,integer,,,,,,,,,,
+v_f,t_other,,text,V: one tag on two forms,,,date_ymd,,,,,,,,,,"@UVASSERT={""assert"": ""[v_f]>=[e_f]"", ""message"": ""V is before E.""}"
+arm,t_secret,,radio,Arm,"1, Placebo | 2, Treatment",,,,,,,,,,,,
+low,t_secret,,text,Low,,,integer,,,,,,,,,,
+secret,t_secret,,text,Secret,,,integer,,,,,,,,,,

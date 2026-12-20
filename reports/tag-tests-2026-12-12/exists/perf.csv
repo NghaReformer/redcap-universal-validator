@@ -1,0 +1,302 @@
+what,size,ms_median,ms_p95,queries,bytes
+first question ever (no index yet) - MySQL 5.7 [no bench slot],1000,191.1,191.1,26,30
+cron: build the index of every field a rule names - MySQL 5.7 [no bench slot],1000,180,180,39,0
+"AJAX: found, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",1000,12.2,14.5,11,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 5.7 [no bench slot]",1000,9.4,12.4,9,35
+"AJAX: match, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",1000,10.8,22.9,11,30
+"AJAX: where, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",1000,10.4,18.2,11,51
+"AJAX: return, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",1000,11.1,15.6,11,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 5.7 [no bench slot],1000,10.8,12.1,9,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 5.7 [no bench slot]",1000,194.7,236.0,141,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 5.7 [no bench slot],1000,6.8,14.4,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 5.7 [no bench slot],1000,7.4,9.8,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 5.7 [no bench slot]",1000,26.4,33.3,11,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 5.7 [no bench slot],1000,196.8,245.8,141,2
+"scan: the whole project, values in a rule with no ""where"" (6 getData calls) - MySQL 5.7 [no bench slot]",1000,219.2,219.7,9,32820
+"scan: the whole project, values in a rule with ""where"" too (8 getData calls) - MySQL 5.7 [no bench slot]",1000,316.8,338.9,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (1 getData calls) - MySQL 5.7 [no bench slot]",1000,17.6,20.8,11,51
+"AJAX: match, a value a tenth of the records hold, none passes (1 getData calls) - MySQL 5.7 [no bench slot]",1000,15.5,17.1,11,35
+"AJAX: found, index turned off (1 getData calls) - MySQL 5.7 [no bench slot]",1000,11.1,16.3,4,30
+first question ever (no index yet) - MySQL 5.7 [no bench slot],10000,677.6,677.6,31,30
+cron: build the index of every field a rule names - MySQL 5.7 [no bench slot],10000,1012,1012,69,0
+"AJAX: found, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",10000,11.0,19.4,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 5.7 [no bench slot]",10000,8.3,11.1,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",10000,13.3,20.9,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",10000,14.6,28.1,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",10000,14.0,19.9,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 5.7 [no bench slot],10000,11.3,17.5,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 5.7 [no bench slot]",10000,165.6,182.6,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 5.7 [no bench slot],10000,5.6,6.5,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 5.7 [no bench slot],10000,5.8,6.0,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 5.7 [no bench slot]",10000,22.3,28.7,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 5.7 [no bench slot],10000,146.6,189.8,142,2
+"scan: the whole project, values in a rule with no ""where"" (51 getData calls) - MySQL 5.7 [no bench slot]",10000,2875.3,3174.8,9,32823
+"scan: the whole project, values in a rule with ""where"" too (62 getData calls) - MySQL 5.7 [no bench slot]",10000,3861.9,4230.7,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (5 getData calls) - MySQL 5.7 [no bench slot]",10000,73.4,79.6,13,51
+"AJAX: match, a value a tenth of the records hold, none passes (5 getData calls) - MySQL 5.7 [no bench slot]",10000,87.8,100.6,13,35
+"AJAX: found, index turned off (1 getData calls) - MySQL 5.7 [no bench slot]",10000,44.7,48.9,4,30
+first question ever (no index yet) - MySQL 5.7 [no bench slot],100000,103.2,103.2,21,91
+cron: build the index of every field a rule names - MySQL 5.7 [no bench slot],100000,15711,15711,223,0
+"AJAX: found, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",100000,12.4,24.1,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 5.7 [no bench slot]",100000,10.3,27.7,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",100000,12.0,21.6,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",100000,12.7,32.8,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",100000,11.4,17.3,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 5.7 [no bench slot],100000,8.0,11.3,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 5.7 [no bench slot]",100000,162.8,176.8,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 5.7 [no bench slot],100000,6.0,8.4,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 5.7 [no bench slot],100000,6.4,7.0,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 5.7 [no bench slot]",100000,28.1,32.5,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 5.7 [no bench slot],100000,154.7,170.2,142,2
+"scan: the whole project, values in a rule with no ""where"" (501 getData calls) - MySQL 5.7 [no bench slot]",100000,34328.0,34328.0,9,32826
+"scan: the whole project, values in a rule with ""where"" too (602 getData calls) - MySQL 5.7 [no bench slot]",100000,48480.7,48480.7,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (50 getData calls) - MySQL 5.7 [no bench slot]",100000,1243.0,1243.0,31,51
+"AJAX: match, a value a tenth of the records hold, none passes (50 getData calls) - MySQL 5.7 [no bench slot]",100000,961.1,961.1,31,35
+"AJAX: found, index turned off (0 getData calls) - MySQL 5.7 [no bench slot]",100000,43.2,44.6,3,91
+first question ever (no index yet) - MySQL 5.7 [no bench slot],400000,59.0,59.0,21,91
+cron: build the index of every field a rule names - MySQL 5.7 [no bench slot],400000,231693,231693,51,0
+"AJAX: found, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",400000,17.5,53.0,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 5.7 [no bench slot]",400000,20.8,53.0,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",400000,12.5,22.7,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",400000,14.7,20.4,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 5.7 [no bench slot]",400000,13.6,38.2,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 5.7 [no bench slot],400000,7.6,10.7,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 5.7 [no bench slot]",400000,170.5,348.2,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 5.7 [no bench slot],400000,7.0,15.2,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 5.7 [no bench slot],400000,3.8,12.2,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 5.7 [no bench slot]",400000,146.3,257.1,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 5.7 [no bench slot],400000,527.8,656.2,142,2
+"scan: the whole project, values in a rule with no ""where"" (2001 getData calls) - MySQL 5.7 [no bench slot]",400000,241127.2,241127.2,9,32826
+"scan: the whole project, values in a rule with ""where"" too (2003 getData calls) - MySQL 5.7 [no bench slot]",400000,209102.8,209102.8,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (200 getData calls) - MySQL 5.7 [no bench slot]",400000,29969.5,29969.5,91,51
+"AJAX: match, a value a tenth of the records hold, none passes (200 getData calls) - MySQL 5.7 [no bench slot]",400000,26605.4,26605.4,91,35
+"AJAX: found, index turned off (0 getData calls) - MySQL 5.7 [no bench slot]",400000,65.8,67.6,3,91
+first question ever (no index yet) - MySQL 8.0 [no bench slot],1000,191.6,191.6,26,30
+cron: build the index of every field a rule names - MySQL 8.0 [no bench slot],1000,438,438,39,0
+"AJAX: found, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",1000,13.2,18.9,11,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 8.0 [no bench slot]",1000,5.8,14.0,9,35
+"AJAX: match, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",1000,7.1,16.0,11,30
+"AJAX: where, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",1000,8.5,29.7,11,51
+"AJAX: return, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",1000,9.5,24.6,11,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 8.0 [no bench slot],1000,6.5,28.4,9,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 8.0 [no bench slot]",1000,166.3,186.3,141,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 8.0 [no bench slot],1000,4.4,25.2,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 8.0 [no bench slot],1000,3.8,8.2,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 8.0 [no bench slot]",1000,37.4,196.4,11,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 8.0 [no bench slot],1000,205.5,231.2,141,2
+"scan: the whole project, values in a rule with no ""where"" (6 getData calls) - MySQL 8.0 [no bench slot]",1000,176.3,191.4,9,32820
+"scan: the whole project, values in a rule with ""where"" too (8 getData calls) - MySQL 8.0 [no bench slot]",1000,230.9,316.7,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (1 getData calls) - MySQL 8.0 [no bench slot]",1000,26.5,31.5,11,51
+"AJAX: match, a value a tenth of the records hold, none passes (1 getData calls) - MySQL 8.0 [no bench slot]",1000,20.6,22.0,11,35
+"AJAX: found, index turned off (1 getData calls) - MySQL 8.0 [no bench slot]",1000,12.5,13.4,4,30
+first question ever (no index yet) - MySQL 8.0 [no bench slot],10000,586.6,586.6,31,30
+cron: build the index of every field a rule names - MySQL 8.0 [no bench slot],10000,992,992,69,0
+"AJAX: found, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",10000,6.8,22.7,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 8.0 [no bench slot]",10000,6.2,22.3,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",10000,8.5,26.3,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",10000,7.4,21.4,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",10000,6.7,9.9,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 8.0 [no bench slot],10000,8.8,14.4,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 8.0 [no bench slot]",10000,135.0,152.1,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 8.0 [no bench slot],10000,3.8,5.4,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 8.0 [no bench slot],10000,3.8,4.6,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 8.0 [no bench slot]",10000,18.8,24.4,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 8.0 [no bench slot],10000,184.5,324.7,142,2
+"scan: the whole project, values in a rule with no ""where"" (51 getData calls) - MySQL 8.0 [no bench slot]",10000,2481.1,2484.6,9,32823
+"scan: the whole project, values in a rule with ""where"" too (62 getData calls) - MySQL 8.0 [no bench slot]",10000,3127.5,3978.5,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (5 getData calls) - MySQL 8.0 [no bench slot]",10000,74.1,96.3,13,51
+"AJAX: match, a value a tenth of the records hold, none passes (5 getData calls) - MySQL 8.0 [no bench slot]",10000,56.6,65.8,13,35
+"AJAX: found, index turned off (1 getData calls) - MySQL 8.0 [no bench slot]",10000,48.3,48.7,4,30
+first question ever (no index yet) - MySQL 8.0 [no bench slot],100000,61.5,61.5,21,91
+cron: build the index of every field a rule names - MySQL 8.0 [no bench slot],100000,19088,19088,223,0
+"AJAX: found, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",100000,10.8,14.0,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 8.0 [no bench slot]",100000,6.9,9.9,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",100000,11.1,17.9,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",100000,8.4,28.7,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",100000,8.5,16.7,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 8.0 [no bench slot],100000,6.8,14.2,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 8.0 [no bench slot]",100000,104.3,121.2,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 8.0 [no bench slot],100000,5.1,5.8,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 8.0 [no bench slot],100000,4.4,5.3,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 8.0 [no bench slot]",100000,19.8,2846.3,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 8.0 [no bench slot],100000,142.8,228.4,142,2
+"scan: the whole project, values in a rule with no ""where"" (501 getData calls) - MySQL 8.0 [no bench slot]",100000,29438.7,29438.7,9,32826
+"scan: the whole project, values in a rule with ""where"" too (602 getData calls) - MySQL 8.0 [no bench slot]",100000,35827.6,35827.6,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (50 getData calls) - MySQL 8.0 [no bench slot]",100000,940.4,940.4,31,51
+"AJAX: match, a value a tenth of the records hold, none passes (50 getData calls) - MySQL 8.0 [no bench slot]",100000,898.3,898.3,31,35
+"AJAX: found, index turned off (0 getData calls) - MySQL 8.0 [no bench slot]",100000,56.2,60.1,3,91
+first question ever (no index yet) - MySQL 8.0 [no bench slot],400000,70.2,70.2,21,91
+cron: build the index of every field a rule names - MySQL 8.0 [no bench slot],400000,122481,122481,697,0
+"AJAX: found, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",400000,9.8,24.9,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MySQL 8.0 [no bench slot]",400000,14.0,32.3,10,35
+"AJAX: match, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",400000,18.4,45.1,12,30
+"AJAX: where, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",400000,13.6,27.4,12,51
+"AJAX: return, index ready (1 getData calls) - MySQL 8.0 [no bench slot]",400000,16.9,61.0,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MySQL 8.0 [no bench slot],400000,18.5,42.6,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MySQL 8.0 [no bench slot]",400000,200.7,219.2,142,1029
+page load: form with 7 lookups (1 getData calls) - MySQL 8.0 [no bench slot],400000,4.5,8.6,4,1026
+page load: form with 30 lookups (1 getData calls) - MySQL 8.0 [no bench slot],400000,5.9,14.2,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MySQL 8.0 [no bench slot]",400000,60.5,155.4,12,2
+save: form with 30 lookups filled (16 getData calls) - MySQL 8.0 [no bench slot],400000,219.9,228.6,142,2
+"scan: the whole project, values in a rule with no ""where"" (2001 getData calls) - MySQL 8.0 [no bench slot]",400000,231505.4,231505.4,9,32826
+"scan: the whole project, values in a rule with ""where"" too (2003 getData calls) - MySQL 8.0 [no bench slot]",400000,233890.2,233890.2,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (200 getData calls) - MySQL 8.0 [no bench slot]",400000,14566.7,14566.7,91,51
+"AJAX: match, a value a tenth of the records hold, none passes (200 getData calls) - MySQL 8.0 [no bench slot]",400000,12060.0,12060.0,91,35
+"AJAX: found, index turned off (0 getData calls) - MySQL 8.0 [no bench slot]",400000,45.4,48.1,3,91
+first question ever (no index yet) - MariaDB 10.5 [no bench slot],1000,178.5,178.5,26,30
+cron: build the index of every field a rule names - MariaDB 10.5 [no bench slot],1000,176,176,39,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,9.8,12.0,11,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.5 [no bench slot]",1000,9.4,14.1,9,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,10.7,21.2,11,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,10.0,12.2,11,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,10.2,18.6,11,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.5 [no bench slot],1000,11.1,17.8,9,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.5 [no bench slot]",1000,156.8,202.7,141,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],1000,5.0,5.3,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],1000,4.7,5.8,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.5 [no bench slot]",1000,14.8,21.4,11,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.5 [no bench slot],1000,127.1,134.1,141,2
+"scan: the whole project, values in a rule with no ""where"" (6 getData calls) - MariaDB 10.5 [no bench slot]",1000,210.4,222.3,9,32820
+"scan: the whole project, values in a rule with ""where"" too (8 getData calls) - MariaDB 10.5 [no bench slot]",1000,295.7,302.2,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,12.9,18.2,11,51
+"AJAX: match, a value a tenth of the records hold, none passes (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,16.4,23.7,11,35
+"AJAX: found, index turned off (1 getData calls) - MariaDB 10.5 [no bench slot]",1000,7.0,7.9,4,30
+first question ever (no index yet) - MariaDB 10.5 [no bench slot],10000,540.6,540.6,31,30
+cron: build the index of every field a rule names - MariaDB 10.5 [no bench slot],10000,877,877,69,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",10000,11.2,15.4,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.5 [no bench slot]",10000,7.5,9.5,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",10000,10.0,29.8,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",10000,9.4,14.2,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",10000,7.7,15.3,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.5 [no bench slot],10000,8.0,10.8,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.5 [no bench slot]",10000,146.8,156.4,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],10000,4.1,4.9,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],10000,3.9,8.4,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.5 [no bench slot]",10000,17.6,22.4,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.5 [no bench slot],10000,153.9,167.3,142,2
+"scan: the whole project, values in a rule with no ""where"" (51 getData calls) - MariaDB 10.5 [no bench slot]",10000,2227.8,2397.3,9,32823
+"scan: the whole project, values in a rule with ""where"" too (62 getData calls) - MariaDB 10.5 [no bench slot]",10000,3015.7,3026.3,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (5 getData calls) - MariaDB 10.5 [no bench slot]",10000,88.9,96.9,13,51
+"AJAX: match, a value a tenth of the records hold, none passes (5 getData calls) - MariaDB 10.5 [no bench slot]",10000,80.4,80.8,13,35
+"AJAX: found, index turned off (1 getData calls) - MariaDB 10.5 [no bench slot]",10000,50.8,52.1,4,30
+first question ever (no index yet) - MariaDB 10.5 [no bench slot],100000,80.5,80.5,21,91
+cron: build the index of every field a rule names - MariaDB 10.5 [no bench slot],100000,12962,12962,223,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",100000,9.3,14.4,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.5 [no bench slot]",100000,6.9,9.9,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",100000,9.7,21.8,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",100000,8.9,19.9,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",100000,9.1,15.1,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.5 [no bench slot],100000,6.6,15.7,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.5 [no bench slot]",100000,121.5,139.8,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],100000,4.7,12.2,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],100000,5.1,5.5,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.5 [no bench slot]",100000,14.5,20.8,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.5 [no bench slot],100000,152.7,168.6,142,2
+"scan: the whole project, values in a rule with no ""where"" (501 getData calls) - MariaDB 10.5 [no bench slot]",100000,19265.7,19265.7,9,32826
+"scan: the whole project, values in a rule with ""where"" too (602 getData calls) - MariaDB 10.5 [no bench slot]",100000,38012.2,38012.2,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (50 getData calls) - MariaDB 10.5 [no bench slot]",100000,1637.2,1637.2,31,51
+"AJAX: match, a value a tenth of the records hold, none passes (50 getData calls) - MariaDB 10.5 [no bench slot]",100000,1228.9,1228.9,31,35
+"AJAX: found, index turned off (0 getData calls) - MariaDB 10.5 [no bench slot]",100000,100.7,111.7,3,91
+first question ever (no index yet) - MariaDB 10.5 [no bench slot],400000,175.2,175.2,21,91
+cron: build the index of every field a rule names - MariaDB 10.5 [no bench slot],400000,184097,184097,51,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",400000,15.2,65.1,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.5 [no bench slot]",400000,10.9,30.2,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",400000,19.9,44.1,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",400000,32.1,60.4,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.5 [no bench slot]",400000,27.0,39.6,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.5 [no bench slot],400000,32.1,56.9,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.5 [no bench slot]",400000,475.3,588.8,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],400000,9.2,13.5,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.5 [no bench slot],400000,8.8,25.9,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.5 [no bench slot]",400000,50.5,90.1,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.5 [no bench slot],400000,453.2,601.1,142,2
+"scan: the whole project, values in a rule with no ""where"" (2001 getData calls) - MariaDB 10.5 [no bench slot]",400000,240338.9,240338.9,9,32826
+"scan: the whole project, values in a rule with ""where"" too (2003 getData calls) - MariaDB 10.5 [no bench slot]",400000,280813.0,280813.0,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (200 getData calls) - MariaDB 10.5 [no bench slot]",400000,3303.0,3303.0,91,51
+"AJAX: match, a value a tenth of the records hold, none passes (200 getData calls) - MariaDB 10.5 [no bench slot]",400000,9939.3,9939.3,91,35
+"AJAX: found, index turned off (0 getData calls) - MariaDB 10.5 [no bench slot]",400000,60.6,61.3,3,91
+first question ever (no index yet) - MariaDB 10.11 [no bench slot],1000,235.3,235.3,26,30
+cron: build the index of every field a rule names - MariaDB 10.11 [no bench slot],1000,166,166,39,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,11.2,17.1,11,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.11 [no bench slot]",1000,7.7,12.5,9,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,11.2,17.4,11,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,10.0,20.1,11,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,10.2,17.0,11,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.11 [no bench slot],1000,10.0,12.3,9,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.11 [no bench slot]",1000,183.7,188.5,141,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],1000,6.2,9.8,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],1000,8.1,13.5,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.11 [no bench slot]",1000,30.5,74.4,11,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.11 [no bench slot],1000,244.5,257.5,141,2
+"scan: the whole project, values in a rule with no ""where"" (6 getData calls) - MariaDB 10.11 [no bench slot]",1000,312.9,394.8,9,32820
+"scan: the whole project, values in a rule with ""where"" too (8 getData calls) - MariaDB 10.11 [no bench slot]",1000,402.8,515.1,9,61116
+"AJAX: where, a value a tenth of the records hold, none passes (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,16.5,28.6,11,51
+"AJAX: match, a value a tenth of the records hold, none passes (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,23.6,34.0,11,35
+"AJAX: found, index turned off (1 getData calls) - MariaDB 10.11 [no bench slot]",1000,13.2,13.3,4,30
+first question ever (no index yet) - MariaDB 10.11 [no bench slot],10000,2266.2,2266.2,31,30
+cron: build the index of every field a rule names - MariaDB 10.11 [no bench slot],10000,2320,2320,69,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",10000,17.9,38.8,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.11 [no bench slot]",10000,17.3,37.5,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",10000,21.6,59.6,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",10000,18.3,37.1,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",10000,17.4,29.7,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.11 [no bench slot],10000,11.5,23.5,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.11 [no bench slot]",10000,269.3,341.7,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],10000,3.7,3.8,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],10000,4.3,8.5,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.11 [no bench slot]",10000,66.6,98.6,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.11 [no bench slot],10000,436.9,472.6,142,2
+"scan: the whole project, values in a rule with no ""where"" (51 getData calls) - MariaDB 10.11 [no bench slot]",10000,3490.5,3497.3,9,32823
+"scan: the whole project, values in a rule with ""where"" too (62 getData calls) - MariaDB 10.11 [no bench slot]",10000,4087.0,4395.5,9,61119
+"AJAX: where, a value a tenth of the records hold, none passes (5 getData calls) - MariaDB 10.11 [no bench slot]",10000,81.4,87.2,13,51
+"AJAX: match, a value a tenth of the records hold, none passes (5 getData calls) - MariaDB 10.11 [no bench slot]",10000,87.4,87.7,13,35
+"AJAX: found, index turned off (1 getData calls) - MariaDB 10.11 [no bench slot]",10000,55.3,66.7,4,30
+first question ever (no index yet) - MariaDB 10.11 [no bench slot],100000,76.8,76.8,21,91
+cron: build the index of every field a rule names - MariaDB 10.11 [no bench slot],100000,22208,22208,223,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",100000,23.2,73.7,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.11 [no bench slot]",100000,13.7,26.6,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",100000,20.4,26.8,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",100000,15.4,23.0,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",100000,20.6,31.7,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.11 [no bench slot],100000,18.3,30.9,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.11 [no bench slot]",100000,334.6,525.8,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],100000,10.1,27.0,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],100000,13.9,16.1,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.11 [no bench slot]",100000,32.7,40.8,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.11 [no bench slot],100000,292.9,353.4,142,2
+"scan: the whole project, values in a rule with no ""where"" (501 getData calls) - MariaDB 10.11 [no bench slot]",100000,46988.4,46988.4,9,32826
+"scan: the whole project, values in a rule with ""where"" too (602 getData calls) - MariaDB 10.11 [no bench slot]",100000,28595.4,28595.4,9,61122
+"AJAX: where, a value a tenth of the records hold, none passes (50 getData calls) - MariaDB 10.11 [no bench slot]",100000,692.7,692.7,31,51
+"AJAX: match, a value a tenth of the records hold, none passes (50 getData calls) - MariaDB 10.11 [no bench slot]",100000,651.9,651.9,31,35
+"AJAX: found, index turned off (0 getData calls) - MariaDB 10.11 [no bench slot]",100000,23.1,25.0,3,91
+first question ever (no index yet) - MariaDB 10.11 [no bench slot],400000,80.7,80.7,21,91
+cron: build the index of every field a rule names - MariaDB 10.11 [no bench slot],400000,79031,79031,697,0
+"AJAX: found, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",400000,11.9,20.0,12,30
+"AJAX: found nowhere, index ready (0 getData calls) - MariaDB 10.11 [no bench slot]",400000,9.1,18.9,10,35
+"AJAX: match, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",400000,11.2,20.0,12,30
+"AJAX: where, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",400000,12.4,17.1,12,51
+"AJAX: return, index ready (1 getData calls) - MariaDB 10.11 [no bench slot]",400000,12.0,15.4,12,60
+AJAX: a record ID in another letter case or absent (1 getData calls) - MariaDB 10.11 [no bench slot],400000,12.1,20.7,10,35
+"AJAX: 30 lookups of one form in one request, all new (15 getData calls) - MariaDB 10.11 [no bench slot]",400000,210.0,235.8,142,1029
+page load: form with 7 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],400000,5.1,5.4,4,1026
+page load: form with 30 lookups (1 getData calls) - MariaDB 10.11 [no bench slot],400000,5.3,6.4,1,877
+"save: form with 1 lookup filled, found (4 getData calls) - MariaDB 10.11 [no bench slot]",400000,22.9,30.7,12,2
+save: form with 30 lookups filled (16 getData calls) - MariaDB 10.11 [no bench slot],400000,182.6,215.1,142,2
+"scan: the whole project, values in a rule with no ""where"" (2001 getData calls) - MariaDB 10.11 [no bench slot]",400000,127988.2,127988.2,9,32826
+"scan: the whole project, values in a rule with ""where"" too (2003 getData calls) - MariaDB 10.11 [no bench slot]",400000,196214.1,196214.1,9,32977
+"AJAX: where, a value a tenth of the records hold, none passes (200 getData calls) - MariaDB 10.11 [no bench slot]",400000,18964.6,18964.6,91,51
+"AJAX: match, a value a tenth of the records hold, none passes (200 getData calls) - MariaDB 10.11 [no bench slot]",400000,14338.3,14338.3,91,35
+"AJAX: found, index turned off (0 getData calls) - MariaDB 10.11 [no bench slot]",400000,28.5,47.5,3,91
+page: first run of the engine; 5 lookups (built-in browser) [no bench slot],500 fields,2.4,2.4,,697
+page: first run of the engine; 50 lookups (built-in browser) [no bench slot],500 fields,10.7,18.1,,1007
+page: first run of the engine; 500 lookups (built-in browser) [no bench slot],500 fields,90.2,90.2,,4557
+page: first run of the engine; 5 lookups (built-in browser) [no bench slot],50 fields,4.9,4.9,,697
+page: first run of the engine; 50 lookups (built-in browser) [no bench slot],2000 fields,26.1,26.1,,1007
+page: first run of the engine; 200 lookups (built-in browser) [no bench slot],2000 fields,144.8,221.6,,2157
+page: first run of the engine; 400 lookups (built-in browser) [no bench slot],2000 fields,285.7,285.7,,3757
+page: first run of the engine; 1000 lookups (built-in browser) [no bench slot],2000 fields,590.1,590.1,,8557
+page: first run of the engine; 2000 lookups (built-in browser) [no bench slot],2000 fields,1691.1,1691.1,,17557
+page: one change event on a field with a lookup (built-in browser) [no bench slot],50 fields,1.0,3.7,,
+page: one change event on a field with a lookup (built-in browser) [no bench slot],500 fields,1.2,2.6,,
+page: one change event on a field with a lookup (built-in browser) [no bench slot],2000 fields,1.3,3.7,,
+page: one change event on a field with no rule (built-in browser) [no bench slot],2000 fields,0.0,0.1,,

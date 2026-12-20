@@ -104,7 +104,7 @@ namespace {
         public static function getRepeatingFormsEvents($pid = null) { return []; }
         public static function isRepeatingForm($e = null, $f = null) { return false; }
         public static function getEventNames($u = false, $x = false, $e = null) { return 'event_1_arm_1'; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getData($p) { return []; }
         public static function getDataDictionary($pid, $f = 'array') { return []; }
         // FRM-16: REDCap's own names for a project's tables. null is what the

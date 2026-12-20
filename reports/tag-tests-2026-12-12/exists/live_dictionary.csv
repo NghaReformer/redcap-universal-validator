@@ -1,0 +1,26 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,intake,,text,Record ID,,,,,,,,,,,,,
+s_name,intake,,text,Your name,,,,,,,,,,,,,
+s_spec,intake,,text,Specimen number on your card,,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]"",""surveys"":true,""message"":""We do not know this number. Please check your card.""}"
+s_hidden,intake,,text,Other number,,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]""}"
+spec,enrol,,text,Specimen number,,,,,,,,,,,,,
+dob,enrol,,text,Date of birth,,,date_ymd,,,,,,,,,,
+sex,enrol,,radio,Sex,"1, Male | 2, Female",,,,,,,,,,,,
+clinic,enrol,,text,Clinic,,,,,,,,,,,,,
+sp,samples,,text,Sample number,,,,,,,,,,,,,
+sp_status,samples,,radio,Sample status,"1, Good | 2, Lost",,,,,,,,,,,,
+sp_vol,samples,,text,Volume,,,integer,,,,,,,,,,
+l_sex,lab,,radio,Sex on the lab request,"1, Male | 2, Female",,,,,,,,,,,,
+l_note,lab,,text,Note,,,,,,,,,,,,,
+r_plain,result,,text,Specimen received,,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]"",""blockSave"":""hard""}"
+r_ret,result,,text,Specimen with copied date,,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]"",""return"":{""dob"":""[got_dob]"",""sex"":""[got_sex]""}}"
+got_dob,result,,text,Copied date of birth,,,date_dmy,,,,,,,,,,@READONLY
+got_sex,result,,dropdown,Copied sex,"1, Male | 2, Female",,,,,,,,,,,,@READONLY
+r_mret,result,,text,Specimen matched on sex,,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]"",""match"":{""sex"":""[l_sex]""},""return"":{""dob"":""[got_m]""}}"
+got_m,result,,text,"Copied date, matched",,,date_mdy,,,,,,,,,,@READONLY
+r_rep,result,,text,Sample received,,,,,,,,,,,,,"@UVEXISTS={""in"":""[sp]"",""where"":""[sp_status]='1'"",""return"":{""sp_vol"":""[got_vol]"",""record"":""[got_rec]""}}"
+got_vol,result,,text,Copied volume,,,integer,,,,,,,,,,@READONLY
+got_rec,result,,text,Copied record,,,,,,,,,,,,,@READONLY
+r_clinic,result,,text,Clinic with a sample that is lost and female,,,,,,,,,,,,,"@UVEXISTS={""in"":""[clinic]"",""where"":""[sex]='9'""}"
+r_mret2,second,,text,"Specimen matched on sex, second form",,,,,,,,,,,,,"@UVEXISTS={""in"":""[spec]"",""match"":{""sex"":""[l_sex]""},""return"":{""dob"":""[got_m2]""},""message"":""Not found for this sex.""}"
+got_m2,second,,text,"Copied date, second form",,,date_ymd,,,,,,,,,,@READONLY

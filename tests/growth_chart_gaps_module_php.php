@@ -69,12 +69,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     /** pid 149's events, as far as these forms go */
     const E1 = 351;      // event_1_arm_1
     const V1 = 380;      // visit_1_arm_1
@@ -106,7 +107,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
         public static function isLongitudinal() { return true; }
         public static function getEventNames($unique = false, $armNum = false, $eventId = null) {

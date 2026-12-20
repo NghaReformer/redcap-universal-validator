@@ -276,7 +276,7 @@ runs each, median and maximum.
 | WL-9 | Repeat 10 values asked in the last ten minutes after the throttle | Answered from the not-counted path | RM:2520 |
 | WL-10 | Before the cron has built `wl_code` (55,000 values): look up an existing and a new value. The cron builds the index of a field only after a page has asked about it | "could not check" at once, never a wait; save goes through | RM:2573 |
 | WL-11 | Same for `wl_half` (30,000 values) | Read from the data table: record the time | RM:2573 |
-| WL-12 | After the cron run (`uv_lookup_index`, up to 5 min): look up existing, new, and `c000001` (case) and ` C000001 ` (spaces) | Existing: "already recorded (record …)"; new: "Not used before."; case and spaces fold to the same key. Each answer takes the request time only (well under 1 s) | RM:2564 |
+| WL-12 | After the cron run (`uv_lookup_index`, up to 5 min): look up existing, new, and `c000001` (case) and ` C000001 ` (spaces) | Existing: "already recorded (record …)"; new: "No other record holds this value."; case and spaces fold to the same key. Each answer takes the request time only (well under 1 s) | RM:2564 |
 | WL-13 | `wl_ref` (`@UVEXISTS`) with `C054999` and `C099999` | Found / not found, same speed as WL-12 | RM:2548 |
 | WL-14 | Import 10 new records with new codes; look one up at once | Found: index catches up from the log | RM:2587 |
 | WL-15 | Rename a record; look up its code | Answer names the new id | RM:2613 |

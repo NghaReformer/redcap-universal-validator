@@ -62,12 +62,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];
         public static $dictionary = [];
@@ -150,7 +151,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     class Project {
@@ -708,7 +709,7 @@ NASK, Not asked";
     check('a write that throws is logged, and the other rules are still judged (got ' . json_encode(logs($m, 'uvalidate-audit-error')) . ')',
         $calls === 1 && count(logs($m, 'uvalidate-audit-error')) === 1 && count(logs($m, 'invalid-id-saved')) === 1);
 
-    // ---- 15) each context is written by a save of its own, the saved one first ------------------------------------------
+    // ---- 15) every context goes in one save; one REDCap refuses does not keep the others (EXISTS-5, RANGE-7) --------------
     $two = ['2' => [1 => $enrol, 2 => $visit, 3 => ['visit_date' => '2026-01-10', 'weight' => '11.0']]];
     $w11 = wantFields(expected(11.0));
     // A visit's save judges that visit alone, since the other visit's inputs did not
@@ -719,25 +720,25 @@ NASK, Not asked";
         count(\REDCap::$saves) === 1 && written(0) === ['2' => [2 => $want]]);
     $m = evMod(dict([], $evRet), $two);
     save($m, 'enrol_form', 1, '2', 1);
-    check('the enrolment saved: both visits are filled, one save each (got ' . json_encode(array_column(\REDCap::$saves, 'data')) . ')',
-        count(\REDCap::$saves) === 2 && written(0) === ['2' => [2 => $want]] && written(1) === ['2' => [3 => $w11]]);
+    check('the enrolment saved: both visits are filled, in one save (got ' . json_encode(array_column(\REDCap::$saves, 'data')) . ')',
+        count(\REDCap::$saves) === 1 && written(0) === ['2' => [2 => $want, 3 => $w11]]);
     // A rule that reads its own form at visit 1: a save of visit 1 can change visit 2, and
     // a save of visit 2 changes nothing visit 1 reads (review DLT-3).
     $m = evMod(dict([], evTag('"when":"[visit_arm_1][weight]<>\'none\'",' . RET_ALL)), $two);
     save($m, 'anthro_form', 1, '2', 2);
     check('visit 1 saved, the rule reading visit 1: both are filled, visit 1 first (got ' . json_encode(array_column(\REDCap::$saves, 'data')) . ')',
-        count(\REDCap::$saves) === 2 && written(0) === ['2' => [2 => $want]] && written(1) === ['2' => [3 => $w11]]);
+        count(\REDCap::$saves) === 1 && written(0) === ['2' => [2 => $want, 3 => $w11]]);
     $m = evMod(dict([], evTag('"when":"[visit_arm_1][weight]<>\'none\'",' . RET_ALL)), $two);
     save($m, 'anthro_form', 1, '2', 3);
     check('visit 2 saved, the rule reading visit 1: visit 2 alone, since visit 1 reads nothing of visit 2 (got ' . json_encode(array_column(\REDCap::$saves, 'data')) . ')',
         count(\REDCap::$saves) === 1 && written(0) === ['2' => [3 => $w11]]);
     $m = evMod(dict([], $evRet), $two);
-    \REDCap::$saveErrorsFor = function ($data) { return isset($data['2'][3]) ? ['2' => 'the form is locked'] : []; };
+    \REDCap::$saveErrorsFor = function ($data) { return isset($data['2'][3]) ? ['2' => 'the value is refused'] : []; };
     save($m, 'enrol_form', 1, '2', 1);
     $err = logs($m, 'uvalidate-audit-error');
-    check('a locked visit 2: visit 1 is written all the same, and the refusal is logged once (got ' . json_encode($err) . ')',
+    check('visit 2 refused: visit 1 is written all the same, and the refusal is logged once (got ' . json_encode($err) . ')',
         pick(store('2', 2), TARGETS) === $want && pick(store('2', 3), TARGETS) === [] && count($err) === 1
-        && $err[0]['stage'] === 'return values' && count(\REDCap::$saves) === 2);
+        && $err[0]['stage'] === 'return values' && count(\REDCap::$saves) === 3);
     $m = evMod(dict([], $evRet), $two);
     \REDCap::$saveErrorsFor = function ($data) { if (isset($data['2'][2])) throw new \RuntimeException('disk full'); return []; };
     save($m, 'enrol_form', 1, '2', 1);

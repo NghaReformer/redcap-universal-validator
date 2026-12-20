@@ -99,7 +99,7 @@ namespace {
         'TemporalLogic::value' => 'compiled',
         'TemporalLogic::rationalOf' => 'compiled',
         'TemporalRules::extended' => 'refs',
-        'TemporalRules::fields' => 'refs',
+        'TemporalRules::conditionFields' => 'refs',
         'TemporalRules::crossFields' => 'refs',
         'TemporalRules::validate' => 'tree',
         'TemporalRules::crossReads' => 'refs',
@@ -174,7 +174,7 @@ namespace {
         'UniversalValidator::auditPhase' => 'cond',
         'UniversalValidator::ruleFindings' => 'cond',
         'UniversalValidator::existsSpec' => 'where',
-        'UniversalValidator::branchingOf' => 'branch',
+        'UniversalValidator::redcapLogic' => 'branch',   // branching logic and the @IF conditions around @HIDDEN
         'UniversalValidator::findingsConstraint' => 'cond',
         'UniversalValidator::annotateCounterDictionary' => 'cond',
         'UniversalValidator::counterInputs' => 'cond',
@@ -201,7 +201,7 @@ namespace {
         'ModeRegistry::refFields' => 'cond',
         'ScanRuns::collectUniqueCandidates' => 'cond',
         'TemporalRules::extended' => 'cond',
-        'TemporalRules::fields' => 'cond',
+        'TemporalRules::conditionFields' => 'cond',
         'TemporalRules::crossFields' => 'cond',
         'TemporalRules::validate' => 'cond',
         'TemporalRules::crossReads' => 'cond',
@@ -468,7 +468,7 @@ namespace {
         check('probe TemporalRules::validate: a set of entries inside arithmetic is refused in ' . $text,
             (bool) array_filter($errs, function ($e) { return strpos($e, 'arithmetic') !== false; }));
     }
-    // TemporalRules::fields reads every field of a condition
+    // TemporalRules::fields, through conditionFields, reads every field of a condition
     $f = TemporalRules::fields(['fields' => ['h'], 'assert' => "not ([a]='1' or [ev][b]='2') and [c][2]='3'"]);
     check('probe TemporalRules::fields: every field of every kind', !array_diff(['h', 'a', 'b', 'c'], $f));
     $f = TemporalRules::fields(['fields' => ['h'], 'assert' => "not ([a]+[ev][b]*2>[c][2]) or abs([d]-1)<1"]);

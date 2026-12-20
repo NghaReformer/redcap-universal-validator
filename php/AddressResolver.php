@@ -623,13 +623,15 @@ final class AddressResolver
      * per record from its members with $convert (member => the value the
      * evaluator reads), or null when one member does not convert. TemporalRules
      * evaluates "any" and "all" against it from every host context (wargame P3).
+     * $reading names how $convert reads a member, where one set is read in more
+     * than one way: each reading has its own index.
      */
-    public function collectionIndex(array $pool, callable $convert)
+    public function collectionIndex(array $pool, callable $convert, $reading='')
     {
-        $key=$pool['key'];
+        $key=$pool['key']."\n".$reading;
         if (!array_key_exists($key,$this->indexes)) {
             $values=[];
-            foreach ($this->poolMembers[$key]??[] as $member) {
+            foreach ($this->poolMembers[$pool['key']]??[] as $member) {
                 $value=$convert($member);
                 if ($value===null) {$values=null;break;}
                 $values[]=$value;

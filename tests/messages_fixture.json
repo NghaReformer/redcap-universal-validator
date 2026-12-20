@@ -329,6 +329,15 @@
       "survey": {"catalogue": "Not eligible.", "engine": "Register it first.", "parity": "differs"}
     },
     {
+      "key": "exists/returned-stale",
+      "rule": {"type": "exists", "fields": ["coll_date"]},
+      "finding": {"type": "exists", "reason": "returned-stale", "field": "coll_date"},
+      "form": null,
+      "formAbsent": "The form fills a copied field again each time the lookup answers, so it never shows one out of date. A value an import left behind is found by the scan.",
+      "staff":  {"catalogue": "This field holds a value its lookup copied for an earlier value or from an entry changed since. An import does not refill it; open the form and save it to write the current value.", "engine": null},
+      "survey": {"catalogue": "This value is out of date.", "engine": null}
+    },
+    {
       "key": "range/returned-stale",
       "rule": {"type": "range", "fields": ["wfa_z"]},
       "finding": {"type": "range", "reason": "returned-stale", "field": "wfa_z"},

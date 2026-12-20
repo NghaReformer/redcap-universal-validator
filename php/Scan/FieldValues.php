@@ -145,10 +145,14 @@ final class FieldValues
      * id differs only in letter case can come back too. Its rows are tested
      * like the others: a record that holds the value is never left out.
      *
+     * $enough > 0 stops once more records than that hold the value: the
+     * caller reads no further, and confirming all 40,000 records of a site
+     * took 5 seconds.
+     *
      * @param string[] $records
      * @return string[]|null
      */
-    public function recordsAmong($pid, array $fields, $eventId, array $records, callable $accepts)
+    public function recordsAmong($pid, array $fields, $eventId, array $records, callable $accepts, $enough = 0)
     {
         $fields = array_values(array_unique(array_map('strval', $fields)));
         $records = array_values(array_unique(array_map('strval', $records)));
@@ -160,6 +164,7 @@ final class FieldValues
         $hit = [];
         try {
             foreach (array_chunk($records, 500) as $chunk) {
+                if ($enough > 0 && count($hit) > $enough) break;
                 $sql = 'SELECT record, field_name, `value` FROM ' . $table . ' WHERE project_id = ? AND record IN ('
                     . implode(', ', array_fill(0, count($chunk), '?')) . ') AND field_name IN ('
                     . implode(', ', array_fill(0, count($fields), '?')) . ')';

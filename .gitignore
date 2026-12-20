@@ -25,3 +25,6 @@ __pycache__/
 # graphify knowledge graph (built locally; scope is set in .graphifyignore)
 /graphify-out/
 /.graphify_*
+
+# rows the rights_unique_* suites write for a report
+/tests/out_unique/
