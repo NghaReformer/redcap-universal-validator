@@ -1,0 +1,131 @@
+what,size,ms_median,ms_p95,queries,bytes,rows_read,note
+"history of one record, 200 locked fields (MySQL 8.0)",10 log rows of the record,8.4,10.4,3,39536,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 8.0)",100 log rows of the record,8.2,16.8,3,100224,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 8.0)",1000 log rows of the record,29.5,36.3,5,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 8.0)",5000 log rows of the record,211.2,410.9,13,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 8.0)",5001 log rows of the record,252.3,628.5,13,897128,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MySQL 8.0)",10000 log rows of the record,1146.0,1595.1,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MySQL 8.0)",20001 log rows of the record,1871.3,2225.4,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"locked fields on one form, record of 1000 log rows (MySQL 8.0)",1 fields,16.5,25.2,5,898440,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MySQL 8.0)",20 fields,17.2,21.3,5,888664,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MySQL 8.0)",200 fields,16.8,21.0,5,794136,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 8.0)",10000 records,6.0,12.5,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 8.0)",100000 records,6.6,14.5,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 8.0)",400000 records,8.2,12.6,3,194752,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 8.0)",100 other projects,47.4,55.4,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 8.0)",1000 other projects,407.1,442.7,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 8.0)",5000 other projects,7109.8,7823.1,3,42224,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 8.0),10 users with a role,3.1,16.1,2,,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 8.0),100 users with a role,4.3,9.7,2,,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 8.0),1000 users with a role,14.8,25.4,2,,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MariaDB 10.11)",10 log rows of the record,14.5,14.8,3,39536,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MariaDB 10.11)",100 log rows of the record,4.3,7.5,3,100224,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MariaDB 10.11)",1000 log rows of the record,21.8,33.7,5,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MariaDB 10.11)",5000 log rows of the record,142.7,177.7,13,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MariaDB 10.11)",5001 log rows of the record,186.5,403.5,13,897128,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MariaDB 10.11)",10000 log rows of the record,455.1,609.9,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MariaDB 10.11)",20001 log rows of the record,905.4,976.9,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11)",1 fields,29.5,29.8,5,898440,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11)",20 fields,32.3,40.3,5,888664,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11)",200 fields,45.7,66.9,5,794136,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MariaDB 10.11)",10000 records,5.4,10.6,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MariaDB 10.11)",100000 records,3.2,6.4,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MariaDB 10.11)",400000 records,10.7,17.5,3,194752,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MariaDB 10.11)",100 other projects,43.8,52.8,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MariaDB 10.11)",1000 other projects,370.1,380.8,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MariaDB 10.11)",5000 other projects,15632.8,16607.0,3,42224,,time taken while the computer was busy: a guide only
+roles of the project (MariaDB 10.11),10 users with a role,2.4,38.9,2,,,time taken while the computer was busy: a guide only
+roles of the project (MariaDB 10.11),100 users with a role,3.4,9.9,2,,,time taken while the computer was busy: a guide only
+roles of the project (MariaDB 10.11),1000 users with a role,13.3,38.7,2,,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 5.7)",10 log rows of the record,3.9,24.1,3,39536,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 5.7)",100 log rows of the record,4.9,24.0,3,100224,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 5.7)",1000 log rows of the record,24.9,57.8,5,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 5.7)",5000 log rows of the record,192.6,236.8,13,794136,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 5.7)",5001 log rows of the record,253.5,271.4,13,897128,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MySQL 5.7)",10000 log rows of the record,642.6,1464.2,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"history of one record, 200 locked fields (MySQL 5.7)",20001 log rows of the record,1535.0,5767.3,13,898200,,time taken while the computer was busy: a guide only; history not read to its start
+"locked fields on one form, record of 1000 log rows (MySQL 5.7)",1 fields,30.7,34.4,5,898440,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MySQL 5.7)",20 fields,24.8,52.7,5,888664,,time taken while the computer was busy: a guide only
+"locked fields on one form, record of 1000 log rows (MySQL 5.7)",200 fields,44.6,102.3,5,794136,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 5.7)",10000 records,3.7,8.0,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 5.7)",100000 records,6.4,11.9,3,194752,,time taken while the computer was busy: a guide only
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 5.7)",400000 records,5.5,16.3,3,194752,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 5.7)",100 other projects,81.7,248.1,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 5.7)",1000 other projects,410.4,726.1,3,42224,,time taken while the computer was busy: a guide only
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 5.7)",5000 other projects,11537.0,14639.3,3,42224,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 5.7),10 users with a role,2.6,9.7,2,,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 5.7),100 users with a role,2.5,7.3,2,,,time taken while the computer was busy: a guide only
+roles of the project (MySQL 5.7),1000 users with a role,17.2,175.8,2,,,time taken while the computer was busy: a guide only
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",10 log rows of the record,,,3,157328,33,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",100 log rows of the record,,,3,222464,303,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",1000 log rows of the record,,,5,918520,3616,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",5000 log rows of the record,,,13,927256,55509,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",5001 log rows of the record,,,13,924888,37526,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",10000 log rows of the record,,,13,925960,182401,index pk
+"history of one record, 200 locked fields (MySQL 8.0), one run for counting",20001 log rows of the record,,,13,925960,435745,index object_type
+"locked fields on one form, record of 1000 log rows (MySQL 8.0), one run for counting",1 fields,,,5,906552,3616,index pk
+"locked fields on one form, record of 1000 log rows (MySQL 8.0), one run for counting",20 fields,,,5,907512,3616,index pk
+"locked fields on one form, record of 1000 log rows (MySQL 8.0), one run for counting",200 fields,,,5,918520,3616,index pk
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 8.0), one run for counting",10000 records,,,3,211456,303,index pk
+"size of the project, record of 100 log rows, 20 locked fields (MySQL 8.0), one run for counting",50000 records,,,3,211456,303,index pk
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 8.0), one run for counting",100 other projects,,,3,58920,10063,index object_type
+"record ""1"" of this project (20 log rows), other projects of the log table hold a record ""1"" with 100 rows each (MySQL 8.0), one run for counting",1000 other projects,,,3,58920,191175,index object_type
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",10 log rows of the record,,,3,157328,23,index pk
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",100 log rows of the record,,,3,222464,203,index pk
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",1000 log rows of the record,,,5,918520,3228,index pk
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",5000 log rows of the record,,,13,927256,43613,index pk
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",5001 log rows of the record,,,13,924888,56965,index pk
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",10000 log rows of the record,,,13,925960,230237,index event_project
+"history of one record, 200 locked fields (MariaDB 10.11), one run for counting",20001 log rows of the record,,,13,925960,430247,index event_project
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11), one run for counting",1 fields,,,5,906552,3228,index pk
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11), one run for counting",20 fields,,,5,907512,3228,index pk
+"locked fields on one form, record of 1000 log rows (MariaDB 10.11), one run for counting",200 fields,,,5,918520,3228,index pk
+"size of the project, record of 100 log rows, 20 locked fields (MariaDB 10.11), one run for counting",10000 records,,,3,211456,203,index pk
+page view of a saved record,"1 fields, no roles",,,1,365,,"getData calls 1, module log entries 0"
+page view of a new record,"1 fields, no roles",,,1,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"1 fields, no roles",,,1,367,,"getData calls 1, module log entries 0"
+"save, no locked value changed","1 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+save over every locked value,"1 fields, no roles",,,5,,,"getData calls 1, module log entries 1"
+role member changes every locked value,"1 fields, no roles",,,4,,,"getData calls 1, module log entries 1"
+the next save of that record,"1 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+scan of 20 records,"1 fields, no roles",,,28,,,"getData calls 2, module log entries 0"
+page view of a saved record,"1 fields, roles",,,3,412,,"getData calls 1, module log entries 0"
+page view of a new record,"1 fields, roles",,,3,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"1 fields, roles",,,3,414,,"getData calls 1, module log entries 0"
+"save, no locked value changed","1 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+save over every locked value,"1 fields, roles",,,7,,,"getData calls 1, module log entries 2"
+role member changes every locked value,"1 fields, roles",,,6,,,"getData calls 1, module log entries 1"
+the next save of that record,"1 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+scan of 20 records,"1 fields, roles",,,30,,,"getData calls 2, module log entries 0"
+page view of a saved record,"50 fields, no roles",,,1,651,,"getData calls 1, module log entries 0"
+page view of a new record,"50 fields, no roles",,,1,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"50 fields, no roles",,,1,653,,"getData calls 1, module log entries 0"
+"save, no locked value changed","50 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+save over every locked value,"50 fields, no roles",,,5,,,"getData calls 1, module log entries 50"
+role member changes every locked value,"50 fields, no roles",,,4,,,"getData calls 1, module log entries 50"
+the next save of that record,"50 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+scan of 20 records,"50 fields, no roles",,,28,,,"getData calls 2, module log entries 0"
+page view of a saved record,"50 fields, roles",,,3,698,,"getData calls 1, module log entries 0"
+page view of a new record,"50 fields, roles",,,3,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"50 fields, roles",,,3,700,,"getData calls 1, module log entries 0"
+"save, no locked value changed","50 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+save over every locked value,"50 fields, roles",,,7,,,"getData calls 1, module log entries 100"
+role member changes every locked value,"50 fields, roles",,,6,,,"getData calls 1, module log entries 50"
+the next save of that record,"50 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+scan of 20 records,"50 fields, roles",,,30,,,"getData calls 2, module log entries 0"
+page view of a saved record,"200 fields, no roles",,,1,1652,,"getData calls 1, module log entries 0"
+page view of a new record,"200 fields, no roles",,,1,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"200 fields, no roles",,,1,1654,,"getData calls 1, module log entries 0"
+"save, no locked value changed","200 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+save over every locked value,"200 fields, no roles",,,5,,,"getData calls 1, module log entries 200"
+role member changes every locked value,"200 fields, no roles",,,4,,,"getData calls 1, module log entries 200"
+the next save of that record,"200 fields, no roles",,,4,,,"getData calls 1, module log entries 0"
+scan of 20 records,"200 fields, no roles",,,28,,,"getData calls 2, module log entries 0"
+page view of a saved record,"200 fields, roles",,,3,1699,,"getData calls 1, module log entries 0"
+page view of a new record,"200 fields, roles",,,3,4,,"getData calls 1, module log entries 0"
+survey page of a saved record,"200 fields, roles",,,3,1701,,"getData calls 1, module log entries 0"
+"save, no locked value changed","200 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+save over every locked value,"200 fields, roles",,,7,,,"getData calls 1, module log entries 400"
+role member changes every locked value,"200 fields, roles",,,6,,,"getData calls 1, module log entries 200"
+the next save of that record,"200 fields, roles",,,6,,,"getData calls 1, module log entries 0"
+scan of 20 records,"200 fields, roles",,,30,,,"getData calls 2, module log entries 0"

@@ -1,0 +1,12 @@
+server: 10.11.18-MariaDB-ubu2204
+PERF,history of one record, 200 locked fields,10 log rows of the record,6.8,6.8,3,157328,read,pk/["redcap_log_event4:pk:10"],23
+PERF,history of one record, 200 locked fields,100 log rows of the record,5.5,5.5,3,222464,read,pk/["redcap_log_event4:pk:100"],203
+PERF,history of one record, 200 locked fields,1000 log rows of the record,20.9,20.9,5,918520,read,pk/["redcap_log_event4:pk:1000"],3228
+PERF,history of one record, 200 locked fields,5000 log rows of the record,155.0,155.0,13,927256,read,pk/["redcap_log_event4:pk:5000"],43613
+PERF,history of one record, 200 locked fields,5001 log rows of the record,299.3,299.3,13,924888,capped,pk/["redcap_log_event4:pk:5001"],56965
+PERF,history of one record, 200 locked fields,10000 log rows of the record,599.4,599.4,13,925960,capped,event_project/["redcap_log_event4:event_project:19833"],230237
+PERF,history of one record, 200 locked fields,20001 log rows of the record,869.3,869.3,13,925960,capped,event_project/["redcap_log_event4:event_project:19833"],430247
+PERF,locked fields on one form, record of 1000 log rows,1 fields,23.5,23.5,5,906552,read,pk/["redcap_log_event4:pk:1000"],3228
+PERF,locked fields on one form, record of 1000 log rows,20 fields,30.5,30.5,5,907512,read,pk/["redcap_log_event4:pk:1000"],3228
+PERF,locked fields on one form, record of 1000 log rows,200 fields,28.7,28.7,5,918520,read,pk/["redcap_log_event4:pk:1000"],3228
+PERF,size of the project, record of 100 log rows, 20 locked fields,10000 records,6.2,6.2,3,211456,read,pk/["redcap_log_event4:pk:100"],203

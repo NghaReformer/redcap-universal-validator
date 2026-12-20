@@ -2142,6 +2142,19 @@ class Logic
      * mbstring, only A to Z are lowercased. Text that is not UTF-8 has its
      * ASCII spaces folded and is lowercased byte by byte.
      */
+    /**
+     * A REDCap user name as the role check compares it: trimmed and in lower
+     * case, also for letters outside A to Z ("Élodie" is "élodie"), as REDCap
+     * matches a user name at sign-in (WRITEONCE-10). Bytes that are not UTF-8
+     * fold A to Z only.
+     */
+    public static function userKey($name)
+    {
+        $s = trim((string) $name);
+        if (function_exists('mb_strtolower') && preg_match('//u', $s) === 1) return mb_strtolower($s, 'UTF-8');
+        return strtolower($s);
+    }
+
     public static function roleKey($name)
     {
         $s = (string) $name;
@@ -2188,7 +2201,8 @@ class Logic
         // A Notes value is stored with the browser's line breaks (CR LF) and
         // the log reader joins its lines with LF, so both read with LF (WON-2).
         $norm = function ($v) { return trim(str_replace(["\r\n", "\r"], "\n", (string) $v), " \t\r\n"); };
-        $empty = function ($v) use ($norm, $isMissing) { $v = $norm($v); return $v === '' || $isMissing($v); };
+        // a value of only spaces a person cannot see (a no-break space, a zero-width space) is blank, as for @UVREQUIRED (WRITEONCE-6)
+        $empty = function ($v) use ($norm, $isMissing) { $v = $norm($v); return self::isBlank($v) || $isMissing($v); };
         // A logged value is the saved one when it reads the same, or the same
         // once a quote or a backslash the log may have escaped is unescaped.
         $same = function ($logged, $value) use ($norm) {

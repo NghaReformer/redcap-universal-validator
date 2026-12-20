@@ -150,6 +150,8 @@ function boot(els, config, opts) {
       };
       w.hasClass = (c) => !!el && (' ' + el.className + ' ').indexOf(' ' + c + ' ') >= 0;
       w.slider = (a) => {
+        // as jQuery UI: a method call on a slider not built yet throws
+        if (el && typeof a === 'string' && !/(^| )ui-slider( |$)/.test(el.className || '')) throw new Error('cannot call methods on slider prior to initialization');
         calls.push(['slider', el && el.id, a]);
         if (el && a === 'disable') el.className = (el.className ? el.className + ' ' : '') + 'ui-slider-disabled';
         return w;
@@ -324,7 +326,7 @@ for (const order of ['lock first', 'lock last']) {
 // ---- 7) a slider and a date picker, through jQuery UI ---------------------------------
 {
   const sl = text('pain', '40');
-  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain'; sliderDiv.className = 'ui-slider';
   const dt = text('visit_date', '01-03-2026'); dt.className = 'x hasDatepicker';
   const env = boot([sl, sliderDiv, dt], { rules: [WO(['pain', 'visit_date'])] }, { jQuery: true });
   check('the slider widget is disabled', env.calls.some((c) => c[0] === 'slider' && c[1] === 'slider-pain' && c[2] === 'disable'), env.calls);
@@ -341,7 +343,7 @@ for (const order of ['lock first', 'lock last']) {
   // REDCap draws a slider's number box read-only (sldrnum); the lock disables the widget and marks it,
   // so a rule on the slider that reads another field keeps its guard item (LIVE-D1)
   const sl = text('pain', '40'); sl.readOnly = true; sl.className = 'sldrnum';
-  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain'; sliderDiv.className = 'ui-slider';
   const lvl = text('pain_max', '50');
   const env = boot([sl, sliderDiv, lvl], { rules: [WO(['pain']),
     { type: 'constraint', fields: ['pain'], assert: '[pain]<[pain_max]', blockSave: 'hard', lockReads: { pain: ['pain_max'] } }] }, { jQuery: true });
@@ -369,6 +371,14 @@ for (const order of ['lock first', 'lock last']) {
   check('two write-once rules on one field: a duplicate error, no lock', f.readOnly === false && !!region(env, 'y1', 'cfg'));
 }
 
+{
+  // a dropdown has no text box: its error still goes under the field, with the general heading
+  const s = select('x3', ['1', '2'], '1');
+  const env = boot([s], { rules: [WO(['x3'], { configError: '@UVWRITEONCE on "x3": bad.' })] });
+  const regs = env.holders.x3.children.filter((k) => k !== s && (k.innerHTML || '').indexOf('configuration error') >= 0);
+  check('a configuration error on a dropdown is shown under it, as a Validator error', regs.length === 1
+    && regs[0].innerHTML.indexOf('&#9888; Validator configuration error: @UVWRITEONCE on &quot;x3&quot;: bad.') === 0, regs.map((r) => r.innerHTML));
+}
 // ---- 9) a rule on a locked field that reads another field (review M3) ----------------
 for (const order of ['lock first', 'lock last']) {
   const locked = text('weight', '70'), open = text('height', '150');
@@ -597,6 +607,14 @@ for (const order of ['lock first', 'lock last']) {
     && note(env, 'rv') === '&#128274; ' + DEFAULT + ' Your user role could not be checked, so the field is locked for now.', note(env, 'rv'));
 }
 
+// a role the lock names is no role of the project any more (WRITEONCE-2): locked, staff told, a respondent not
+{
+  const f = text('rg', 'x');
+  const env = boot([f], { rules: [WO(['rg'], { writeonceRoleGone: true })] });
+  check('a role of the lock is gone: still locked, and staff are told', f.readOnly === true
+    && note(env, 'rg') === '&#128274; ' + DEFAULT + ' A user role this lock names is not a role of the project any more. Tell the study team.', note(env, 'rg'));
+}
+
 // ---- 11) a dropdown whose saved code is no longer a choice (review L9) ------------------
 {
   const s = select('arm2', ['', '1', '2'], '');
@@ -774,12 +792,53 @@ for (const order of ['lock first', 'lock last']) {
 }
 {
   const sl = text('pain', '40'); sl._row = 'pain-tr'; sl.readOnly = true;
-  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain'; sliderDiv._row = 'pain-tr';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain'; sliderDiv.className = 'ui-slider'; sliderDiv._row = 'pain-tr';
   const reset = makeEl('a'); reset.setAttribute('onclick', "resetSlider('pain');return false;"); reset._row = 'pain-tr'; reset.style.display = 'inline';
   const otherReset = makeEl('a'); otherReset.setAttribute('onclick', "resetSlider('pain2');return false;"); otherReset._row = 'pain-tr'; otherReset.style.display = 'inline';
   boot([sl, sliderDiv, reset, otherReset], { rules: [WO(['pain'])] }, { jQuery: true });
   check('the reset link of a locked slider is hidden', reset.style.display === 'none', reset.style.display);
   check('... and another slider\'s in the same row is not', otherReset.style.display === 'inline');
+}
+
+// ---- 16) a slider REDCap builds after the lock, the slider's note, a dropdown with search (live 2026-12-13) ----------
+{
+  const sl = text('pain', '40'); sl.className = 'sldrnum';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain';
+  const env = boot([sl, sliderDiv], { rules: [WO(['pain'])] }, { jQuery: true });
+  check('a slider not built yet is not disabled at once', !env.calls.some((c) => c[0] === 'slider' && c[2] === 'disable'), env.calls);
+  sliderDiv.className = 'ui-slider'; sliderDiv.fire('slidecreate');
+  check('... and is disabled once jQuery UI builds it', env.calls.some((c) => c[0] === 'slider' && c[1] === 'slider-pain' && c[2] === 'disable') && sliderDiv.__qridLockSetDisabled === true, env.calls);
+}
+{
+  const sl = text('pain', '40'); sl.className = 'sldrnum';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain';
+  const env = boot([sl, sliderDiv], { rules: [WO(['pain'])] }, { jQuery: true, hold: true });
+  env.flush(); sliderDiv.className = 'ui-slider';
+  // the retries ran out while it was not built; one more lock call (an undo) finds it built
+  sl.value = '60'; sl.fire('change');
+  check('... or at the next undo', env.calls.some((c) => c[0] === 'slider' && c[2] === 'disable'), env.calls);
+}
+{
+  // REDCap: a table with the slider in one cell and the number box in a narrow cell beside it
+  const tbl = makeEl('table');
+  const sl = text('pain', '40'); sl.className = 'sldrnum';
+  const sliderDiv = makeEl('div'); sliderDiv.id = 'slider-pain'; sliderDiv.className = 'ui-slider';
+  tbl.appendChild(sliderDiv); tbl.appendChild(sl);
+  const env = boot([tbl], { rules: [WO(['pain'])] }, { jQuery: true });
+  const holder = tbl.parentNode;
+  const i = holder.children.indexOf(tbl);
+  const after = holder.children[i + 1];
+  check('the slider\'s note goes under the slider\'s table, not into the number box\'s cell', !!after && /-o$/.test(after.id || '') && /locked/.test(after.innerHTML), after && after.id);
+}
+{
+  const sel = select('region', ['1', '2'], '1'); sel.options[0].text = 'Yaounde'; sel.options[1].text = 'Bamenda';
+  const ac = text('', 'Yaounde'); ac.id = 'rc-ac-input_region';
+  const env = boot([sel, ac], { rules: [WO(['region'])] }, { jQuery: true });
+  const m = region(env, 'region', 'o') || env.allEls.find((e) => /region.*-o$/.test(e.id || ''));
+  check('the search box of a locked dropdown is described by the note (WRITEONCE-9)', (ac.getAttribute('aria-describedby') || '').indexOf(m ? m.id : '#') >= 0, ac.getAttribute('aria-describedby'));
+  // jQuery UI's autocomplete: the select changes first, the picked text goes into the box after the change was handled
+  sel.value = '2'; sel.fire('change'); ac.value = 'Bamenda'; env.flush();
+  check('a pick from the search list is undone in the list and in the search box (live 2026-12-13)', sel.value === '1' && ac.value === 'Yaounde', [sel.value, ac.value]);
 }
 
 console.log('writeonce_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');

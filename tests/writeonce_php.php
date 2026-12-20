@@ -320,8 +320,9 @@ $notes = [
     $row(1, '8', 380, '20260101090000', "record_id = '8',\nconsent = '2026-01-01',\nnote = 'He said 'no',\nthen agreed'", 'nurse', 'INSERT'),
     $row(2, '8', 380, '20260301090000', "consent = '2026-03-03'", 'mallory'),
 ];
-check('start (module options): a Notes value in that row with a line ending in quote-comma leaves the record started',
-    $values($mod($notes, ['record_id' => 'text', 'consent' => 'text', 'note' => 'notes'], '8', 380, 'consent')) === [['20260101090000', 'nurse', null], ['20260301090000', 'mallory', '2026-03-03']],
+// WRITEONCE-1: the line after "'no'," is the rest of the Notes value, so the row is read and the first consent is known
+check('start (module options): a Notes value in that row with a line ending in quote-comma leaves the record started, and the row is read (WRITEONCE-1)',
+    $values($mod($notes, ['record_id' => 'text', 'consent' => 'text', 'note' => 'notes'], '8', 380, 'consent')) === [['20260101090000', 'nurse', '2026-01-01'], ['20260301090000', 'mallory', '2026-03-03']],
     $mod($notes, ['record_id' => 'text', 'consent' => 'text', 'note' => 'notes'], '8', 380, 'consent'));
 $late = function ($dv) use ($row) {
     return [$row(1, '9', 381, '20260101090000', $dv, 'nurse', 'INSERT'), $row(2, '9', 381, '20260102090000', "wt = '70'", 'nurse')];
@@ -375,6 +376,10 @@ foreach (['Update record' => 'described as no record made', null => 'with no des
 check('start (REDCap 17): a record id line after a Notes value is no start, whatever the description says (review W4-1 kept)',
     $mod($r17("wt = '69',\nvisit_note = 'x',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
 check('start (REDCap 17): ... nor after a Text value', $mod($r17("arm = '1',\nwt = '69',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
+// WRITEONCE-1: a line of no known shape is taken into a typed value only; after a radio it still makes the row no start
+check('start (REDCap 17): a line of no known shape after a field no one types is no start',
+    $mod($r17("arm = '1',\nodd line',\nvisit_form_complete = '0',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW,
+    $mod($r17("arm = '1',\nodd line',\nvisit_form_complete = '0',\nrecord_id = '9'"), $DD9, '9', 381, 'wt'));
 check('start (REDCap 17): ... nor after a Notes value of several lines that ends like a status line',
     $mod($r17("wt = '69',\nvisit_note = 'x\narm = '1',\nrecord_id = '9'"), $DD9, '9', 381, 'wt') === $STARTROW);
 check('start (REDCap 17): a checkbox line before it starts the record', $mod($r17("wt = '69',\ncb(1) = checked,\nrecord_id = '9'"), $DD9, '9', 381, 'wt')['state'] === 'read');
@@ -627,8 +632,19 @@ check('parse: a notes value over several lines is read whole (review M4)', $pr("
 check('parse: a notes value whose line looks like a field is read whole', $pr("notes = 'a\nsite = 'C',\ndob = '2000-01-01'") === [1 => ['notes' => "a\nsite = 'C", 'dob' => '2000-01-01']],
     $pr("notes = 'a\nsite = 'C',\ndob = '2000-01-01'"));
 check('parse: the instance line', $pr("[instance = 3],\nsite = 'A'") === [3 => ['site' => 'A']]);
-check('parse: an instance line that is not the first line is a line of no known shape (V6)',
-    $pr("dob = 'a',\n[instance = 2],\nsite = 'B'") === [1 => ['dob' => null, 'site' => null]], $pr("dob = 'a',\n[instance = 2],\nsite = 'B'"));
+// V6, decided again for WRITEONCE-1: REDCap writes an instance line first or not at all, so one later on is typed
+// text; with no Text or Notes fields named every field counts as typed, and the rows read as one value of dob
+check('parse: an instance line that is not the first line is typed text of the value before it (V6, WRITEONCE-1)',
+    $pr("dob = 'a',\n[instance = 2],\nsite = 'B'") === [1 => ['dob' => "a',\n[instance = 2],\nsite = 'B"]], $pr("dob = 'a',\n[instance = 2],\nsite = 'B'"));
+check('parse: ... and after a field no one types it makes the row not plain',
+    ValueHistory::parseRow("site = 'a',\n[instance = 2],\ndob = 'B'", $ord, ['dob' => true]) === [1 => ['site' => null]], ValueHistory::parseRow("site = 'a',\n[instance = 2],\ndob = 'B'", $ord, ['dob' => true]));
+check('parse: a Notes value with "\'," at the end of a line and plain text after it is read whole (WRITEONCE-1)',
+    ValueHistory::parseRow("notes = 'He said 'stop',\nthen left',\ndob = '2000-01-01'", $ord, ['notes' => true]) === [1 => ['notes' => "He said 'stop',\nthen left", 'dob' => '2000-01-01']],
+    ValueHistory::parseRow("notes = 'He said 'stop',\nthen left',\ndob = '2000-01-01'", $ord, ['notes' => true]));
+check('parse: ... also as the last value of the row, after several such lines',
+    ValueHistory::parseRow("dob = '2000-01-01',\nnotes = 'a',\nb',\nc'", $ord, ['notes' => true]) === [1 => ['dob' => '2000-01-01', 'notes' => "a',\nb',\nc"]]);
+check('parse: a record id line taken into by such a line makes the row not plain',
+    ValueHistory::parseRow("record_id = '7',\nmore", $ord, ['notes' => true], 'record_id') === [1 => ['record_id' => null]]);
 check('parse: checkbox lines of one field side by side', $pr("site = 'A',\ncb(1) = checked,\ncb(2) = unchecked,\nwt = '70'") === [1 => ['site' => 'A', 'wt' => '70']]);
 check('parse: a field written twice is not plain', $pr("dob = 'a',\ndob = 'b'", []) === [1 => ['dob' => null]]);
 check('parse: a value with no closing quote is not plain', $pr("site = 'A") === [1 => ['site' => null]]);

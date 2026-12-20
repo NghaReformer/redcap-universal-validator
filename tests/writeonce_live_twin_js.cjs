@@ -86,7 +86,7 @@ function boot(cfg, values, opts) {
     } else {
       c.el = add(row, makeEl(t.type === 'notes' ? 'textarea' : 'input')); c.el.name = f; c.el.type = 'text'; c.el.value = v;
       if (/^date/.test(t.validation)) c.el.className = 'x hasDatepicker';
-      if (t.type === 'slider') { c.slider = add(row, makeEl('div')); c.slider.id = 'slider-' + f; }
+      if (t.type === 'slider') { c.slider = add(row, makeEl('div')); c.slider.id = 'slider-' + f; c.slider.className = 'ui-slider'; }
     }
     ctl[f] = c;
   }
@@ -196,14 +196,15 @@ const TAGGED = ['uw_consent', 'uw_arm', 'uw_site', 'uw_yn', 'uw_notes', 'uw_pain
 {
   const env = boot(PAGES.a1, PAGES.a1_values);
   for (const f of ['uw_arm', 'uw_site', 'uw_yn']) {
-    check('A1 ' + f + ': refused until the role exists, under the field (a dropdown too)', cfgErr(env, f).indexOf('&#9888; Validator configuration error: @UVWRITEONCE on "' + f + '": ') === 0
-      && /is not a role of this project/.test(cfgErr(env, f)) && !isLocked(env, f), cfgErr(env, f));
+    // WRITEONCE-2: a role the project lacks no longer refuses the rule (it would open the field for everyone)
+    check('A1 ' + f + ': stands before the role exists: no error, nothing locked before the first save', cfgErr(env, f) === '' && !isLocked(env, f), cfgErr(env, f));
   }
   check('A1 no error is left for the page-level notice', env.doc.getElementById('uvalidate-config-errors') === null);
 }
 {
   const env = boot(PAGES.b1, PAGES.b1_values);
-  for (const f of Object.keys(PAGES.errors)) {
+  check('F uw_bad_role: no error on the page (WRITEONCE-2)', PAGES.errors.uw_bad_role === '' && cfgErr(env, 'uw_bad_role') === '', cfgErr(env, 'uw_bad_role'));
+  for (const f of Object.keys(PAGES.errors).filter((k) => k !== 'uw_bad_role')) {
     check('F ' + f + ': its error is shown under the field', PAGES.errors[f] !== '' && cfgErr(env, f).indexOf(PAGES.errors[f]) >= 0, cfgErr(env, f));
   }
   for (const f of TAGGED) check('A2 ' + f + ': configures, and nothing is locked before the first save', cfgErr(env, f) === '' && !isLocked(env, f) && note(env, f) === '', [cfgErr(env, f), note(env, f)]);

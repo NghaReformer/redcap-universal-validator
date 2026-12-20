@@ -138,7 +138,7 @@ final class ValueHistory
      * "Create record (API)"), and a survey's first page. Add a pattern here for
      * another way REDCap makes a record.
      */
-    const MADE_DESCRIPTIONS = ['/^create record/i', '/^create survey response/i'];
+    const MADE_DESCRIPTIONS = ['/^create record/i', '/^create survey response/i', '/^create response/i'];
 
     /** @var ScanDb */
     private $db;
@@ -175,6 +175,8 @@ final class ValueHistory
     private $voidInstance = [];
     /** history key => field => why that one field is "unknown" (noevent) */
     private $voidField = [];
+    /** history key => ts of the newest row of the record at that event, of any field */
+    private $newest = [];
 
     private function __construct(ScanDb $db, $pid, $table, array $fields, \DateTimeZone $logZone, \DateTimeZone $clockZone, array $opts)
     {
@@ -249,6 +251,43 @@ final class ValueHistory
             $out[] = ['at' => $this->toClock($ts), 'ts' => $ts, 'user' => $user, 'value' => $value];
         }
         return ['state' => 'read', 'saves' => $out];
+    }
+
+    /**
+     * The instances of the record at this event whose log shows a save of one
+     * of $fields, or a deletion it cannot place, as a sorted list of numbers.
+     * The scan asks it for the instances of a repeating form that the record
+     * no longer holds: a deleted instance with a locked value is a change
+     * too (WRITEONCE-3). An empty list when the history is not "read".
+     */
+    public function instancesSaved($record, $eventId, array $fields)
+    {
+        $record = (string) $record;
+        $eventId = (string) (int) $eventId;
+        $key = $record . "\x1F" . $eventId;
+        $this->keep($key);
+        if (!isset($this->state[$key])) $this->state[$key] = $this->read($key, $record, $eventId);
+        if ($this->state[$key] !== 'read') return [];
+        $out = isset($this->voidInstance[$key]) ? array_fill_keys(array_keys($this->voidInstance[$key]), true) : [];
+        foreach (isset($this->saves[$key]) ? $this->saves[$key] : [] as $inst => $byField) {
+            foreach ($fields as $f) {
+                if (!empty($byField[(string) $f])) { $out[(int) $inst] = true; break; }
+            }
+        }
+        $out = array_keys($out);
+        sort($out);
+        return $out;
+    }
+
+    /**
+     * The ts of the newest row of the record at this event, of any field, once
+     * its history was read (saves()), or null. In the save hook it is the row
+     * of the save being audited (WRITEONCE-4).
+     */
+    public function newestRow($record, $eventId)
+    {
+        $key = (string) $record . "\x1F" . (string) (int) $eventId;
+        return isset($this->newest[$key]) && $this->newest[$key] !== '' ? $this->newest[$key] : null;
     }
 
     /** The log time (YYYYMMDDHHMMSS, log zone) that a clock-zone date starts at, or null. */
@@ -586,6 +625,13 @@ final class ValueHistory
         return $instance === null ? null : [$instance, $fields];
     }
 
+    /** Whether a block is one form status line as REDCap writes it: "<form>_complete = '0'" (or 1, 2), whole. */
+    private static function statusLine(array $block)
+    {
+        return !$block[2] && empty($block[4]) && count($block[1]) === 1
+            && preg_match("/^[a-z][a-z0-9_]*_complete = '[0-2]',?$/D", $block[1][0]) === 1;
+    }
+
     /** Whether a line of data_values is one of REDCap's own (SYSTEM_LINES), written whole. */
     private static function systemLine($line)
     {
@@ -668,8 +714,19 @@ final class ValueHistory
         foreach (self::MADE_DESCRIPTIONS as $re) $made = $made || preg_match($re, trim($description)) === 1;
         if (!$made) return false;
         list(, $blocks, $stray) = self::blocks($text);
+        foreach ($blocks as $b) if (!empty($b[4]) && ($b[0] === $this->idField || ($this->freeText && !isset($this->freeText[$b[0]])))) $stray = true;
         $n = count($blocks);
         if ($stray || $n === 0) return false;
+        // A survey's first page on REDCap 17.0.6 writes the form's status line
+        // after the record id line ("..., record_id = '2', t_main_complete =
+        // '0'"; seen live 2026-12-13). Typed text ends at the latest with the
+        // last value before REDCap's own lines, so a record id line with a
+        // status line after it, both whole, are REDCap's: the value before
+        // them may be a Text or Notes value.
+        if ($n >= 2 && self::statusLine($blocks[$n - 1]) && $blocks[$n - 2][0] === $this->idField) {
+            $id = $blocks[$n - 2];
+            return count($id[1]) === 1 && empty($id[4]) && preg_match("/ = '.+',?$/D", $id[1][0]) === 1;
+        }
         $id = $blocks[$n - 1];
         if ($id[0] !== $this->idField || count($id[1]) !== 1 || !preg_match("/ = '.+',?$/D", $id[1][0])) return false;
         if ($n === 1) return true;   // the record id line alone (startOf says so too)
@@ -681,6 +738,7 @@ final class ValueHistory
     private function read($key, $record, $eventId)
     {
         $this->saves[$key] = [];
+        unset($this->newest[$key]);
         unset($this->voidInstance[$key], $this->voidField[$key]);
         if ($this->eraseFloor() === false) return 'unknown';
         $cursor = null;
@@ -714,6 +772,7 @@ final class ValueHistory
                 }
                 $mine = isset($row[4]) && (string) $row[4] === $record;
                 if ($mine) $any = true;
+                if ($mine && !isset($this->newest[$key]) && isset($row[2]) && (string) $row[2] === $eventId) $this->newest[$key] = isset($row[1]) ? (string) $row[1] : '';
                 if ($mine && self::counted($row, $eventId)) {
                     if ($rows >= self::MAX_ROWS_PER_RECORD) {
                         // A history of exactly the cap is whole: what lies
@@ -773,11 +832,17 @@ final class ValueHistory
         $out = [];
         if (!is_string($text) || $text === '') return $out;
         list($instance, $blocks, $stray, $doubt) = self::blocks($text);
+        foreach ($blocks as $b) {
+            // only a value a person types can hold such a line
+            if (!empty($b[4]) && ($b[0] === $idField || ($freeText && !isset($freeText[$b[0]])))) $stray = true;
+        }
         $place = -1;
         $prev = null;
         $firstFree = null;   // the first block a person may have typed
         $cut = null;         // the first block the order check does not trust
         $skip = $last ? count($blocks) - 1 : -1;
+        // a survey's creating row writes the status line after the record id line (madeLast)
+        if ($skip >= 1 && self::statusLine($blocks[$skip]) && $blocks[$skip - 1][0] === $idField) $skip--;
         foreach ($blocks as $k => $b) {
             if ($k === $skip) continue;
             if ($cut === null && isset($order[$b[0]])) {
@@ -802,8 +867,11 @@ final class ValueHistory
     /**
      * One row's data_values as REDCap wrote it: [instance, blocks, stray,
      * doubt]. A block is [field, its lines, whether it is a checkbox line,
-     * whether its last line ends the value with "',"]: a value runs on until
-     * a line that ends it. stray is true when a line has no known shape;
+     * whether its last line ends the value with "',", whether a line of no
+     * known shape was taken into it]: a value runs on until a line that ends
+     * it, and a line of no known shape after a value that ended is more of
+     * that value (TYPED "'," AT A LINE'S END). stray is true when a line has
+     * no known shape and no value before it can take it;
      * doubt holds the blocks written just before one of REDCap's own lines
      * (SYSTEM_LINES), which are read past. The instance is the "[instance =
      * N]" first line, or 1.
@@ -826,11 +894,19 @@ final class ValueHistory
                 continue;
             }
             if (preg_match('/^([a-z][a-z0-9_]*)\([^)]*\) = (?:checked|unchecked),?$/D', $line, $m)) {
-                $blocks[] = [$m[1], [$line], true, true];
+                $blocks[] = [$m[1], [$line], true, true, false];
             } elseif (preg_match("/^([a-z][a-z0-9_]*) = '/", $line, $m)) {
-                $blocks[] = [$m[1], [$line], false, substr($line, -2) === "',"];
+                $blocks[] = [$m[1], [$line], false, substr($line, -2) === "',", false];
             } elseif (self::systemLine($line)) {
                 if ($last >= 0) $doubt[$last] = true;
+            } elseif ($line !== '' && $last >= 0 && !$blocks[$last][2] && !isset($doubt[$last])) {
+                // REDCap writes no such line: it is the rest of the value
+                // before it, typed with "'," at the end of a line (WRITEONCE-1).
+                // parseRow and madeLast accept it only after a field a person
+                // can type into.
+                $blocks[$last][1][] = $line;
+                $blocks[$last][3] = substr($line, -2) === "',";
+                $blocks[$last][4] = true;
             } elseif ($line !== '') {
                 $stray = true;
             }

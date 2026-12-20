@@ -1,0 +1,114 @@
+case,person,surface,expected,actual,result,evidence
+"setting @UVWRITEONCE={""roles"":null}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":1}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":true}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":""Data manager""}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[]}",P3,page,"message with ""at least one role""","@UVWRITEONCE on ""x"": ""roles"" must name at least one role — leave it out to lock the field for everyone.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""""]}",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""   ""]}",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[null]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[1]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[[""Data manager""]]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":{""a"":""Data manager""}}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr...",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got ""rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""​""]}",P3,page,"message with ""role""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got ""\u200b"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":null}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":20261101}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-1""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2026-11-1"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-01 10:00""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2026-11-01 10:00"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2027-02-29""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2027-02-29"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""today""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""today"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":[""2026-11-01""]}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""２０２６-11-01""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""２０２６-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":null}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":5}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":[]}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":{""en"":5}}",P3,page,"message with ""message""","@UVWRITEONCE on ""x"": ""message"" text for ""en"" must be a non-empty string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":{}}",P3,page,"message with ""message""","@UVWRITEONCE on ""x"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""role"":[""Data manager""]}",P3,page,"message with ""unknown @UVWRITEONCE option(s): role""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): role — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""Roles"":[""Data manager""]}",P3,page,"message with ""unknown @UVWRITEONCE option(s): Roles""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): Roles — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""when"":""[free]=1""}",P3,page,"message with ""when""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): when — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""blockSave"":""hard""}",P3,page,"message with ""blockSave""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): blockSave — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""caseSensitive"":true}",P3,page,"message with ""caseSensitive""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): caseSensitive — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""references"":{}}",P3,page,"message with ""references""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): references — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Data manager""],""roles"":[""Monitor""]}",P3,page,"message with ""twice""","@UVWRITEONCE on ""x"": @UVWRITEONCE names ""roles"" twice. Only the last one would be read, so keep one.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Data manager"",]}",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — check the commas and braces, and use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={'roles':['Data manager']}",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — check the commas and braces, and use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={roles}",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — check the commas and braces, and use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-01""",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — check the commas and braces, and use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=",P3,page,"locks or a message","no message; locked [""x""]",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=yes",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=""yes""",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=[""Data manager""]",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=true",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=[]",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE @UVWRITEONCE",P3,page,"message with ""twice|2 times|once""","field ""x"" is given @UVWRITEONCE 2 times — this tag takes no ""when"" condition, so keep one.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE @UVWRITEONCE={""roles"":[""Data manager""]}",P3,page,"message with ""twice|2 times|once|more than""","field ""x"" is given @UVWRITEONCE 2 times — this tag takes no ""when"" condition, so keep one.",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@uvwriteonce"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\n  \""roles\"": [\n    \""Data manager\""\n  ]\n}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""roles\"":[\""  data   MANAGER \""]}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""message\"":\""mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@HIDDEN-PDF @UVWRITEONCE @PLACEHOLDER=\""x\"""" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""since\"":\""2024-02-29\""}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Nobody""]}: locked for everyone, staff told a role is gone (WRITEONCE-2)",P3,page,"[[""x""],true]","[[""x""],true]",pass,rights_writeonce_config_php.php
+"field type text: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type notes: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type dropdown: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type radio: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type yesno: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type truefalse: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type slider: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type sql: locked",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"field type calc: refused with a reason",P3,page,"does not support ""calc"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""calc"" fields — REDCap works a calc's value out again whenever the fields it reads change.",pass,rights_writeonce_config_php.php
+"field type checkbox: refused with a reason",P3,page,"does not support ""checkbox"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""checkbox"" fields — it locks one value, and a checkbox field holds one answer per option.",pass,rights_writeonce_config_php.php
+"field type file: refused with a reason",P3,page,"does not support ""file"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""file"" fields — it locks one saved value: a Text or Notes field, a dropdown, radio, yes/no, true/false, slider or SQL field.",pass,rights_writeonce_config_php.php
+"field type descriptive: refused with a reason",P3,page,"does not support ""descriptive"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""descriptive"" fields — it locks one saved value: a Text or Notes field, a dropdown, radio, yes/no, true/false, slider or SQL field.",pass,rights_writeonce_config_php.php
+"validation date_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation date_mdy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation date_dmy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_dmy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_seconds_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation time: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation time_hh_mm_ss: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation email: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation integer: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation number: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation number_1dp_comma_decimal: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation phone: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation zipcode: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"on the record id field: refused or harmless",P3,page,"a message, or locked","[""record_id""]",pass,rights_writeonce_config_php.php
+"next to @UVALIDATE: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVASSERT: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVREQUIRED: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVUNIQUE: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVEXISTS: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVCHOICES: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVWINDOW: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVRANGE: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVRANGE on ""x"": unknown @UVRANGE option(s): max — valid: soft, hard, softBlock, hardBlock, unit, when, message, caseSensitive, reference, sex, male, female, age, by, measured, plausible, measureScale, return, returnLimits, decimals, percentileDecimals, show."
+"next to @UVDELTA: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVDELTA on ""x"": ""vs"": ""previous-instance"" reads another event or instance, which needs event and instance references — enable them in project settings first."
+"next to @UVJUSTIFY: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVRANGE on ""x"": unknown @UVRANGE option(s): max — valid: soft, hard, softBlock, hardBlock, unit, when, message, caseSensitive, reference, sex, male, female, age, by, measured, plausible, measureScale, return, returnLimits, decimals, percentileDecimals, show."
+"next to @UVCOUNTER: still locked and audited",P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVCONFIRM: refused, with a message",P5,page,message,message,pass,"@UVCONFIRM on ""x"": this field carries @UVWRITEONCE — it is locked after its first save, so a slip in either entry could not be put right."
+"a rule on another form returns a value into the locked field: refused",P3,page,"returns a value to it","@UVEXISTS on ""look"": ""return"" ""free"" field ""x"" is on the form ""enrol"", not on ""visit"" with this field — a value is written into the page being edited, so the field must be on that form.",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Africa/Douala, saved at 2026-10-31 22:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Africa/Douala, saved at 2026-10-31 23:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone America/New_York, saved at 2026-11-01 03:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone America/New_York, saved at 2026-11-01 04:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone the server's, saved at 2026-10-31 23:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone the server's, saved at 2026-11-01 00:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Asia/Kathmandu, saved at 2026-10-31 18:14:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Asia/Kathmandu, saved at 2026-10-31 18:15:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2026-10-31 22:59:00 UTC (2026-10-31 23:59:00 in the project)",P5,page,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2026-10-31 23:30:00 UTC (2026-11-01 00:30:00 in the project)",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2099-01-01 00:00:00 UTC (2099-01-01 01:00:00 in the project)",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"a form whose data was deleted holds a locked value: the scan finds it",P14,scan,"[""1/x/1=cleared""]","[""1/x/1=cleared""]",pass,"docs: ""Each is found afterwards ... by the Validation scan""; scan status complete, problems 0"
+"a repeating instance with a locked value was deleted: the scan finds it",P14,scan,"[""1/x/2=cleared""]","[""1/x/2=cleared""]",pass,"docs: ""the deletion ... of a repeating instance. Each is found afterwards""; scan status complete"
+"... the audit of the next save of another instance does not judge the deleted one (docs now say the scan finds it)",P14,audit,[],[],pass,"docs changed for WRITEONCE-3"
+"cleared by an import: the scan finds it",P17,scan,"[""1/x/1=cleared""]","[""1/x/1=cleared""]",pass,rights_writeonce_config_php.php
+"3 of 50 records have a save the log does not spell out: the scan does not yet say which records (open, needs the user)",P17,scan,"no record named","no record named",pass,[]
+"message in two languages reaches the page",P5,page,"[true,true]","[true,true]",pass,rights_writeonce_config_php.php
+"... script in it does not close the config element",P5,page,0,0,pass,rights_writeonce_config_php.php
+"a saved dropdown code that is not valid UTF-8: the other locked fields of the form stay locked",P5,page,true,true,pass,"[[[""x"",""y""],true]]"

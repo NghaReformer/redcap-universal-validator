@@ -424,6 +424,10 @@ jobs:
           php tests/writeonce_php.php
           php tests/writeonce_module_php.php
           php tests/writeonce_live_twin_php.php
+          php tests/rights_writeonce_php.php
+          php tests/rights_writeonce_bypass_php.php
+          php tests/rights_writeonce_config_php.php
+          php tests/rights_writeonce_cost_php.php
           python3 tests/writeonce_mutations.py
       - name: PHP @UVJUSTIFY reason given vs fixture, grammar, pairing with the rules it stands for, hooks, audit, legacy and durable scan, the live run sheet's answers, and every mutation the suites must kill (those of the SQL run where UV_DB_HOST names a server)
         run: |

@@ -137,7 +137,7 @@ Section I's steps each run on their own copy of the log in the twin, from
 
 | # | Action | Expect |
 |---|---|---|
-| A1 | Open the form for XE-3 | Under `uw_arm` and `uw_site`: "⚠ Validator configuration error: @UVWRITEONCE on "uw_arm": "UV Data manager" is not a role of this project — use the role name the User Rights page shows, or its unique role name." (with `uw_site` in its own). Under `uw_yn` the same, naming "uv data MANAGER". The `uw_site` error sits under the dropdown, not in a box at the top of the page |
+| A1 | Open the form for XE-3 | No error under `uw_arm`, `uw_site` or `uw_yn`, and nothing locked (nothing is saved yet). A role the project lacks keeps the rule (WRITEONCE-2): once a value is saved the field is locked for everyone and staff see "A user role this lock names is not a role of the project any more." The audit of a save logs a rule problem naming "UV Data manager" |
 | A2 | User Rights: create a role named "UV Data manager" with the rights of Setup 5: edit rights to `uv_writeonce_test`, the Data Import Tool, User Rights, Project Design and Setup, and read access to every form. Section D moves the tester into this role, and D4 needs User Rights to move them out again. Assign nobody to it. Reload the form | The three errors are gone. The five `uw_bad_*` errors of section F stay. Nothing is locked, since the record has no saved value on this form yet |
 
 ## Section B: the first save and the page lock (the tester holds no role)
@@ -196,7 +196,7 @@ Open the form. Each `uw_bad_*` field shows its error under the field, after
 
 | Field | Error |
 |---|---|
-| `uw_bad_role` | @UVWRITEONCE on "uw_bad_role": "Nobody here" is not a role of this project — use the role name the User Rights page shows, or its unique role name. |
+| `uw_bad_role` | No error on the page (WRITEONCE-2). The audit logs a rule problem: "Nobody here" is not a role of this project — the field stays locked for everyone who holds none of the other roles; ... |
 | `uw_bad_calc` | @UVWRITEONCE on "uw_bad_calc": @UVWRITEONCE does not support "calc" fields — REDCap works a calc's value out again whenever the fields it reads change. |
 | `uw_bad_setvalue` | @UVWRITEONCE on "uw_bad_setvalue": @UVWRITEONCE cannot lock a field with @SETVALUE — REDCap writes its value again each time the form or survey page opens. |
 | `uw_bad_when` | @UVWRITEONCE on "uw_bad_when": unknown @UVWRITEONCE option(s): when — valid: roles, since, message. |
@@ -220,8 +220,8 @@ role name never reaches a respondent.
 | # | Action | Expect |
 |---|---|---|
 | H1 | Open XE-4 at `visit_1_arm_1` on the data entry form and delete the data of this form only (REDCap's "Delete data for THIS FORM only"). Confirm. Reopen the form | The form is blank and nothing is locked |
-| H2 | `uw_consent` = 2026-10-06. Save | The record saves. No `type: writeonce` entry. A rule-problem entry for `uw_consent` reads "the project log holds a deletion this check cannot place (part of the record, or one arm of it) — field not checked" |
-| H3 | Run the scan | XE-4's `uw_consent` is listed as not checked, with the same reason, and has no finding |
+| H2 | `uw_consent` = 2026-10-06. Save | The record saves. When the row H1 wrote names the form's fields (or its sql_log names them), the deletion reads as a clearing of the locked value: a `type: writeonce` entry with reason `changed` for `uw_consent`. When it names none, a rule-problem entry for `uw_consent` reads "the project log holds a deletion this check cannot place (part of the record, or one arm of it) — field not checked". Record which |
+| H3 | Run the scan | XE-4's `uw_consent` has the same answer as H2: a `changed` finding, or listed as not checked with the same reason |
 | H4 | On the Logging page, read the row H1 wrote | Its description is "Delete all record data for single form". A deletion of one form at another event is passed over only when its description says one form or one event ("Delete all record data for single form", "Delete all record data for single event", "Delete all data on event"); record any other wording, since a deletion described another way makes every event's history "not checked" |
 
 Two cases are not run live. A deletion of the whole record starts a new
