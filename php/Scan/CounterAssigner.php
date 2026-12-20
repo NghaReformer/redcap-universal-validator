@@ -106,7 +106,10 @@ final class CounterAssigner
      *                     'gone' => callable(string $record): ?bool, whether a record is no longer there,
      *                     'deleted' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether a
      *                                record that is gone was deleted (not renamed) since $since; only 'no'
-     *                                lets its number follow a field that shows it (takeOver)]
+     *                                lets its number follow a field that shows it (takeOver),
+     *                     'madeSince' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether
+     *                                the record was made, or made again, since $since (the counter's
+     *                                creation); 'yes' adopts nothing (takeOver)]
      * @return array ['outcome' => string, 'seq' => ?int, 'repeatOf' => ?int, 'label' => ?string, 'retired' => bool]
      */
     public function settle(array $spec, array $at)
@@ -409,6 +412,13 @@ final class CounterAssigner
         $parse = isset($spec['parse']) && is_callable($spec['parse']) ? $spec['parse'] : null;
         $n = $parse === null ? null : call_user_func($parse, $value);
         if (!is_int($n) || $n < 0 || $n >= (int) $def['adoptBelow']) return self::out('foreign');
+        // Only a record that held the number before the counter was made adopts
+        // it: one made (or made again) since then typed or copied it, and took a
+        // number nobody was given, or another record's (COUNTER-6). A log that
+        // cannot say adopts, as before.
+        $made = isset($at['madeSince']) && is_callable($at['madeSince']) && !empty($def['createdAt'])
+            ? (string) call_user_func($at['madeSince'], $record, (int) $def['createdAt']) : 'no';
+        if ($made === 'yes') return self::out('foreign');
 
         $token = (string) call_user_func($this->tokens);
         if (!$this->store->claimEntry($pid, $counter, $record, $event, $instance, $stratum,

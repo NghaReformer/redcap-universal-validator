@@ -82,11 +82,11 @@ final class CounterFakeDb implements ScanDb
             return $this->noLastId ? [] : [[$this->lastId === null ? '0' : (string) $this->lastId]];
         }
         if ($sql === 'SELECT @@autocommit') return [[$this->autocommit]];
-        if (strpos($sql, 'SELECT key_print, config_print, adopt_below FROM uv_counter_def ') === 0) {
+        if (strpos($sql, 'SELECT key_print, config_print, adopt_below, created_at FROM uv_counter_def ') === 0) {
             $k = $p[0] . '|' . $p[1];
             if (!isset($this->def[$k])) return [];
             $d = $this->def[$k];
-            return [[$d['key_print'], $d['config_print'], (string) $d['adopt_below']]];
+            return [[$d['key_print'], $d['config_print'], (string) $d['adopt_below'], (string) (isset($d['created_at']) ? $d['created_at'] : 0)]];
         }
         if (strpos($sql, 'SELECT 1 FROM uv_counter_entry WHERE project_id = ? AND counter_id = ? LIMIT 1') === 0) {
             $pre = $p[0] . '|' . $p[1] . '|';
@@ -214,7 +214,7 @@ final class CounterFakeDb implements ScanDb
         $this->maybeFail($sql);
         if (strpos($sql, 'INSERT INTO uv_counter_def ') === 0) {
             $k = $p[0] . '|' . $p[1];
-            if (!isset($this->def[$k])) { $this->def[$k] = ['key_print' => $p[2], 'config_print' => $p[3], 'adopt_below' => (int) $p[4]]; return 1; }
+            if (!isset($this->def[$k])) { $this->def[$k] = ['key_print' => $p[2], 'config_print' => $p[3], 'adopt_below' => (int) $p[4], 'created_at' => (int) $p[5]]; return 1; }
             return 0;
         }
         if (strpos($sql, 'UPDATE uv_counter_def SET config_print = ?') === 0) {

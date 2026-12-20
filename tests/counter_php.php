@@ -491,6 +491,13 @@ check('a field holding text that is not counted: not-counted', $a->settle($sp, a
 $calls = 0;
 again($SECRET, $db, $clock)->settle($sp, at('9', ['counted' => true, 'value' => '']));
 check('a counter already made does not read the field values again', $calls === 0);
+// COUNTER-6: only a record as old as the counter adopts; one made since typed or copied the number.
+$asked = [];
+$made = function ($rec, $since) use (&$asked) { $asked[] = [$rec, $since]; return $rec === 'new' ? 'yes' : ($rec === 'odd' ? 'unknown' : 'no'); };
+check('a record made since the counter adopts nothing: foreign', $a->settle($sp, at('new', ['counted' => true, 'value' => '8', 'madeSince' => $made]))['outcome'] === 'foreign'
+    && !isset($db->entry['7|screen_seq|new|0|0']) && $asked === [['new', 1000]]);
+check('a record as old as the counter adopts', $a->settle($sp, at('old', ['counted' => true, 'value' => '8', 'madeSince' => $made]))['outcome'] === 'adopted');
+check('a log that cannot say adopts, as before', $a->settle($sp, at('odd', ['counted' => true, 'value' => '9', 'madeSince' => $made]))['outcome'] === 'adopted');
 $a = rig($SECRET, $db, $clock);
 $r = $a->settle(spec(['from' => 100, 'adoptBelow' => function () { return 51; }]), at('1', ['counted' => true, 'value' => '']));
 check('"from" past the held numbers starts there', $r['seq'] === 100);

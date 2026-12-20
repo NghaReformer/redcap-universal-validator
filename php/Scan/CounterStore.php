@@ -215,7 +215,7 @@ final class CounterStore
             $row = $this->defRow($pid, $counter);
             if ($row === null) throw new ScanStoreUnavailable('the counter definition could not be read back');
         }
-        $out = ['state' => 'ok', 'adoptBelow' => $row['adoptBelow']];
+        $out = ['state' => 'ok', 'adoptBelow' => $row['adoptBelow'], 'createdAt' => $row['createdAt']];
         if ($row['keyPrint'] !== (string) $keyPrint) {
             $out['state'] = 'paused-key';
         } elseif ($row['configPrint'] !== (string) $configPrint) {
@@ -246,13 +246,25 @@ final class CounterStore
         return 'ok';
     }
 
+    /**
+     * What a counter adopts, for the audit and the scan, without making it:
+     * ['adoptBelow' => int, 'createdAt' => int, unix time the counter was
+     * made], or null when it was never made.
+     */
+    public function adoptInfo($pid, $counter)
+    {
+        $row = $this->defRow($pid, $counter);
+        return $row === null ? null : ['adoptBelow' => $row['adoptBelow'], 'createdAt' => $row['createdAt']];
+    }
+
     /** The definition row of a counter, or null. */
     private function defRow($pid, $counter)
     {
-        $r = $this->db->select('SELECT key_print, config_print, adopt_below FROM ' . Schema::table('counter_def') . '
+        $r = $this->db->select('SELECT key_print, config_print, adopt_below, created_at FROM ' . Schema::table('counter_def') . '
             WHERE project_id = ? AND counter_id = ?', [(int) $pid, (string) $counter]);
         if (!isset($r[0][0])) return null;
-        return ['keyPrint' => (string) $r[0][0], 'configPrint' => (string) $r[0][1], 'adoptBelow' => (int) $r[0][2]];
+        return ['keyPrint' => (string) $r[0][0], 'configPrint' => (string) $r[0][1], 'adoptBelow' => (int) $r[0][2],
+                'createdAt' => isset($r[0][3]) ? (int) $r[0][3] : 0];
     }
 
     /** Whether counter $counter has any entry: a claim, a number, a retired one. */
