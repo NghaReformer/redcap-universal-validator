@@ -21,13 +21,17 @@ says; `uv_lint.php` shows it for your tag.
 | `@UVDELTA` without `max` or `maxPct` | refused | give a limit |
 | A typo in a tag name (`@UVVALIDATE`, `@UV_ASSERT`) | ignored by REDCap, no rule | `uv_lint.php` reports unknown `@UV` words; tags are the 13 listed in SKILL.md |
 | Tag text inside REDCap's `@IF(...)` | the module does not read `@IF` | put the condition in `when` |
+| `@UVREQUIRED=` or `@UVREQUIRED=""` | refused since 2.7.6 (it was read as the bare tag before), and the field is not checked until fixed | `@UVREQUIRED` alone for always, or give the condition |
+| A slow regex inside a group, such as `(AB\|ABC)+X` | refused since 2.7.2 as catastrophically backtracking | make the alternatives not overlap, or bound the repeat |
 
 ## Conditions
 
 | Mistake | What the module does | Fix |
 | --- | --- | --- |
 | `datediff()`, `sum()`, `if()`, `round()` | refused: functions are not supported | `@UVWINDOW` for date spans; a calc field checked by `@UVASSERT`/`@UVRANGE`; arithmetic setting for `+ - * /` |
-| `&&`, `||`, `!`, `==` | refused, naming the word to use | `and`, `or`, `not`, `=` |
+| `&&`, `\|\|`, `!`, `==`, `=<`, `=>` | refused, naming the operator to use | `and`, `or`, `not`, `=`, `<=`, `>=` |
+| A date span with `datediff` | refused | `[d2]>=[d1] by day` for an order check, `@UVWINDOW` for a span in days |
+| A curly quote or other non-ASCII character pasted from an email | refused, naming the character's code | retype the quotes |
 | `weight > 0` (no brackets) | refused: field references are written `[weight]` | `[weight]>0` |
 | `[a]='[b]'` (piping) | refused | `[a]=[b]` |
 | `[record-name]`, `[event-name]`, other smart variables | refused | not supported; use a field |
@@ -56,8 +60,16 @@ says; `uv_lint.php` shows it for your tag.
 - **Read-only fields never block** (the person cannot fix them); they still show the note.
 - **Multi-page surveys.** A rule comparing fields on two survey pages does not block on the page; put them in one
   section.
-- **Fields on another form** are read when the page opens. On a survey, or without rights to that form, the rule is
-  deferred (no verdict, no block) unless the project lists the field as a shared reference field.
+- **Fields on another form** are read when the page opens, and such a rule never holds the save. On a survey, or for
+  a person without rights to that form, the page gives no answer at all (no message, no required mark, no filtered
+  choices) unless the project lists the field under "Shared reference fields"; since 2.8.0 this also covers a
+  comparison with a fixed value such as `"when":"[hiv]='1'"`. The post-save audit and the scan still check it.
+- **A date literal against a datetime field** stands for the whole day (since 2.7.0): `[result_time]<='2026-03-01'`
+  accepts 08:30 that day. For midnight write `'2026-03-01 00:00'`.
+- **A Missing Data Code in another event or instance** (`UNK`) gives no answer to `< > <= >=` (since 2.8.0); `=` and
+  `<>` still read it, so `[baseline_arm_1][max_dose]<>'UNK'` works.
+- **Punctuation beside a tag counts** (since 2.7.2): `@UVALIDATE, @READONLY` is a working rule. An old annotation that
+  was silently ignored may start checking after an upgrade, so lint existing annotations too.
 - **`@UVUNIQUE` on surveys** is off unless `"surveys":true`; it tells a respondent a value is used.
 - **`suggestFix` is off by default on purpose**: showing the expected check character tempts staff to force-fit a
   typo. Turn it on only when asked.

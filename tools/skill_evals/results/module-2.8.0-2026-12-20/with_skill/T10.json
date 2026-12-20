@@ -1,0 +1,5 @@
+{
+  "field": "symptoms_other",
+  "annotation": "@UVREQUIRED={\"when\":\"[symptoms(99)]='1'\",\"blockSave\":\"confirm\"}",
+  "notes": "symptoms_other becomes required while the checkbox option 99 (Other) of symptoms is ticked (checkbox options are referenced as [symptoms(99)]). The task did not say how strict to be, so I used blockSave confirm (the user is asked before saving with it blank); change to \"hard\" to hold the save or \"off\" for a message only. uv_lint: OK. uv_expect 3/3: blank with Other ticked -> missing; text entered -> ok; Other not ticked -> not applicable. Unticking Other never erases a value already typed in symptoms_other (use REDCap branching logic to hide it if wanted). Confirm prompts in the browser only; API/import writes are not checked at entry. Written and checked with the skill's bundled engine for module 2.8.0 (uv_lint with the project settings stated, both off unless said); confirm the server runs universal_validator_v2.8.0."
+}

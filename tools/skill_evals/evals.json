@@ -853,6 +853,44 @@
      ]
     ]
    }
+  },
+  {
+   "id": "T38",
+   "area": "2.8.0: empty tag value",
+   "prompt": "After upgrading the module, field consent_sig (Text) with the annotation @UVREQUIRED=\"\" shows a configuration error. It should simply always be required. Write the fixed annotation.",
+   "checks": {
+    "field": "consent_sig",
+    "require": [
+     "@UVREQUIRED"
+    ],
+    "expect": {
+     "@UVREQUIRED": [
+      "'' => missing",
+      "Jane => ok"
+     ]
+    }
+   }
+  },
+  {
+   "id": "T39",
+   "area": "2.8.0: compare datetimes by day",
+   "prompt": "Field discharge_time (Text, datetime_ymd) must not be before admission_time (Text, datetime_ymd) on the calendar: a discharge later on the same day as admission is fine, whatever the time. Write the annotation for discharge_time.",
+   "checks": {
+    "field": "discharge_time",
+    "require": [
+     "@UVASSERT|@UVWINDOW"
+    ],
+    "expect": {
+     "@UVASSERT": [
+      "with admission_time=2026-03-01 14:00, discharge_time=2026-03-01 09:00 => holds",
+      "with admission_time=2026-03-01 14:00, discharge_time=2026-02-28 23:00 => violated"
+     ],
+     "@UVWINDOW": [
+      "2026-03-01 09:00 with admission_time=2026-03-01 14:00 => ok",
+      "2026-02-28 23:00 with admission_time=2026-03-01 14:00 => window-early"
+     ]
+    }
+   }
   }
  ]
 }

@@ -1,0 +1,11 @@
+{
+  "eval_name": "fixes-refused-tags",
+  "prompt": "REDCap keeps showing red errors under these fields since I pasted in tags from an old email. Arithmetic in conditions is off on this project and I can't change that. Can you fix them and write the fixed versions to fixed_tags.md, one section per field?\n\n1. visit2_date: @UVWINDOW={\"anchor\":\"[visit1_date]\",\"min\":28,\"max\":42}\n2. consent_sig: @UVREQUIRED={\"when\":\"[consent]==1 && [age]>=18\"}\n3. lab_id: @UVALIDATE={'algorithm':'luhn','blockSave':'block'}\n4. bmi: @UVASSERT={\"assert\":\"[bmi] = [weight]/([height]*[height])\"}",
+  "assertions": [
+    "The visit2_date fix is an @UVWINDOW that parses and accepts a date 28 days after visit1_date and refuses one 43 days after",
+    "The consent_sig fix parses and is required when consent is 1 and age is 18 or more, and not otherwise",
+    "The lab_id fix parses, uses the luhn algorithm and has a valid blockSave value",
+    "For bmi, the response explains that the formula needs the arithmetic setting and gives no tag the module refuses with arithmetic off",
+    "Every tag written in fixed_tags.md parses with the module's own parser with arithmetic off"
+  ]
+}

@@ -14,6 +14,13 @@ Tell people the truth about this before they rely on a rule. Detail: `module/how
 So `"blockSave":"hard"` is strong for human data entry and is not a data contract. For data that arrives by API or
 import, the scan is the reliable net.
 
+## Rules that read another form
+
+A rule whose condition or input reads a field on another form never holds the save. On a survey, and for a person
+without rights to that form, the page gives no answer at all unless the field is listed under the project setting
+"Shared reference fields" (since 2.8.0, also for a comparison with a fixed value). The post-save audit and the scan
+still check it. List only fields that everyone who sees the page may know.
+
 ## Choosing blockSave
 
 If the person did not say how strict a rule should be, use `confirm` and tell them you chose it. Use `hard` only when

@@ -32,7 +32,8 @@ the module's CI by `tests/skill_php.php`). Field types each tag accepts: `guide/
 
 - **Dates: `@UVWINDOW`, not `@UVASSERT`.** Conditions cannot do date arithmetic (`datediff` is refused). Use
   `@UVWINDOW` for "within N days/weeks/months", "not in the future", "in last month". Use `@UVASSERT` only for plain
-  order (`[end_date]>=[start_date]`).
+  order (`[end_date]>=[start_date]`), adding `by day` when one side is a datetime and the time of day should not
+  count (`[discharge_time]>=[admission_time] by day`).
 - **Typed twice: `@UVCONFIRM` or `@UVASSERT` with `"exact":true`.** `@UVCONFIRM` hides the first entry while the second
   is typed, holds the save by default and can compare digits only. `@UVASSERT={"assert":"[a]=[b]","exact":true}` is a
   plain comparison.

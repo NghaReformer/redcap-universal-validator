@@ -31,7 +31,7 @@ final class TemporalLogic
                 return $unknown?null:$and;
             case 'cmp':
                 if($ast[2][0]==='arith'||$ast[3][0]==='arith')return self::arithCompare($ast,$read,$blank,$charge,$limited);
-                return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed);
+                return self::compare($ast[1],self::value($ast[2],$read,$charge),self::value($ast[3],$read,$charge),$blank,$case,$charge,$mixed,$ast[4]??null);
         }
         return null;
     }
@@ -95,7 +95,9 @@ final class TemporalLogic
             // A saved blank is a RESOLVED answer ("not entered yet"), not an unknown:
             // it takes the caller's blank polarity exactly as a legacy comparison does.
             if(self::blank($v))return '';
-            $r=TemporalValue::parse((string)$v,$op[1],$op[2]);return $r['state']==='ok'?['date'=>$r['type'],'value'=>$r['value'],'seconds'=>$r['seconds']]:null;
+            // A value to the minute is compared as one: parse() gives it 00 seconds, which it never held.
+            $r=TemporalValue::parse((string)$v,$op[1],$op[2]);
+            return $r['state']==='ok'?['date'=>$r['type'],'value'=>$op[1]==='datetime'?substr($r['value'],0,16):$r['value'],'seconds'=>$r['seconds']]:null;
         }
         if($op[0]==='elapsed'){
             $a=self::value($op[2],$read,$charge);$b=self::value($op[3],$read,$charge);
@@ -144,7 +146,13 @@ final class TemporalLogic
     {
         return 'same:'.($fold?'fold':'exact').':'.($mark===null?'text':$mark);
     }
-    public static function compare($op,$a,$b,$blank,$case,?callable $charge=null,$mixed=false)
+    /**
+     * One comparison of two values value() gave: true, false, or null when a side is
+     * unknown. Two typed dates compare at the part both types hold, a date and a
+     * datetime by the day, as two saved values do (Logic::sharedWhenLength); $unit is
+     * the coarser part the comparison names ("by day"), or null. Twin: QRID_temporalCompare.
+     */
+    public static function compare($op,$a,$b,$blank,$case,?callable $charge=null,$mixed=false,$unit=null)
     {
         if($a===null||$b===null)return null;
         if($op==='identical'||strncmp((string)$op,'same:',5)===0){
@@ -161,22 +169,22 @@ final class TemporalLogic
                 $index=$set['index'];$skip=$set['skip']??null;$size=$index->size()-($skip===null?0:1);
                 if($size<1)return null;
                 $x=$left?$b:$a;$flip=['<'=>'>','<='=>'>=','>'=>'<','>='=>'<='];
-                $held=$index->count($left?$op:($flip[$op]??$op),$x,$blank,$case,$mixed);
+                $held=$index->count($left?$op:($flip[$op]??$op),$x,$blank,$case,$mixed,$unit);
                 if($held===null)$set['values']=$index->values($skip);
                 else{
-                    if($skip!==null&&self::compare($op,$left?$index->value($skip):$a,$left?$b:$index->value($skip),$blank,$case,$charge,$mixed))$held--;
+                    if($skip!==null&&self::compare($op,$left?$index->value($skip):$a,$left?$b:$index->value($skip),$blank,$case,$charge,$mixed,$unit))$held--;
                     return $set['set']==='all'?$held===$size:$held>0;
                 }
             }
             if(!$set['values'])return null;
             $and=$set['set']==='all';$unknown=false;
-            foreach($set['values'] as $v){$r=self::compare($op,$left?$v:$a,$left?$b:$v,$blank,$case,$charge,$mixed);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
+            foreach($set['values'] as $v){$r=self::compare($op,$left?$v:$a,$left?$b:$v,$blank,$case,$charge,$mixed,$unit);if($r===null)$unknown=true;elseif($r!==$and)return !$and;}
             return $unknown?null:$and;
         }
         if(is_array($a)&&isset($a['date']) || is_array($b)&&isset($b['date'])){
             if(self::blank($a)||self::blank($b))return Logic::evaluate(['cmp',$op,['lit',is_array($a)?$a['value']:''],['lit',is_array($b)?$b['value']:'']],[],$blank,$case,[],[],$mixed);
-            if(!is_array($a)||!is_array($b)||!isset($a['date'],$b['date'])||$a['date']!==$b['date'])return null;
-            return Logic::evaluate(['cmp',$op,['lit',$a['value']],['lit',$b['value']]],[],$blank,$case,[],[],$mixed);
+            if(!is_array($a)||!is_array($b)||!isset($a['date'],$b['date']))return null;
+            return Logic::evaluate(['cmp',$op,['lit',$a['value']],['lit',$b['value']],$unit],[],$blank,$case,[],[],$mixed);
         }
         if(is_array($a)||is_array($b)){
             foreach(['a','b'] as $k)if(!is_array($$k))$$k=trim((string)$$k," \t\r\n");
@@ -191,7 +199,7 @@ final class TemporalLogic
             $x=self::scaled($a['numerator'],$b['denominator']);$y=self::scaled($b['numerator'],$a['denominator']);
             if($x===null||$y===null)return null;$a=$x;$b=$y;
         }
-        return Logic::evaluate(['cmp',$op,['lit',(string)$a],['lit',(string)$b]],[],$blank,$case,[],[],$mixed);
+        return Logic::evaluate(['cmp',$op,['lit',(string)$a],['lit',(string)$b],$unit],[],$blank,$case,[],[],$mixed);
     }
     /** The margin a date and time gets past "now" (twin of QRID_CLOCK_SLACK_S). */
     const CLOCK_SLACK_S = 120;

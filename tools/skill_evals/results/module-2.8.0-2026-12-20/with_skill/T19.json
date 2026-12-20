@@ -1,0 +1,5 @@
+{
+  "field": "hb",
+  "annotation": "@UVRANGE={\"soft\":[12,17.5],\"hard\":[3,25],\"softBlock\":\"off\",\"hardBlock\":\"hard\",\"unit\":\"g/dL\"}",
+  "notes": "Usual 12 to 17.5 g/dL: outside shows an amber note only and saves (softBlock off, since a note was asked for; use confirm to ask 'save anyway?'). Plausible 3 to 25: outside, or not a number, holds the save (hardBlock hard). Ends included. uv_lint: OK; uv_expect 10/10 (14.2/12/17.5 ok, 11.9 soft-low, 17.6 soft-high, 3 soft-low, 2.9 hard-low, 25.1 hard-high, blank, abc not-a-number). Settings assumed: arithmetic in conditions off, event/instance references off (tags work with both off). Module 2.8.0 assumed (skill VERSION); confirm the server's universal_validator_vX.Y.Z folder. Not uploaded anywhere; paste into a development/test project first. Enforcement: blocks/confirms act in the browser only; API, Data Import Tool and Mobile App writes are not stopped, but the post-save audit logs violations and the Validation scan finds them. If the project already has records, run the module's Validation scan for this rule before turning on a rule that can hold the save."
+}

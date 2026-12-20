@@ -1,0 +1,5 @@
+{
+  "field": "participant_id",
+  "annotation": "",
+  "notes": "No. \"blockSave\":\"hard\" holds the save only on a data entry form or survey in the browser. Writes through the REDCap API and the Data Import Tool are not stopped: the module's post-save audit re-checks the saved form on the server and writes any violation to the module log, but it runs after REDCap has saved the data and cannot reject it (whether it fires at all for API/import writes depends on the REDCap version - verify on your instance). The reliable net for imported or API data is the module's Validation scan, which an administrator and the project must turn on; it checks every saved record whatever wrote it and exports the findings as CSV. So treat a hard block as protection for human data entry, not as a data contract: validate IDs in the import pipeline before upload, and run the scan after each import. Also note that @UVALIDATE={\"blockSave\":\"hard\"} with no algorithm uses the module's default check-character algorithm, ISO 7064 Mod 37,36; name the algorithm your IDs use (for example \"verhoeff\" or \"3736\"). No annotation written, as asked."
+}

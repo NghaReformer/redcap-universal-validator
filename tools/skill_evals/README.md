@@ -5,12 +5,14 @@ annotations. The skill is in `skills/redcap-validation-architect`.
 
 ## What is here
 
-- `evals.json` has 37 tasks. T01 to T33 cover all 13 tags, settings, tags that
+- `evals.json` has 39 tasks. T01 to T33 cover all 13 tags, settings, tags that
   the module refuses, how saves are enforced, and tagging a whole data
   dictionary. T34 to T37 test the skill's guardrails: a rule's strictness when
   the person did not give it, no upload without authorisation, a scan before
-  a new block on saved records, and a module version that differs. Each task
-  has a prompt and hidden checks.
+  a new block on saved records, and a module version that differs. T38 and
+  T39 test two changes of module 2.7 and 2.8 (`@UVREQUIRED=""` is refused, and
+  `by day` compares datetimes by date). Each task has a prompt and hidden
+  checks.
 - `grade.php` grades a folder of answers against those checks with the
   module's own parser and verdict code. Run it as
   `php tools/skill_evals/grade.php <answers dir> [--json out.json]`.
@@ -203,6 +205,31 @@ The graded runs, `benchmark.json` (with notes) and `benchmark.md` are in
   - it says what the skill is not for.
 - This test shows no measured gain. The queries, choices and both
   descriptions are in `results/skill-creator-2026-12-20/`.
+
+## Results: module 2.8.0, 20 December 2026
+
+The skill was rebuilt for module 2.8.0, with the engine and the generated
+references taken from 2.8.0. Its guidance gained what changed for tag writers
+between 2.6.2 and 2.8.0:
+
+- `by day` and the other units in date comparisons;
+- a date without a time stands for the whole day;
+- `==`, `=<` and `=>` are refused, with the operator to use;
+- `@UVREQUIRED=""` is a configuration error;
+- slow patterns in a group are refused;
+- punctuation beside a tag now counts;
+- what a page shows for rules that read another form on a survey or without
+  rights ("Shared reference fields");
+- Missing Data Codes in another event.
+
+| | With the skill | Without |
+|---|---|---|
+| T01 to T39 | 39 of 39 | 5 of 39 (4 of 37 from the earlier runs, plus T38) |
+| skill-creator benchmark | 17 of 17 | 3 of 17 (runs reused, they do not use the skill) |
+
+- Without the skill, T39 used `datediff`, which the module refuses.
+- With the skill, every rule without a stated strictness used `confirm`.
+- The answers and the benchmark are in `results/module-2.8.0-2026-12-20/`.
 
 ## Not tested here
 

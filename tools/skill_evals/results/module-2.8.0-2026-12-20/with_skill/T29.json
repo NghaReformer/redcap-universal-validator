@@ -1,0 +1,5 @@
+{
+  "field": "kit_no",
+  "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+  "notes": "Two errors: JSON needs double quotes around keys and string values (single quotes make it unreadable), and blockSave takes off, confirm or hard - 'block' is refused. 'Hold the save' is \"hard\". uv_lint: OK. uv_expect 3/3 with made-up IDs from uv_make_id.php: 123451 valid, 4700197 valid, 123461 (typo) refused: check-character; a blank value is not checked (add @UVREQUIRED if kit_no must be filled). The default source is the whole normalised value; if kit numbers carry letters or a prefix, add \"source\":\"digits_only\" or \"sequence_only\" so Verhoeff runs over the digits. The hold works in the browser only: API and Data Import Tool writes are not stopped (the post-save audit logs them and the Validation scan finds them). If the project already has records, run the Validation scan for this rule before turning it on, since a saved record with a bad kit number will be held the next time its form is saved."
+}

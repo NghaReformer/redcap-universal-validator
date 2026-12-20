@@ -47,7 +47,8 @@ engine's code.
    Use `hard` only when they asked to block the save. `uv_lint` adds a note to every rule that has no strictness set.
 8. **Saved data before a new block.** Before a rule that can hold a save goes on a project that already has records,
    tell the person to run the module's Validation scan for it first. A saved record that breaks the rule is held the
-   next time someone saves its form. `uv_lint_dictionary --compare` lists these fields under NOW HOLDS A SAVE.
+   next time someone saves its form (`hard`; `confirm` only asks). `uv_lint_dictionary --compare` lists these fields
+   under NOW HOLDS A SAVE.
 9. **No upload without express authorisation.** You hand back the edited CSV or the tags. Never upload a data
    dictionary, or change any field, in a REDCap project (through the API, a token, a browser or any other way)
    unless the person has expressly authorised that upload, to that project, in this conversation. Recommend a
@@ -103,7 +104,7 @@ php scripts/uv_expect.php '@UVALIDATE=verhoeff' '12345 => refused: check-charact
 php scripts/uv_expect.php '@UVASSERT={"assert":"[end]>=[start]"}' 'with start=2026-01-10, end=2026-01-02 => violated'
 php scripts/uv_expect.php --today 2026-12-20 '@UVWINDOW={"from":"[enrol]","window":[21,35]}' '2026-02-10 with enrol=2026-01-01 => window-late'
 php scripts/uv_make_id.php 3736 SK1-00359                        # SK1-003598 and a typo of it to test
-php scripts/uv_lint_dictionary.php [--arith] [--refs] [--module-version 2.6.2] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
+php scripts/uv_lint_dictionary.php [--arith] [--refs] [--module-version 2.8.0] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
 ```
 
 `--module-version X.Y.Z` (on `uv_lint` and `uv_lint_dictionary`) fails when the server's module version is not the
@@ -124,8 +125,10 @@ z-scores, @UVDELTA, @UVASSERT, @UVREQUIRED, @UVWINDOW, @UVCONFIRM, @UVEXISTS `wh
   `@UVCONFIRM`. `@UVRANGE` uses `softBlock`/`hardBlock`. `@UVWRITEONCE`, `@UVJUSTIFY` and `@UVCOUNTER` take none.
 - **Conditions** (`when`, `@UVASSERT`, `@UVCOUNTER` `when`, `@UVEXISTS` `where`) are a REDCap-style subset:
   `[field]`, `[checkbox(code)]`, literals, `= <> != > < >= <=`, `and or not`, parentheses. No functions
-  (`datediff`, `sum`, `if`), no smart variables, no `&& || ! ==`, no piping (`'[b]'`), no `@IF`. Dates as
-  `'2026-03-01'`. Arithmetic only with the setting. Caps: 500 characters, 20 references, 10 nesting levels.
+  (`datediff`, `sum`, `if`), no smart variables, no `&& || ! == =< =>`, no piping (`'[b]'`), no `@IF`. Dates as
+  `'2026-03-01'`; a comparison of two dates or times may name the part to compare (`[discharge]>=[admission] by day`,
+  also `by year|month|hour|minute|second`). Arithmetic only with the setting. Caps: 500 characters, 20 references, 10
+  nesting levels.
 - **Blank and case.** A blank side lets an `@UVASSERT` pass and makes a `when` inert, so pair with `@UVREQUIRED`
   when a value must exist. Text compares ignore A-Z case unless `"caseSensitive":true` (or `"exact":true` in
   `@UVASSERT`).
