@@ -4266,7 +4266,8 @@ class AnnotationRules
             } else {
                 foreach ($roles as $r) {
                     $len = is_string($r) ? (function_exists('mb_strlen') ? mb_strlen($r, 'UTF-8') : strlen($r)) : 0;
-                    if (!is_string($r) || $r === '' || preg_match('/[\x00-\x1F\x7F]/', $r) || $len > self::MAX_ROLE_NAME) {
+                    // a name of only spaces no one can see names no role (Logic::isBlank)
+                    if (!is_string($r) || Logic::isBlank($r) || preg_match('/[\x00-\x1F\x7F]/', $r) || $len > self::MAX_ROLE_NAME) {
                         $errors[] = '"roles" must hold role names of 1 to ' . self::MAX_ROLE_NAME . ' characters — got ' . json_encode($r) . '.';
                         break;
                     }

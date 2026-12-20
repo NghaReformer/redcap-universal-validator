@@ -341,13 +341,16 @@ namespace {
     // ---- Section A: configuration, before and after the role exists --------------------------
     $p = $opened('a1', $D, $NO_ROLE);
     $NOROLE = function ($f, $role) { return '@UVWRITEONCE on "' . $f . '": "' . $role . '" is not a role of this project — use the role name the User Rights page shows, or its unique role name.'; };
-    check('A1: uw_arm refused until the role exists', errOf($p, 'uw_arm') === $NOROLE('uw_arm', 'UV Data manager'), errOf($p, 'uw_arm'));
-    check('A1: uw_site the same', errOf($p, 'uw_site') === $NOROLE('uw_site', 'UV Data manager'), errOf($p, 'uw_site'));
-    check('A1: uw_yn names the role as written', errOf($p, 'uw_yn') === $NOROLE('uw_yn', 'uv data MANAGER'), errOf($p, 'uw_yn'));
+    // WRITEONCE-2: a role the project lacks keeps the rule, locked for everyone, and staff are told; the role is not named on the page
+    // nothing is saved yet, so the page carries no rule for these fields; the note is pinned in writeonce_module_php
+    $gone = function ($p, $f) { $r = ruleOf($p, $f); return errOf($p, $f) === '' && ($r === null || !empty($r['writeonceRoleGone'])); };
+    check('A1: uw_arm stands before the role exists, and staff are told a role is gone', $gone($p, 'uw_arm'), errOf($p, 'uw_arm'));
+    check('A1: uw_site the same', $gone($p, 'uw_site'), errOf($p, 'uw_site'));
+    check('A1: uw_yn the same, and no role name reaches the page', $gone($p, 'uw_yn') && stripos($p['html'], 'uv data manager') === false, errOf($p, 'uw_yn'));
     $p = $opened('b1', $D, $ROLE_OUT);
     foreach (['uw_arm', 'uw_site', 'uw_yn', 'uw_consent', 'uw_notes', 'uw_pain', 'uw_weight'] as $f) check("A2: $f configures once the role exists", errOf($p, $f) === '', errOf($p, $f));
+    check('F: uw_bad_role stands, and staff are told a role is gone (WRITEONCE-2)', $gone($p, 'uw_bad_role'), errOf($p, 'uw_bad_role'));
     $F = [
-        'uw_bad_role' => $NOROLE('uw_bad_role', 'Nobody here'),
         'uw_bad_calc' => '@UVWRITEONCE on "uw_bad_calc": @UVWRITEONCE does not support "calc" fields — REDCap works a calc\'s value out again whenever the fields it reads change.',
         'uw_bad_setvalue' => '@UVWRITEONCE on "uw_bad_setvalue": @UVWRITEONCE cannot lock a field with @SETVALUE — REDCap writes its value again each time the form or survey page opens.',
         'uw_bad_when' => '@UVWRITEONCE on "uw_bad_when": unknown @UVWRITEONCE option(s): when — valid: roles, since, message.',
@@ -362,7 +365,7 @@ namespace {
     $sv = ob_get_clean();
     preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', $sv, $mm);
     $ps = ['html' => $sv, 'cfg' => json_decode($mm[1] ?? 'null', true)];
-    check('survey: a refused role is not named', errOf($ps, 'uw_bad_role') === 'this check is not set up correctly; the study team can see the details on the data entry form.'
+    check('survey: a missing role is not named, and the respondent is not told of it', errOf($ps, 'uw_bad_role') === '' && empty(ruleOf($ps, "uw_bad_role")["writeonceRoleGone"])
         && strpos($sv, 'Nobody here') === false, errOf($ps, 'uw_bad_role'));
 
     // ---- Section B: the first save and the page lock (the tester holds no role) ---------------
@@ -373,9 +376,12 @@ namespace {
     logSave('20261023090000', $B1 + ['uv_writeonce_test_complete' => '0']);
     $m = save($D, $ROLE_OUT);
     check('B1: the first save logs no write-once finding and no rule problem', hits($m) === [] && problems($m) === [], [hits($m), problems($m)]);
-    $BAD = ['uw_bad_calc', 'uw_bad_role', 'uw_bad_setvalue', 'uw_bad_value', 'uw_bad_when'];
+    $BAD = ['uw_bad_calc', 'uw_bad_setvalue', 'uw_bad_value', 'uw_bad_when'];
     $at = function ($evt) use ($BAD) { return array_map(function ($f) use ($evt) { return $f . '@' . $evt; }, $BAD); };
-    check('B1: ... and, as the form\'s first save at the visit, the five refused rules, once each (VAL-15, PRF-9)', refusals($m->logCalls) === $at(380), refusals($m->logCalls));
+    check('B1: ... and, as the form\'s first save at the visit, the four refused rules, once each (VAL-15, PRF-9)', refusals($m->logCalls) === $at(380), refusals($m->logCalls));
+    $missing = array_values(array_filter($m->logCalls, function ($c) { return $c[0] === 'uvalidate-unconfigurable' && $c[1]['fields'] === 'uw_bad_role'; }));
+    check('B1: ... and the rule whose role is missing, as a rule problem naming the role (WRITEONCE-2)', count($missing) === 1
+        && strpos($missing[0][1]['why'], '"Nobody here" is not a role of this project') === 0, $missing);
     $p = $opened('b2', $D, $ROLE_OUT);
     check('B2: reopened, every saved field with the tag is locked; the blank site, the weight (lock from 2099) and the untagged field are not',
         lockedOn($p) === ['uw_arm', 'uw_consent', 'uw_notes', 'uw_pain', 'uw_yn'], lockedOn($p));
@@ -471,7 +477,7 @@ namespace {
     logSave('20261023094000', ['uw_consent' => '2026-10-03', 'uv_writeonce_test_complete' => '0'], 'tester', 'XE-3', 382, 1);
     $m = save($D, $ROLE_OUT, 'XE-3', 382, 1);
     check('E1: the first save at instance 1 of the repeating event: no finding', hits($m) === [] && problems($m) === [], [hits($m), problems($m)]);
-    check('E1: ... and the five refused rules, logged by the form\'s first save at this event', refusals($m->logCalls) === $at(382), refusals($m->logCalls));
+    check('E1: ... and the four refused rules, logged by the form\'s first save at this event', refusals($m->logCalls) === $at(382), refusals($m->logCalls));
     check('E1: reopened, it is locked', lockedOn(page(mod($D, $ROLE_OUT), 'XE-3', 382, 1)) === ['uw_consent']);
     $D['XE-3']['repeat_instances'][382][''][1]['uw_consent'] = '2026-10-04';
     $D['XE-3']['repeat_instances'][382][''][2] = ['uw_consent' => '2026-10-09'];

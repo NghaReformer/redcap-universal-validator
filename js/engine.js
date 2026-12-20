@@ -9095,6 +9095,8 @@ function QRIDWriteOnceInit(QRID_CONFIG){
             i18n: (QRID_CONFIG.i18n && typeof QRID_CONFIG.i18n === "object") ? QRID_CONFIG.i18n : null };
   var NOTE = "This value was saved once and is locked. It cannot be changed here.";
   var UNREAD = "Your user role could not be checked, so the field is locked for now.";
+  /* a role the lock names is no role of the project any more (WRITEONCE-2): staff only */
+  var GONE = "A user role this lock names is not a role of the project any more. Tell the study team.";
   var VALUES_UNREAD = "The saved value could not be read, so this field is not locked here. A change is still checked after the save.";
   var SAVED = Object.create(null);   /* field => the value the page opened with */
   /* REDCap's buttons and links that write this field: the field's name is
@@ -9170,16 +9172,8 @@ function QRIDWriteOnceInit(QRID_CONFIG){
        "disable" sets disabled on the input, which the form then leaves out,
        and REDCap would save the field blank. */
     var jq = typeof window !== "undefined" && window.jQuery;
+    lockSlider(fieldName, 0);
     if(jq && el.__qridWidgetsLocked !== true){
-      try {
-        var sl = jq("#slider-" + fieldName);
-        if(sl.length && sl.slider){
-          /* QRID_cannotEdit leaves out what the lock disabled */
-          var widget = document.getElementById ? document.getElementById("slider-" + fieldName) : null;
-          if(widget && !QRID_sliderDisabled(widget)) widget.__qridLockSetDisabled = true;
-          sl.slider("disable");
-        }
-      } catch(e){}
       try {
         var dp = jq(el);
         if(dp.hasClass && dp.hasClass("hasDatepicker") && dp.datepicker){
@@ -9190,6 +9184,63 @@ function QRIDWriteOnceInit(QRID_CONFIG){
     }
     if(jq){
       try { var tr = jq(el); if(tr.hasClass && tr.hasClass("hasDatepicker") && tr.nextAll) tr.nextAll(".ui-datepicker-trigger").hide(); } catch(e){}
+    }
+  }
+  /* REDCap builds a slider after the page script may have run, and jQuery
+     UI refuses "disable" on a slider not built yet: the handle then moved
+     under the mouse and the arrow keys while the number box kept the saved
+     value. So the lock waits for the slider: it disables it when jQuery UI
+     says it was built ("slidecreate") and tries again for ten seconds. */
+  function lockSlider(fieldName, tries){
+    var jq = typeof window !== "undefined" && window.jQuery;
+    if(!jq) return;
+    try {
+      var sl = jq("#slider-" + fieldName);
+      if(!sl.length || !sl.slider) return;
+      var widget = document.getElementById ? document.getElementById("slider-" + fieldName) : null;
+      if(!widget) return;
+      if(!sl.hasClass || !sl.hasClass("ui-slider")){
+        if(tries === 0 && widget.__qridSliderWait !== true && sl.on){
+          widget.__qridSliderWait = true;
+          sl.on("slidecreate", function(){ lockSlider(fieldName, 1); });
+        }
+        if(tries < 40) setTimeout(function(){ lockSlider(fieldName, tries + 1); }, 250);
+        return;
+      }
+      /* QRID_cannotEdit leaves out what the lock disabled */
+      if(widget.__qridLockSetDisabled !== true && !QRID_sliderDisabled(widget)) widget.__qridLockSetDisabled = true;
+      if(widget.__qridLockSetDisabled === true) sl.slider("disable");
+    } catch(e){}
+  }
+  /* A slider's number box sits in a narrow cell beside the slider: the note
+     goes under the slider's table instead, where it has the row's width. */
+  function placeNote(fieldName, msg){
+    var sd = document.getElementById ? document.getElementById("slider-" + fieldName) : null;
+    for(var n = sd ? sd.parentNode : null, hops = 0; n && hops < 8; n = n.parentNode, hops++){
+      if((n.tagName || "").toLowerCase() === "table"){
+        if(n.parentNode) n.parentNode.insertBefore(msg, n.nextSibling);
+        return;
+      }
+    }
+  }
+  /* A dropdown with search shows the chosen option's text in a box of its
+     own (rc-ac-input_<field>): it is put back with the value, and once more
+     a tick later, because jQuery UI's autocomplete writes the picked text
+     into the box after the select's change was handled (WRITEONCE-15). */
+  function syncCompanionLater(fieldName, el){
+    syncCompanion(fieldName, el);
+    if((el.tagName || "").toLowerCase() === "select") setTimeout(function(){ syncCompanion(fieldName, el); }, 0);
+  }
+  function syncCompanion(fieldName, el){
+    if((el.tagName || "").toLowerCase() !== "select" || !document.getElementById) return;
+    var ac = document.getElementById("rc-ac-input_" + fieldName);
+    if(!ac) return;
+    for(var i = 0; i < (el.options || []).length; i++){
+      if(el.options[i].value === el.value){
+        var t = el.options[i].text;
+        if(typeof t === "string" && ac.value !== t) ac.value = t;
+        return;
+      }
     }
   }
   /* A dropdown whose saved code is no longer a choice shows blank and would
@@ -9227,12 +9278,16 @@ function QRIDWriteOnceInit(QRID_CONFIG){
     keepOption(el, saved);
     SAVED[fieldName] = saved;
     var msg = QRID_attachMsgRegion(anchor, fieldName, "o");
+    placeNote(fieldName, msg);
+    /* a dropdown with search: the note goes after its search box, which it describes (WRITEONCE-9) */
+    QRID_followWidget(el, msg, fieldName);
     var undone = false;
     function show(){
       msg.style.cssText = "display:block;margin:4px 0;padding:4px 8px;border-radius:4px;" +
         "font-size:12px;font-family:inherit;border:1px solid #d6d6d6;background:#f4f4f4;color:#555";
       msg.innerHTML = "&#128274; " + (QRID_ruleHtml(V, "message") || QRID_escapeHtml(NOTE)) +
         (QRID_CONFIG.writeonceRolesUnread === true ? " " + QRID_escapeHtml(UNREAD) : "") +
+        (QRID_CONFIG.writeonceRoleGone === true && !QRID_IS_SURVEY ? " " + QRID_escapeHtml(GONE) : "") +
         (undone ? ' <span style="opacity:.8">' + QRID_escapeHtml("A change was undone.") + "</span>" : "");
     }
     /* Put the saved value back; false when the page cannot (its option is
@@ -9242,10 +9297,12 @@ function QRIDWriteOnceInit(QRID_CONFIG){
        watch on the field (the poll) puts it back still at its next turn. */
     function restore(announced){
       lockControls(fieldName, el);
-      if(el.value === saved) return true;
+      QRID_followWidget(el, msg, fieldName);
+      if(el.value === saved){ syncCompanionLater(fieldName, el); return true; }
       var still = announced !== true && el.value === "";
       try { QRID_writeReturned(fieldName, saved, !still, true, null, still); } catch(e){}
       if(el.value !== saved) return false;
+      syncCompanionLater(fieldName, el);
       undone = true;
       show();
       return true;
@@ -12922,7 +12979,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "growthCurveKey", "growthTableKey", "growthChartWhy", "growthChartSource",
                       "deltaVs", "deltaVsOp", "deltaVsLabel", "deltaVsFound", "deltaVsComma",
                       "deltaMax", "deltaMaxPct", "deltaDirection", "deltaUnit", "deltaText",
-                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread",
+                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread", "writeonceRoleGone",
                       "writeonceSaved", "writeonceValuesUnread", "justifyReason",
                       "justifyStale", "confirmOf", "confirmCompare", "confirmPaste",
                       "confirmMark", "confirmEcho", "confirmEchoSecond", "confirmHint"];

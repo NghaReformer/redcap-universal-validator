@@ -5370,8 +5370,10 @@ opened with, and a note under it reads "This value was saved once and is
 locked. It cannot be changed here." The lock does not wait for the form to be
 complete: a save REDCap accepts with a required field still missing locks
 what it wrote. A field the randomisation module fills is not a tested use: if
-REDCap logs the allocation in a row that is not a data save, the check finds
-no first save and reports a rule problem.
+REDCap logs the allocation in a row that is not a data save, the audit and
+the scan do not see the allocation, and a later change of the arm is read as
+its first save, with no finding and no rule problem. Do not rely on the
+audit for a randomised field until it has been tried on your server.
 
 ### Level 2 — roles that may still change it
 
@@ -5389,12 +5391,19 @@ no first save and reports a rule problem.
   intl extension a name typed with combining accents matches one typed with
   composed letters; without intl they differ. Each name is 1 to 150
   characters with no control characters, and two spellings of one role count
-  once. Each must be a role of the project, or the field shows a
-  configuration error.
+  once. A name of only spaces no one can see is refused. A name that is
+  not a role of the project (misspelt, or the role was renamed or deleted
+  on the User Rights page) opens the field for nobody: it stays locked for
+  everyone who holds none of the other roles, staff see a note that a role
+  of the lock is gone, and the audit and the scan report a rule problem
+  that names the role. Fix the name in the tag.
 - A member of a role sees the field open. A change by a member moves the lock
   to the new value; a member who clears it releases the lock, and the next
   value saved locks it again.
 - A survey respondent holds no role, so a survey locks the field for everyone.
+- An administrator who views the project as another user ("View project as
+  user") sees the page that user sees. REDCap's log names the administrator
+  for such a save, and the audit judges it by the roles of the user viewed.
 - REDCap's log names who saved but not the role they held. The audit of a
   save notes, for each save of a locked field it judges, whether its maker
   held one of the roles then, and later audits and scans read that note. So a
@@ -5440,8 +5449,9 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
   before the `since` day, and saved after; a browser that did not run the
   module's script; a survey's Start Over; and deleting a form's data, an
   event or a repeating instance. Each is found afterwards, from REDCap's log,
-  by the audit of the next save of the form that holds the field and by the
-  Validation scan. The locked value is not written back, since a value put
+  by the audit of the next save of the form (or instance) that holds the
+  field and by the Validation scan; a deleted repeating instance is found by
+  the scan only, since no later save is of that instance. The locked value is not written back, since a value put
   back on a wrong reading of the log would replace real data. The person
   whose save went over a locked value is told on the next page.
 - A text box is made read-only, the radio buttons are disabled and their

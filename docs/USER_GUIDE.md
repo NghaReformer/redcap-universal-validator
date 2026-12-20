@@ -1040,7 +1040,11 @@ writes nothing, so saving a form with a standing invalid value again adds no
 rows; a new invalid value at the same field is logged. In the `none` mode the
 log keeps no value, so the fingerprint leaves the value out too and a field is
 logged once while it stays invalid. A rule problem names no record and is
-logged once for each place of its instrument. When the module cannot read its
+logged once for each place of its instrument, except a `@UVWRITEONCE` problem
+of one record's log (a save the log does not spell out, a record whose start
+it cannot find): that one names the record as a finding does (the record, its
+keyed hash in the `none` mode, nothing in the `off` mode) and is logged once
+for each record. When the module cannot read its
 log, it writes every entry, as before.
 
 ### The coverage caveat (read before relying on it)

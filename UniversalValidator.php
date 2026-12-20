@@ -197,6 +197,9 @@ class UniversalValidator extends AbstractExternalModule
         'writeonce' => [
             'changed' => 'this field is locked, and the value now saved is not the one it was locked with. Ask someone who may change it to put the locked value back.',
             'cleared' => 'this field is locked, and its value has been cleared. Ask someone who may change it to put the locked value back.',
+            // the rule names no role, so nobody may change it on a form (WRITEONCE-4)
+            'changed-norole' => 'this field is locked, and the value now saved is not the one it was locked with. Tell the study team, so that they can put the locked value back.',
+            'cleared-norole' => 'this field is locked, and its value has been cleared. Tell the study team, so that they can put the locked value back.',
         ],
     ];
     /**
@@ -915,8 +918,10 @@ class UniversalValidator extends AbstractExternalModule
             $this->queueReturns($f['returns'], (isset($rule['fields']) && is_array($rule['fields'])) ? $rule['fields'] : [], $event_id, $repeat_instance,
                 self::looseReturns($rule, $f['returns']), self::startedReturns($rule, $f['returns']), $ruleIndex);
         }
+        // A write-once problem is one of this record's log (WRITEONCE-1): it names the record, as a finding does
+        $ownRecord = (isset($rule['type']) ? $rule['type'] : '') === 'writeonce' ? ['mode' => $logMode, 'record' => (string) $record] : null;
         foreach ($f['unconfigurable'] as $u) {
-            $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance);
+            $this->logUnconfigurable($ruleIndex, $u['fields'], $u['why'], $instrument, $event_id, $repeat_instance, empty($u['wholeRule']) ? $ownRecord : null);
         }
         // What the conditions read: of the rule as written, where an event rule comes prepared without them.
         $conditions = $f['invalid'] ? TemporalRules::conditionFields(isset($meta['returnOwner']) ? $meta['returnOwner'] : $rule) : [];
@@ -945,6 +950,11 @@ class UniversalValidator extends AbstractExternalModule
             $this->logInvalid($logMode, $project_id, $record, $v['field'], $v['value'], $v['algo'], $v['type'], $instrument, $event_id, $repeat_instance, $v['reason'],
                 $extra, $justified ? 'uvalidate-justified' : 'invalid-id-saved');
             // The person who saved is told on the next page (a reason given with @UVJUSTIFY settles it).
+            // A write-once change only by the save that made it, with the advice its rule allows (WRITEONCE-4).
+            if ($v['type'] === 'writeonce') {
+                if (empty($v['savedNow'])) continue;
+                if (!empty($v['noRoles'])) $v['reason'] .= '-norole';
+            }
             if (!$justified) $this->noteAfterSave($project_id, $record, $instrument, $v, $conditions);
         }
         foreach ((isset($f['unevaluated']) ? $f['unevaluated'] : []) as $u) {
@@ -5303,6 +5313,9 @@ class UniversalValidator extends AbstractExternalModule
         // the save audit says how its log names records and people; the scan gives no mode and keeps nothing
         $logMode = isset($meta['logMode']) && is_string($meta['logMode']) ? $meta['logMode'] : null;
         $history = null;
+        if (!empty($rule['writeonceRolesMissing']) && is_array($rule['writeonceRolesMissing'])) {
+            $out['unconfigurable'][] = ['fields' => $rule['fields'], 'why' => self::writeonceRolesMissingWhy($rule['writeonceRolesMissing']), 'wholeRule' => true];
+        }
         foreach ($rule['fields'] as $field) {
             if (isset($dupes[$field])) continue;
             if ($onForm !== null && !isset($onForm[$field])) continue;
@@ -5311,7 +5324,17 @@ class UniversalValidator extends AbstractExternalModule
                 $ts = is_array($save) && isset($save['ts']) ? (string) $save['ts'] : '';
                 $kept = $ts === '' ? null : $this->writeonceRoleKept($project_id, $record, $event_id, $instance, $field, $ts, $user);
                 if ($kept !== null) return $kept;
-                $held = $this->userHoldsRole($project_id, $user, $roles);
+                // An administrator viewing the project as another user ("View project as user"): REDCap 17.0.6
+                // logs the administrator's name for the save (live, 2026-12-20), while the page was built for
+                // the person viewed. This save's row is judged by that person's roles (WRITEONCE-12); the kept
+                // note below makes every later audit and scan read it the same way.
+                $as = $logMode !== null && $ts !== '' ? ScanPageView::viewedAs() : null;
+                $thisSave = false;
+                if (is_string($as) && $as !== '') {
+                    $hist = $this->valueHistory($project_id);
+                    $thisSave = $hist !== false && $hist->newestRow($record, $event_id) === $ts;
+                }
+                $held = $this->userHoldsRole($project_id, $thisSave ? $as : $user, $roles);
                 // kept only where the entries can be read back: an entry no later audit finds would be written at every save
                 if ($held !== null && $ts !== '' && $logMode !== null && $this->writeonceRolesKept($project_id, $record) !== false) {
                     $this->writeonceRoleNote($logMode, $project_id, $record, $event_id, $instance, $field, $ts, $user, $held);
@@ -5363,6 +5386,11 @@ class UniversalValidator extends AbstractExternalModule
                 continue;
             }
             $finding = ['field' => $field, 'value' => $value, 'algo' => 'writeonce', 'type' => 'writeonce', 'reason' => $r['verdict']];
+            // Whether this save made the change: its row is the newest of the record here.
+            // Only then is the person who saved told (WRITEONCE-4); a later save of another field is not.
+            $lastSave = $h['saves'] ? $h['saves'][count($h['saves']) - 1] : null;
+            if ($lastSave !== null && $history->newestRow($record, $event_id) === (string) $lastSave['ts']) $finding['savedNow'] = true;
+            if (!$roles) $finding['noRoles'] = true;
             // when the value was locked (minutes are enough to find the save in REDCap's log) and when it was changed
             if (is_string($r['lockedAt'])) $finding['lockedAt'] = substr($r['lockedAt'], 0, 16);
             if (is_string($r['changedAt'])) $finding['changedAt'] = substr($r['changedAt'], 0, 16);
@@ -5535,6 +5563,7 @@ class UniversalValidator extends AbstractExternalModule
                 if (strcmp($today, $r['writeonceSince']) < 0) continue;   // the lock starts later
             }
             $roles = isset($r['writeonceRoles']) && is_array($r['writeonceRoles']) ? $r['writeonceRoles'] : [];
+            if (!empty($r['writeonceRolesMissing']) && $context !== 'survey') $r['writeonceRoleGone'] = true;
             if ($roles && $context !== 'survey') {
                 if ($user === null) $user = (string) $this->currentUsername();
                 $holds = $this->userHoldsRole($pid, $user, $roles);
@@ -5559,12 +5588,24 @@ class UniversalValidator extends AbstractExternalModule
             if ($codes === null) $codes = $this->missingDataCodes($pid);
             if ($context === 'survey' && $onPage === false) $onPage = $this->surveyPageFields($pid, $instrument);
             $locked = [];
+            $unread = false;
             foreach ($fields as $f) {
                 if (is_array($onPage) && !isset($onPage[$f])) continue;   // on another page of the survey
-                if ((isset($resolution[$f]) ? $resolution[$f] : 'ok') !== 'ok') continue;
+                $state = isset($resolution[$f]) ? $resolution[$f] : 'ok';
+                if ($state !== 'ok') {
+                    // a value REDCap did not give back is not known to be blank (WRITEONCE-7)
+                    if ($state === 'unreadable') $unread = true;
+                    continue;
+                }
                 $v = isset($values[$f]) ? $values[$f] : '';
-                if (is_array($v) || trim((string) $v, " \t\r\n") === '' || self::isMissingCode($v, $codes)) continue;
+                if (is_array($v) || Logic::isBlank((string) $v) || self::isMissingCode($v, $codes)) continue;
                 $locked[] = $f;
+            }
+            if (!$locked && $unread) {
+                // nothing is known to lock: the field stays open, and the note says why, as for a read that failed
+                $r['writeonceValuesUnread'] = true;
+                $out[] = $r;
+                continue;
             }
             if (!$locked) continue;
             $r['fields'] = $locked;
@@ -5630,10 +5671,13 @@ class UniversalValidator extends AbstractExternalModule
     }
 
     /**
-     * @UVWRITEONCE "dictionary" hook: every role it names must be a role of
-     * this project, by the name the User Rights page shows or by its unique
-     * role name (compared as Logic::roleKey: any letter case, spaces folded),
-     * so a misspelt role does not lock out the people it names.
+     * @UVWRITEONCE "dictionary" hook: each role it names is looked up among
+     * this project's roles, by the name the User Rights page shows or by its
+     * unique role name (compared as Logic::roleKey: any letter case, spaces
+     * folded). A name that is no role keeps the rule (WRITEONCE-2): it used
+     * to refuse it, which opened the field for everyone the day a role was
+     * renamed. The rule keeps the roles found (writeonceRoles) and names the
+     * others (writeonceRolesMissing) for the page note and the rule problem.
      * Roles that cannot be read are not refused here (the page then locks
      * the field for everyone and the audit says when it needed them).
      */
@@ -5644,12 +5688,29 @@ class UniversalValidator extends AbstractExternalModule
         $book = $this->roleBook($pid);
         if ($book === null) return $frag;
         $unknown = [];
-        foreach ($roles as $role) if (!isset($book['roles'][Logic::roleKey($role)])) $unknown[] = (string) $role;
+        $known = [];
+        foreach ($roles as $role) {
+            if (isset($book['roles'][Logic::roleKey($role)])) $known[] = $role;
+            else $unknown[] = (string) $role;
+        }
         if (!$unknown) return $frag;
-        return ['error' => (count($unknown) === 1
+        // A role renamed or deleted on the User Rights page must not open the
+        // field (WRITEONCE-2): the lock stays for everyone who holds none of
+        // the roles left, the page tells staff, and the audit and the scan
+        // name the missing role as a rule problem (writeonceRolesMissing).
+        if ($known) $frag['writeonceRoles'] = $known;
+        else unset($frag['writeonceRoles']);
+        $frag['writeonceRolesMissing'] = $unknown;
+        return $frag;
+    }
+
+    /** The rule problem of a write-once rule whose roles are not all roles of the project (WRITEONCE-2). */
+    private static function writeonceRolesMissingWhy(array $unknown)
+    {
+        return (count($unknown) === 1
             ? '"' . $unknown[0] . '" is not a role of this project'
             : '"' . implode('", "', $unknown) . '" are not roles of this project')
-            . ' — use the role name the User Rights page shows, or its unique role name.', '_tag' => AnnotationRules::TAG_WRITEONCE];
+            . ' — the field stays locked for everyone who holds none of the other roles; use the role name the User Rights page shows, or its unique role name.';
     }
 
     // ---- @UVCOUNTER ----------------------------------------------------------
@@ -7403,7 +7464,7 @@ class UniversalValidator extends AbstractExternalModule
         if (!$roles) return false;
         $book = $this->roleBook($pid);
         if ($book === null) return null;
-        $u = strtolower(trim((string) $user));
+        $u = Logic::userKey($user);
         if ($u === '' || !isset($book['users'][$u])) return false;
         foreach ($roles as $role) {
             if (in_array(Logic::roleKey($role), $book['users'][$u], true)) return true;
@@ -8572,7 +8633,7 @@ class UniversalValidator extends AbstractExternalModule
      * A rule problem names no record, so it is written once for each problem
      * at each place of the instrument, not once per save (PRF-9).
      */
-    private function logUnconfigurable($ruleIndex, array $fields, $why, $instrument, $event_id, $repeat_instance)
+    private function logUnconfigurable($ruleIndex, array $fields, $why, $instrument, $event_id, $repeat_instance, ?array $own = null)
     {
         try {
             $entry = [
@@ -8583,8 +8644,20 @@ class UniversalValidator extends AbstractExternalModule
                 'event_id'   => (string) $event_id,
                 'instance'   => (string) ($repeat_instance ?: 1),
             ];
-            $fp = $this->logFingerprint($this->auditPid, ['uvalidate-unconfigurable', $entry['rule'], $entry['fields'],
-                $entry['why'], $entry['instrument'], $entry['event_id'], $entry['instance']]);
+            // A problem of one record ($own: the log mode and the record) names it as a finding
+            // does, and is kept once per record, not once per form of the project (WRITEONCE-1)
+            $whose = [];
+            if ($own !== null && isset($own['record']) && (string) $own['record'] !== '') {
+                $mode = isset($own['mode']) && is_string($own['mode']) ? $own['mode'] : 'off';
+                if ($mode === 'none') {
+                    $h = $this->hashedIdentifier($this->auditPid, (string) $own['record']);
+                    if ($h !== null) $entry['record_hmac'] = $whose[] = $h;
+                } elseif ($mode !== 'off') {
+                    $entry['record'] = $whose[] = (string) $own['record'];
+                }
+            }
+            $fp = $this->logFingerprint($this->auditPid, array_merge(['uvalidate-unconfigurable', $entry['rule'], $entry['fields'],
+                $entry['why'], $entry['instrument'], $entry['event_id'], $entry['instance']], $whose));
             if ($this->loggedAlready('uvalidate-unconfigurable', 'instrument', $entry['instrument'], $fp)) return;
             if ($fp !== null) $entry['fingerprint'] = $fp;
             $this->log('uvalidate-unconfigurable', $entry);

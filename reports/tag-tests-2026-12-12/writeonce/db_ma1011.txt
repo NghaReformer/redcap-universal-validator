@@ -1,0 +1,20 @@
+server: 10.11.18-MariaDB-ubu2204
+PERF,history of one record, 200 locked fields,10 log rows of the record,14.5,14.8,3,39536,read,pk/["redcap_log_event4:pk:10"]
+PERF,history of one record, 200 locked fields,100 log rows of the record,4.3,7.5,3,100224,read,pk/["redcap_log_event4:pk:100"]
+PERF,history of one record, 200 locked fields,1000 log rows of the record,21.8,33.7,5,794136,read,pk/["redcap_log_event4:pk:1000"]
+PERF,history of one record, 200 locked fields,5000 log rows of the record,142.7,177.7,13,794136,read,pk/["redcap_log_event4:pk:5000"]
+PERF,history of one record, 200 locked fields,5001 log rows of the record,186.5,403.5,13,897128,capped,pk/["redcap_log_event4:pk:5001"]
+PERF,history of one record, 200 locked fields,10000 log rows of the record,455.1,609.9,13,898200,capped,event_project/["redcap_log_event4:event_project:19833"]
+PERF,history of one record, 200 locked fields,20001 log rows of the record,905.4,976.9,13,898200,capped,event_project/["redcap_log_event4:event_project:19833"]
+PERF,locked fields on one form, record of 1000 log rows,1 fields,29.5,29.8,5,898440,read,pk/["redcap_log_event4:pk:1000"]
+PERF,locked fields on one form, record of 1000 log rows,20 fields,32.3,40.3,5,888664,read,pk/["redcap_log_event4:pk:1000"]
+PERF,locked fields on one form, record of 1000 log rows,200 fields,45.7,66.9,5,794136,read,pk/["redcap_log_event4:pk:1000"]
+PERF,size of the project, record of 100 log rows, 20 locked fields,10000 records,5.4,10.6,3,194752,read,pk/["redcap_log_event4:pk:100"]
+PERF,size of the project, record of 100 log rows, 20 locked fields,100000 records,3.2,6.4,3,194752,read,pk/["redcap_log_event4:pk:100"]
+PERF,size of the project, record of 100 log rows, 20 locked fields,400000 records,10.7,17.5,3,194752,read,pk/["redcap_log_event4:pk:100"]
+PERF,record "1" of this project (20 log rows), other projects of the log table hold a record "1" with 100 rows each,100 other projects,43.8,52.8,3,42224,read,object_type/["redcap_log_event4:object_type:225526"]
+PERF,record "1" of this project (20 log rows), other projects of the log table hold a record "1" with 100 rows each,1000 other projects,370.1,380.8,3,42224,read,object_type/["redcap_log_event4:object_type:254079"]
+PERF,record "1" of this project (20 log rows), other projects of the log table hold a record "1" with 100 rows each,5000 other projects,15632.8,16607.0,3,42224,read,object_type/["redcap_log_event4:object_type:449328"]
+PERF,roles of the project,10 users with a role,2.4,38.9,2,0
+PERF,roles of the project,100 users with a role,3.4,9.9,2,0
+PERF,roles of the project,1000 users with a role,13.3,38.7,2,0

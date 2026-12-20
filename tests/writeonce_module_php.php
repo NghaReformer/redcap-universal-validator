@@ -274,8 +274,11 @@ namespace {
     check('checkbox: refused by eligibility', strpos(errOf($p, 'bad_chk'), 'does not support "checkbox" fields') !== false);
     check('@CALCTEXT: refused, naming it (got ' . errOf($p, 'bad_calctext') . ')', strpos(errOf($p, 'bad_calctext'), 'cannot lock a field with @CALCTEXT') !== false);
     check('@SETVALUE: refused, naming it (got ' . errOf($p, 'bad_setvalue') . ')', strpos(errOf($p, 'bad_setvalue'), 'cannot lock a field with @SETVALUE') !== false);
-    check('roles the project lacks: refused, naming each and no other, once (got ' . errOf($p, 'bad_role') . ')',
-        errOf($p, 'bad_role') === '@UVWRITEONCE on "bad_role": "Nobody", "Ghost" are not roles of this project — use the role name the User Rights page shows, or its unique role name.');
+    // WRITEONCE-2: a role the project lacks no longer opens the field for everybody; the rule stands,
+    // staff are told on the page, and the audit and the scan name the missing roles as a rule problem
+    check('roles the project lacks: the rule stands, locked, and staff are told a role is gone (got ' . errOf($p, 'bad_role') . ')',
+        errOf($p, 'bad_role') === '' && !empty(ruleFor($p, 'bad_role')['writeonceRoleGone'])
+        && strpos($p['html'], 'Nobody') === false && strpos($p['html'], 'Ghost') === false);
     check('"when": refused (got ' . errOf($p, 'bad_when') . ')', strpos(errOf($p, 'bad_when'), 'when') !== false);
     check('a "since" that is not a date: refused', strpos(errOf($p, 'bad_since'), '"since" must be a date') !== false);
     check('a bare value: refused', strpos(errOf($p, 'bad_value'), 'takes no value') !== false);
@@ -307,15 +310,15 @@ namespace {
     // The page
     // ============================================================================
     check('page: only fields holding a value are locked; blank and a code are not (got ' . json_encode(lockedOn($p)) . ')',
-        lockedOn($p) === ['arm', 'consent_date', 'notes_w', 'pain']);
+        lockedOn($p) === ['arm', 'bad_role', 'consent_date', 'notes_w', 'pain']);
     check('page: the roles and "since" never reach the page', strpos($p['html'], 'writeonceRoles') === false
         && strpos($p['html'], 'writeonceSince') === false && stripos($p['html'], 'u-3dm') === false
         && strpos($p['html'], 'MONITOR') === false && strpos($p['html'], '2026-10-05') === false);
     check('page: the message does', (ruleFor(page(mod($DICT, ['2' => [351 => array_merge($ROW, ['site' => '2'])]]), 'form', '2', 'enrol_form'), 'site')['message'] ?? '') === 'Ask the data manager.');
     $pd = page(mod($DICT, $DATA, 'dm'), 'form', '2', 'enrol_form');
     check('page: a member of a named role is not locked out; a rule with no roles locks everyone (got ' . json_encode(lockedOn($pd)) . ')',
-        lockedOn($pd) === ['consent_date', 'notes_w']);
-    check('page: the user name compares without letter case or spaces', lockedOn(page(mod($DICT, $DATA, ' DM '), 'form', '2', 'enrol_form')) === ['consent_date', 'notes_w']);
+        lockedOn($pd) === ['bad_role', 'consent_date', 'notes_w']);
+    check('page: the user name compares without letter case or spaces', lockedOn(page(mod($DICT, $DATA, ' DM '), 'form', '2', 'enrol_form')) === ['bad_role', 'consent_date', 'notes_w']);
     check('page: roles that cannot be read lock a rule that names roles too (got ' . json_encode(lockedOn($pu)) . ')',
         lockedOn($pu) === ['arm', 'bad_role', 'consent_date', 'notes_w', 'pain']);
     check('... and only such a rule says the role could not be checked',
@@ -323,7 +326,7 @@ namespace {
         && empty(ruleFor($pd, 'consent_date')['writeonceRolesUnread']));
     $ps = page(mod($DICT, $DATA, 'dm'), 'survey', '2', 'enrol_form');
     check('page: a survey respondent holds no role, even on a login a role holds (got ' . json_encode(lockedOn($ps)) . ')',
-        lockedOn($ps) === ['arm', 'consent_date', 'notes_w', 'pain']);
+        lockedOn($ps) === ['arm', 'bad_role', 'consent_date', 'notes_w', 'pain']);
     $psu = page(mod($DICT, $DATA, 'dm', null, false), 'survey', '2', 'enrol_form');
     check('page: ... and with roles that cannot be read, where a role nobody checked is not refused either (got ' . json_encode(lockedOn($psu)) . ')',
         lockedOn($psu) === ['arm', 'bad_role', 'consent_date', 'notes_w', 'pain']);
@@ -465,10 +468,29 @@ namespace {
         history(array_merge($STALE, [[3, '2', 351, '20261001090600', "notes_w = 'a note'", 'ann'], [4, '2', 351, '20261001090700', "notes_w = ''", 'nurse']]), $FIELDS));
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
     $html = $top($m);
-    check('after save: the next page says a locked value was changed and one was cleared, naming the record and the fields (got ' . $html . ')',
+    // WRITEONCE-4: only the change this save made is told; consent_date was changed by the save of 09:05, told then
+    check('after save: the next page says the locked value this save cleared, naming the record and the field, and not the change of an earlier save (got ' . $html . ')',
         session_status() === PHP_SESSION_ACTIVE && strpos($html, 'id="uv-after-save-notice"') !== false && strpos($html, 'Record <b>2</b>') !== false
-        && strpos($html, '<code>consent_date</code>): this field is locked, and the value now saved is not the one it was locked with.') !== false
+        && strpos($html, '<code>consent_date</code>') === false
         && strpos($html, '<code>notes_w</code>): this field is locked, and its value has been cleared.') !== false);
+    $m = mod($DICT, ['2' => [351 => array_merge($ROW, ['consent_date' => '2026-04-01'])]], 'nurse', history($STALE, $FIELDS));
+    $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
+    $html1 = $top($m);
+    check('after save: ... the save that made the change is told, and, the tag naming no role, asked to tell the study team (got ' . $html1 . ')',
+        strpos($html1, '<code>consent_date</code>): this field is locked, and the value now saved is not the one it was locked with. Tell the study team') !== false);
+    // a tag that names roles: the notice asks for someone who may change it
+    $ROLED = [[1, '2', 351, '20261001090000', "record_id = '2',\narm = '1'", 'ann', 'INSERT'], [2, '2', 351, '20261001090500', "arm = '2'", 'nurse']];
+    $m = mod($DICT, ['2' => [351 => array_merge($ROW, ['arm' => '2'])]], 'nurse', history($ROLED, $FIELDS));
+    $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
+    $html2 = $top($m);
+    check('after save: a change of a field whose tag names roles asks for someone who may change it (got ' . $html2 . ')',
+        strpos($html2, '<code>arm</code>): this field is locked, and the value now saved is not the one it was locked with. Ask someone who may change it') !== false);
+    $ROLED[1][4] = "arm = ''";
+    $m = mod($DICT, ['2' => [351 => array_merge($ROW, ['arm' => ''])]], 'nurse', history($ROLED, $FIELDS));
+    $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
+    $html3 = $top($m);
+    check('after save: ... and so does a clearing (got ' . $html3 . ')',
+        strpos($html3, '<code>arm</code>): this field is locked, and its value has been cleared. Ask someone who may change it') !== false);
     check('after save: neither value is in the notice, and it is shown once', strpos($html, '2026-04-01') === false && strpos($html, '2026-03-01') === false && $top($m) === '');
     $m = mod($DICT, ['2' => [351 => array_merge($ROW, ['consent_date' => '2026-04-01'])]], 'nurse', history($STALE, $FIELDS));
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, 'hash', null, 1);

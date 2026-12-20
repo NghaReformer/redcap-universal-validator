@@ -128,7 +128,7 @@ check('branch keys equal the old Branching::BRANCH_KEYS, in order, then the new 
     // @UVWRITEONCE: the roles that may still change the value, the day the lock starts;
     // what the page hook adds: the roles could not be read, a dropdown's saved code,
     // the saved values could not be read
-    'writeonceRoles', 'writeonceSince', 'writeonceRolesUnread', 'writeonceSaved', 'writeonceValuesUnread',
+    'writeonceRoles', 'writeonceSince', 'writeonceRolesMissing', 'writeonceRolesUnread', 'writeonceRoleGone', 'writeonceSaved', 'writeonceValuesUnread',
     // @UVJUSTIFY: the field that holds the reason; what the page hook adds: the
     // fields whose saved reason is older than their saved value (JUS-1)
     'justifyReason', 'justifyStale',
@@ -201,7 +201,7 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
     'deltaDirection', 'deltaUnit', 'deltaText', 'deltaGroup', 'deltaComputed', 'deltaUnvalidated',
     // @UVWRITEONCE, from the page hook: the roles could not be read, a dropdown's saved code,
     // the saved values could not be read
-    'writeonceRolesUnread', 'writeonceSaved', 'writeonceValuesUnread',
+    'writeonceRolesUnread', 'writeonceRoleGone', 'writeonceSaved', 'writeonceValuesUnread',
     // @UVJUSTIFY: the field that holds the reason; from the page hook: the
     // fields whose saved reason is older than their saved value (JUS-1)
     'justifyReason', 'justifyStale',

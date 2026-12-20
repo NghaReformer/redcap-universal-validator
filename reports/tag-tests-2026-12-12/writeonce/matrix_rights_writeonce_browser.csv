@@ -1,0 +1,85 @@
+case,person,surface,expected,actual,result,evidence
+BR-1,P1,page,w_text: the lock note shows,w_text: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_notes: the lock note shows,w_notes: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_dd: the lock note shows,w_dd: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_ac: the lock note shows,w_ac: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_radio: the lock note shows,w_radio: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-2,P1,page,text: typing changes nothing,text: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-2,P1,page,text: select all and Delete changes nothing,text: select all and Delete changes nothing,pass,tests/rights_writeonce_browser.py
+BR-3,P1,page,notes: typing changes nothing,notes: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key ArrowDown: the saved choice stays","dropdown, key ArrowDown: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key ArrowUp: the saved choice stays","dropdown, key ArrowUp: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key End: the saved choice stays","dropdown, key End: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key Home: the saved choice stays","dropdown, key Home: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key 3: the saved choice stays","dropdown, key 3: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,dropdown: the note says a change was undone,dropdown: the note says a change was undone,pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown opened from the keyboard, another choice taken: the saved choice stays","dropdown opened from the keyboard, another choice taken: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-5,P1,page,autocomplete box: typing changes nothing,autocomplete box: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-6,P1,page,autocomplete: nothing sits between the select and its companion box,|uvalidate-msg-w_ac-o,fail,tests/rights_writeonce_browser.py
+BR-7,P1,page,radio: another button takes no click,radio: another button takes no click,pass,tests/rights_writeonce_browser.py
+BR-7,P1,page,radio: the reset link is hidden,radio: the reset link is hidden,pass,tests/rights_writeonce_browser.py
+BR-8,P1,save,the save posts every locked field with its saved value,the save posts every locked field with its saved value,pass,tests/rights_writeonce_browser.py
+BR-8,P1,page,no script error on the page,no script error on the page,pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"readOnly off, value typed: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"value set with no event: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"box replaced by a new one: undone before the save, or caught by the audit after it",the form posts 'EVIL',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"second box of the same name added: undone before the save, or caught by the audit after it",the form posts 'EVIL',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"form posted by script: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (event): undone","dropdown, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (event): the choice rule holds the save, as the docs say","dropdown (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (event): the other field put back, the save goes through with the locked value","dropdown (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (no event): undone","dropdown, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (no event): the choice rule holds the save, as the docs say","dropdown (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (no event): the other field put back, the save goes through with the locked value","dropdown (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (emptied): undone","dropdown, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (emptied): the choice rule holds the save, as the docs say","dropdown (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (emptied): the other field put back, the save goes through with the locked value","dropdown (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: hidden already when the form opens, the value stays","dropdown: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown: ... after a change that was undone, another field can still be saved","dropdown: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (event): undone","radio, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (event): the choice rule holds the save, as the docs say","radio (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (event): the other field put back, the save goes through with the locked value","radio (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (no event): undone","radio, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (no event): the choice rule holds the save, as the docs say","radio (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (no event): the other field put back, the save goes through with the locked value","radio (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (emptied): undone","radio, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (emptied): the choice rule holds the save, as the docs say","radio (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (emptied): the other field put back, the save goes through with the locked value","radio (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: hidden already when the form opens, the value stays","radio: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio: ... after a change that was undone, another field can still be saved","radio: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (event): undone","autocomplete, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (event): the choice rule holds the save, as the docs say","autocomplete (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (event): the other field put back, the save goes through with the locked value","autocomplete (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (no event): undone","autocomplete, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (no event): the choice rule holds the save, as the docs say","autocomplete (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (no event): the other field put back, the save goes through with the locked value","autocomplete (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (emptied): undone","autocomplete, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (emptied): the choice rule holds the save, as the docs say","autocomplete (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (emptied): the other field put back, the save goes through with the locked value","autocomplete (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: hidden already when the form opens, the value stays","autocomplete: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete: ... after a change that was undone, another field can still be saved","autocomplete: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_text: a screen reader hears the lock note with the box,w_text: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_text: the box says it is read-only,w_text: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_notes: a screen reader hears the lock note with the box,w_notes: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_notes: the box says it is read-only,w_notes: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_dd: a screen reader hears the lock note with the box,w_dd: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_dd: the box says it is read-only,w_dd: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,rc-ac-input_w_ac: a screen reader hears the lock note with the box,"{'ro': True, 'dis': False, 'desc': '', 'tab': 0, 'pe': 'auto', 'bg': 'rgb(255, 255, 255)'}",fail,tests/rights_writeonce_browser.py
+BR-11,P1,page,rc-ac-input_w_ac: the box says it is read-only,rc-ac-input_w_ac: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,radio: the lock note is tied to the buttons or their group,radio: the lock note is tied to the buttons or their group,pass,tests/rights_writeonce_browser.py
+BR-12,P1,page,a locked box looks different from an open one (text box),"['rgb(255, 255, 255)/rgb(0, 0, 0)', 'rgb(255, 255, 255)/rgb(0, 0, 0)', 'rgb(255, 255, 255)/rgb(0, 0, 0)']",fail,tests/rights_writeonce_browser.py
+BR-13,P1,page,"phone_375: the note fits the page, no sideways scroll","phone_375: the note fits the page, no sideways scroll",pass,tests/rights_writeonce_browser.py
+BR-13,P1,page,"zoom_200: the note fits the page, no sideways scroll","zoom_200: the note fits the page, no sideways scroll",pass,tests/rights_writeonce_browser.py
+BR-14,P1,page,printing: the note is on the printed page too,printing: the note is on the printed page too,pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with CR LF: the save goes through, no ""undone"" note","notes value with CR LF: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with blanks around: the save goes through, no ""undone"" note","notes value with blanks around: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with tab: the save goes through, no ""undone"" note","notes value with tab: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py

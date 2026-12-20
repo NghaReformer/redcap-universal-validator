@@ -1,0 +1,625 @@
+case,person,surface,expected,actual,result,evidence
+"administrator, not a user of the project: form opened",P1,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"administrator, not a user of the project: no setting error shown",P1,page,[],[],pass,rights_writeonce_php.php
+"administrator, not a user of the project: page holds no role name",P1,page,absent,absent,pass,rights_writeonce_php.php
+"administrator, not a user of the project: values sent by hand over the lock",P1,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+"administrator, not a user of the project: the entry names who locked and who changed",P1,audit,"[""first>site_admin""]","[""first>site_admin""]",pass,rights_writeonce_php.php
+"administrator, not a user of the project: told on the next page",P1,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+"administrator, not a user of the project: scan finds the same",P1,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+administrator in the role: form opened,P1,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+administrator in the role: no setting error shown,P1,page,[],[],pass,rights_writeonce_php.php
+administrator in the role: page holds no role name,P1,page,absent,absent,pass,rights_writeonce_php.php
+administrator in the role: values sent by hand over the lock,P1,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+administrator in the role: the entry names who locked and who changed,P1,audit,"[""first>site_admin""]","[""first>site_admin""]",pass,rights_writeonce_php.php
+administrator in the role: told on the next page,P1,save,consent,consent,pass,rights_writeonce_php.php
+administrator in the role: scan finds the same,P1,scan,"[""1/consent/1=changed""]","[""1/consent/1=changed""]",pass,rights_writeonce_php.php
+administrator viewing as a data manager: form opened,P2,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"administrator viewing as a data manager changes the arm the page left open, REDCap logs the administrator: no finding",P2,audit,[],"{""arm"":""changed""}",fail,depends on the name REDCap writes to its log in view-as; not confirmed live
+administrator (in the role) viewing as a nurse: form opened,P2,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"designer, no group: form opened",P3,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"designer, no group: no setting error shown",P3,page,[],[],pass,rights_writeonce_php.php
+"designer, no group: page holds no role name",P3,page,absent,absent,pass,rights_writeonce_php.php
+"designer, no group: values sent by hand over the lock",P3,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+"designer, no group: the entry names who locked and who changed",P3,audit,"[""first>designer""]","[""first>designer""]",pass,rights_writeonce_php.php
+"designer, no group: told on the next page",P3,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+"designer, no group: scan finds the same",P3,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+designer in a group: form opened,P4,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+designer in a group: no setting error shown,P4,page,[],[],pass,rights_writeonce_php.php
+designer in a group: page holds no role name,P4,page,absent,absent,pass,rights_writeonce_php.php
+designer in a group: values sent by hand over the lock,P4,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+designer in a group: the entry names who locked and who changed,P4,audit,"[""first>designer""]","[""first>designer""]",pass,rights_writeonce_php.php
+designer in a group: told on the next page,P4,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+designer in a group: scan finds the same,P4,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+designer in a group and in the role: form opened,P4,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+designer in a group and in the role: no setting error shown,P4,page,[],[],pass,rights_writeonce_php.php
+designer in a group and in the role: page holds no role name,P4,page,absent,absent,pass,rights_writeonce_php.php
+designer in a group and in the role: values sent by hand over the lock,P4,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+designer in a group and in the role: the entry names who locked and who changed,P4,audit,"[""first>designer""]","[""first>designer""]",pass,rights_writeonce_php.php
+designer in a group and in the role: told on the next page,P4,save,consent,consent,pass,rights_writeonce_php.php
+designer in a group and in the role: scan finds the same,P4,scan,"[""1/consent/1=changed""]","[""1/consent/1=changed""]",pass,rights_writeonce_php.php
+"no design rights, no group: form opened",P5,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"no design rights, no group: no setting error shown",P5,page,[],[],pass,rights_writeonce_php.php
+"no design rights, no group: page holds no role name",P5,page,absent,absent,pass,rights_writeonce_php.php
+"no design rights, no group: values sent by hand over the lock",P5,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+"no design rights, no group: the entry names who locked and who changed",P5,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+"no design rights, no group: told on the next page",P5,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+"no design rights, no group: scan finds the same",P5,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+"no design rights, in a group: form opened",P6,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"no design rights, in a group: no setting error shown",P6,page,[],[],pass,rights_writeonce_php.php
+"no design rights, in a group: page holds no role name",P6,page,absent,absent,pass,rights_writeonce_php.php
+"no design rights, in a group: values sent by hand over the lock",P6,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+"no design rights, in a group: the entry names who locked and who changed",P6,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+"no design rights, in a group: told on the next page",P6,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+"no design rights, in a group: scan finds the same",P6,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+role named in the tag: form opened,P7,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+role named in the tag: no setting error shown,P7,page,[],[],pass,rights_writeonce_php.php
+role named in the tag: page holds no role name,P7,page,absent,absent,pass,rights_writeonce_php.php
+role named in the tag: values sent by hand over the lock,P7,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+role named in the tag: the entry names who locked and who changed,P7,audit,"[""first>dm""]","[""first>dm""]",pass,rights_writeonce_php.php
+role named in the tag: told on the next page,P7,save,consent,consent,pass,rights_writeonce_php.php
+role named in the tag: scan finds the same,P7,scan,"[""1/consent/1=changed""]","[""1/consent/1=changed""]",pass,rights_writeonce_php.php
+another role: form opened,P7,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+another role: no setting error shown,P7,page,[],[],pass,rights_writeonce_php.php
+another role: page holds no role name,P7,page,absent,absent,pass,rights_writeonce_php.php
+another role: values sent by hand over the lock,P7,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+another role: the entry names who locked and who changed,P7,audit,"[""first>mona""]","[""first>mona""]",pass,rights_writeonce_php.php
+another role: told on the next page,P7,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+another role: scan finds the same,P7,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+"role named in the tag, in a group: form opened",P8,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"role named in the tag, in a group: no setting error shown",P8,page,[],[],pass,rights_writeonce_php.php
+"role named in the tag, in a group: page holds no role name",P8,page,absent,absent,pass,rights_writeonce_php.php
+"role named in the tag, in a group: values sent by hand over the lock",P8,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+"role named in the tag, in a group: the entry names who locked and who changed",P8,audit,"[""first>dm""]","[""first>dm""]",pass,rights_writeonce_php.php
+"role named in the tag, in a group: told on the next page",P8,save,consent,consent,pass,rights_writeonce_php.php
+"role named in the tag, in a group: scan finds the same",P8,scan,"[""1/consent/1=changed""]","[""1/consent/1=changed""]",pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: form opened",P8,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: no setting error shown",P8,page,[],[],pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: page holds no role name",P8,page,absent,absent,pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: values sent by hand over the lock",P8,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: the entry names who locked and who changed",P8,audit,"[""first>dm""]","[""first>dm""]",pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: told on the next page",P8,save,consent,consent,pass,rights_writeonce_php.php
+"role, whose direct rights of old are lower: scan finds the same",P8,scan,"[""1/consent/1=changed""]","[""1/consent/1=changed""]",pass,rights_writeonce_php.php
+"high direct rights, no role: form opened",P8,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"high direct rights, no role: no setting error shown",P8,page,[],[],pass,rights_writeonce_php.php
+"high direct rights, no role: page holds no role name",P8,page,absent,absent,pass,rights_writeonce_php.php
+"high direct rights, no role: values sent by hand over the lock",P8,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+"high direct rights, no role: the entry names who locked and who changed",P8,audit,"[""first>old""]","[""first>old""]",pass,rights_writeonce_php.php
+"high direct rights, no role: told on the next page",P8,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+"high direct rights, no role: scan finds the same",P8,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+record in the group: form opened,P10,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+record in the group: no setting error shown,P10,page,[],[],pass,rights_writeonce_php.php
+record in the group: page holds no role name,P10,page,absent,absent,pass,rights_writeonce_php.php
+record in the group: values sent by hand over the lock,P10,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+record in the group: the entry names who locked and who changed,P10,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+record in the group: told on the next page,P10,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+record in the group: scan finds the same,P10,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+switched to another group: form opened,P9,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+switched to another group: no setting error shown,P9,page,[],[],pass,rights_writeonce_php.php
+switched to another group: page holds no role name,P9,page,absent,absent,pass,rights_writeonce_php.php
+switched to another group: values sent by hand over the lock,P9,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+switched to another group: the entry names who locked and who changed,P9,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+switched to another group: told on the next page,P9,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+switched to another group: scan finds the same,P9,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+record in no group: form opened,P10,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+record in no group: no setting error shown,P10,page,[],[],pass,rights_writeonce_php.php
+record in no group: page holds no role name,P10,page,absent,absent,pass,rights_writeonce_php.php
+record in no group: values sent by hand over the lock,P10,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+record in no group: the entry names who locked and who changed,P10,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+record in no group: told on the next page,P10,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+record in no group: scan finds the same,P10,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+record in another group: form opened,P10,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+record in another group: no setting error shown,P10,page,[],[],pass,rights_writeonce_php.php
+record in another group: page holds no role name,P10,page,absent,absent,pass,rights_writeonce_php.php
+record in another group: values sent by hand over the lock,P10,audit,"{""consent"":""changed"",""arm"":""changed""}","{""consent"":""changed"",""arm"":""changed""}",pass,rights_writeonce_php.php
+record in another group: the entry names who locked and who changed,P10,audit,"[""first>nurse""]","[""first>nurse""]",pass,rights_writeonce_php.php
+record in another group: told on the next page,P10,save,"consent,arm","consent,arm",pass,rights_writeonce_php.php
+record in another group: scan finds the same,P10,scan,"[""1/arm/1=changed"",""1/consent/1=changed""]","[""1/arm/1=changed"",""1/consent/1=changed""]",pass,rights_writeonce_php.php
+record moved to another group while the page is open: the role's change stands,P10,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_php.php
+"form rights ""0"", no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""0"", in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""1"", no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""1"", in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""2"", no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""2"", in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""3"", no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""3"", in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 0, no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 0, in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 1, no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 1, in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 2, no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 2, in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 3, no role: page and audit",P11,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 3, in the role: page and audit",P11,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""128"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""128"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""129"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""129"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""130"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""130"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""136"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""136"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""138"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""138"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""144"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""144"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""146"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""146"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""152"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""152"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""154"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""154"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 130, no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 130, in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 154, no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights 154, in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""131"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""131"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""x"", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights ""x"", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights """", no role: page and audit",P12,page,"[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]","[[""arm"",""consent""],{""consent"":""changed"",""arm"":""changed""}]",pass,rights_writeonce_php.php
+"form rights """", in the role: page and audit",P12,page,"[[""consent""],{""consent"":""changed""}]","[[""consent""],{""consent"":""changed""}]",pass,rights_writeonce_php.php
+"form rights: missing form key, in the role: page",P12,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"form rights: empty array, in the role: page",P12,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"form rights: no forms key, in the role: page",P12,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"no export rights, log-values raw: value in page or notice",P13,page,none,none,pass,rights_writeonce_php.php
+log-values raw: what the audit keeps of the value and the names,P13,audit,"[""value"",""name""]","[""value"",""name""]",pass,rights_writeonce_php.php
+log-values raw: a finding is written,P13,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+log-values raw: the person who saved is told,P13,save,told,told,pass,rights_writeonce_php.php
+"no export rights, log-values hashed: value in page or notice",P13,page,none,none,pass,rights_writeonce_php.php
+log-values hashed: what the audit keeps of the value and the names,P13,audit,"[""name""]","[""name""]",pass,rights_writeonce_php.php
+log-values hashed: a finding is written,P13,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+log-values hashed: the person who saved is told,P13,save,told,told,pass,rights_writeonce_php.php
+"no export rights, log-values none: value in page or notice",P13,page,none,none,pass,rights_writeonce_php.php
+log-values none: what the audit keeps of the value and the names,P13,audit,[],[],pass,rights_writeonce_php.php
+log-values none: a finding is written,P13,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_php.php
+log-values none: the person who saved is told,P13,save,told,told,pass,rights_writeonce_php.php
+"no export rights, log-values off: value in page or notice",P13,page,none,none,pass,rights_writeonce_php.php
+log-values off: what the audit keeps of the value and the names,P13,audit,[],[],pass,rights_writeonce_php.php
+log-values off: a finding is written,P13,audit,[],[],pass,rights_writeonce_php.php
+log-values off: the person who saved is told,P13,save,told,told,pass,rights_writeonce_php.php
+"in the role, expired yesterday: page",P15,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"in the role, expires today: page",P15,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"in the role, expires in 2099: page",P15,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"in the role, account suspended: page",P15,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"removed from the project while the page is open, save accepted: finding",P15,audit,"[[""consent""],{""arm"":""changed""}]","[[""consent""],{""arm"":""changed""}]",pass,rights_writeonce_php.php
+role changed to another while the page is open: the save is judged by the role held at the save,P8,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_php.php
+... and given back: the old change stays a finding,P8,scan,"[""1/arm/1=changed""]","[""1/arm/1=changed""]",pass,rights_writeonce_php.php
+REDCap cannot read form rights: the role still opens its field,P15,page,"[""consent""]","[""consent""]",pass,rights_writeonce_php.php
+"roles cannot be read: locked for everyone, the note says so",P15,page,"[[""arm"",""consent""],[""arm""]]","[[""arm"",""consent""],[""arm""]]",pass,rights_writeonce_php.php
+"roles cannot be read: a change is a rule problem, not a pass",P15,audit,1,1,pass,rights_writeonce_php.php
+record_create = 0: page,P14,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+record_rename = 0: page,P14,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+record_delete = 0: page,P14,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+lock_record = 1: page,P14,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+respondent goes back after the first save,P16,survey,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+respondent in a browser where a data manager is signed in,P16,survey,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+"... and the value sent by hand is a finding, whoever is signed in",P16,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_php.php
+... the data manager's next page says nothing of it,P16,survey,,,pass,rights_writeonce_php.php
+new response on a public link: nothing locked,P16,survey,[],[],pass,rights_writeonce_php.php
+"two respondents share the name ""[survey respondent]"": the first answer of one stays locked for the other",P16,survey,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+Data Import Tool by a person without the role: scan by a designer,P17,import,"[""1/arm/1=changed""]","[""1/arm/1=changed""]",pass,rights_writeonce_php.php
+Data Import Tool by a person without the role: audit of the next save,P17,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_php.php
+Data Import Tool by the role: scan by a designer,P17,import,[],[],pass,rights_writeonce_php.php
+Data Import Tool by the role: audit of the next save,P17,audit,[],[],pass,rights_writeonce_php.php
+API by a person without the role: scan by a designer,P17,import,"[""1/arm/1=changed""]","[""1/arm/1=changed""]",pass,rights_writeonce_php.php
+API by a person without the role: audit of the next save,P17,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_php.php
+API by the role: scan by a designer,P17,import,[],[],pass,rights_writeonce_php.php
+API by the role: audit of the next save,P17,audit,[],[],pass,rights_writeonce_php.php
+scan by a designer in a group who is no administrator: own records only,P17,scan,"[""1/arm/1=changed""]","[""1/arm/1=changed""]",pass,rights_writeonce_php.php
+dde1 on the own copy after the first save,P18,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+dde1: no finding,P18,audit,[],[],pass,rights_writeonce_php.php
+dde2 on the own copy after the first save,P18,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+dde2: no finding,P18,audit,[],[],pass,rights_writeonce_php.php
+"merged record: its first save is the merge, no finding",P18,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_php.php
+merged record: locked,P18,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_php.php
+project in development,P19,page,"[[""arm"",""consent""],{""arm"":""changed""}]","[[""arm"",""consent""],{""arm"":""changed""}]",pass,rights_writeonce_php.php
+project in production,P19,page,"[[""arm"",""consent""],{""arm"":""changed""}]","[[""arm"",""consent""],{""arm"":""changed""}]",pass,rights_writeonce_php.php
+project in analysis or cleanup,P19,page,"[[""arm"",""consent""],{""arm"":""changed""}]","[[""arm"",""consent""],{""arm"":""changed""}]",pass,rights_writeonce_php.php
+"in the role as ""Jane.DOE"", signed in as ""jane.doe""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""jane.doe"", signed in as ""JANE.DOE""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""j.doe@site.org"", signed in as ""J.Doe@Site.org""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""1234567"", signed in as ""1234567""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""007"", signed in as ""007""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""o'neil"", signed in as ""o'neil""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""élodie"", signed in as ""élodie""",P20,page,"[[""consent""],[]]","[[""consent""],[]]",pass,rights_writeonce_php.php
+"in the role as ""élodie"", signed in as ""Élodie""",P20,page,"[[""consent""],[]]","[[""arm"",""consent""],{""arm"":""changed""}]",fail,rights_writeonce_php.php
+two tabs: the page opened before the first save locks nothing; the save over it is a finding at once,P5,audit,"[[],{""consent"":""changed""}]","[[],{""consent"":""changed""}]",pass,rights_writeonce_bypass_php.php
+... the page now locks the value that went over it,P5,page,"[""consent""]","[""consent""]",pass,rights_writeonce_bypass_php.php
+... the person whose save did it is told,P5,save,true,true,pass,rights_writeonce_bypass_php.php
+"a colleague who later saves another field of the form is told ""the value now saved is not the one it was locked with""",P5,save,not told,told,fail,"doc: ""The person whose save went over a locked value is told"""
+... and again at each of the next five saves,P5,save,0,5,fail,rights_writeonce_bypass_php.php
+"with no roles in the tag the notice says ""Ask someone who may change it"", though nobody may",P5,save,no,yes,fail,rights_writeonce_bypass_php.php
+"a locked date changed in a save whose Notes text has a line ending in ', : finding",P5,audit,"{""consent"":""changed""}",[],fail,rights_writeonce_bypass_php.php
+... reported as a rule problem,P5,audit,true,true,pass,"[""consent: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+... whose log entry names the record,P5,audit,named,not named,fail,rights_writeonce_bypass_php.php
+the same on a second record: some entry in the module log,P5,audit,written,nothing written,fail,rights_writeonce_bypass_php.php
+... the person who saved is told,P5,save,told,not told,fail,rights_writeonce_bypass_php.php
+... the scan lists the two changed records,P5,scan,"[""1/consent/1=changed"",""2/consent/1=changed""]",[],fail,rights_writeonce_bypass_php.php
+... or names the records it could not check,P5,scan,named,not named,fail,"[""consent: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+"three more changes of the same date, in plain saves: findings",P5,audit,"{""consent"":""changed""}",[],fail,rights_writeonce_bypass_php.php
+... entries written,P5,audit,3,0,fail,rights_writeonce_bypass_php.php
+record XE-3 opened as id=xe-3 in the address: locked,P5,page,"[""arm"",""consent"",""note""]",[],fail,REDCap getData answers XE-3 whatever the case asked; whether REDCap corrects the address first is for the live run
+... or the note says the saved value could not be read,P5,page,true,false,fail,rights_writeonce_bypass_php.php
+saved values unreadable (getData throws): staff see the note,P5,page,"[""arm"",""consent"",""note"",""v_text""]","[""arm"",""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+saved values unreadable (getData answers null): staff see the note,P5,page,"[""arm"",""consent"",""note"",""v_text""]",[],fail,rights_writeonce_bypass_php.php
+no-break space alone saved in a Notes field: not locked (docs: a blank locks nothing),P5,page,[],"[""note""]",fail,rights_writeonce_bypass_php.php
+zero-width space alone saved in a Notes field: not locked (docs: a blank locks nothing),P5,page,[],"[""note""]",fail,rights_writeonce_bypass_php.php
+ideographic space alone saved in a Notes field: not locked (docs: a blank locks nothing),P5,page,[],"[""note""]",fail,rights_writeonce_bypass_php.php
+form feed alone saved in a Notes field: not locked (docs: a blank locks nothing),P5,page,[],"[""note""]",fail,rights_writeonce_bypass_php.php
+byte-order mark alone saved in a Notes field: not locked (docs: a blank locks nothing),P5,page,[],"[""note""]",fail,rights_writeonce_bypass_php.php
+"ASCII blank "" "" saved: not locked",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+"ASCII blank ""\t"" saved: not locked",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+"ASCII blank ""\r\n"" saved: not locked",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+"ASCII blank ""  "" saved: not locked",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+the value 0 locks,P5,page,"[""arm"",""note""]","[""arm"",""note""]",pass,rights_writeonce_bypass_php.php
+a missing data code locks nothing,P5,page,[],[],pass,rights_writeonce_bypass_php.php
+the role is renamed on the User Rights page: the field stays locked,P5,page,"[""arm"",""consent"",""note""]","[""consent"",""note""]",fail,rights_writeonce_bypass_php.php
+... an error says why,P5,page,true,true,pass,"@UVWRITEONCE on ""arm"": ""Data manager"" is not a role of this project — use the role name the User Rights page shows, or its unique role name."
+... also on the survey,P16,survey,"[""arm"",""consent"",""note""]","[""consent"",""note""]",fail,rights_writeonce_bypass_php.php
+... a change made then is a finding,P5,audit,"{""arm"":""changed""}",[],fail,rights_writeonce_bypass_php.php
+... the person who saved is told,P5,save,told,not told,fail,rights_writeonce_bypass_php.php
+... the scan shows it,P17,scan,"[""1/arm/1=changed""]",[],fail,rights_writeonce_bypass_php.php
+... once the name is right again the scan shows the change made meanwhile,P17,scan,"[""1/arm/1=changed""]","[""1/arm/1=changed""]",pass,rights_writeonce_bypass_php.php
+... and so does the next save of the form,P5,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_bypass_php.php
+one of two named roles is deleted: the field stays locked for people with neither,P5,page,"[""consent"",""site""]","[""consent""]",fail,rights_writeonce_bypass_php.php
+... and open for the role that is left,P7,page,"[""consent""]","[""consent""]",pass,rights_writeonce_bypass_php.php
+two roles with the same name: a member of either is let in (the name cannot tell them apart),P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,docs: use the unique role name
+"a second role named ""data manager"" counts as ""Data manager"" (documented: case and spaces do not matter)",P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+"a second role named "" Data  Manager "" counts as ""Data manager"" (documented: case and spaces do not matter)",P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+"a second role named ""Data manager"" counts as ""Data manager"" (documented: case and spaces do not matter)",P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+"a second role named ""Data manager​"" counts as ""Data manager"" (documented: case and spaces do not matter)",P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+"a second role named ""DATA MANAGER"" counts as ""Data manager"" (documented: case and spaces do not matter)",P7,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+"named by its unique name, a renamed role still opens the field",P7,page,[],[],pass,rights_writeonce_bypass_php.php
+a role named like another role's unique name does not open the field,P7,page,"[""site""]",[],fail,rights_writeonce_bypass_php.php
+record deleted and made again under the same name: a new history,P14,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+... whose first value locks,P14,audit,"{""consent"":""changed""}","{""consent"":""changed""}",pass,rights_writeonce_bypass_php.php
+"record renamed, its log rows moved with it: a change after it is a finding",P14,audit,"[{""consent"":""changed""},[]]","[{""consent"":""changed""},[]]",pass,rights_writeonce_bypass_php.php
+"record renamed, its log rows left under the old name: a rule problem, documented",P14,audit,true,true,pass,rights_writeonce_bypass_php.php
+form data deleted: the page opens the fields again,P14,page,[],[],pass,rights_writeonce_bypass_php.php
+... the scan says cleared,P14,scan,"[""1/arm/1=cleared"",""1/consent/1=cleared"",""1/note/1=cleared""]",[],fail,rights_writeonce_bypass_php.php
+"... a new value saved then is ""changed"" against the old lock",P14,audit,"{""arm"":""changed"",""consent"":""changed"",""note"":""changed""}","{""arm"":""changed"",""consent"":""changed"",""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+the role clears the value: open for everyone,P5,page,"[""consent"",""note""]","[""consent"",""note""]",pass,rights_writeonce_bypass_php.php
+... a nurse sets it again: no finding,P5,audit,[],[],pass,rights_writeonce_bypass_php.php
+... and the new value is the locked one,P7,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_bypass_php.php
+repeating form: instance 1 locked,P5,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_bypass_php.php
+"repeating form: instance 2, not saved yet, open",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+repeating form: the first save of instance 2 is no finding,P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"repeating form: the second of instance 2 is one, of instance 2",P5,audit,2,2,pass,rights_writeonce_bypass_php.php
+repeating form: instance 1 is untouched by it,P5,audit,[],[],pass,rights_writeonce_bypass_php.php
+repeating event: instance 1 locked,P5,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_bypass_php.php
+"repeating event: instance 2, not saved yet, open",P5,page,[],[],pass,rights_writeonce_bypass_php.php
+repeating event: the first save of instance 2 is no finding,P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"repeating event: the second of instance 2 is one, of instance 2",P5,audit,2,2,pass,rights_writeonce_bypass_php.php
+repeating event: instance 1 is untouched by it,P5,audit,[],[],pass,rights_writeonce_bypass_php.php
+"value ""It's"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""It's"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""a \""quote\"""" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""a \""quote\"""" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""back\\slash"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""back\\slash"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""two\r\nlines"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""two\r\nlines"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""two\nlines"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""two\nlines"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""<b>bold<\/b>"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""<b>bold<\/b>"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""<script>alert(1)<\/script>"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""<script>alert(1)<\/script>"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""é"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""é"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""é"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""é"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""‮abc"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""‮abc"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""😀"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""😀"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""１２"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""１２"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""12,5"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""12,5"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""12.50"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""12.50"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value "" lead"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value "" lead"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""trail "" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""trail "" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value 60000 characters kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+value 60000 characters changed: a finding,P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""x', y = 'z"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""x', y = 'z"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""a = 'b'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""a = 'b'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""[instance = 2]"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""[instance = 2]"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""__GROUPID__ = '5'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""__GROUPID__ = '5'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""''"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""''"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""\\'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""\\'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""0.0"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""0.0"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""UNKNOWN"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""UNKNOWN"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""line'\nnext"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""line'\nnext"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""ends with quote'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""ends with quote'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""record_id = '1'"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""record_id = '1'"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""\\\\"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""\\\\"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""NULL"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""NULL"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""%_"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""%_"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"value ""tab\there"" kept: no finding, no rule problem",P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+"value ""tab\there"" changed: a finding",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"""abc"" to ""ABC"" is a change",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"""José"" to ""Jose"" is a change",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"""a b"" to ""a  b"" is a change",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"""12.5"" to ""12.50"" is a change",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+"""é"" to ""é"" is a change",P5,audit,"{""note"":""changed""}","{""note"":""changed""}",pass,rights_writeonce_bypass_php.php
+the locked value put back by a person without a role: the finding is settled,P5,audit,"[[],[]]","[[],[]]",pass,rights_writeonce_bypass_php.php
+changed and put back by import before anybody looked: nothing is reported (the audit judges the current value only),P17,scan,[],[],pass,rights_writeonce_bypass_php.php
+"record ""O'Neil 1"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""a \""b\"""": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""É-1"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""rrrrrrrrrrrr"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""007"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""a b"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""<b>1<\/b>"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""1%"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""_"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"record ""149"": locked, found, named escaped in the notice",P5,audit,"[3,{""consent"":""changed""},[],true]","[3,{""consent"":""changed""},[],true]",pass,rights_writeonce_bypass_php.php
+"log raw: changed, put back by the role, changed to the same wrong value by another person: a second entry that names them",P5,audit,"[1,true]","[1,true]",pass,rights_writeonce_bypass_php.php
+log raw: three later saves by others write no further entry,P5,audit,0,0,pass,rights_writeonce_bypass_php.php
+"log hashed: changed, put back by the role, changed to the same wrong value by another person: a second entry that names them",P5,audit,"[1,true]","[1,true]",pass,rights_writeonce_bypass_php.php
+log hashed: three later saves by others write no further entry,P5,audit,0,0,pass,rights_writeonce_bypass_php.php
+"log none: changed, put back by the role, changed to the same wrong value by another person: a second entry that names them",P5,audit,"[1,true]","[1,true]",pass,rights_writeonce_bypass_php.php
+log none: three later saves by others write no further entry,P5,audit,0,0,pass,rights_writeonce_bypass_php.php
+allocation logged as a data save: the page locks it,P5,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_bypass_php.php
+allocation logged as a data save: a change over it is a finding,P5,audit,"{""arm"":""changed""}","{""arm"":""changed""}",pass,rights_writeonce_bypass_php.php
+"allocation logged as a ""Randomize record"" row only: the page locks it",P5,page,"[""arm"",""consent""]","[""arm"",""consent""]",pass,rights_writeonce_bypass_php.php
+"allocation logged as a ""Randomize record"" row only: a change over it is at least a rule problem",P5,audit,true,false,fail,the docs say a randomised field is not a tested use: the change is read as the first save
+"setting @UVWRITEONCE={""roles"":null}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":1}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":true}",P3,page,"message with ""roles""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":""Data manager""}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[]}",P3,page,"message with ""at least one role""","@UVWRITEONCE on ""x"": ""roles"" must name at least one role — leave it out to lock the field for everyone.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""""]}",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""   ""]}",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[null]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[1]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[[""Data manager""]]}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":{""a"":""Data manager""}}",P3,page,"message with ""list of role names""","@UVWRITEONCE on ""x"": ""roles"" must be a list of role names, e.g. [""Data manager""].",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr...",P3,page,"message with ""1 to 150""","@UVWRITEONCE on ""x"": ""roles"" must hold role names of 1 to 150 characters — got ""rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""​""]}",P3,page,"message with ""role""","@UVWRITEONCE on ""x"": ""​"" is not a role of this project — use the role name the User Rights page shows, or its unique role name.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Nobody""]}",P3,page,"message with ""is not a role of this project""","@UVWRITEONCE on ""x"": ""Nobody"" is not a role of this project — use the role name the User Rights page shows, or its unique role name.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":null}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got """".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":20261101}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-1""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2026-11-1"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-01 10:00""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2026-11-01 10:00"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2027-02-29""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""2027-02-29"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""today""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""today"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":[""2026-11-01""]}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""２０２６-11-01""}",P3,page,"message with """"since"" must be a date""","@UVWRITEONCE on ""x"": ""since"" must be a date written YYYY-MM-DD, e.g. ""2026-11-01"" — got ""２０２６-11-01"".",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":null}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":5}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":[]}",P3,page,"message with """"message""""","@UVWRITEONCE on ""x"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":{""en"":5}}",P3,page,"message with ""message""","@UVWRITEONCE on ""x"": ""message"" text for ""en"" must be a non-empty string.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""message"":{}}",P3,page,"message with ""message""","@UVWRITEONCE on ""x"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""role"":[""Data manager""]}",P3,page,"message with ""unknown @UVWRITEONCE option(s): role""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): role — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""Roles"":[""Data manager""]}",P3,page,"message with ""unknown @UVWRITEONCE option(s): Roles""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): Roles — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""when"":""[free]=1""}",P3,page,"message with ""when""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): when — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""blockSave"":""hard""}",P3,page,"message with ""blockSave""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): blockSave — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""caseSensitive"":true}",P3,page,"message with ""caseSensitive""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): caseSensitive — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""references"":{}}",P3,page,"message with ""references""","@UVWRITEONCE on ""x"": unknown @UVWRITEONCE option(s): references — valid: roles, since, message.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Data manager""],""roles"":[""Monitor""]}",P3,page,"message with ""twice""","@UVWRITEONCE on ""x"": @UVWRITEONCE names ""roles"" twice. Only the last one would be read, so keep one.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""roles"":[""Data manager"",]}",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE={'roles':['Data manager']},P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE={roles},P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE={""since"":""2026-11-01""",P3,page,"message with ""JSON""","@UVWRITEONCE on ""x"": @UVWRITEONCE JSON does not parse (Syntax error) — use double quotes around keys and string values.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE=,P3,page,locks or a message,"no message; locked [""x""]",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE=yes,P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=""yes""",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE=[""Data manager""]",P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE=true,P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE=[],P3,page,"message with ""takes no value""","@UVWRITEONCE on ""x"": @UVWRITEONCE takes no value, or its settings as JSON, e.g. @UVWRITEONCE={""roles"":[""Data manager""]}.",pass,rights_writeonce_config_php.php
+setting @UVWRITEONCE @UVWRITEONCE,P3,page,"message with ""twice|2 times|once""","field ""x"" is given @UVWRITEONCE 2 times — this tag takes no ""when"" condition, so keep one.",pass,rights_writeonce_config_php.php
+"setting @UVWRITEONCE @UVWRITEONCE={""roles"":[""Data manager""]}",P3,page,"message with ""twice|2 times|once|more than""","field ""x"" is given @UVWRITEONCE 2 times — this tag takes no ""when"" condition, so keep one.",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@uvwriteonce"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\n  \""roles\"": [\n    \""Data manager\""\n  ]\n}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""roles\"":[\""  data   MANAGER \""]}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""message\"":\""mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@HIDDEN-PDF @UVWRITEONCE @PLACEHOLDER=\""x\"""" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"setting ""@UVWRITEONCE={\""since\"":\""2024-02-29\""}"" accepted",P3,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type text: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type notes: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type dropdown: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type radio: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type yesno: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type truefalse: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type slider: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type sql: locked,P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+field type calc: refused with a reason,P3,page,"does not support ""calc"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""calc"" fields — REDCap works a calc's value out again whenever the fields it reads change.",pass,rights_writeonce_config_php.php
+field type checkbox: refused with a reason,P3,page,"does not support ""checkbox"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""checkbox"" fields — it locks one value, and a checkbox field holds one answer per option.",pass,rights_writeonce_config_php.php
+field type file: refused with a reason,P3,page,"does not support ""file"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""file"" fields — it locks one saved value: a Text or Notes field, a dropdown, radio, yes/no, true/false, slider or SQL field.",pass,rights_writeonce_config_php.php
+field type descriptive: refused with a reason,P3,page,"does not support ""descriptive"" fields","@UVWRITEONCE on ""x"": @UVWRITEONCE does not support ""descriptive"" fields — it locks one saved value: a Text or Notes field, a dropdown, radio, yes/no, true/false, slider or SQL field.",pass,rights_writeonce_config_php.php
+"validation date_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation date_mdy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation date_dmy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_dmy: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation datetime_seconds_ymd: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation time: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation time_hh_mm_ss: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation email: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation integer: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation number: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation number_1dp_comma_decimal: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation phone: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"validation zipcode: locked, kept without a finding, changed with one",P5,page,"[[""x""],[],{""x"":""changed""}]","[[""x""],[],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+on the record id field: refused or harmless,P3,page,"a message, or locked","[""record_id""]",pass,rights_writeonce_config_php.php
+next to @UVALIDATE: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVASSERT: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVREQUIRED: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVUNIQUE: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVEXISTS: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVCHOICES: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVWINDOW: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+next to @UVRANGE: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVRANGE on ""x"": unknown @UVRANGE option(s): max — valid: soft, hard, softBlock, hardBlock, unit, when, message, caseSensitive, reference, sex, male, female, age, by, measured, plausible, measureScale, return, returnLimits, decimals, percentileDecimals, show."
+next to @UVDELTA: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVDELTA on ""x"": ""vs"": ""previous-instance"" reads another event or instance, which needs event and instance references — enable them in project settings first."
+next to @UVJUSTIFY: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,"@UVRANGE on ""x"": unknown @UVRANGE option(s): max — valid: soft, hard, softBlock, hardBlock, unit, when, message, caseSensitive, reference, sex, male, female, age, by, measured, plausible, measureScale, return, returnLimits, decimals, percentileDecimals, show."
+next to @UVCOUNTER: still locked and audited,P5,page,"[[""x""],{""x"":""changed""}]","[[""x""],{""x"":""changed""}]",pass,rights_writeonce_config_php.php
+"next to @UVCONFIRM: refused, with a message",P5,page,message,message,pass,"@UVCONFIRM on ""x"": this field carries @UVWRITEONCE — it is locked after its first save, so a slip in either entry could not be put right."
+a rule on another form returns a value into the locked field: refused,P3,page,returns a value to it,"@UVEXISTS on ""look"": ""return"" ""free"" field ""x"" is on the form ""enrol"", not on ""visit"" with this field — a value is written into the page being edited, so the field must be on that form.",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Africa/Douala, saved at 2026-10-31 22:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Africa/Douala, saved at 2026-10-31 23:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone America/New_York, saved at 2026-11-01 03:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone America/New_York, saved at 2026-11-01 04:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone the server's, saved at 2026-10-31 23:59:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone the server's, saved at 2026-11-01 00:00:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Asia/Kathmandu, saved at 2026-10-31 18:14:59 UTC",P5,audit,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, project zone Asia/Kathmandu, saved at 2026-10-31 18:15:00 UTC",P5,audit,"[""1/x/1=changed""]","[""1/x/1=changed""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2026-10-31 22:59:00 UTC (2026-10-31 23:59:00 in the project)",P5,page,[],[],pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2026-10-31 23:30:00 UTC (2026-11-01 00:30:00 in the project)",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+"""since"" 2026-11-01, page opened at 2099-01-01 00:00:00 UTC (2099-01-01 01:00:00 in the project)",P5,page,"[""x""]","[""x""]",pass,rights_writeonce_config_php.php
+a form whose data was deleted holds a locked value: the scan finds it,P14,scan,"[""1/x/1=cleared""]",[],fail,"docs: ""Each is found afterwards ... by the Validation scan""; scan status complete, problems 0"
+a repeating instance with a locked value was deleted: the scan finds it,P14,scan,"[""1/x/2=cleared""]",[],fail,"docs: ""the deletion ... of a repeating instance. Each is found afterwards""; scan status complete"
+... the audit of the next save of another instance finds it,P14,audit,"{""x"":""cleared""}",[],fail,"docs: ""by the audit of the next save of the form that holds the field"""
+cleared by an import: the scan finds it,P17,scan,"[""1/x/1=cleared""]","[""1/x/1=cleared""]",pass,rights_writeonce_config_php.php
+3 of 50 records have a save the log does not spell out: the scan says which records it could not check,P17,scan,records named,no record named,fail,"[""x: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+message in two languages reaches the page,P5,page,"[true,true]","[true,true]",pass,rights_writeonce_config_php.php
+... script in it does not close the config element,P5,page,0,0,pass,rights_writeonce_config_php.php
+a saved dropdown code that is not valid UTF-8: the other locked fields of the form stay locked,P5,page,true,true,pass,"[[[""x"",""y""],true]]"
+"no roles, page: 200 fields ask the database no more often than 1 field",P5,page,"[1,1]","[1,1]",pass,rights_writeonce_cost_php.php
+"no roles, save: 200 fields ask the database no more often than 1 field",P5,save,"[4,1]","[4,1]",pass,rights_writeonce_cost_php.php
+"no roles, save all: 200 fields ask the database no more often than 1 field",P5,save,"[5,1]","[5,1]",pass,rights_writeonce_cost_php.php
+"roles, page: 200 fields ask the database no more often than 1 field",P5,page,"[3,1]","[3,1]",pass,rights_writeonce_cost_php.php
+"roles, save: 200 fields ask the database no more often than 1 field",P5,save,"[6,1]","[6,1]",pass,rights_writeonce_cost_php.php
+"roles, save all: 200 fields ask the database no more often than 1 field",P5,save,"[7,1]","[7,1]",pass,rights_writeonce_cost_php.php
+BR-1,P1,page,w_text: the lock note shows,w_text: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_notes: the lock note shows,w_notes: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_dd: the lock note shows,w_dd: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_ac: the lock note shows,w_ac: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-1,P1,page,w_radio: the lock note shows,w_radio: the lock note shows,pass,tests/rights_writeonce_browser.py
+BR-2,P1,page,text: typing changes nothing,text: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-2,P1,page,text: select all and Delete changes nothing,text: select all and Delete changes nothing,pass,tests/rights_writeonce_browser.py
+BR-3,P1,page,notes: typing changes nothing,notes: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key ArrowDown: the saved choice stays","dropdown, key ArrowDown: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key ArrowUp: the saved choice stays","dropdown, key ArrowUp: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key End: the saved choice stays","dropdown, key End: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key Home: the saved choice stays","dropdown, key Home: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown, key 3: the saved choice stays","dropdown, key 3: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,dropdown: the note says a change was undone,dropdown: the note says a change was undone,pass,tests/rights_writeonce_browser.py
+BR-4,P1,page,"dropdown opened from the keyboard, another choice taken: the saved choice stays","dropdown opened from the keyboard, another choice taken: the saved choice stays",pass,tests/rights_writeonce_browser.py
+BR-5,P1,page,autocomplete box: typing changes nothing,autocomplete box: typing changes nothing,pass,tests/rights_writeonce_browser.py
+BR-6,P1,page,autocomplete: nothing sits between the select and its companion box,|uvalidate-msg-w_ac-o,fail,tests/rights_writeonce_browser.py
+BR-7,P1,page,radio: another button takes no click,radio: another button takes no click,pass,tests/rights_writeonce_browser.py
+BR-7,P1,page,radio: the reset link is hidden,radio: the reset link is hidden,pass,tests/rights_writeonce_browser.py
+BR-8,P1,save,the save posts every locked field with its saved value,the save posts every locked field with its saved value,pass,tests/rights_writeonce_browser.py
+BR-8,P1,page,no script error on the page,no script error on the page,pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"readOnly off, value typed: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"value set with no event: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"box replaced by a new one: undone before the save, or caught by the audit after it",the form posts 'EVIL',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"second box of the same name added: undone before the save, or caught by the audit after it",the form posts 'EVIL',pass,tests/rights_writeonce_browser.py
+BR-9,P1,save,"form posted by script: undone before the save, or caught by the audit after it",the form posts 'A-1',pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (event): undone","dropdown, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (event): the choice rule holds the save, as the docs say","dropdown (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (event): the other field put back, the save goes through with the locked value","dropdown (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (no event): undone","dropdown, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (no event): the choice rule holds the save, as the docs say","dropdown (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (no event): the other field put back, the save goes through with the locked value","dropdown (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: @UVCHOICES hides the saved code, the value stays","dropdown: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown, then changed (emptied): undone","dropdown, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (emptied): the choice rule holds the save, as the docs say","dropdown (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown (emptied): the other field put back, the save goes through with the locked value","dropdown (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"dropdown: hidden already when the form opens, the value stays","dropdown: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"dropdown: ... after a change that was undone, another field can still be saved","dropdown: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (event): undone","radio, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (event): the choice rule holds the save, as the docs say","radio (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (event): the other field put back, the save goes through with the locked value","radio (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (no event): undone","radio, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (no event): the choice rule holds the save, as the docs say","radio (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (no event): the other field put back, the save goes through with the locked value","radio (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: @UVCHOICES hides the saved code, the value stays","radio: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio, then changed (emptied): undone","radio, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (emptied): the choice rule holds the save, as the docs say","radio (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio (emptied): the other field put back, the save goes through with the locked value","radio (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"radio: hidden already when the form opens, the value stays","radio: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"radio: ... after a change that was undone, another field can still be saved","radio: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (event): undone","autocomplete, then changed (event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (event): the choice rule holds the save, as the docs say","autocomplete (event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (event): the other field put back, the save goes through with the locked value","autocomplete (event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (no event): undone","autocomplete, then changed (no event): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (no event): the choice rule holds the save, as the docs say","autocomplete (no event): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (no event): the other field put back, the save goes through with the locked value","autocomplete (no event): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: @UVCHOICES hides the saved code, the value stays","autocomplete: @UVCHOICES hides the saved code, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete, then changed (emptied): undone","autocomplete, then changed (emptied): undone",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (emptied): the choice rule holds the save, as the docs say","autocomplete (emptied): the choice rule holds the save, as the docs say",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete (emptied): the other field put back, the save goes through with the locked value","autocomplete (emptied): the other field put back, the save goes through with the locked value",pass,tests/rights_writeonce_browser.py
+BR-10,P1,page,"autocomplete: hidden already when the form opens, the value stays","autocomplete: hidden already when the form opens, the value stays",pass,tests/rights_writeonce_browser.py
+BR-10,P1,save,"autocomplete: ... after a change that was undone, another field can still be saved","autocomplete: ... after a change that was undone, another field can still be saved",pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_text: a screen reader hears the lock note with the box,w_text: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_text: the box says it is read-only,w_text: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_notes: a screen reader hears the lock note with the box,w_notes: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_notes: the box says it is read-only,w_notes: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_dd: a screen reader hears the lock note with the box,w_dd: a screen reader hears the lock note with the box,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,w_dd: the box says it is read-only,w_dd: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,rc-ac-input_w_ac: a screen reader hears the lock note with the box,"{'ro': True, 'dis': False, 'desc': '', 'tab': 0, 'pe': 'auto', 'bg': 'rgb(255, 255, 255)'}",fail,tests/rights_writeonce_browser.py
+BR-11,P1,page,rc-ac-input_w_ac: the box says it is read-only,rc-ac-input_w_ac: the box says it is read-only,pass,tests/rights_writeonce_browser.py
+BR-11,P1,page,radio: the lock note is tied to the buttons or their group,radio: the lock note is tied to the buttons or their group,pass,tests/rights_writeonce_browser.py
+BR-12,P1,page,a locked box looks different from an open one (text box),"['rgb(255, 255, 255)/rgb(0, 0, 0)', 'rgb(255, 255, 255)/rgb(0, 0, 0)', 'rgb(255, 255, 255)/rgb(0, 0, 0)']",fail,tests/rights_writeonce_browser.py
+BR-13,P1,page,"phone_375: the note fits the page, no sideways scroll","phone_375: the note fits the page, no sideways scroll",pass,tests/rights_writeonce_browser.py
+BR-13,P1,page,"zoom_200: the note fits the page, no sideways scroll","zoom_200: the note fits the page, no sideways scroll",pass,tests/rights_writeonce_browser.py
+BR-14,P1,page,printing: the note is on the printed page too,printing: the note is on the printed page too,pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with CR LF: the save goes through, no ""undone"" note","notes value with CR LF: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with blanks around: the save goes through, no ""undone"" note","notes value with blanks around: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py
+BR-15,P1,save,"notes value with tab: the save goes through, no ""undone"" note","notes value with tab: the save goes through, no ""undone"" note",pass,tests/rights_writeonce_browser.py
+live: locked look of 10 field types on REDCap 17.0.6,P1,page,"read-only, note under the field",,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+"live: date picker, slider, enhanced radio, search dropdown by keyboard",P1,page,"no change, or undone",,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: record XE-3 opened as id=xe-3,P1,page,locked,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: locked field named in the address (&w_text=NEW),P1,page,the saved value stays,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+"live: two tabs, second save over the first",P1,save,"finding changed, notice on the next page",,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: save sent by hand,P1,save,finding changed,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: order and wording of REDCap log rows,P1,audit,read as the simulation assumes,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+"live: form data deleted, then scan",P1,scan,finding cleared,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: save time of record 1 against a record name of its own,P1,save,no difference a person notices,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+"live: public survey link, Next, Back, save and return, Start Over",P16,survey,locked after the first save of a page,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: survey opened where an administrator is signed in,P16,survey,locked,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+"live: Data Import Tool over a locked value, then scan",P17,import,finding changed in the scan,,not-run,not run live: Chrome hung from 21:50 on 2026-12-12 and its Claude extension was not connected after the restart
+live: API import over a locked value,P17,import,finding changed in the scan,,not-run,not run: needs an API token; making one is for the user
+mobile app sync over a locked value,P17,import,finding changed in the scan,,not-run,not run: no device with the REDCap Mobile App
+module cron job,P17,scan,the tag has no cron work of its own,,not-run,not applicable: the cron never reads a write-once rule outside a scan
+randomisation fills a locked field,P4,audit,rule problem or finding,,not-run,not run live: randomisation not set up on project 177; simulated in rights_writeonce_bypass_php.php section 14
+"double data entry, merge on the server",P18,audit,both copies and the merged record locked apart,,not-run,not run live: needs two real accounts; simulated
+live: the lock and the role access for this person,P2,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P3,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P4,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P5,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P6,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P7,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P8,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P9,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P10,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P11,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P12,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P13,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P14,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P15,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P19,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+live: the lock and the role access for this person,P20,page,as in the simulation,,not-run,not run live: no approved account that is not an administrator (test_account is empty)
+answers of the module endpoint called by hand,P5,ajax,nothing to ask: the tag has no request of its own,,not-run,not applicable: php/modes.json gives the tag no request
+"times with the bench slot: database, browser, page view",P1,save,a few milliseconds,,not-run,not run: the bench slot is closed until the coordinating session opens it again after the restart

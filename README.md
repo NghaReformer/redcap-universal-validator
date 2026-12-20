@@ -1971,7 +1971,10 @@ first save of a value and locks it from then on:
   included. A Notes value of several lines is one value, whatever line breaks
   the browser sent. A field the randomisation module fills is not a tested
   use: if REDCap logs the allocation in a row of its own that is not a data
-  save, the check finds no first save and reports a rule problem.
+  save, the audit and the scan do not see the allocation, and a later change
+  of the arm is read as its first save, with no finding and no rule problem.
+  Do not rely on the audit for a randomised field until it has been tried on
+  your server.
 - **Roles.** `roles` names the user roles whose members may still change or
   clear the value, by the name the User Rights page shows or by the unique
   role name, up to 20. Letter case does not matter ("STRASSE" matches
@@ -1980,13 +1983,21 @@ first save of a value and locks it from then on:
   Invisible format characters such as a zero-width space
   are ignored, and a run of spaces counts as one. With PHP's intl extension a
   name typed with combining accents also matches one typed with composed
-  letters; without intl the two spellings differ. Each must be a role of the
-  project, named in 1 to 150 characters with no control characters; two
-  spellings of one role count once.
+  letters; without intl the two spellings differ. Each is named in 1 to 150
+  characters with no control characters, and not only of spaces no one can
+  see; two spellings of one role count once. A name that is not a role of
+  the project (misspelt, or the role was renamed or deleted on the User
+  Rights page) opens the field for nobody: the field stays locked for
+  everyone who holds none of the other roles, staff see a note that a role
+  of the lock is gone, and the audit and the scan report it as a rule
+  problem that names the role.
   A member's change moves the lock to the new value, and clearing it releases
   the lock. A user whose rights in the project have expired, or whose account
   is suspended, holds no role. An administrator who is not a user of the
   project holds none either, so the lock stops them as it stops everyone else.
+  An administrator who views the project as another user ("View project as
+  user") sees the page that user sees, and the audit judges that save by
+  the user's roles, though REDCap's log names the administrator.
   REDCap's log names who saved but not the role they held. So the audit of a
   save writes down, for each save of a locked field it judges, whether its
   maker held one of the roles then, and every later audit and scan reads that
@@ -2068,8 +2079,9 @@ first save of a value and locks it from then on:
   day and saved on it; a browser that did not run the module's script; a
   survey's Start Over; and the deletion of a form's data, of an event or of a
   repeating instance. Each is found afterwards from REDCap's log, by the
-  audit of the next save of the form that holds the field and by the
-  Validation scan. The module does not write the locked value back: the lock
+  audit of the next save of the form (or instance) that holds the field and
+  by the Validation scan; a deleted repeating instance is found by the scan
+  only, since no later save is of that instance. The module does not write the locked value back: the lock
   is worked out from the log, and a value put back on a wrong reading of it
   would replace real data. The person whose save went over a locked value
   is told on the next page REDCap shows them.

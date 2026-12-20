@@ -45,7 +45,7 @@ final class RoleBook
                 foreach ([0, 1] as $c) if (isset($row[$c]) && trim((string) $row[$c]) !== '') $book['roles'][Logic::roleKey($row[$c])] = true;
             }
             foreach ($userRows as $row) {
-                $u = isset($row[0]) ? strtolower(trim((string) $row[0])) : '';
+                $u = isset($row[0]) ? Logic::userKey($row[0]) : '';
                 if ($u === '') continue;
                 foreach ([1, 2] as $c) if (isset($row[$c]) && trim((string) $row[$c]) !== '') $book['users'][$u][] = Logic::roleKey($row[$c]);
             }

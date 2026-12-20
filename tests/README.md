@@ -69,6 +69,12 @@ node tests/writeonce_dom_js.cjs   # @UVWRITEONCE page lock (read-only, nothing p
 php  tests/writeonce_module_php.php # @UVWRITEONCE hooks, roles, grammar, page, audit, scan
 php  tests/writeonce_live_twin_php.php # @UVWRITEONCE live run sheet: every answer but I4, from the module
 node tests/writeonce_live_twin_js.cjs  # @UVWRITEONCE live run sheet: every lock and note, from the engine
+php  tests/rights_writeonce_php.php        # @UVWRITEONCE for 20 kinds of person on a simulated REDCap (rights_writeonce_sim.php): page, save, audit, scan
+php  tests/rights_writeonce_bypass_php.php # @UVWRITEONCE ways around the lock: typed "'," in Notes, roles renamed, surveys, imports, deletions, two tabs
+php  tests/rights_writeonce_config_php.php # @UVWRITEONCE settings, field types, the scan and deletions, time zones, P3 to P17
+php  tests/rights_writeonce_cost_php.php   # @UVWRITEONCE log rows read per save and per scan, counted
+php  tests/rights_writeonce_db_php.php     # @UVWRITEONCE rows the log query reads on MySQL 5.7/8.0 and MariaDB (needs the uvtag databases; "quick" for one size)
+python tests/rights_writeonce_browser.py   # @UVWRITEONCE in headless Chromium (Playwright, by hand): keyboard, screen reader tree, zoom, phone width
 php  tests/justify_php.php        # @UVJUSTIFY reason given vs justify_fixture.json, grammar, registry flags
 node tests/justify_js.cjs         # @UVJUSTIFY reason given, browser twin, same fixture
 node tests/justify_dom_js.cjs     # @UVJUSTIFY page (a reason releases the modes it stands for, the alert names the reason field, the note)
@@ -1026,7 +1032,8 @@ inner spaces.
   and `@CALCTEXT`, `@CALCDATE`, `@SETVALUE`, `@PREFILL` (in any letter case),
   `@DOWNLOAD-COUNT`, `@RICHTEXT` and ontology fields of any service refused; a field given the
   tag twice refused; each role checked against the project, by name or unique
-  role name, in any letter case, and refused once by name; a lock on a field another rule
+  role name, in any letter case, and a missing one kept as a rule problem
+  that leaves the field locked and tells staff (WRITEONCE-2); a lock on a field another rule
   returns to refused, split off its group with each refusal in field order,
   while a returning rule refused for another reason leaves the lock alone; the
   grammar; the page (only fields holding a value, never for a member of a
@@ -1089,6 +1096,22 @@ inner spaces.
   that need the composed form of role names run only where PHP loads the
   intl extension (the script passes `-d extension=intl` when PHP has it but
   has not loaded it; CI loads it), and are reported as skipped otherwise.
+
+- The `rights_writeonce_*` suites, from the tag test of 2026-12-12, run the
+  module against a simulated REDCap (`rights_writeonce_sim.php`) that writes
+  the project log as REDCap 17.0.6 writes it, a public survey's first row
+  included, and gives rights as the framework's raw text
+  (`support/raw_rights.php`). `rights_writeonce_php.php` asks what each of 20
+  kinds of person gets on the page, after a save, in the audit and in the
+  scan. `rights_writeonce_bypass_php.php` tries the ways around the lock,
+  each finding of the test with the check that failed before its fix:
+  typed "'," at the end of a Notes line, a renamed or deleted role, a
+  record made by a public survey, the notice after a save, values no one can
+  see, imports, deletions and two tabs. `rights_writeonce_config_php.php`
+  covers every setting, the field types, the scan of deleted forms and
+  instances and the time zones. `rights_writeonce_cost_php.php` counts the
+  log rows a save and a scan read. With `UV_REPORT=<folder>` each writes its
+  rows to `matrix_<suite>.csv` there.
 
 ## `justify_*` — values saved with a reason
 

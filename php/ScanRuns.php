@@ -1588,6 +1588,9 @@ trait ScanRuns
                 foreach ($forms as $form => $_) $statusFields[(string) $form] = $form . '_complete';
             }
             if (TemporalRules::extended($live[$i])) continue;
+            // A write-once value in a form whose data was deleted is a change
+            // (WRITEONCE-3): the form need not be started to be judged.
+            if (ModeRegistry::modeOfType(isset($live[$i]['type']) ? $live[$i]['type'] : '') === 'writeonce') continue;
             // The forms owning what the rule's configuration reads. A @UVEXISTS
             // "in" field is read in OTHER records ('lookup'), so it says nothing
             // about this record's other forms - the save audit skips it too.
@@ -1940,7 +1943,15 @@ trait ScanRuns
                 if (!isset($hostCache[$hk])) {
                     $hostCache[$hk] = $this->hostContextsFor($ctxAll, $hostForm, $pid, $gate);
                 }
-                foreach ($hostCache[$hk] as $ck => $ctx) {
+                $hosted = $hostCache[$hk];
+                if ($mode === 'writeonce') {
+                    // the instances of a repeating form the log knows and the record no longer holds (WRITEONCE-3)
+                    foreach ($this->writeonceLostContexts($ctxAll, $hosted, $hostForm, $pid, $rec, $node, $ownFields) as $lk => $lctx) {
+                        $hosted[$lk] = $lctx;
+                        if (!isset($resCache[$lk])) $resCache[$lk] = array_fill_keys($ownFields, 'ok');
+                    }
+                }
+                foreach ($hosted as $ck => $ctx) {
                     if (!isset($resCache[$ck])) {
                         $resCache[$ck] = $this->contextResolution($ctx, array_keys($plan['readSet']), $pid);
                     }
@@ -2094,6 +2105,41 @@ trait ScanRuns
             case 'K': $n *= 1024;
         }
         return (int) $n;
+    }
+
+    /**
+     * The contexts of the deleted instances of a repeating form that still
+     * matter to a write-once rule: each instance whose log shows a save of
+     * one of $fields (ValueHistory::instancesSaved) and that the record no
+     * longer holds, as context key => context with those fields blank, so
+     * the rule judges the deletion as a clearing (WRITEONCE-3). Repeating
+     * events are left out: their instances hold every form.
+     */
+    private function writeonceLostContexts(array $ctxAll, array $hosted, $form, $pid, $rec, array $node, array $fields)
+    {
+        $out = [];
+        $events = [];
+        foreach ($ctxAll as $ctx) $events[(string) $ctx['event_id']] = true;
+        $history = null;
+        foreach (array_keys($events) as $evt) {
+            $rep = $this->repeatingFormsForEvent($pid, $evt, [$form]);
+            if (!is_array($rep) || !isset($rep[$form])) continue;
+            $have = [];
+            foreach ($hosted as $ctx) {
+                if ((string) $ctx['event_id'] === (string) $evt && (isset($ctx['repeatKey']) ? $ctx['repeatKey'] : null) === $form) $have[(int) $ctx['instance']] = true;
+            }
+            if ($history === null) $history = $this->valueHistory($pid);
+            if ($history === false) return [];
+            $base = (isset($node[$evt]) && is_array($node[$evt])) ? self::cleanRow($node[$evt]) : [];
+            foreach ($history->instancesSaved($rec, $evt, $fields) as $n) {
+                if (isset($have[$n])) continue;
+                $values = $base;
+                foreach ($fields as $f) $values[$f] = '';
+                $out['lost|' . $evt . '|' . $n] = ['event_id' => $evt, 'instance' => $n, 'instrument' => $form,
+                    'repeatKey' => $form, 'node' => $node, 'values' => $values];
+            }
+        }
+        return $out;
     }
 
     /**

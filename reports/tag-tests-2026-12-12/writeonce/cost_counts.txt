@@ -1,0 +1,48 @@
+COST,page view of a saved record,1 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 365
+COST,page view of a new record,1 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,1 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 367
+COST,save, no locked value changed,1 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,1 fields, no roles,queries 5 (log 2; roles 0),getData 1,module log entries 1,bytes 0
+COST,role member changes every locked value,1 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 1,bytes 0
+COST,the next save of that record,1 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,1 fields, no roles,queries 28 (log 22; roles 0),getData 2,module log entries 0,bytes 0
+COST,page view of a saved record,1 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 412
+COST,page view of a new record,1 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,1 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 414
+COST,save, no locked value changed,1 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,1 fields, roles,queries 7 (log 2; roles 2),getData 1,module log entries 2,bytes 0
+COST,role member changes every locked value,1 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 1,bytes 0
+COST,the next save of that record,1 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,1 fields, roles,queries 30 (log 22; roles 2),getData 2,module log entries 0,bytes 0
+COST,page view of a saved record,50 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 651
+COST,page view of a new record,50 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,50 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 653
+COST,save, no locked value changed,50 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,50 fields, no roles,queries 5 (log 2; roles 0),getData 1,module log entries 50,bytes 0
+COST,role member changes every locked value,50 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 50,bytes 0
+COST,the next save of that record,50 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,50 fields, no roles,queries 28 (log 22; roles 0),getData 2,module log entries 0,bytes 0
+COST,page view of a saved record,50 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 698
+COST,page view of a new record,50 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,50 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 700
+COST,save, no locked value changed,50 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,50 fields, roles,queries 7 (log 2; roles 2),getData 1,module log entries 100,bytes 0
+COST,role member changes every locked value,50 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 50,bytes 0
+COST,the next save of that record,50 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,50 fields, roles,queries 30 (log 22; roles 2),getData 2,module log entries 0,bytes 0
+COST,page view of a saved record,200 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 1652
+COST,page view of a new record,200 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,200 fields, no roles,queries 1 (log 0; roles 0),getData 1,module log entries 0,bytes 1654
+COST,save, no locked value changed,200 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,200 fields, no roles,queries 5 (log 2; roles 0),getData 1,module log entries 200,bytes 0
+COST,role member changes every locked value,200 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 200,bytes 0
+COST,the next save of that record,200 fields, no roles,queries 4 (log 2; roles 0),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,200 fields, no roles,queries 28 (log 22; roles 0),getData 2,module log entries 0,bytes 0
+COST,page view of a saved record,200 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 1699
+COST,page view of a new record,200 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 4
+COST,survey page of a saved record,200 fields, roles,queries 3 (log 0; roles 2),getData 1,module log entries 0,bytes 1701
+COST,save, no locked value changed,200 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,save over every locked value,200 fields, roles,queries 7 (log 2; roles 2),getData 1,module log entries 400,bytes 0
+COST,role member changes every locked value,200 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 200,bytes 0
+COST,the next save of that record,200 fields, roles,queries 6 (log 2; roles 2),getData 1,module log entries 0,bytes 0
+COST,scan of 20 records,200 fields, roles,queries 30 (log 22; roles 2),getData 2,module log entries 0,bytes 0
