@@ -3,6 +3,43 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## 2.10.0 — 2026-12-20
+
+**`@UVCONFIRM`: the findings of the 2026-12-12 test.** Nothing in the database changes and no setting is new. Two things change what people see: a form the person may only read, or a locked one, now shows both saved entries of a pair, and a dropdown choice or grey text that pipes the first entry shows dots until the two entries match. A page with a pair now reads whether the form is locked (three small queries). This is why the version is 2.10.0 and not 2.9.1.
+
+### Added
+
+- A dropdown whose choices pipe the first entry, and a field whose `@PLACEHOLDER` pipes it, show dots in place of the entry while the entry is hidden (CONFIRM-9, CONFIRM-16). CONFIRM-16 was found on the live server: such a choice showed the hidden entry.
+- Fields that REDCap works out from the second entry are hidden while a second entry typed before the first is hidden (CONFIRM-9).
+- New lines: "Copy is turned off until the two entries match." (CONFIRM-11); a sentence when two entries differ only by a character that cannot be seen, or by a letter written another way (CONFIRM-8); a note in the first entry when its paste is refused.
+
+### Fixed
+
+- The same text pasted into the second box and then into the first no longer confirms the pair. A paste into the second box still goes in while the first is blank; the first must then be typed (CONFIRM-1).
+- Text that the browser's autofill writes into a box that must be typed is taken out again while the rule refuses paste. Voice control, scripts and the camera's Scan button are not touched (CONFIRM-2). Shown on the test page; not yet in a full browser.
+- A form the person may only read, and a locked form or record, show the saved values and say only what is saved (CONFIRM-4).
+- Looking at another window while typing no longer counts as leaving the box (CONFIRM-5).
+- Respondents read the hint and the difference line without "from the source" (CONFIRM-10).
+- The line under a second entry with no first says it may be emptied; Show is at least 24 by 24 pixels; the dots follow the box when the page moves; the save alert names a field once (CONFIRM-12).
+- One search of the page serves every hidden entry, and the data dictionary is read once per project: 1,000 pairs on 2,000 fields take 0.27 s of server time, down from 1.3 s (CONFIRM-14).
+
+### Changed
+
+- A page with a `@UVCONFIRM` pair reads whether the form is locked, as pages with returned values already did.
+- README, guide, user guide and the live test sheet describe the new behaviour, and say that a screen reader can still read a hidden entry (CONFIRM-6, not fixed: it needs another kind of box).
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together: the page reads `formReadOnly`, `confirmEchoSecond` and `confirmHint` from the server.
+
+### Tests
+
+- `tests/confirm_dom_js.cjs` section 35 has one block per finding; `confirm_module_php.php`, `confirm_php.php`, `registry_php.php`, `confirm_live_twin_js.cjs` and `messages_fixture.json` cover the rest.
+- New in CI: `rights_confirm_php.php` (every kind of person who meets a pair), `rights_confirm_dom.cjs`, `rights_confirm_fuzz.cjs`, `rights_confirm_growth.cjs`.
+- `tests/confirm_mutations.py` breaks 205 parts of the code one at a time; the suites notice each one.
+- Not in CI, since they need a browser: `rights_confirm_browser.py`, `rights_confirm_autofill.py`, `rights_confirm_perf.py`.
+- The live results of the `@UVEXISTS` rights test (2026-12-20) and the database mutations of the value index on 2.9.0 (43 caught, none missed) are in `reports/tag-tests-2026-12-12/`.
+
 ## 2.9.0 — 2026-12-14
 
 **`@UVEXISTS`: the findings of the 2026-12-12 test.** Two things to know before the update. The first scan can list copied fields that are out of date; they were wrong before, and no version looked for them. A lookup with `match`, `where` or `return` on a value that more than 2,000 records hold can answer "could not check"; that never holds a save. See "Added" and "Changed". Nothing in the database changes.
