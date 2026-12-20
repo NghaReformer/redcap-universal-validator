@@ -6,31 +6,54 @@
  *   php uv_lint_dictionary.php [--arith] [--refs] [--json] dictionary.csv
  *   php uv_lint_dictionary.php ... dictionary.csv --compare original.csv [--allow-new-fields a,b]
  *
- * For each field whose Field Annotation holds a @UV tag it checks, with the
- * module's own code: the tag parses under the project's settings; the tag
- * suits the field type (and, for @UVWINDOW, @UVRANGE and @UVDELTA, the text
- * validation); every field a condition or setting names exists, is not a
- * file or descriptive field, and checkbox references carry a real code;
- * @UVCHOICES codes exist in the field's own choices.
+ * The header may use the Online Designer names ("Variable / Field Name", ...)
+ * or the API names (field_name, form_name, ...). A column REDCap's dictionary
+ * does not have (such as "project" from a multi-project export) is a warning;
+ * a field name on two rows is a problem.
+ *
+ * PROBLEMS (exit 1). For each field whose Field Annotation holds a @UV tag,
+ * with the module's own code: the tag parses under the project's settings;
+ * the tag suits the field type (and, for @UVWINDOW, @UVRANGE and @UVDELTA,
+ * the text validation); every field a condition or setting names exists, is
+ * not a file or descriptive field, and checkbox references carry a real
+ * code; @UVCHOICES codes exist in the field's own choices; and what the
+ * module refuses at save time among several tags of one kind on a field
+ * (two without a "when", two with the same "when", a second @UVWRITEONCE,
+ * @UVJUSTIFY or @UVCOUNTER).
+ *
+ * WARNINGS (never fail the run):
+ *   - two tags of one kind on a field whose "when" conditions can be true
+ *     together (the field then shows a "Validation conflict" and checks
+ *     nothing). Both conditions are evaluated with the module's Logic over
+ *     value combinations: each field takes '' and every literal it is
+ *     compared with (plus neighbours, so "> 5" and "< 10" meet), and its
+ *     choice codes; up to 4096 combinations, else "could not check";
+ *   - a "when", "assert" or "where" that compares a @CALCTEXT field with a
+ *     quoted text its expression never gives (only when every result of the
+ *     calc is a quoted text, so the list is complete).
+ *
+ * ADVISORY: every rule that reads a field on another form (by Form Name), and
+ * the fields to list in the project setting "Shared reference fields".
  *
  * --compare original.csv enforces the editing rule of the skill: the edited
  * dictionary may change only the Field Annotation column of existing fields.
  * A changed column header, a removed or reordered field, a changed cell in
  * any other column, or a new field fails, unless the new field is named in
  * --allow-new-fields (fields the person explicitly agreed to add).
- *
- * With --compare it also lists every Field Annotation it changed, before and
- * after, for the person to approve; checks that REDCap action tags already
- * in an annotation (such as @HIDDEN or @READONLY) are still there; and notes
- * each changed field whose new rule can hold a save, since records already
- * saved may break it (run the Validation scan first).
+ * It also lists every Field Annotation it changed, before and after, for the
+ * person to approve; checks that REDCap action tags already in an annotation
+ * (such as @HIDDEN or @READONLY) are still there; and names the changed
+ * fields whose new rule NOW HOLDS A SAVE (hard), NOW ASKS ON SAVE (confirm)
+ * or NOW LOCKS SAVED VALUES (@UVWRITEONCE, @UVCOUNTER), since records already
+ * saved may break them (run the Validation scan first).
  *
  * --module-version X.Y.Z (the version on the person's REDCap server) fails
  * when it is not the version this engine was built from.
  *
  * The module runs a few more checks at save time that need the live project
  * (events, roles, other projects, the scan settings); a REDCap test project
- * is still the last word. Exit: 0 clean, 1 problems, 2 usage error.
+ * is still the last word. The problem count is the last line.
+ * Exit: 0 clean, 1 problems, 2 usage error.
  */
 namespace INSPIRE\UniversalValidator;
 
@@ -46,154 +69,67 @@ foreach ($args as $i => $a) {
 list($opts, $rest) = UvSkill::flags(array_values($args));
 if (count($rest) !== 1) { fwrite(STDERR, "usage: php uv_lint_dictionary.php [--arith] [--refs] [--json] [--module-version X.Y.Z] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]\n"); exit(2); }
 
-/** Read a dictionary CSV: [header, rows (list of cell arrays), column index map]. */
-function readDictionary($path)
-{
-    $h = @fopen($path, 'r');
-    if (!$h) { fwrite(STDERR, "cannot read $path\n"); exit(2); }
-    $rows = [];
-    while (($r = fgetcsv($h, 0, ',', '"', '')) !== false) {
-        if ($r === [null]) continue;
-        $rows[] = $r;
-    }
-    fclose($h);
-    if (!$rows) { fwrite(STDERR, "$path is empty\n"); exit(2); }
-    $header = array_shift($rows);
-    if (isset($header[0])) $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
-    $want = [
-        'name' => ['variable / field name', 'field_name'],
-        'form' => ['form name', 'form_name'],
-        'type' => ['field type', 'field_type'],
-        'choices' => ['choices, calculations, or slider labels', 'select_choices_or_calculations'],
-        'validation' => ['text validation type or show slider number', 'text_validation_type_or_show_slider_number'],
-        'annotation' => ['field annotation', 'field_annotation'],
-    ];
-    $col = [];
-    foreach ($header as $i => $hname) {
-        $k = strtolower(trim($hname));
-        foreach ($want as $key => $names) if (in_array($k, $names, true)) $col[$key] = $i;
-    }
-    foreach (['name', 'type', 'annotation'] as $need) {
-        if (!isset($col[$need])) { fwrite(STDERR, "$path: no \"$need\" column; is this a REDCap data dictionary?\n"); exit(2); }
-    }
-    return [$header, $rows, $col];
-}
-
-list($header, $rows, $col) = readDictionary($rest[0]);
-$cell = function (array $r, $key) use ($col) { return isset($col[$key], $r[$col[$key]]) ? (string) $r[$col[$key]] : ''; };
-
-$types = []; $choices = []; $codesOf = []; $validation = []; $formOf = [];
-foreach ($rows as $r) {
-    $n = trim($cell($r, 'name'));
-    if ($n === '') continue;
-    $types[$n] = trim($cell($r, 'type'));
-    $validation[$n] = trim($cell($r, 'validation'));
-    $formOf[$n] = trim($cell($r, 'form'));
-    if (in_array($types[$n], ['checkbox', 'radio', 'dropdown'], true)) $codesOf[$n] = Logic::parseChoiceCodes($cell($r, 'choices'));
-    if ($types[$n] === 'yesno') $codesOf[$n] = ['0', '1'];
-    if ($types[$n] === 'truefalse') $codesOf[$n] = ['0', '1'];
-    if ($types[$n] === 'checkbox') $choices[$n] = $codesOf[$n];
-}
+$dd = UvDictionary::load($rest[0]);
+$header = $dd->header;
+$col = $dd->col;
+$rows = $dd->rows;
 
 $problems = [];   // [field, tag, message]
+$warnings = [];   // [field, tag, message]
+$advisory = [];   // field => [other field => form]
 $tagged = 0; $rulesSeen = 0;
-$add = function ($f, $tag, $msg) use (&$problems) { $problems[] = [$f, $tag, $msg]; };
-$checkCond = function ($f, $tag, $key, $expr) use ($opts, $types, $choices, $add) {
-    $p = Logic::parse($expr, ['qualified' => $opts['refs'], 'arith' => $opts['arith']]);
-    if (empty($p['ok'])) { $add($f, $tag, 'the "' . $key . '" condition: ' . ($p['error'] ?? 'does not parse')); return; }
-    foreach (Logic::checkRefs($p['ast'], $types, $choices, $key) as $e) $add($f, $tag, $e);
-};
-$checkName = function ($f, $tag, $label, $name) use ($types, $add) {
-    if (!isset($types[$name])) { $add($f, $tag, $label . ' names "' . $name . '", which is not a field in this dictionary.'); return; }
-    if ($types[$name] === 'file' || $types[$name] === 'descriptive') $add($f, $tag, $label . ' names "' . $name . '", a ' . $types[$name] . ' field, which holds no comparable value.');
-};
-$lastRef = function ($s) { return is_string($s) && preg_match('/\[([A-Za-z][A-Za-z0-9_]*)(?:\([^()]*\))?\]$/', trim($s), $m) ? $m[1] : null; };
+foreach ($dd->duplicates as $n) $problems[] = [$n, '', 'the field name is on more than one row; REDCap refuses a dictionary that repeats a field.'];
+foreach ($dd->unknownColumns as $c) $warnings[] = ['', '', 'column "' . $c . '" is not a REDCap data dictionary column (a multi-project export?). Remove it before uploading.'];
 
+$seen = [];
 foreach ($rows as $r) {
-    $f = trim($cell($r, 'name'));
-    $ann = $cell($r, 'annotation');
-    if ($f === '' || stripos($ann, '@UV') === false) continue;
+    $f = trim($dd->cell($r, 'name'));
+    $ann = $dd->cell($r, 'annotation');
+    if ($f === '' || isset($seen[$f]) || stripos($ann, '@UV') === false) continue;
+    $seen[$f] = true;
     $tagged++;
     // a tag-like word the module does not know
     if (preg_match_all('/@UV[A-Z_-]*/i', $ann, $mm)) {
         foreach (array_unique($mm[0]) as $w) if (!in_array(strtoupper($w), array_keys(ModeRegistry::tagMap()), true)) {
-            $add($f, $w, $w . ' is not a tag of this module.');
+            $problems[] = [$f, $w, $w . ' is not a tag of this module.'];
         }
     }
     $frags = UvSkill::parse($ann, $opts);
     if ($frags === null) continue;
     foreach ($frags as $frag) {
-        $tag = $frag['_tag'] ?? null;
-        if (isset($frag['error'])) { $add($f, $tag ?: '@UV', $frag['error']); continue; }
+        if (isset($frag['error'])) { $problems[] = [$f, $frag['_tag'] ?? '@UV', $frag['error']]; continue; }
         $rulesSeen++;
-        $mode = ModeRegistry::modeOfType($frag['type'] ?? 'single');
-        $tag = ModeRegistry::tag($mode);
-        $ftype = $types[$f];
-        $why = ModeRegistry::ineligibleWhy($mode, $ftype);
-        if ($why !== null) $add($f, $tag, $why);
-        $elig = ModeRegistry::eligibility($mode);
-        if ($why === null && $ftype === 'text' && isset($elig['textValidations'])
-                && !preg_match('/' . $elig['textValidations'] . '/', $validation[$f])) {
-            $add($f, $tag, $tag . ' needs a number field: this Text field has validation "' . $validation[$f] . '" (use integer or number).');
-        }
-        if ($tag === '@UVWINDOW' && $ftype === 'text' && !preg_match('/^(date|datetime)/', $validation[$f])) {
-            $add($f, $tag, '@UVWINDOW needs a Text field with date or datetime validation (this one has "' . $validation[$f] . '").');
-        }
-        // conditions
-        if (isset($frag['when']) && is_string($frag['when'])) $checkCond($f, $tag, 'when', $frag['when']);
-        foreach (ModeRegistry::mode($mode)['refKeys'] as $rk) {
-            $k = $rk['key'];
-            if (!isset($frag[$k])) continue;
-            if ($rk['kind'] === 'cond' && is_string($frag[$k])) $checkCond($f, $tag, $rk['label'] ?? $k, $frag[$k]);
-            if ($rk['kind'] === 'fieldList' && is_array($frag[$k])) {
-                if (!empty($frag['existsProject']) && $rk['role'] === 'lookup') continue;   // fields of the other project
-                foreach ($frag[$k] as $n) if (is_string($n)) $checkName($f, $tag, '"' . $k . '"', $n);
-            }
-            if ($rk['kind'] === 'operand') {
-                $n = $lastRef($frag[$k]);
-                if ($n !== null) $checkName($f, $tag, '"' . $k . '"', $n);
-            }
-        }
-        if (isset($frag['existsWhere']) && empty($frag['existsProject'])) $checkCond($f, $tag, 'where', $frag['existsWhere']);
-        if (isset($frag['existsIn']) && !isset($frag['existsTargets']) && empty($frag['existsProject']) && $frag['existsIn'] !== 'record') $checkName($f, $tag, '"in"', $frag['existsIn']);
-        if (isset($frag['justifyReason'])) {
-            $checkName($f, $tag, '"reason"', $frag['justifyReason']);
-            if (isset($formOf[$frag['justifyReason']]) && $formOf[$frag['justifyReason']] !== $formOf[$f]) {
-                $add($f, $tag, 'the reason field "' . $frag['justifyReason'] . '" is on form "' . $formOf[$frag['justifyReason']] . '", not on this field\'s form "' . $formOf[$f] . '".');
-            }
-        }
-        if (isset($frag['confirmOf'])) foreach ((array) $frag['confirmOf'] as $n) {
-            if ($n === $f) $add($f, $tag, '@UVCONFIRM names the field itself; name the field that holds the first entry.');
-        }
-        foreach (['choicesHide', 'choicesShow'] as $k) if (isset($frag[$k]) && isset($codesOf[$f]) && $codesOf[$f]) {
-            foreach ((array) $frag[$k] as $code) if (!in_array((string) $code, array_map('strval', $codesOf[$f]), true)) {
-                $add($f, $tag, '"' . ($k === 'choicesHide' ? 'hide' : 'show') . '" names code "' . $code . '", which is not a choice of this field (codes: ' . implode(', ', $codesOf[$f]) . ').');
-            }
-        }
+        $tag = UvSkill::tagOf($frag);
+        foreach ($dd->ruleProblems($f, $frag, $opts) as $m) $problems[] = [$f, $tag, $m];
+        foreach ($dd->ruleWarnings($frag, $opts) as $m) $warnings[] = [$f, $tag, $m];
+        foreach ($dd->otherFormReads($f, $frag) as $n => $form) $advisory[$f][$n] = $form;
     }
+    list($bp, $bw) = $dd->branchIssues($frags, $opts);
+    foreach ($bp as $m) $problems[] = [$f, '', $m];
+    foreach ($bw as $m) $warnings[] = [$f, '', $m];
 }
 
 // --compare: only Field Annotation of existing fields may change
 $editProblems = [];
-$changes = [];      // [field, before, after]
-$holdNotes = [];    // fields whose new rule can hold a save
+$changes = [];                                     // [field, before, after]
+$now = ['hold' => [], 'ask' => [], 'lock' => []];  // changed fields whose new rule holds, asks or locks
 if ($opts['compare'] !== null) {
-    list($h0, $rows0, $col0) = readDictionary($opts['compare']);
-    if ($h0 !== $header) $editProblems[] = 'the column headers differ from the original (a column was added, removed, renamed or moved).';
+    $d0 = UvDictionary::load($opts['compare']);
+    if ($d0->header !== $header) $editProblems[] = 'the column headers differ from the original (a column was added, removed, renamed or moved).';
     $byName0 = []; $order0 = [];
-    foreach ($rows0 as $r) { $n = trim((string) ($r[$col0['name']] ?? '')); if ($n !== '') { $byName0[$n] = $r; $order0[] = $n; } }
+    foreach ($d0->rows as $r) { $n = trim($d0->cell($r, 'name')); if ($n !== '' && !isset($byName0[$n])) { $byName0[$n] = $r; $order0[] = $n; } }
     $order1 = [];
     foreach ($rows as $r) {
-        $n = trim($cell($r, 'name'));
+        $n = trim($dd->cell($r, 'name'));
         if ($n === '') continue;
         $order1[] = $n;
-        $after = $cell($r, 'annotation');
+        $after = $dd->cell($r, 'annotation');
         if (!isset($byName0[$n])) {
             if (!in_array($n, $allowNew, true)) $editProblems[] = 'new field "' . $n . '" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.';
             $changes[] = [$n, null, $after];
             continue;
         }
-        $before = isset($byName0[$n][$col0['annotation']]) ? (string) $byName0[$n][$col0['annotation']] : '';
+        $before = $d0->cell($byName0[$n], 'annotation');
         if ($after !== $before) {
             $changes[] = [$n, $before, $after];
             // REDCap action tags (not @UV) already there must stay
@@ -204,15 +140,17 @@ if ($opts['compare'] !== null) {
                     }
                 }
             }
-            $newFrags = UvSkill::parse($after, $opts) ?: [];
-            $oldHold = false;
-            foreach ((UvSkill::parse($before, $opts) ?: []) as $f) if (!isset($f['error']) && UvSkill::holdsSave($f)) $oldHold = true;
-            foreach ($newFrags as $f) if (!isset($f['error']) && UvSkill::holdsSave($f) && !$oldHold) { $holdNotes[] = $n; break; }
+            $ok = function ($text) use ($opts) { return array_filter(UvSkill::parse($text, $opts) ?: [], function ($f) { return !isset($f['error']); }); };
+            $old = $ok($before); $new = $ok($after);
+            foreach (['hold' => 'holdsSave', 'ask' => 'asksOnSave', 'lock' => 'locksValues'] as $k => $fn) {
+                $had = array_filter($old, [UvSkill::class, $fn]);
+                if (!$had && array_filter($new, [UvSkill::class, $fn])) $now[$k][] = $n;
+            }
         }
         foreach ($r as $i => $v) {
             if ($i === $col['annotation']) continue;
-            $old = isset($byName0[$n][$i]) ? (string) $byName0[$n][$i] : '';
-            if ((string) $v !== $old) $editProblems[] = 'field "' . $n . '": column "' . ($header[$i] ?? $i) . '" changed (only Field Annotation may change).';
+            $o = isset($byName0[$n][$i]) ? (string) $byName0[$n][$i] : '';
+            if ((string) $v !== $o) $editProblems[] = 'field "' . $n . '": column "' . ($header[$i] ?? $i) . '" changed (only Field Annotation may change).';
         }
     }
     foreach ($order0 as $n) if (!in_array($n, $order1, true)) $editProblems[] = 'field "' . $n . '" was removed.';
@@ -223,32 +161,62 @@ if ($opts['compare'] !== null) {
 }
 
 $versionProblem = UvSkill::versionProblem($opts['moduleVersion']);
+$count = count($problems) + count($editProblems) + ($versionProblem !== null ? 1 : 0);
+$shared = [];
+foreach ($advisory as $reads) foreach ($reads as $n => $form) $shared[$n] = true;
+$shared = array_keys($shared);
 
 if ($opts['json']) {
+    $rows3 = function ($list) { return array_map(function ($p) { return ['field' => $p[0], 'tag' => $p[1], 'message' => $p[2]]; }, $list); };
     echo json_encode(['engine' => UvSkill::version(), 'versionProblem' => $versionProblem, 'fieldsTagged' => $tagged, 'rules' => $rulesSeen,
         'changes' => array_map(function ($c) { return ['field' => $c[0], 'before' => $c[1], 'after' => $c[2]]; }, $changes),
-        'holdsSaveNow' => $holdNotes,
-        'problems' => array_map(function ($p) { return ['field' => $p[0], 'tag' => $p[1], 'message' => $p[2]]; }, $problems),
-        'editProblems' => $editProblems], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
-} else {
-    echo 'engine ' . UvSkill::version() . ' (' . UvSkill::$engineFrom . '); ' . count($types) . ' fields, ' . $tagged . ' tagged, '
-        . $rulesSeen . " rules parsed\n";
-    foreach ($problems as $p) echo '  ' . $p[0] . '  ' . $p[1] . ': ' . $p[2] . "\n";
-    foreach ($editProblems as $e) echo '  EDIT RULE: ' . $e . "\n";
-    if ($versionProblem !== null) echo '  VERSION MISMATCH: ' . $versionProblem . "\n";
-    if ($opts['compare'] !== null) {
-        echo "\nCHANGES for the person to approve (" . count($changes) . " field(s)):\n";
-        foreach ($changes as $c) {
-            echo '  ' . $c[0] . ($c[1] === null ? '  (NEW FIELD)' : '') . "\n";
-            if ($c[1] !== null) echo '    before: ' . ($c[1] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[1])) . "\n";
-            echo '    after:  ' . ($c[2] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[2])) . "\n";
-        }
-        if ($holdNotes) {
-            echo "\nNOW HOLDS A SAVE: " . implode(', ', $holdNotes) . ". If the project already has records, run the module's\n"
-                . "Validation scan for these rules before turning them on: when a saved record breaks one, its form is\n"
-                . "held the next time someone saves it, until the value is fixed.\n";
-        }
-    }
-    echo (count($problems) + count($editProblems) + ($versionProblem !== null ? 1 : 0)) . " problem(s)\n";
+        'holdsSaveNow' => $now['hold'], 'asksOnSaveNow' => $now['ask'], 'locksNow' => $now['lock'],
+        'problems' => $rows3($problems), 'warnings' => $rows3($warnings), 'editProblems' => $editProblems,
+        'readsOtherForms' => $advisory, 'sharedReferenceFields' => $shared], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+    exit($count ? 1 : 0);
 }
-exit(($problems || $editProblems || $versionProblem !== null) ? 1 : 0);
+
+$line = function ($p) { return '  ' . trim($p[0] . '  ' . $p[1]) . ($p[0] . $p[1] === '' ? '' : ': ') . $p[2] . "\n"; };
+echo 'engine ' . UvSkill::version() . ' (' . UvSkill::$engineFrom . '); ' . count($dd->types) . ' fields, ' . $tagged . ' tagged, '
+    . $rulesSeen . " rules parsed\n";
+echo "\nPROBLEMS:\n";
+foreach ($problems as $p) echo $line($p);
+foreach ($editProblems as $e) echo '  EDIT RULE: ' . $e . "\n";
+if ($versionProblem !== null) echo '  VERSION MISMATCH: ' . $versionProblem . "\n";
+if (!$count) echo "  none\n";
+echo $count . " problem(s)\n";
+if ($warnings) {
+    echo "\nWARNINGS:\n";
+    foreach ($warnings as $w) echo $line($w);
+}
+if ($advisory) {
+    echo "\nADVISORY: rules that read a field on another form\n";
+    foreach ($advisory as $f => $reads) {
+        echo '  ' . $f . ': reads ' . implode(', ', array_keys($reads)) . ' on ' . implode(', ', array_unique(array_values($reads))) . "\n";
+    }
+    echo "  Such a rule never holds the save on the page for the part that reads the other form (its value was read when the page opened; a @UVWINDOW notFuture or notPast keeps its blockSave), and gives no answer on the page to people without rights to that form, or on a survey, unless those fields are listed in the project setting \"Shared reference fields\" (list only fields every project user may know). The check after the save still runs.\n"
+        . '  Fields for "Shared reference fields": ' . implode(', ', $shared) . "\n";
+}
+if ($opts['compare'] !== null) {
+    echo "\nCHANGES for the person to approve (" . count($changes) . " field(s)):\n";
+    foreach ($changes as $c) {
+        echo '  ' . $c[0] . ($c[1] === null ? '  (NEW FIELD)' : '') . "\n";
+        if ($c[1] !== null) echo '    before: ' . ($c[1] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[1])) . "\n";
+        echo '    after:  ' . ($c[2] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[2])) . "\n";
+    }
+    if ($now['hold']) {
+        echo "\nNOW HOLDS A SAVE: " . implode(', ', $now['hold']) . ". If the project already has records, run the module's\n"
+            . "Validation scan for these rules before turning them on: when a saved record breaks one, its form is\n"
+            . "held the next time someone saves it, until the value is fixed.\n";
+    }
+    if ($now['ask']) {
+        echo "\nNOW ASKS ON SAVE: " . implode(', ', $now['ask']) . ". A saved record that breaks one of these rules asks the\n"
+            . "person to confirm the next time its form is saved; a Validation scan before turning them on is still advised.\n";
+    }
+    if ($now['lock']) {
+        echo "\nNOW LOCKS SAVED VALUES: " . implode(', ', $now['lock']) . ". Once saved, these values are read-only on the form\n"
+            . "(@UVWRITEONCE: except for the roles it names). Check the saved values (a Validation scan) before turning them on.\n";
+    }
+}
+if ($warnings || $advisory || $opts['compare'] !== null) echo "\n" . $count . " problem(s)\n";
+exit($count ? 1 : 0);

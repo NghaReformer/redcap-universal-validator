@@ -143,6 +143,120 @@ foreach (['Ask how strict', 'Saved data before a new block', 'No upload without 
     $check("SKILL.md keeps the guardrail \"$g\"", strpos($md, $g) !== false);
 }
 
+// uv_expect: --field binds the tested value to the tagged field
+$rangeWhen = '@UVRANGE={"soft":[110,200],"hard":[80,250],"hardBlock":"confirm","when":"[dm_height]<>\'0\'"}';
+$code = $run([$s('scripts/uv_expect.php'), '--field', 'dm_height', $rangeWhen, '0 => not-applicable', '300 => hard-high'], $out);
+$check('uv_expect --field: the input is the tagged field\'s value in "when": ' . implode(' / ', $out), $code === 0);
+$code = $run([$s('scripts/uv_expect.php'), $rangeWhen, '0 => not-applicable'], $out);
+$check('uv_expect without --field: unchanged (the "when" sees the field only through "with")', $code === 1);
+$code = $run([$s('scripts/uv_expect.php'), '--field', 'dm_height', $rangeWhen, '150 with dm_height=0 => ok'], $out);
+$check('uv_expect --field: a "with" that contradicts the input prints a WARNING', $code === 0 && strpos(implode("\n", $out), 'WARNING') !== false);
+$code = $run([$s('scripts/uv_expect.php'), '@UVASSERT={"assert":"[a]>[b]"}', '5 with a=3, b=2 => holds'], $out);
+$check('uv_expect: @UVASSERT text before "with" without --field prints a WARNING', $code === 0 && preg_match('/WARNING.*ignored.*--field/', implode("\n", $out)) === 1);
+$code = $run([$s('scripts/uv_expect.php'), '--field', 'a', '@UVASSERT={"assert":"[a]>[b]"}', '5 with b=6 => violated', '7 with b=6 => holds'], $out);
+$check('uv_expect --field: @UVASSERT reads the input as the field', $code === 0);
+$tmp = tempnam(sys_get_temp_dir(), 'uvcases');
+file_put_contents($tmp, "field: dm_height\n$rangeWhen\n0 => not-applicable\n80 => soft-low\n");
+$code = $run([$s('scripts/uv_expect.php'), '-f', $tmp], $out);
+$check('uv_expect -f: a "field:" line binds the rules after it', $code === 0);
+// expectations equal to the part before ':' match; the miss hint lists the refusal reasons
+$code = $run([$s('scripts/uv_expect.php'), '@UVALIDATE=verhoeff', '12345 => refused', '12345 => refused: check-character'], $out);
+$check('uv_expect: "refused" matches any "refused: <reason>"', $code === 0);
+$code = $run([$s('scripts/uv_expect.php'), '@UVALIDATE=verhoeff', '12345 => refused: format'], $out);
+$check('uv_expect: the hint after a miss names the refusal reasons', $code === 1 && strpos(implode("\n", $out), 'format, check-character, too-long') !== false);
+// flags in a case file are a usage error
+file_put_contents($tmp, "@UVALIDATE=verhoeff\n--today 2026-01-01\n123451 => valid\n");
+$code = $run([$s('scripts/uv_expect.php'), '-f', $tmp], $out);
+$check('uv_expect -f: a case line starting with -- is a usage error', $code === 2 && strpos(implode("\n", $out), 'Flags go on the command line') !== false);
+unlink($tmp);
+// rules with no offline verdict are skipped, not missed
+$code = $run([$s('scripts/uv_expect.php'), '@UVUNIQUE={"blockSave":"hard"}', 'ABC => ok', 'DEF => ok'], $out);
+$check('uv_expect: @UVUNIQUE cases SKIP, exit 0, the summary counts them', $code === 0 && strpos(implode("\n", $out), 'SKIP') !== false && strpos(end($out), '2 skipped') !== false);
+$code = $run([$s('scripts/uv_expect.php'), '@UVWRITEONCE', 'x => ok'], $out);
+$check('uv_expect: @UVWRITEONCE is skipped with "test on a REDCap test project"', $code === 0 && strpos(implode("\n", $out), 'test on a REDCap test project') !== false);
+// a JSON tag whose quotes the shell removed
+$code = $run([$s('scripts/uv_expect.php'), '@UVRANGE={soft:[1,2]}', '1 => ok'], $out);
+$check('uv_expect: a tag with its quotes stripped gets the -f hint', $code === 1 && strpos(implode("\n", $out), 'removed the double quotes') !== false);
+$code = $run([$s('scripts/uv_lint.php'), '@UVRANGE={soft:[1,2]}'], $out);
+$check('uv_lint: a tag with its quotes stripped gets the -f hint', $code === 1 && strpos(implode("\n", $out), 'use -f') !== false);
+
+// uv_lint_dictionary: API header, extra column, repeated field, branches that overlap, a calc compared
+// with a text it never gives, rules that read another form
+$dict = tempnam(sys_get_temp_dir(), 'uvdict');
+$api = ['field_name', 'form_name', 'section_header', 'field_type', 'field_label', 'select_choices_or_calculations', 'field_note',
+        'text_validation_type_or_show_slider_number', 'text_validation_min', 'text_validation_max', 'identifier', 'branching_logic',
+        'required_field', 'custom_alignment', 'question_number', 'matrix_group_name', 'matrix_ranking', 'field_annotation', 'project'];
+$row = function ($name, $form, $type, $choices, $val, $ann) { return [$name, $form, '', $type, $name, $choices, '', $val, '', '', '', '', '', '', '', '', '', $ann, 'p1']; };
+$ddRows = [$api,
+    $row('record_id', 'enrol', 'text', '', '', ''),
+    $row('arm', 'enrol', 'radio', '1, A | 2, B | 3, C', '', ''),
+    $row('consent_date', 'enrol', 'text', '', 'date_ymd', ''),
+    $row('status_calc', 'enrol', 'text', '', '', "@CALCTEXT(if([arm]='1', 'Active', 'Closed'))"),
+    $row('visit_date', 'visit', 'text', '', 'date_ymd', '@UVWINDOW={"from":"[consent_date]","window":[0,30]}'),
+    $row('weight', 'visit', 'text', '', 'number', '@UVRANGE={"soft":[2,5],"when":"[arm]=\'1\' or [arm]=\'2\'"} @UVRANGE={"soft":[3,6],"when":"[arm]=\'2\'"} @UVASSERT={"assert":"[status_calc]=\'Open\'","blockSave":"confirm"}'),
+    $row('height', 'visit', 'text', '', 'number', '@UVRANGE={"soft":[1,2],"when":"[weight]>5"} @UVRANGE={"soft":[3,4],"when":"[weight]<10"}'),
+    $row('muac', 'visit', 'text', '', 'number', '@UVRANGE={"soft":[1,2],"when":"[weight]>10"} @UVRANGE={"soft":[3,4],"when":"[weight]<=10"} @UVASSERT={"assert":"[status_calc]=\'closed\'","blockSave":"confirm"}'),
+    $row('height', 'visit', 'text', '', 'number', ''),
+];
+$h = fopen($dict, 'w'); foreach ($ddRows as $r) fputcsv($h, $r, ',', '"', ''); fclose($h);
+$code = $run([$s('scripts/uv_lint_dictionary.php'), $dict], $out);
+$all = implode("\n", $out);
+$check('uv_lint_dictionary reads the API header names', strpos($all, '9 fields') !== false || strpos($all, '8 fields') !== false);
+$check('uv_lint_dictionary refuses a repeated field name under PROBLEMS', $code === 1 && preg_match('/PROBLEMS:\n(.*\n)*\s+height\s*: the field name is on more than one row/', $all) === 1);
+$check('uv_lint_dictionary warns about a column REDCap does not have', strpos($all, 'column "project"') !== false);
+$check('uv_lint_dictionary warns when two "when"s can hold together, with the values', strpos($all, "weight: @UVRANGE \"when\" [arm]='1' or [arm]='2' and \"when\" [arm]='2' are both true for arm=2") !== false);
+$check('uv_lint_dictionary finds an overlap between numbers ("> 5" and "< 10")', preg_match('/height: @UVRANGE .* are both true for weight=/', $all) === 1);
+$check('uv_lint_dictionary keeps quiet about exclusive "when"s', strpos($all, 'muac: @UVRANGE') === false);
+$check('uv_lint_dictionary warns about a @CALCTEXT compared with a text it never gives', strpos($all, 'weight  @UVASSERT: the "assert" compares the @CALCTEXT field "status_calc" with \'Open\'') !== false);
+$check('uv_lint_dictionary: a calc text that differs only in case is not flagged', strpos($all, "with 'closed'") === false);
+$check('uv_lint_dictionary ADVISORY lists rules that read another form', strpos($all, 'visit_date: reads consent_date on enrol') !== false && strpos($all, 'weight: reads status_calc, arm on enrol') !== false);
+$check('uv_lint_dictionary names the fields for "Shared reference fields"', preg_match('/Fields for "Shared reference fields": consent_date, status_calc, arm$/m', $all) === 1);
+$check('uv_lint_dictionary ends on the problem count', preg_match('/^\d+ problem\(s\)$/', end($out)) === 1);
+// uv_lint --dictionary --on: the same checks for tags not yet in a dictionary
+$code = $run([$s('scripts/uv_lint.php'), '--dictionary', $dict, '--on', 'weight', '@UVASSERT={"assert":"[nosuch]>1","blockSave":"confirm"}'], $out);
+$check('uv_lint --dictionary refuses a condition on a field the dictionary lacks', $code === 1 && strpos(implode("\n", $out), '"[nosuch]", which is not a field') !== false);
+$code = $run([$s('scripts/uv_lint.php'), '--dictionary', $dict, '--on', 'arm', '@UVWINDOW={"notFuture":true,"blockSave":"confirm"}'], $out);
+$check('uv_lint --dictionary --on checks the field type', $code === 1);
+$code = $run([$s('scripts/uv_lint.php'), '--dictionary', $dict, '--on', 'arm', '@UVCHOICES={"hide":["7"],"when":"[weight]>1"}'], $out);
+$check('uv_lint --dictionary --on checks @UVCHOICES codes', $code === 1 && strpos(implode("\n", $out), 'code "7"') !== false);
+$code = $run([$s('scripts/uv_lint.php'), '--dictionary', $dict, '--on', 'weight', '@UVRANGE={"soft":[2,5],"softBlock":"confirm"}'], $out);
+$check('uv_lint --dictionary --on passes a sound tag', $code === 0);
+unlink($dict);
+
+// --compare: a new confirm rule asks on save; @UVWRITEONCE locks
+$b = array_map('str_getcsv', file("$skill/examples/growth_zscores_before.csv", FILE_IGNORE_NEW_LINES));
+$a = $b;
+$a[3][17] = '@UVWINDOW={"notFuture":true,"blockSave":"confirm"}';
+$a[1][17] = '@UVWRITEONCE';
+$fb = tempnam(sys_get_temp_dir(), 'uvb'); $fa = tempnam(sys_get_temp_dir(), 'uva');
+foreach ([[$fb, $b], [$fa, $a]] as list($f, $rs)) { $h = fopen($f, 'w'); foreach ($rs as $r) fputcsv($h, $r, ',', '"', ''); fclose($h); }
+$code = $run([$s('scripts/uv_lint_dictionary.php'), $fa, '--compare', $fb], $out);
+$all = implode("\n", $out);
+$check('--compare names the fields that now ask on save', $code === 0 && (bool) preg_match('/NOW ASKS ON SAVE: dob\b/', $all) && strpos($all, 'Validation scan') !== false);
+$check('--compare names @UVWRITEONCE under NOW LOCKS SAVED VALUES', (bool) preg_match('/NOW LOCKS SAVED VALUES: record_id\b/', $all));
+$check('--compare repeats the problem count as the last line', end($out) === '0 problem(s)');
+unlink($fb); unlink($fa);
+
+// uv_id_detect: samples minted with uv_make_id are recognised; a mix that fits nothing exits 1
+$mint = function ($algo, array $bodies) use ($run, $s) {
+    $run(array_merge([$s('scripts/uv_make_id.php'), $algo], $bodies), $o);
+    return array_map(function ($l) { return strtok($l, ' '); }, $o);
+};
+$ids = $mint('3736', ['ST1-00359', 'ST1-00360', 'ST2-01234', 'ST3-99871', 'ST1-50432', 'ST4-11111']);
+$code = $run(array_merge([$s('scripts/uv_id_detect.php')], $ids), $out);
+$all = implode("\n", $out);
+$check('uv_id_detect finds ISO 7064 mod 37,36 and the ST pattern: ' . $all, $code === 0 && strpos($all, '1. @UVALIDATE={"algorithm":"iso7064_mod37_36"}') !== false
+    && strpos($all, 'pattern: ST[0-9]-[0-9]{5}[0-9A-Z]') !== false && strpos($all, 'lint: OK') !== false
+    && strpos($all, 'every good sample valid') !== false && preg_match('/typo test: \S+ => refused/', $all) === 1);
+$ids = $mint('verhoeff', ['12345', '98765', '55501', '31415', '27182']);
+$code = $run(array_merge([$s('scripts/uv_id_detect.php')], $ids, ['--bad', '123450']), $out);
+$check('uv_id_detect finds Verhoeff', $code === 0 && strpos(implode("\n", $out), '1. @UVALIDATE={"algorithm":"verhoeff"}') !== false);
+$code = $run([$s('scripts/uv_id_detect.php'), '12345', 'ABCDE', '77', 'X-9'], $out);
+$all = implode("\n", $out);
+$check('uv_id_detect: a mix that fits nothing exits 1, says so, and warns about few samples', $code === 1 && strpos($all, 'NONE FITS') !== false && strpos($all, 'fewer than 5') !== false);
+$code = $run([$s('scripts/uv_id_detect.php'), $mint('luhn', ['1234'])[0]], $out);
+$check('uv_id_detect: one sample that several algorithms accept exits 3 and asks for more', $code === 3 && strpos(implode("\n", $out), 'more good IDs') !== false);
+
 // 4. the evaluation set is solvable and graded by the module's code
 $code = $run(["$root/tools/skill_evals/grade.php", "$root/tools/skill_evals/reference_answers"], $out);
 $check('reference answers pass every evaluation task: ' . end($out), $code === 0);

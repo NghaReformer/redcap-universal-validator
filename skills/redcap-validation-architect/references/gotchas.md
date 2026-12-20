@@ -53,8 +53,10 @@ says; `uv_lint.php` shows it for your tag.
 
 ## Meaning (parses, but does not do what was meant)
 
-- **A blank passes `@UVASSERT`.** `[end]>=[start]` holds while either is blank. Add `@UVREQUIRED` to the fields that
-  must exist.
+- **A blank passes `@UVASSERT` only in `< > <= >=`.** `[end]>=[start]` holds while either is blank. `=` and `<>`
+  read a blank as `''`, so `"assert":"[rpt]='1'"` is violated while `rpt` is still empty: the person sees the
+  message before they have answered. When a blank should pass, write `[rpt]<>'0'`, or add `[rpt]=''` with `or`.
+  `uv_expect` shows which: test the blank case every time. Add `@UVREQUIRED` to the fields that must exist.
 - **A blank makes a `when` inert.** `"when":"[age]<=18"` does nothing while age is blank.
 - **Text ignores letter case** in conditions, lookups and uniqueness. Add `"caseSensitive":true` where case matters;
   `"exact":true` on `@UVASSERT` also keeps `007` different from `7`.
@@ -95,7 +97,19 @@ says; `uv_lint.php` shows it for your tag.
   unset. A format-only entry may not accept a value a check-bearing entry accepts.
 - **Patterns** must work in JavaScript and PHP: no `\p{L}`, POSIX classes, inline flags, atomic groups,
   possessive quantifiers; nested quantifiers like `(A+)+` are refused as catastrophic. Use explicit classes.
-- **Do not also tick REDCap's Required flag** on a field with `@UVREQUIRED`.
+- **REDCap's Required flag only warns**, after the save. A field marked Required = `y` in the dictionary is one the
+  team already wants filled, so give it `@UVREQUIRED={"blockSave":"hard"}` (see `dictionary-editing.md`). A hard
+  block stops the save before REDCap's own warning can appear, so keeping the flag is harmless. Do not pair the flag
+  with `"blockSave":"confirm"` or `off`: the person is then told twice. A field hidden by branching logic is not
+  required, so no `when` is needed to repeat the branching.
+- **`@UVALIDATE` takes `note`, not `message`.** Every other tag that shows text takes `message`; on `@UVALIDATE` it
+  is refused (`unknown @UVALIDATE option(s): message`).
+- **The default `strip` removes `-`, `/`, space, `_` and `|`** before an `@UVALIDATE` pattern is matched. A pattern
+  that spells out a hyphen (`[A-Z]{2}-[0-9]{4}`) then never matches: set `"strip":""`.
+- **Same-kind tags on one field must have conditions that can never both be true.** Two `@UVASSERT`s with
+  `"when":"[a]='1'"` and `"when":"[b]='1'"` are a conflict when both hold: the field shows a validation conflict,
+  checks nothing and never blocks. Lint passes. Write one tag with a combined condition, or `when`s on the same
+  field with different values.
 - **`@UVWRITEONCE`, `@UVJUSTIFY`, `@UVCOUNTER` once per field**, even two identical copies are refused.
 - **Only four tags exist in the Configure dialog** (`@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVUNIQUE`). The other
   nine are action tags only.

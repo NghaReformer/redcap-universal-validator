@@ -25,7 +25,14 @@ final class UvVerdicts
             return Logic::evaluate($p['ast'], $vals, Logic::BLANK_INERT, !empty($frag['caseSensitive']));
         };
         
-        $verdict = function (array $frag, $input) use ($copts, $gate, $examplesDir, $opts) {
+        /*
+         * $field (optional): the tagged field. The case input is then also that
+         * field's value in every condition the rule reads ("when", "assert",
+         * "where"); for @UVDELTA the value before "from". $warn collects notes
+         * for the person (a "with" that contradicts the input, text that is ignored).
+         */
+        $verdict = function (array $frag, $input, $field = null, &$warn = null) use ($copts, $gate, $examplesDir, $opts) {
+            $warn = [];
             $type = isset($frag['type']) ? $frag['type'] : 'single';
             // split "<input> with a=1, b=2"
             $with = [];
@@ -35,8 +42,22 @@ final class UvVerdicts
                 $input = trim(substr($input, 0, $w));
             }
             $input = trim($input);
+            $given = $input !== '';
             if ($input === "''" || $input === '""') $input = '';
             $input = str_replace('\n', "\n", $input);
+            if ($field !== null && $field !== '') {
+                // the field's own value; a with-only case of a tag that reads "with" leaves it to "with"
+                $own = $type === 'delta' ? self::deltaSides($input)[0] : $input;
+                if ($given || !in_array($type, ['constraint', 'exists', 'choices'], true)) {
+                    if (isset($with[$field]) && (string) json_encode($with[$field]) !== (string) json_encode($own)) {
+                        $warn[] = '"with" gives ' . $field . '=' . (is_array($with[$field]) ? json_encode($with[$field]) : "'" . $with[$field] . "'")
+                            . ", but the case input makes it '" . $own . "'; the input is used.";
+                    }
+                    $with[$field] = $own;
+                }
+            } elseif ($type === 'constraint' && $given) {
+                $warn[] = "the text before \"with\" is ignored: @UVASSERT reads only the fields' values. Name the tagged field in \"with\", or give --field <name>.";
+            }
             if ($type !== 'counter' && $gate($frag, $with) === false) return 'not-applicable';
         
             if ($type === 'single' || $type === 'pooled') {
@@ -93,13 +114,7 @@ final class UvVerdicts
                 return $r['tier'] === 'ok' ? 'ok' : ($r['tier'] === 'inert' ? 'blank' : $r['reason']);
             }
             if ($type === 'delta') {
-                // "<value> from <earlier>"; either side may be '' or "" (or left out) for a blank
-                if (!preg_match('/^(.*?)(?:^|\s)from(?:\s+(.*))?$/is', $input, $mm)) {
-                    throw new \InvalidArgumentException('a @UVDELTA case is "<value> from <earlier>" (use \'\' for a blank side)');
-                }
-                $blank = function ($s) { $s = trim((string) $s); return ($s === "''" || $s === '""') ? '' : $s; };
-                $value = $blank($mm[1]);
-                $earlier = $blank($mm[2] ?? '');
+                list($value, $earlier) = self::deltaSides($input);
                 $spec = ['max' => $frag['deltaMax'] ?? null, 'maxPct' => $frag['deltaMaxPct'] ?? null,
                          'direction' => $frag['deltaDirection'] ?? 'both', 'decimalComma' => false, 'earlierComma' => false];
                 $r = Logic::deltaVerdict($spec, $value, $earlier);
@@ -161,5 +176,29 @@ final class UvVerdicts
             throw new \InvalidArgumentException('a ' . ModeRegistry::tag(ModeRegistry::modeOfType($type)) . ' rule has no offline verdict here; test it on a REDCap test project');
         };
         return [$gate, $verdict];
+    }
+
+    /**
+     * Null when the rule has an offline verdict here, else why not: @UVUNIQUE,
+     * @UVCOUNTER, @UVWRITEONCE and @UVJUSTIFY need saved records, and so does
+     * a @UVEXISTS rule without "where".
+     */
+    public static function offlineGap(array $frag)
+    {
+        $type = $frag['type'] ?? 'single';
+        $offline = ['single', 'pooled', 'range', 'delta', 'constraint', 'required', 'confirm', 'choices', 'window'];
+        if (in_array($type, $offline, true) || ($type === 'exists' && isset($frag['existsWhere']))) return null;
+        return 'no offline verdict for ' . ModeRegistry::tag(ModeRegistry::modeOfType($type)) . ($type === 'exists' ? ' without "where"' : '')
+            . '; test on a REDCap test project';
+    }
+
+    /** [value, earlier] of a @UVDELTA case "<value> from <earlier>"; either side may be '' or "" (or left out) for a blank. */
+    private static function deltaSides($input)
+    {
+        if (!preg_match('/^(.*?)(?:^|\s)from(?:\s+(.*))?$/is', $input, $mm)) {
+            throw new \InvalidArgumentException('a @UVDELTA case is "<value> from <earlier>" (use \'\' for a blank side)');
+        }
+        $blank = function ($s) { $s = trim((string) $s); return ($s === "''" || $s === '""') ? '' : $s; };
+        return [$blank($mm[1]), $blank($mm[2] ?? '')];
     }
 }

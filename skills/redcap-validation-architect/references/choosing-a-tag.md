@@ -1,5 +1,13 @@
 # Choosing a tag
 
+## Contents
+
+- Need to tag
+- Close calls
+- Combining on one field
+- Recipes for common case report form patterns
+- Settings a rule may need
+
 Start from what must be true of the data, then pick the tag. Every example tag below parses with the module (checked in
 the module's CI by `tests/skill_php.php`). Field types each tag accepts: `guide/field-types.md`.
 
@@ -42,8 +50,10 @@ the module's CI by `tests/skill_php.php`). Field types each tag accepts: `guide/
   `@UVUNIQUE` on the collection form itself.
 - **Numbers: `@UVRANGE` versus REDCap min/max.** `@UVRANGE` gives two tiers (soft note, hard block), limits by group
   through `when` branches, and growth z-scores. REDCap's own min/max is one soft tier.
-- **Required: `@UVREQUIRED` versus REDCap's Required flag.** `@UVREQUIRED` can be conditional and can hold the save.
-  Do not also tick REDCap's Required flag on the same field.
+- **Required: `@UVREQUIRED` versus REDCap's Required flag.** REDCap's flag is unconditional and only warns.
+  `@UVREQUIRED` can be conditional and can hold the save. A field already flagged Required gets
+  `@UVREQUIRED={"blockSave":"hard"}`; the flag may stay. Do not pair the flag with a `confirm` or `off` rule, which
+  tells the person twice.
 - **Choices: `@UVCHOICES` versus `@HIDECHOICE`.** `@UVCHOICES` reacts to other answers live and can check the saved
   choice; a cascade is one `@UVCHOICES` per branch, each with its own `when`. A hidden selection is not cleared.
 - **Reasons: `@UVJUSTIFY` releases `@UVALIDATE`, `@UVASSERT`, `@UVREQUIRED`, `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`,
@@ -61,8 +71,36 @@ Different tags compose: an ID field is commonly
 @UVREQUIRED="[consent]='1'" @UVALIDATE={"algorithm":"3736","blockSave":"hard"} @UVUNIQUE={"blockSave":"hard","message":"That participant ID already exists"}
 ```
 
-Several tags of the same kind need different `when` conditions (branching), and one tag without `when` acts as the
-"otherwise". See `guide/combining.md`.
+Several tags of the same kind need `when` conditions that can never be true together (branching), and one tag
+without `when` acts as the "otherwise". Conditions that can both hold are a runtime conflict: the field then checks
+nothing and never blocks, and lint does not catch it. See `guide/combining.md`.
+
+## Recipes for common case report form patterns
+
+Each of these was checked with `uv_expect`; test your own copy the same way.
+
+- **A number with "not known" codes (999, 777, 00).** `@UVRANGE` has no list of allowed codes, so skip the codes with
+  a `when` that reads the field itself:
+  `@UVRANGE={"soft":[0,30],"hard":[0,365],"hardBlock":"confirm","when":"[miss_days]<>'999' and [miss_days]<>'777'"}`.
+  Test it with `uv_expect --field miss_days`, so the value is also the field the `when` reads.
+- **Date and time in two fields** ("received after collected"). Put `@UVWINDOW={"from":"[coll_date]","window":[0,null],"blockSave":"confirm"}` (same day or later) on the
+  date,
+  and compare the times only on the same day:
+  `@UVASSERT={"assert":"[recv_time]>=[coll_time]","when":"[recv_date]=[coll_date]","blockSave":"confirm"}`.
+- **IDs that must differ within one record** (the slots of a batch, sample 1 and sample 2), with event and instance
+  references off: on each later slot,
+  `@UVASSERT={"assert":"[id_2]<>[id_1]","when":"[id_2]<>''","blockSave":"confirm"}`, chaining `and [id_3]<>[id_2]`
+  on the next. Without the `when`, two blank slots are reported as equal. Against other records use `@UVUNIQUE` with
+  `also`.
+- **"Completed on or after every date on the form".** One condition holds at most 500 characters and 20 fields, and a
+  second `@UVASSERT` on the same field would conflict. Put the check on each source date instead:
+  `@UVASSERT={"assert":"[sample_date]<=[form_cmplt_date]","blockSave":"confirm"}` on `sample_date`, and so on.
+- **"None of the above" on a checkbox.** `@UVCHOICES` on the checkbox itself:
+  `@UVCHOICES={"when":"[scheme(6)]='1'","hide":["1","2","3","4","5"],"blockSave":"confirm"}`. A saved mix of "None" and
+  another box is then reported.
+- **An ID whose format you were not told.** Do not invent a check character or a pattern. A fixed length or an
+  `@CHARLIMIT`/`@PLACEHOLDER` in the dictionary is a hint, not a format. Ask for the format; until it is known, add
+  `@UVUNIQUE` where the ID is created and list the format as a question.
 
 ## Settings a rule may need
 

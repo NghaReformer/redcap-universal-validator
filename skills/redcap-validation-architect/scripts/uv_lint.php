@@ -5,6 +5,7 @@
  *
  *   php uv_lint.php [--arith] [--refs] [--json] '<tag>' ['<tag>' ...]
  *   php uv_lint.php [--arith] [--refs] [--json] -f tags.txt      (or -f - for stdin)
+ *   php uv_lint.php ... --dictionary dictionary.csv [--on <field>] '<tag>' ...
  *
  * --arith  the project has "Enable arithmetic in conditions" on
  * --refs   the project has event and instance references on
@@ -18,9 +19,14 @@
  * with no strictness set only shows a message.
  * Exit status: 0 every tag parses, 1 at least one is refused (or the version
  * differs), 2 usage error.
- * This checks syntax, settings, values and the module's own refusals. Field
- * names, field types and choice codes need the data dictionary: use
- * uv_lint_dictionary.php for those.
+ * This checks syntax, settings, values and the module's own refusals.
+ * --dictionary dictionary.csv adds the checks uv_lint_dictionary.php makes per
+ * field (the same code): every field a condition or setting names exists and
+ * has a value, checkbox references carry a real code, and a @CALCTEXT field is
+ * compared only with texts it gives (a note). --on <field> names the field the
+ * tags are for, which adds the field type check and the @UVCHOICES codes.
+ * A JSON tag that arrives with no double quotes left (cmd.exe and Windows
+ * PowerShell 5.1 strip them) gets a hint: put it in a file and use -f.
  */
 namespace INSPIRE\UniversalValidator;
 
@@ -36,7 +42,13 @@ if ($opts['file'] !== null) {
 }
 foreach ($rest as $i => $a) $items[] = ['arg ' . ($i + 1), $a];
 if (!$items) {
-    fwrite(STDERR, "usage: php uv_lint.php [--arith] [--refs] [--json] [--module-version X.Y.Z] '<tag>' ... | -f file\n");
+    fwrite(STDERR, "usage: php uv_lint.php [--arith] [--refs] [--json] [--module-version X.Y.Z] [--dictionary file.csv [--on field]] '<tag>' ... | -f file\n");
+    exit(2);
+}
+$dd = $opts['dictionary'] !== null ? UvDictionary::load($opts['dictionary']) : null;
+$on = $opts['on'];
+if ($on !== null && ($dd === null || !isset($dd->types[$on]))) {
+    fwrite(STDERR, $dd === null ? "--on needs --dictionary\n" : "--on: \"$on\" is not a field in {$opts['dictionary']}\n");
     exit(2);
 }
 
@@ -65,8 +77,19 @@ foreach ($items as list($where, $text)) {
             $entry['rules'][] = $f;
             $sn = UvSkill::strictnessNote($f);
             if ($sn !== null) $entry['notes'][] = $sn;
+            if ($dd !== null) {
+                foreach ($dd->ruleProblems($on, $f, $opts) as $m) $entry['errors'][] = UvSkill::tagOf($f) . ': ' . $m;
+                foreach ($dd->ruleWarnings($f, $opts) as $m) $entry['notes'][] = UvSkill::tagOf($f) . ': ' . $m;
+            }
+        }
+        if ($dd !== null) {
+            list($bp, $bw) = $dd->branchIssues($frags, $opts);
+            $entry['errors'] = array_merge($entry['errors'], $bp);
+            $entry['notes'] = array_merge($entry['notes'], $bw);
         }
     }
+    $hint = $entry['errors'] ? UvSkill::quoteHint($text) : null;
+    if ($hint !== null) $entry['errors'][] = 'hint: ' . $hint;
     if ($entry['errors']) { $entry['ok'] = false; $bad++; }
     $report[] = $entry;
 }
@@ -79,7 +102,8 @@ if ($opts['json']) {
         JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
 } else {
     echo 'engine ' . UvSkill::version() . ' (' . UvSkill::$engineFrom . '); arithmetic ' . ($opts['arith'] ? 'on' : 'off')
-        . ', event/instance references ' . ($opts['refs'] ? 'on' : 'off') . "\n";
+        . ', event/instance references ' . ($opts['refs'] ? 'on' : 'off')
+        . ($dd !== null ? '; dictionary ' . basename($opts['dictionary']) . ($on !== null ? ', tags on ' . $on : ', no --on field (type not checked)') : '') . "\n";
     if ($versionProblem !== null) echo 'VERSION MISMATCH: ' . $versionProblem . "\n";
     foreach ($report as $r) {
         $head = preg_replace('/\s+/', ' ', $r['text']);
