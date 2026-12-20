@@ -288,8 +288,10 @@ def build(dest: Path):
         ["php", "-d", "auto_prepend_file=" + str(ROOT / "tools" / "skill_trace_prepend.php"),
          str(ROOT / "tests" / "docs_examples_php.php")],
         cwd=ROOT, capture_output=True, text=True)
-    files = sorted(set(l[4:] for l in trace.stderr.splitlines() if l.startswith("INC ")))
-    php_files = [f for f in files if f.startswith(str(ROOT / "php") + "/") and "/Scan/" not in f]
+    files = sorted(set(str(Path(l[4:])) for l in trace.stderr.splitlines() if l.startswith("INC ")))
+    # compare as paths, not strings: PHP reports "\" separators on Windows.
+    # Only php/ itself; php/Scan/ is the database scan, which the skill does not run.
+    php_files = [f for f in files if Path(f).parent == ROOT / "php"]
     if len(php_files) < 8:
         raise SystemExit("tracing the engine found too few PHP files:\n" + trace.stdout[-2000:] + trace.stderr[-2000:])
     for extra in ("ModeRegistry.php", "TemporalValue.php", "TemporalLogic.php"):
