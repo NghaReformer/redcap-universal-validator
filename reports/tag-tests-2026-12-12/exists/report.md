@@ -35,6 +35,25 @@ The databases showed a defect in my own fix of EXISTS-8, corrected in 827f808. T
 
 The timing showed a rest of EXISTS-11, corrected in 497045a. With 400,000 records, a question about a value that 40,000 of them hold read 2,000 records, but confirmed all 40,000 first: 92 statements, 3.8 to 5.1 seconds. Now 17 statements and 0.5 to 2.8 seconds at that size, most of it PHP in a process that had scanned the project just before. In a fresh process 20,000 holders take 16 statements and 0.2 to 0.7 seconds.
 
+### Live rights checks on 2.6.2 (2026-12-14 and 2026-12-20)
+
+The server still runs 2.6.2. I viewed pid 167 as `uvtag_tester` ("View project as user") and changed only that account's rights in pid 167, by the page's own CSV import, which sends no e-mail. For each person the form of record 11 (no group) or record 10 (North) asked the module the same 15 questions. A local copy of 2.6.2, given the same rows and rights, answered each question the same way. Rows are in `matrix.csv`.
+
+| Person | Result |
+|---|---|
+| P3 to P8, P11, P12, P13 | the same answers as the local copy |
+| P9 | after a switch from North to South, the open page of a North record answers nothing about other records |
+| P10 | after record 17 moves to South, its open page answers nothing; the record went back to North afterwards |
+| P5, save of record 10 (North) | fails, EXISTS-2: the copied dates keep the male person's values |
+| P14, save of record 12 with form `result` locked | fails, EXISTS-5: form `second` is not written either |
+| P15, rights ended | fails, EXISTS-7: full answers |
+
+The three failures are findings fixed on the branch. They were seen live before only for the administrator. The rechecks after the deployment cover them.
+
+On this server REDCap does not confine these reads to the person's group. A person in North gets *found* for a value in South, with no record named and copied values withheld. My suites test both ways.
+
+The role `U-629MDECYWN` ("uvtag role (temporary)", nobody mapped to it) stays in pid 167. So does the test account, with full rights, no group and no end date.
+
 ### Times
 
 Taken on 2026-12-14 between 10:54 and 11:55 with the `bench` slot. The coordinating session's test run used two processors beside it, and 7 to 12 GB of memory were free. A time is what the module and the database need; REDCap's own `getData` is a stand-in.
@@ -52,7 +71,7 @@ In Chromium the first run of the engine takes 35 ms on a form of 500 fields that
 ### Not run
 
 - The 51 mutations of the value index named above.
-- Live rows for people who are not administrators (P2 to P15, P18, P20 in `matrix.csv`, marked *not-run*): they need the test account. The coordinating session asked to leave them open.
+- P18 (Double Data Entry needs a project setting) and P20 (odd user names need other accounts). A person whose rights ended, signed in as themselves (P15 was run under "view as" only). The DAG switcher with several groups (P9 was a change of group).
 - The fixes on the live server, which has 2.6.2. Repeat on pid 167 after a deployment:
   - records 10 and 17 for EXISTS-2, and record 12 for EXISTS-5
   - an import over record 13 followed by a scan for EXISTS-8
@@ -99,7 +118,7 @@ What follows is the report of the test of 2.6.2, as it was written on 2026-12-13
 
 These were the questions of 2026-12-13. Each was settled by its recommendation; the user can still change it.
 
-1. The test account exists (`uvtag_tester`). Its live checks of this tag are owed.
+1. The test account exists (`uvtag_tester`). Its live checks of this tag ran on 2026-12-14 and 2026-12-20.
 2. EXISTS-9: the page source no longer says what the condition was.
 3. EXISTS-11: one question reads at most 2,000 records.
 4. EXISTS-6: the guide says that `@UVEXISTS=record` does not serve Double Data Entry before the merge.
