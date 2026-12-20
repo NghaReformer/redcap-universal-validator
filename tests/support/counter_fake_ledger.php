@@ -135,14 +135,14 @@ final class CounterFakeDb implements ScanDb
             }
             return $out;
         }
-        if (strpos($sql, 'SELECT record, event_id, instance, status, assigned_at FROM uv_counter_entry ') === 0) {
+        if (strpos($sql, 'SELECT record, event_id, instance, status, assigned_at, claim_token FROM uv_counter_entry ') === 0) {
             list($pid, $counter, $stratum, $label, $s1, $s2) = $p;
             $out = [];
             foreach ($this->entry as $k => $r) {
                 $parts = explode('|', $k);
                 if ($parts[0] !== (string) $pid || $parts[1] !== (string) $counter) continue;
                 if ($r['stratum_key'] !== $stratum || $r['label'] !== $label || !in_array($r['status'], [$s1, $s2], true)) continue;
-                $out[] = [$parts[2], $parts[3], $parts[4], $r['status'], (string) $r['assigned_at']];
+                $out[] = [$parts[2], $parts[3], $parts[4], $r['status'], (string) $r['assigned_at'], (string) $r['claim_token']];
                 if (count($out) >= 3) break;
             }
             return $out;
@@ -276,7 +276,7 @@ final class CounterFakeDb implements ScanDb
         if (strpos($sql, 'UPDATE uv_counter_entry SET retired = ?, status = ?') === 0) {
             list($mark, $status) = $p;
             $k = $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5] . '|' . $p[6];
-            if (!isset($this->entry[$k]) || $this->entry[$k]['status'] === $p[7]) return 0;
+            if (!isset($this->entry[$k]) || $this->entry[$k]['status'] === $p[7] || $this->entry[$k]['claim_token'] !== (string) $p[8]) return 0;
             foreach ($this->retired as $r) if ($r['k'] === $k && $r['mark'] === (int) $mark) throw new FakeDuplicateKey('PRIMARY');
             $row = $this->entry[$k];
             $row['status'] = $status;
@@ -299,7 +299,8 @@ final class CounterFakeDb implements ScanDb
         if (strpos($sql, 'UPDATE uv_counter_entry SET record = ?') === 0) {
             $from = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5];
             $to = $p[1] . '|' . $p[2] . '|' . $p[0] . '|' . $p[4] . '|' . $p[5];
-            if (!isset($this->entry[$from]) || !in_array($this->entry[$from]['status'], [$p[6], $p[7]], true)) return 0;
+            if (!isset($this->entry[$from]) || !in_array($this->entry[$from]['status'], [$p[6], $p[7]], true)
+                || $this->entry[$from]['claim_token'] !== (string) $p[8]) return 0;
             if (isset($this->entry[$to])) throw new FakeDuplicateKey('PRIMARY');
             $this->entry[$to] = $this->entry[$from];
             unset($this->entry[$from]);
@@ -355,7 +356,8 @@ final class CounterFakeDb implements ScanDb
         }
         if (strpos($sql, 'UPDATE uv_counter_entry SET unit_key = ?') === 0) {
             $k = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5];
-            if (!isset($this->entry[$k]) || !in_array($this->entry[$k]['status'], [$p[6], $p[7]], true)) return 0;
+            if (!isset($this->entry[$k]) || !in_array($this->entry[$k]['status'], [$p[6], $p[7]], true)
+                || $this->entry[$k]['claim_token'] !== (string) $p[8]) return 0;
             if ($this->entry[$k]['unit_key'] === $p[0]) return 0;
             $this->entry[$k]['unit_key'] = $p[0];
             return 1;

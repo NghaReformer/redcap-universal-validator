@@ -135,7 +135,7 @@ final class CounterAssigner
                 if ($ended === 'unknown') return self::out('unsure');
                 if ($ended === 'yes') {
                     // The number stays given; the record that has this id now is new.
-                    if (!$this->store->retire($pid, $counter, $record, $event, $instance, $now)) return self::out('busy');
+                    if (!$this->store->retire($pid, $counter, $record, $event, $instance, $now, $entry['claim_token'])) return self::out('busy');
                     $retired = true;
                     $entry = null;
                 }
@@ -324,7 +324,7 @@ final class CounterAssigner
             $conflict = $owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of'];
         }
         if ($was !== null) $this->store->dropUnit($pid, $counter, $part, $was, $record, $event, $instance);
-        $this->store->setEntryUnit($pid, $counter, $record, $event, $instance, $unit);
+        $this->store->setEntryUnit($pid, $counter, $record, $event, $instance, $unit, (string) $entry['claim_token']);
         $out['rekeyed'] = true;
         $out['keyConflict'] = $conflict;
         return $out;
@@ -394,9 +394,9 @@ final class CounterAssigner
                 // import, a copy). Only a log that says "not deleted" moves it.
                 if ($deleted !== null && (string) call_user_func($deleted, $c['record'], (int) $c['assigned_at']) !== 'no') continue;
                 if ($from !== null) { $from = null; break; }   // two gone records hold it: no answer
-                $from = $c['record'];
+                $from = $c;
             }
-            if ($from !== null && $this->store->moveEntry($pid, $counter, $from, $record, $event, $instance)) {
+            if ($from !== null && $this->store->moveEntry($pid, $counter, $from['record'], $record, $event, $instance, $from['claim_token'])) {
                 $moved = $this->store->entry($pid, $counter, $record, $event, $instance);
                 if ($moved !== null) {
                     $h = self::heldOutcome($moved);

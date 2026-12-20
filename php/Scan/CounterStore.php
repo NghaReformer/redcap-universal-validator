@@ -496,8 +496,16 @@ final class CounterStore
      * the place; the person it numbered (its unit) follows it. A claim is
      * never retired: a request is numbering it. False when there was no such
      * entry to retire.
+     *
+     * $token is the claim token of the entry that was judged (entry()): only
+     * that entry is retired. Between the read and this write another save
+     * may have retired it and numbered the record made again; without the
+     * token this UPDATE found that new entry and retired a number just given
+     * (the race of 2026-12-14, tests/mysql/cases/counter.php part 5). Every
+     * entry gets a token of 8 random bytes when it is claimed, so the token
+     * names one entry.
      */
-    public function retire($pid, $counter, $record, $event, $instance, $now)
+    public function retire($pid, $counter, $record, $event, $instance, $now, $token)
     {
         $t = Schema::table('counter_entry');
         $mark = max(1, (int) $now);
@@ -516,9 +524,9 @@ final class CounterStore
             try {
                 $this->db->exec('UPDATE ' . $t . ' SET retired = ?, status = ?
                     WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
-                      AND status <> ?',
+                      AND status <> ? AND claim_token = ?',
                     [$mark, self::STATUS_DELETED, (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
-                     self::STATUS_CLAIMING]);
+                     self::STATUS_CLAIMING, (string) $token]);
             } catch (\Throwable $e) {
                 // That place was retired at this very time before: the next second.
                 if (DbError::isDuplicateKey($e)) continue;
@@ -536,18 +544,20 @@ final class CounterStore
     /**
      * The entries of a stratum that hold text $label in the field, at most
      * LABEL_MATCHES: ['record', 'event_id' => int, 'instance' => int,
-     * 'status', 'assigned_at' => int], numbered or repeats, none retired.
+     * 'status', 'assigned_at' => int, 'claim_token'], numbered or repeats,
+     * none retired.
      */
     public function findByLabel($pid, $counter, $stratum, $label)
     {
-        $r = $this->db->select('SELECT record, event_id, instance, status, assigned_at FROM ' . Schema::table('counter_entry') . '
+        $r = $this->db->select('SELECT record, event_id, instance, status, assigned_at, claim_token FROM ' . Schema::table('counter_entry') . '
             WHERE project_id = ? AND counter_id = ? AND stratum_key = ? AND label = ? AND retired = 0
               AND status IN (?, ?) LIMIT ' . self::LABEL_MATCHES,
             [(int) $pid, (string) $counter, (string) $stratum, (string) $label, self::STATUS_ASSIGNED, self::STATUS_REPEAT]);
         $out = [];
         foreach ($r ?: [] as $row) {
             $out[] = ['record' => (string) $row[0], 'event_id' => (int) $row[1], 'instance' => (int) $row[2], 'status' => (string) $row[3],
-                      'assigned_at' => isset($row[4]) ? (int) $row[4] : 0];
+                      'assigned_at' => isset($row[4]) ? (int) $row[4] : 0,
+                      'claim_token' => isset($row[5]) ? (string) $row[5] : ''];
         }
         return $out;
     }
@@ -555,17 +565,19 @@ final class CounterStore
     /**
      * Move a numbered entry from record $from to record $to (the record was
      * renamed), with the person it owns. False when there was no such entry,
-     * or $to holds an entry there already.
+     * or $to holds an entry there already. $token is the claim token of the
+     * entry that was judged (findByLabel): an entry made at $from since then
+     * is another one and stays (retire() says why).
      */
-    public function moveEntry($pid, $counter, $from, $to, $event, $instance)
+    public function moveEntry($pid, $counter, $from, $to, $event, $instance, $token)
     {
         self::fits($to, 400, 'record id');
         try {
             $this->db->exec('UPDATE ' . Schema::table('counter_entry') . ' SET record = ?
                 WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
-                  AND status IN (?, ?)',
+                  AND status IN (?, ?) AND claim_token = ?',
                 [(string) $to, (int) $pid, (string) $counter, (string) $from, (int) $event, (int) $instance,
-                 self::STATUS_ASSIGNED, self::STATUS_REPEAT]);
+                 self::STATUS_ASSIGNED, self::STATUS_REPEAT, (string) $token]);
         } catch (\Throwable $e) {
             if (DbError::isDuplicateKey($e)) return false;
             throw $e;
@@ -717,14 +729,16 @@ final class CounterStore
      * Record that the entry of one record, event and instance, numbered or a
      * repeat, now names person $unit: its "key" was corrected. The audit
      * reads it back (key-changed) when that person holds another number.
+     * $token is the claim token of the entry that was read: an entry made
+     * at the same place since then is another one (retire() says why).
      */
-    public function setEntryUnit($pid, $counter, $record, $event, $instance, $unit)
+    public function setEntryUnit($pid, $counter, $record, $event, $instance, $unit, $token)
     {
         $this->db->exec('UPDATE ' . Schema::table('counter_entry') . ' SET unit_key = ?
             WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = 0
-              AND status IN (?, ?)',
+              AND status IN (?, ?) AND claim_token = ?',
             [(string) $unit, (int) $pid, (string) $counter, (string) $record, (int) $event, (int) $instance,
-             self::STATUS_ASSIGNED, self::STATUS_REPEAT]);
+             self::STATUS_ASSIGNED, self::STATUS_REPEAT, (string) $token]);
         return true;
     }
 

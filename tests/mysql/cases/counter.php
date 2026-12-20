@@ -104,26 +104,49 @@ $count = function ($conn, $sql) { $r = $conn->query($sql)->fetch_row(); return (
 
     // A retired entry keeps its number: a record made again under that id gets a new one, and the old number stays held.
     $r0 = $a->number($spec, $at('ret'));
-    check('counter: an entry is retired once', $su->retire(990, 'screen_seq', 'ret', 0, 0, time()) === true
-        && $su->retire(990, 'screen_seq', 'ret', 0, 0, time()) === false);
+    $t0 = $su->entry(990, 'screen_seq', 'ret', 0, 0)['claim_token'];
+    check('counter: an entry is retired once', $su->retire(990, 'screen_seq', 'ret', 0, 0, time(), $t0) === true
+        && $su->retire(990, 'screen_seq', 'ret', 0, 0, time(), $t0) === false);
     $r1 = $a->number($spec, $at('ret'));
     check('counter: the id made again gets another number', $r1['outcome'] === 'numbered' && $r1['seq'] !== $r0['seq']);
     check('counter: the retired number is still held', $count($A, 'SELECT COUNT(*) FROM ' . Schema::table('counter_entry')
         . " WHERE record = 'ret' AND retired > 0 AND seq = " . (int) $r0['seq']) === 1);
-    $su->retire(990, 'screen_seq', 'ret', 0, 0, time());
+    check('counter: a retire under the token of a retired entry leaves the new entry live',
+        $su->retire(990, 'screen_seq', 'ret', 0, 0, time(), $t0) === false && $su->entry(990, 'screen_seq', 'ret', 0, 0)['seq'] === $r1['seq']);
+    $su->retire(990, 'screen_seq', 'ret', 0, 0, time(), $su->entry(990, 'screen_seq', 'ret', 0, 0)['claim_token']);
     $r2 = $a->number($spec, $at('ret'));
     check('counter: a place retired twice in one second gets the next mark', $r2['outcome'] === 'numbered'
         && $count($A, 'SELECT COUNT(*) FROM ' . Schema::table('counter_entry') . " WHERE record = 'ret'") === 3);
 
     // A renamed record: the entry moves, a live entry is never overwritten.
     $mv = $a->number($spec, $at('mv-old'));
-    check('counter: an entry moves to the new record id', $su->moveEntry(990, 'screen_seq', 'mv-old', 'mv-new', 0, 0) === true
+    check('counter: a move under another token is refused', $su->moveEntry(990, 'screen_seq', 'mv-old', 'mv-new', 0, 0, 'zzzzzzzz') === false
+        && $su->entry(990, 'screen_seq', 'mv-old', 0, 0)['seq'] === $mv['seq']);
+    check('counter: an entry moves to the new record id', $su->moveEntry(990, 'screen_seq', 'mv-old', 'mv-new', 0, 0, $su->entry(990, 'screen_seq', 'mv-old', 0, 0)['claim_token']) === true
         && $su->entry(990, 'screen_seq', 'mv-new', 0, 0)['seq'] === $mv['seq'] && $su->entry(990, 'screen_seq', 'mv-old', 0, 0) === null);
     $a->number($spec, $at('mv-x'));
-    check('counter: a move onto a live entry is refused', $su->moveEntry(990, 'screen_seq', 'mv-new', 'mv-x', 0, 0) === false
+    check('counter: a move onto a live entry is refused', $su->moveEntry(990, 'screen_seq', 'mv-new', 'mv-x', 0, 0, $su->entry(990, 'screen_seq', 'mv-new', 0, 0)['claim_token']) === false
         && $su->entry(990, 'screen_seq', 'mv-new', 0, 0)['seq'] === $mv['seq']);
     $found = $su->findByLabel(990, 'screen_seq', CounterStore::stratumKey($SECRET, 990, 'screen_seq', []), (string) $mv['seq']);
-    check('counter: the entry holding a text is found by it', count($found) === 1 && $found[0]['record'] === 'mv-new');
+    check('counter: the entry holding a text is found by it, with its token', count($found) === 1 && $found[0]['record'] === 'mv-new'
+        && $found[0]['claim_token'] === $su->entry(990, 'screen_seq', 'mv-new', 0, 0)['claim_token']);
+
+    // Two connections, the race of 2026-12-14 made certain: A reads the old entry of a record made again and
+    // stops inside "ended"; on the other connection B retires it and numbers the record. A then retires
+    // nothing (busy), and B's number stays live. Without the token in retire's WHERE, A retired it.
+    $old = $a->number($spec, $at('race'));
+    $inner = null;
+    $outer = (new CounterAssigner(new CounterStore($dbA), $SECRET))->settle($spec, $at('race', ['counted' => true, 'value' => '',
+        'ended' => function () use (&$inner, $dbB, $SECRET, $spec, $at) {
+            $inner = (new CounterAssigner(new CounterStore($dbB), $SECRET))->settle($spec, $at('race', ['counted' => true, 'value' => '',
+                'ended' => function () { return 'yes'; }]));
+            return 'yes';
+        }]));
+    check('counter: two connections: the save in between numbers the record made again',
+        $inner['outcome'] === 'numbered' && $inner['seq'] !== $old['seq']);
+    check('counter: two connections: the paused save retires nothing more (got ' . $outer['outcome'] . ')', $outer['outcome'] === 'busy'
+        && $su->entry(990, 'screen_seq', 'race', 0, 0)['seq'] === $inner['seq']
+        && $count($A, 'SELECT COUNT(*) FROM ' . Schema::table('counter_entry') . " WHERE record = 'race' AND retired > 0") === 1);
     $plan = uv_explain_key($A, 'SELECT record FROM ' . Schema::table('counter_entry')
         . ' WHERE project_id = ? AND counter_id = ? AND stratum_key = ? AND label = ? AND retired = 0', [990, 'screen_seq', str_repeat("\0", 16), '1']);
     check('counter: a text is found by its index (got ' . $plan . ')', $plan === 'ix_label' || $plan === 'uq_counter_seq' || $plan === 'PRIMARY');
@@ -169,7 +192,7 @@ $count = function ($conn, $sql) { $r = $conn->query($sql)->fetch_row(); return (
     $burst = true;
     for ($i = 0; $i < 20; $i++) {
         $a->number($spec, $at('burst'));
-        if (!$su->retire(990, 'screen_seq', 'burst', 0, 0, 1000)) $burst = false;
+        if (!$su->retire(990, 'screen_seq', 'burst', 0, 0, 1000, $su->entry(990, 'screen_seq', 'burst', 0, 0)['claim_token'])) $burst = false;
     }
     check('counter: 20 retires of one place in one second each succeed, with 20 marks',
         $burst && $count($A, 'SELECT COUNT(DISTINCT retired) FROM ' . Schema::table('counter_entry') . " WHERE record = 'burst' AND retired > 0") === 20);

@@ -414,6 +414,42 @@ $r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => false, 'v
 check('a deleted record that is not counted now: retired, no number', $r['outcome'] === 'not-counted' && $r['retired'] === true
     && count($db->retired) === 2);
 
+// Two saves of a record made again (2026-12-14, MariaDB 10.5): A reads the
+// old entry and stops inside "ended"; B retires it and numbers the record.
+// A then retires only the entry it judged, which is gone: "busy". Without
+// the claim token in retire's WHERE, A retired B's new number.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('1'));
+$b = null;
+$inner = null;
+$r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '',
+    'ended' => function ($entry) use (&$inner, $SECRET, $db, &$clock) {
+        $inner = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '',
+            'ended' => function () { return 'yes'; }]));
+        return 'yes';
+    }]));
+check('race: the save in between retires the old entry and numbers the record (2)', $inner['outcome'] === 'numbered' && $inner['seq'] === 2);
+check('race: the first save retires nothing more: busy', $r['outcome'] === 'busy');
+check('race: one entry retired, the new number 2 live', count($db->retired) === 1 && (int) $db->retired[0]['seq'] === 1
+    && isset($db->entry['7|screen_seq|1|0|0']) && $db->entry['7|screen_seq|1|0|0']['seq'] === '2');
+$r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '2', 'ended' => function () { return 'no'; }]));
+check('race: the next save holds 2', $r['outcome'] === 'held' && $r['seq'] === 2);
+
+// The same for a move: the entry found by its text is judged gone; meanwhile
+// its record id is made again and numbered. Only the judged entry moves.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('A'));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1',
+    'gone' => function ($rec) use ($SECRET, $db, &$clock) {
+        if ($rec === 'A') {
+            again($SECRET, $db, $clock)->settle(spec(), at('A', ['counted' => true, 'value' => '', 'ended' => function () { return 'yes'; }]));
+        }
+        return $rec === 'A';
+    }]));
+check('race: a move finds the judged entry retired: the new entry of A stays', $r['outcome'] !== 'moved'
+    && isset($db->entry['7|screen_seq|A|0|0']) && $db->entry['7|screen_seq|A|0|0']['seq'] === '2'
+    && !isset($db->entry['7|screen_seq|C|0|0']));
+
 // A retired person: the next entry of that person is counted afresh.
 $a = rig($SECRET, $db, $clock);
 $a->number(spec(), at('1', ['key' => ['N-1']]));
