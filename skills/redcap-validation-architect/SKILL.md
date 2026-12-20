@@ -104,7 +104,7 @@ php scripts/uv_expect.php '@UVALIDATE=verhoeff' '12345 => refused: check-charact
 php scripts/uv_expect.php '@UVASSERT={"assert":"[end]>=[start]"}' 'with start=2026-01-10, end=2026-01-02 => violated'
 php scripts/uv_expect.php --today 2026-12-20 '@UVWINDOW={"from":"[enrol]","window":[21,35]}' '2026-02-10 with enrol=2026-01-01 => window-late'
 php scripts/uv_make_id.php 3736 SK1-00359                        # SK1-003598 and a typo of it to test
-php scripts/uv_lint_dictionary.php [--arith] [--refs] [--module-version 2.8.0] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
+php scripts/uv_lint_dictionary.php [--arith] [--refs] [--module-version 2.9.0] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
 ```
 
 `--module-version X.Y.Z` (on `uv_lint` and `uv_lint_dictionary`) fails when the server's module version is not the

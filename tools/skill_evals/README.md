@@ -231,6 +231,14 @@ between 2.6.2 and 2.8.0:
 - With the skill, every rule without a stated strictness used `confirm`.
 - The answers and the benchmark are in `results/module-2.8.0-2026-12-20/`.
 
+## Module 2.9.0
+
+The skill was then rebuilt for 2.9.0. The one change for tag writers is that
+`@UVEXISTS` with `match`, `where` or `return` answers "could not check" for a
+value more than 2,000 records hold, and this is now a gotcha. Each answer
+recorded with the 2.8.0 skill still passes when graded against the 2.9.0
+engine (39 of 39). The tasks were not run again.
+
 ## Not tested here
 
 - Live REDCap: blocking in the browser, `@UVUNIQUE`, `@UVEXISTS` lookups,

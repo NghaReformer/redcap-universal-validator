@@ -3,6 +3,13 @@
 Each line is a mistake an agent fluent in plain REDCap makes with this module. The quoted text is what the module
 says; `uv_lint.php` shows it for your tag.
 
+## Contents
+
+- Writing tags
+- Conditions
+- Meaning (parses, but does not do what was meant)
+- Data dictionary CSV
+
 ## Writing tags
 
 | Mistake | What the module does | Fix |
@@ -68,6 +75,10 @@ says; `uv_lint.php` shows it for your tag.
   accepts 08:30 that day. For midnight write `'2026-03-01 00:00'`.
 - **A Missing Data Code in another event or instance** (`UNK`) gives no answer to `< > <= >=` (since 2.8.0); `=` and
   `<>` still read it, so `[baseline_arm_1][max_dose]<>'UNK'` works.
+- **`@UVEXISTS` on a common value** (since 2.9.0): with `match`, `where` or `return`, a value that more than 2,000
+  records hold (a clinic code, a site) gets "could not check", which never holds the save. Look up something
+  close to unique, such as a specimen or screening ID. A Data Import Tool import runs no save hook, so fields a
+  `return` fills can go out of date; the Validation scan reports them.
 - **Punctuation beside a tag counts** (since 2.7.2): `@UVALIDATE, @READONLY` is a working rule. An old annotation that
   was silently ignored may start checking after an upgrade, so lint existing annotations too.
 - **`@UVUNIQUE` on surveys** is off unless `"surveys":true`; it tells a respondent a value is used.
