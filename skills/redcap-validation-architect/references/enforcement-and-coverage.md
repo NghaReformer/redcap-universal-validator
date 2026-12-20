@@ -16,6 +16,10 @@ import, the scan is the reliable net.
 
 ## Choosing blockSave
 
+If the person did not say how strict a rule should be, use `confirm` and tell them you chose it. Use `hard` only when
+they asked to block. Before a rule that can hold a save goes on a project that already has records, have them run the
+Validation scan for it: a saved record that breaks the rule is held the next time its form is saved.
+
 - `off` (default): a message only. Right for soft, advisory rules and when staff must be able to save and come back.
 - `confirm`: asks "save anyway?". Right when exceptions are legitimate but should be deliberate.
 - `hard`: holds the save. Right for identifiers, eligibility gates and anything a later fix cannot repair. Pair a hard

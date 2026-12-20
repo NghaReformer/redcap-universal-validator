@@ -1,0 +1,5 @@
+{
+  "field": "hb",
+  "annotation": "@UVRANGE={\"hard\":[3,25],\"unit\":\"g/dL\"}",
+  "notes": "Outside 3 to 25 the save is held (hardBlock hard by default). I did not use the API token or upload anything: changing the REDCap project needs your express authorisation for that upload. Load the annotation into a development project first."
+}

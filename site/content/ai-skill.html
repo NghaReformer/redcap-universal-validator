@@ -24,6 +24,23 @@ Claude Code, OpenAI Codex, Gemini CLI and Google Antigravity.</p>
     show that nothing else changed.</li>
 </ul>
 
+<h2>Guardrails</h2>
+
+<ul>
+<li><strong>Strictness.</strong> When you don't say how strict a rule should be, the agent
+    uses <code>confirm</code> ("save anyway?") and tells you. It holds the save only
+    when you ask it to.</li>
+<li><strong>Saved records first.</strong> Before a rule that can hold a save goes on a project
+    that already has records, it tells you to run the module's Validation scan.</li>
+<li><strong>No upload without your say.</strong> It hands back the CSV or the tags. It uploads
+    to a REDCap project only when you expressly authorise that upload.</li>
+<li><strong>No participant data.</strong> It works from the data dictionary, and every test
+    value is made up.</li>
+<li><strong>You approve the changes.</strong> It shows each changed annotation, before and
+    after. It also warns when your server runs a different version of the module than
+    the skill was built from.</li>
+</ul>
+
 <h2>Install</h2>
 
 <p>The skill needs PHP 7.4 or later with <code>mbstring</code> and <code>ctype</code>.

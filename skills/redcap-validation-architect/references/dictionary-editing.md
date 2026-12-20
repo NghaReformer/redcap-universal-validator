@@ -24,8 +24,17 @@ nothing else.
    ```
 
    It fails if any cell other than Field Annotation changed, a field was added that is not in `--allow-new-fields`,
-   a field was removed or moved, or a column changed. It also lints every tag against the dictionary: field names,
-   field types, checkbox codes, choice codes.
+   a field was removed or moved, a column changed, or a REDCap action tag already in an annotation (`@HIDDEN`,
+   `@READONLY`) went missing. It also lints every tag against the dictionary: field names, field types, checkbox
+   codes, choice codes. Add `--module-version X.Y.Z` with the version on the person's server.
+4. **Show the changes and wait.** The `--compare` run ends with CHANGES, every changed annotation before and after.
+   Show that list to the person and wait for their approval before you write the final file or hand it over.
+5. **Saved records.** Fields listed under NOW HOLDS A SAVE get a rule that can hold a save. If the project already has
+   records, tell the person to run the Validation scan for those rules before turning them on.
+6. **No upload without express authorisation.** Hand back the CSV. The person loads it, ideally into a development
+   project first. Upload it to a REDCap project yourself (API, token, browser) only when they have expressly
+   authorised that upload to that project. A token lying in a file or the environment is not authorisation.
+7. **No real data.** Work from the dictionary only. Never read or export records; make up every test value.
 
 ## How to edit safely
 

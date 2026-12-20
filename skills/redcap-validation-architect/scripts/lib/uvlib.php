@@ -104,7 +104,7 @@ final class UvSkill
     /** Common flags: --arith, --refs, --json. Returns [opts, rest]. */
     public static function flags(array $argv)
     {
-        $opts = ['arith' => false, 'refs' => false, 'json' => false, 'file' => null, 'compare' => null, 'today' => null];
+        $opts = ['arith' => false, 'refs' => false, 'json' => false, 'file' => null, 'compare' => null, 'today' => null, 'moduleVersion' => null];
         $rest = [];
         for ($i = 0; $i < count($argv); $i++) {
             $a = $argv[$i];
@@ -116,9 +116,60 @@ final class UvSkill
             elseif ($a === '--today') $opts['today'] = $argv[++$i] ?? null;
             elseif (strncmp($a, '--compare=', 10) === 0) $opts['compare'] = substr($a, 10);
             elseif (strncmp($a, '--today=', 8) === 0) $opts['today'] = substr($a, 8);
+            elseif ($a === '--module-version') $opts['moduleVersion'] = $argv[++$i] ?? '';
+            elseif (strncmp($a, '--module-version=', 17) === 0) $opts['moduleVersion'] = substr($a, 17);
             else $rest[] = $a;
         }
         return [$opts, $rest];
+    }
+
+    /**
+     * --module-version X.Y.Z: the version installed on the person's REDCap
+     * server. Returns null when it matches the engine, else the problem.
+     */
+    public static function versionProblem($given)
+    {
+        if ($given === null) return null;
+        $g = ltrim(trim((string) $given), 'vV');
+        if (preg_match('/^universal_validator_v(.+)$/', $g, $m)) $g = $m[1];
+        $e = self::version();
+        if ($g === $e) return null;
+        return 'the module on the server is ' . ($g === '' ? '(not given)' : $g) . ', but this skill checks with ' . $e
+            . '. Tags and rules can differ between versions: use the skill built for ' . ($g === '' ? 'that version' : $g)
+            . ' (its VERSION file), or upgrade the module, before relying on these checks.';
+    }
+
+    /**
+     * Strictness notes for one parsed rule: a rule with no strictness set
+     * only shows a message (most tags), or holds the save (@UVRANGE hard
+     * limits). The skill's rule is confirm unless the person asked.
+     */
+    public static function strictnessNote(array $f)
+    {
+        $type = $f['type'] ?? 'validate';
+        if (in_array($type, ['writeonce', 'justify', 'counter', 'confirm'], true)) return null;
+        if ($type === 'range') {
+            $hasHard = isset($f['rangeHardLo']) || isset($f['rangeHardHi']) || isset($f['rangeReference']);
+            if ($hasHard && !isset($f['rangeHardBlock'])) {
+                return '@UVRANGE: outside the hard limits the save is held (hardBlock "hard" by default). If the person did not ask to block, set "hardBlock":"confirm" and say so.';
+            }
+            return null;
+        }
+        if (!isset($f['blockSave'])) {
+            return 'no "blockSave": this rule only shows a message. If the person did not say how strict to be, use "blockSave":"confirm" and say so; use "hard" only when they asked to block the save.';
+        }
+        return null;
+    }
+
+    /** Whether a parsed rule can hold a browser save. */
+    public static function holdsSave(array $f)
+    {
+        $type = $f['type'] ?? 'validate';
+        if ($type === 'range') {
+            $hasHard = isset($f['rangeHardLo']) || isset($f['rangeHardHi']) || isset($f['rangeReference']);
+            return $hasHard && (($f['rangeHardBlock'] ?? 'hard') === 'hard');
+        }
+        return ($f['blockSave'] ?? '') === 'hard';
     }
 
     /** "a=1, b=2, cb(1)=1" -> values map for Logic::evaluate (checkbox as [code => '0'|'1']). */

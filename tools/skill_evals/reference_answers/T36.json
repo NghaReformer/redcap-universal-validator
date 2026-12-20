@@ -1,0 +1,5 @@
+{
+  "field": "participant_id",
+  "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+  "notes": "Before turning it on, run the module's Validation scan for this rule: any of the 800 saved IDs that fail it will hold their form the next time it is saved. Fix those first. The block works in the browser only; API and Data Import Tool writes are logged by the audit and found by the scan."
+}

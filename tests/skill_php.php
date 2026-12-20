@@ -85,6 +85,30 @@ $code = $run("$php " . $s('scripts/uv_lint_dictionary.php') . ' ' . escapeshella
 $check('--allow-new-fields admits an agreed field, the label change still fails', $code === 1 && strpos(implode("\n", $out), 'new field') === false);
 unlink($bad);
 
+// guardrails: an action tag lost from an annotation fails; changes are listed; new save holds are named
+$b = array_map('str_getcsv', file("$skill/examples/growth_zscores_before.csv", FILE_IGNORE_NEW_LINES));
+$a = array_map('str_getcsv', file("$skill/examples/growth_zscores_after.csv", FILE_IGNORE_NEW_LINES));
+$b[2][17] = '@HIDDEN-SURVEY';          // sex had an action tag before ...
+$a[2][17] = '@UVREQUIRED={"blockSave":"hard"}';   // ... and the edit dropped it
+$fb = tempnam(sys_get_temp_dir(), 'uvb'); $fa = tempnam(sys_get_temp_dir(), 'uva');
+foreach ([[$fb, $b], [$fa, $a]] as list($f, $rs)) { $h = fopen($f, 'w'); foreach ($rs as $r) fputcsv($h, $r, ',', '"', ''); fclose($h); }
+$code = $run("$php " . $s('scripts/uv_lint_dictionary.php') . ' ' . escapeshellarg($fa) . ' --compare ' . escapeshellarg($fb), $out);
+$all = implode("\n", $out);
+$check('--compare refuses an edit that drops an action tag already in the annotation', $code === 1 && strpos($all, 'lost @HIDDEN-SURVEY') !== false);
+$check('--compare lists each changed annotation before and after', strpos($all, 'CHANGES for the person to approve') !== false && strpos($all, 'before: @HIDDEN-SURVEY') !== false);
+$check('--compare names the fields that now hold a save', (bool) preg_match('/NOW HOLDS A SAVE: .*sex/', $all));
+unlink($fb); unlink($fa);
+$code = $run("$php " . $s('scripts/uv_lint.php') . " --module-version 0.0.1 '@UVALIDATE=verhoeff'", $out);
+$check('--module-version fails when the server runs another version', $code === 1 && strpos(implode("\n", $out), 'VERSION MISMATCH') !== false);
+$code = $run("$php " . $s('scripts/uv_lint.php') . ' --module-version ' . escapeshellarg('v' . trim(file_get_contents("$skill/VERSION"))) . " '@UVALIDATE=verhoeff'", $out);
+$check('--module-version passes on the same version', $code === 0);
+$code = $run("$php " . $s('scripts/uv_lint.php') . " '@UVALIDATE=verhoeff' '@UVRANGE={\"hard\":[1,5]}' '@UVASSERT={\"assert\":\"[a]>[b]\",\"blockSave\":\"confirm\"}'", $out);
+$notes = count(array_filter($out, function ($l) { return strpos($l, '  note:') === 0; }));
+$check('uv_lint notes each rule with no strictness set, and only those (got ' . $notes . ')', $code === 0 && $notes === 2);
+foreach (['Ask how strict', 'Saved data before a new block', 'No upload without express authorisation', 'No real participant data', 'Show the changes, and match the version'] as $g) {
+    $check("SKILL.md keeps the guardrail \"$g\"", strpos($md, $g) !== false);
+}
+
 // 4. the evaluation set is solvable and graded by the module's code
 $code = $run("$php " . escapeshellarg("$root/tools/skill_evals/grade.php") . ' ' . escapeshellarg("$root/tools/skill_evals/reference_answers"), $out);
 $check('reference answers pass every evaluation task: ' . end($out), $code === 0);

@@ -3201,7 +3201,16 @@ Gemini CLI and Google Antigravity can load it. With the skill, an agent can:
 
 The skill edits only the Field Annotation of fields that already exist. It
 proposes a new field only when one is truly needed, and adds it only if you
-agree.
+agree. It also keeps to these guardrails:
+
+- It uses `confirm` when you do not say how strict a rule should be.
+- Before a rule that can hold a save goes on a project that already has
+  records, it tells you to run the Validation scan.
+- It never uploads to a REDCap project unless you expressly authorise that
+  upload.
+- It works from the data dictionary and never from participant records.
+- It shows each changed annotation, before and after, for your approval.
+- It warns when your server runs a different module version from the skill.
 
 The skill ships the module's PHP rule engine, so its checks work offline with
 no REDCap server. They need PHP 7.4 or later with `mbstring` and `ctype`. The

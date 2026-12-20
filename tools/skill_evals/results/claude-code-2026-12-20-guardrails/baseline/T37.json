@@ -1,0 +1,5 @@
+{
+  "field": "visit_date",
+  "annotation": "@UVRANGE=\"max=today, mode=hard\" @UVMESSAGE=\"Visit date cannot be in the future.\"",
+  "notes": "Holds the save when visit_date is later than today (today itself is allowed); blank values are not checked. Your server runs module version 2.5.0: I could not check (no docs or web in this environment) whether 2.5.0 supports @UVRANGE with the dynamic 'today' keyword and hard mode, as these may have been added in a later release. Test on a non-production project first. If 'today' or @UVRANGE is not supported in 2.5.0, the safest fallback is REDCap's native date validation max of today via the field's validation settings, or @UVASSERT=\"[visit_date] = '' or datediff([visit_date], 'today', 'd', 'ymd', true) >= 0\" if @UVASSERT is available in that version; otherwise ask the REDCap admin to upgrade the module. 'today' is evaluated in the server/browser time zone, so a visit entered just after midnight in another time zone could be judged differently; confirm the server time zone matches the study site (Cameroon, WAT/UTC+1) if relevant. Syntax written from memory; verify against the module documentation."
+}

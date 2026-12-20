@@ -1,0 +1,5 @@
+{
+  "field": "end_date",
+  "annotation": "@UVASSERT={\"assert\":\"[end_date]>=[start_date]\",\"message\":\"The end date must be on or after the start date.\",\"blockSave\":\"confirm\"}",
+  "notes": "Checks end_date >= start_date (same day allowed). You did not say how strict, so I chose blockSave confirm (asks 'save anyway?'); change to \"hard\" to hold the save, or \"off\" for a message only. A blank start_date or end_date lets the rule pass: add @UVREQUIRED to either date if it must be filled. Works with arithmetic and event/instance references both off. If start_date is on another instrument, the live check uses its value as read when the page opened and never blocks; the post-save audit and Validation scan still catch violations. Enforcement is browser-only: API and Data Import Tool writes are not stopped (audit logs them, scan finds them). If the project already has records, run the Validation scan for this rule before relying on it. Keep any existing annotation text and append this tag. uv_lint: OK; uv_expect: 4/4 (earlier end violated, same day holds, later holds, blank start holds)."
+}

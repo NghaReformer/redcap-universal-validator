@@ -38,17 +38,36 @@ text. Your job is to be right, not plausible. The module version this skill was 
 6. **Be honest about enforcement.** `blockSave` holds a save in the browser only. API and Data Import Tool writes are
    not stopped; the post-save audit logs violations and the Validation scan finds them later. Say this whenever the
    person relies on a block for data integrity. See `references/enforcement-and-coverage.md`.
+7. **Ask how strict; default to confirm.** When the person did not say whether a rule should only warn, ask before
+   saving, or block, use `"blockSave":"confirm"` (on `@UVRANGE`, `"hardBlock":"confirm"`) and say that you chose it.
+   Use `hard` only when they asked to block the save. `uv_lint` adds a note to every rule that has no strictness set.
+8. **Saved data before a new block.** Before a rule that can hold a save goes on a project that already has records,
+   tell the person to run the module's Validation scan for it first. A saved record that breaks the rule is held the
+   next time someone saves its form. `uv_lint_dictionary --compare` lists these fields under NOW HOLDS A SAVE.
+9. **No upload without express authorisation.** You hand back the edited CSV or the tags. Never upload a data
+   dictionary, or change any field, in a REDCap project (through the API, a token, a browser or any other way)
+   unless the person has expressly authorised that upload, to that project, in this conversation. Recommend a
+   development or test project first. An API token in a file or an environment variable is not authorisation.
+10. **No real participant data.** Work from the data dictionary only. Do not read, request or export records, and
+    make up every test value (use `uv_make_id.php` for IDs). If you are given real data, do not copy it into tests,
+    files or your reply.
+11. **Show the changes, and match the version.** Before you write or hand over a dictionary, show the person each
+    changed field's annotation before and after (`uv_lint_dictionary --compare` prints this list) and wait for their
+    approval. Ask which module version their server runs (the module folder is `universal_validator_vX.Y.Z`) and pass
+    it as `--module-version`; if it is not the version in `VERSION`, say so and use the matching skill.
 
 ## Workflow for every request
 
-1. Restate each rule in plain words: which field, what must hold, when, and how strict (message, confirm, block).
+1. Restate each rule in plain words: which field, what must hold, when, and how strict (message, confirm, block;
+   confirm if they did not say, rule 7).
 2. Pick the tag(s) with `references/choosing-a-tag.md`. Check the field type fits (`references/guide/field-types.md`).
 3. Read the tag's file in `references/tags/` (and `references/guide/conditions.md` for any condition). Start from the
    simplest form that does the job: bare, then short (`@TAG=value`), then JSON.
 4. Write the tag. Lint it. Fix every error the linter reports, using its wording; lint again until clean.
 5. Test behaviour with `uv_expect.php`.
 6. For a dictionary, write tags into the `field_annotation` column of existing fields only, then run
-   `uv_lint_dictionary.php` on the whole file, with `--compare` against the original.
+   `uv_lint_dictionary.php` on the whole file, with `--compare` against the original and `--module-version`. Show
+   the person its list of changes and wait for their approval (rule 11).
 7. Hand over: the tag, what it does in one sentence, what the person entering data sees, what it cannot stop, and
    the settings it needs. For anything only a live project can show (lookups, roles, surveys, events), give the
    check to run from `references/module/testing.md`.
@@ -65,8 +84,11 @@ php scripts/uv_expect.php '@UVALIDATE=verhoeff' '12345 => refused: check-charact
 php scripts/uv_expect.php '@UVASSERT={"assert":"[end]>=[start]"}' 'with start=2026-01-10, end=2026-01-02 => violated'
 php scripts/uv_expect.php --today 2026-12-20 '@UVWINDOW={"from":"[enrol]","window":[21,35]}' '2026-02-10 with enrol=2026-01-01 => window-late'
 php scripts/uv_make_id.php 3736 SK1-00359                        # SK1-003598 and a typo of it to test
-php scripts/uv_lint_dictionary.php [--arith] [--refs] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
+php scripts/uv_lint_dictionary.php [--arith] [--refs] [--module-version 2.6.2] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]
 ```
+
+`--module-version X.Y.Z` (on `uv_lint` and `uv_lint_dictionary`) fails when the server's module version is not the
+one this skill was built from.
 
 Exit status is 0 when everything passes, 1 when something is refused or an expectation misses. Each script's header
 comment lists every case format (`uv_expect.php` covers @UVALIDATE single and pooled, @UVRANGE limits and growth
@@ -127,3 +149,7 @@ what it checks, what the person entering data sees, the project settings it need
 ran ("uv_lint: OK; uv_expect: 5/5"). Name anything you could not check offline. If a rule cannot be expressed with
 the module (for example a calculation the condition language does not support), say so and offer the nearest
 supported rule rather than inventing syntax.
+
+Then say what is left for them: approve the changes, run the Validation scan for any rule that now holds a save
+(rule 8), and load the dictionary into a development project themselves. Upload it for them only on their express
+authorisation (rule 9).

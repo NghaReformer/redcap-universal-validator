@@ -12,7 +12,12 @@
  * line, a "#" line or the next tag, exactly as in the module's docs.
  * Several tags on one field go on one line (or one statement) together.
  *
- * Exit status: 0 every tag parses, 1 at least one is refused, 2 usage error.
+ * --module-version X.Y.Z (the version on the person's REDCap server) fails
+ * when it is not the version this engine was built from.
+ * A "note" never fails the run; read it: it says, for example, that a rule
+ * with no strictness set only shows a message.
+ * Exit status: 0 every tag parses, 1 at least one is refused (or the version
+ * differs), 2 usage error.
  * This checks syntax, settings, values and the module's own refusals. Field
  * names, field types and choice codes need the data dictionary: use
  * uv_lint_dictionary.php for those.
@@ -31,7 +36,7 @@ if ($opts['file'] !== null) {
 }
 foreach ($rest as $i => $a) $items[] = ['arg ' . ($i + 1), $a];
 if (!$items) {
-    fwrite(STDERR, "usage: php uv_lint.php [--arith] [--refs] [--json] '<tag>' ... | -f file\n");
+    fwrite(STDERR, "usage: php uv_lint.php [--arith] [--refs] [--json] [--module-version X.Y.Z] '<tag>' ... | -f file\n");
     exit(2);
 }
 
@@ -58,19 +63,24 @@ foreach ($items as list($where, $text)) {
         foreach ($frags as $f) {
             if (isset($f['error'])) { $entry['errors'][] = $f['error']; continue; }
             $entry['rules'][] = $f;
+            $sn = UvSkill::strictnessNote($f);
+            if ($sn !== null) $entry['notes'][] = $sn;
         }
     }
     if ($entry['errors']) { $entry['ok'] = false; $bad++; }
     $report[] = $entry;
 }
 
+$versionProblem = UvSkill::versionProblem($opts['moduleVersion']);
+
 if ($opts['json']) {
-    echo json_encode(['engine' => UvSkill::version(), 'engineFrom' => UvSkill::$engineFrom,
+    echo json_encode(['engine' => UvSkill::version(), 'engineFrom' => UvSkill::$engineFrom, 'versionProblem' => $versionProblem,
         'settings' => ['arith' => $opts['arith'], 'refs' => $opts['refs']], 'results' => $report],
         JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
 } else {
     echo 'engine ' . UvSkill::version() . ' (' . UvSkill::$engineFrom . '); arithmetic ' . ($opts['arith'] ? 'on' : 'off')
         . ', event/instance references ' . ($opts['refs'] ? 'on' : 'off') . "\n";
+    if ($versionProblem !== null) echo 'VERSION MISMATCH: ' . $versionProblem . "\n";
     foreach ($report as $r) {
         $head = preg_replace('/\s+/', ' ', $r['text']);
         if (strlen($head) > 110) $head = substr($head, 0, 107) . '...';
@@ -83,4 +93,4 @@ if ($opts['json']) {
     }
     echo "\n" . count($report) . ' checked, ' . $bad . " refused\n";
 }
-exit($bad ? 1 : 0);
+exit(($bad || $versionProblem !== null) ? 1 : 0);

@@ -19,6 +19,15 @@
  * any other column, or a new field fails, unless the new field is named in
  * --allow-new-fields (fields the person explicitly agreed to add).
  *
+ * With --compare it also lists every Field Annotation it changed, before and
+ * after, for the person to approve; checks that REDCap action tags already
+ * in an annotation (such as @HIDDEN or @READONLY) are still there; and notes
+ * each changed field whose new rule can hold a save, since records already
+ * saved may break it (run the Validation scan first).
+ *
+ * --module-version X.Y.Z (the version on the person's REDCap server) fails
+ * when it is not the version this engine was built from.
+ *
  * The module runs a few more checks at save time that need the live project
  * (events, roles, other projects, the scan settings); a REDCap test project
  * is still the last word. Exit: 0 clean, 1 problems, 2 usage error.
@@ -35,7 +44,7 @@ foreach ($args as $i => $a) {
     elseif (strncmp($a, '--allow-new-fields=', 19) === 0) { $allowNew = array_filter(array_map('trim', explode(',', substr($a, 19)))); unset($args[$i]); }
 }
 list($opts, $rest) = UvSkill::flags(array_values($args));
-if (count($rest) !== 1) { fwrite(STDERR, "usage: php uv_lint_dictionary.php [--arith] [--refs] [--json] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]\n"); exit(2); }
+if (count($rest) !== 1) { fwrite(STDERR, "usage: php uv_lint_dictionary.php [--arith] [--refs] [--json] [--module-version X.Y.Z] dictionary.csv [--compare original.csv] [--allow-new-fields a,b]\n"); exit(2); }
 
 /** Read a dictionary CSV: [header, rows (list of cell arrays), column index map]. */
 function readDictionary($path)
@@ -166,6 +175,8 @@ foreach ($rows as $r) {
 
 // --compare: only Field Annotation of existing fields may change
 $editProblems = [];
+$changes = [];      // [field, before, after]
+$holdNotes = [];    // fields whose new rule can hold a save
 if ($opts['compare'] !== null) {
     list($h0, $rows0, $col0) = readDictionary($opts['compare']);
     if ($h0 !== $header) $editProblems[] = 'the column headers differ from the original (a column was added, removed, renamed or moved).';
@@ -176,9 +187,27 @@ if ($opts['compare'] !== null) {
         $n = trim($cell($r, 'name'));
         if ($n === '') continue;
         $order1[] = $n;
+        $after = $cell($r, 'annotation');
         if (!isset($byName0[$n])) {
             if (!in_array($n, $allowNew, true)) $editProblems[] = 'new field "' . $n . '" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.';
+            $changes[] = [$n, null, $after];
             continue;
+        }
+        $before = isset($byName0[$n][$col0['annotation']]) ? (string) $byName0[$n][$col0['annotation']] : '';
+        if ($after !== $before) {
+            $changes[] = [$n, $before, $after];
+            // REDCap action tags (not @UV) already there must stay
+            if (preg_match_all('/@(?!UV)[A-Z][A-Z0-9_-]*/', $before, $tm)) {
+                foreach (array_unique($tm[0]) as $t) {
+                    if (!preg_match('/' . preg_quote($t, '/') . '(?![A-Z0-9_-])/', $after)) {
+                        $editProblems[] = 'field "' . $n . '": the annotation lost ' . $t . ', which was there before. Keep existing text; add @UV tags to it.';
+                    }
+                }
+            }
+            $newFrags = UvSkill::parse($after, $opts) ?: [];
+            $oldHold = false;
+            foreach ((UvSkill::parse($before, $opts) ?: []) as $f) if (!isset($f['error']) && UvSkill::holdsSave($f)) $oldHold = true;
+            foreach ($newFrags as $f) if (!isset($f['error']) && UvSkill::holdsSave($f) && !$oldHold) { $holdNotes[] = $n; break; }
         }
         foreach ($r as $i => $v) {
             if ($i === $col['annotation']) continue;
@@ -193,8 +222,12 @@ if ($opts['compare'] !== null) {
     }
 }
 
+$versionProblem = UvSkill::versionProblem($opts['moduleVersion']);
+
 if ($opts['json']) {
-    echo json_encode(['engine' => UvSkill::version(), 'fieldsTagged' => $tagged, 'rules' => $rulesSeen,
+    echo json_encode(['engine' => UvSkill::version(), 'versionProblem' => $versionProblem, 'fieldsTagged' => $tagged, 'rules' => $rulesSeen,
+        'changes' => array_map(function ($c) { return ['field' => $c[0], 'before' => $c[1], 'after' => $c[2]]; }, $changes),
+        'holdsSaveNow' => $holdNotes,
         'problems' => array_map(function ($p) { return ['field' => $p[0], 'tag' => $p[1], 'message' => $p[2]]; }, $problems),
         'editProblems' => $editProblems], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
 } else {
@@ -202,6 +235,20 @@ if ($opts['json']) {
         . $rulesSeen . " rules parsed\n";
     foreach ($problems as $p) echo '  ' . $p[0] . '  ' . $p[1] . ': ' . $p[2] . "\n";
     foreach ($editProblems as $e) echo '  EDIT RULE: ' . $e . "\n";
-    echo (count($problems) + count($editProblems)) . " problem(s)\n";
+    if ($versionProblem !== null) echo '  VERSION MISMATCH: ' . $versionProblem . "\n";
+    if ($opts['compare'] !== null) {
+        echo "\nCHANGES for the person to approve (" . count($changes) . " field(s)):\n";
+        foreach ($changes as $c) {
+            echo '  ' . $c[0] . ($c[1] === null ? '  (NEW FIELD)' : '') . "\n";
+            if ($c[1] !== null) echo '    before: ' . ($c[1] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[1])) . "\n";
+            echo '    after:  ' . ($c[2] === '' ? '(empty)' : preg_replace('/\s+/', ' ', $c[2])) . "\n";
+        }
+        if ($holdNotes) {
+            echo "\nNOW HOLDS A SAVE: " . implode(', ', $holdNotes) . ". If the project already has records, run the module's\n"
+                . "Validation scan for these rules before turning them on: when a saved record breaks one, its form is\n"
+                . "held the next time someone saves it, until the value is fixed.\n";
+        }
+    }
+    echo (count($problems) + count($editProblems) + ($versionProblem !== null ? 1 : 0)) . " problem(s)\n";
 }
-exit(($problems || $editProblems) ? 1 : 0);
+exit(($problems || $editProblems || $versionProblem !== null) ? 1 : 0);
