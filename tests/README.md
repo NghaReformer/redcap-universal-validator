@@ -73,7 +73,7 @@ php  tests/rights_writeonce_php.php        # @UVWRITEONCE for 20 kinds of person
 php  tests/rights_writeonce_bypass_php.php # @UVWRITEONCE ways around the lock: typed "'," in Notes, roles renamed, surveys, imports, deletions, two tabs
 php  tests/rights_writeonce_config_php.php # @UVWRITEONCE settings, field types, the scan and deletions, time zones, P3 to P17
 php  tests/rights_writeonce_cost_php.php   # @UVWRITEONCE log rows read per save and per scan, counted
-php  tests/rights_writeonce_db_php.php     # @UVWRITEONCE rows the log query reads on MySQL 5.7/8.0 and MariaDB (needs the uvtag databases; "quick" for one size)
+php  tests/rights_writeonce_db.php     # @UVWRITEONCE rows the log query reads on MySQL 5.7/8.0 and MariaDB (needs the uvtag databases; "quick" for one size)
 python tests/rights_writeonce_browser.py   # @UVWRITEONCE in headless Chromium (Playwright, by hand): keyboard, screen reader tree, zoom, phone width
 php  tests/justify_php.php        # @UVJUSTIFY reason given vs justify_fixture.json, grammar, registry flags
 node tests/justify_js.cjs         # @UVJUSTIFY reason given, browser twin, same fixture

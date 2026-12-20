@@ -38,7 +38,7 @@ Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` fold
 ### Tests
 
 - New in CI: `tests/rights_writeonce_php.php`, `rights_writeonce_bypass_php.php`, `rights_writeonce_config_php.php` and `rights_writeonce_cost_php.php`, on the simulated REDCap `tests/rights_writeonce_sim.php`.
-- Not in CI, since they need a database or a browser: `rights_writeonce_db_php.php`, `rights_writeonce_browser.py`.
+- Not in CI, since they need a database or a browser: `rights_writeonce_db.php`, `rights_writeonce_browser.py`.
 - `tests/writeonce_mutations.py` has 339 mutations, 21 of them new; the suites notice each one.
 
 ## 2.10.0 — 2026-12-20

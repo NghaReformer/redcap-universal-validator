@@ -1,6 +1,6 @@
 <?php
 /**
- * rights_writeonce_db_php.php - the cost of @UVWRITEONCE's log reader and role reader on a real server.
+ * rights_writeonce_db.php - the cost of @UVWRITEONCE's log reader and role reader on a real server.
  * Run with dbtest.sh: it makes a schema of its own and drops it.
  * Prints "PERF,what,size,ms_median,ms_p95,queries,bytes,state,plan,rows read by the server" lines. The rows the
  * server reads (its Handler_read counters) do not depend on how busy the computer is; the times do.
