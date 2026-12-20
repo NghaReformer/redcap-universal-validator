@@ -4,6 +4,27 @@ Test files are in the worktree `test-tag-confirm-0ec93b`, folder `tests/`. "Guid
 `docs/action_tag_validation_examples.md`. "Engine" is `js/engine.js`. Every PROVEN finding was seen
 twice, the second time in a fresh browser and a fresh run of the whole suite.
 
+## State on branch `fix/confirm-findings` (2026-12-20, on v2.9.0)
+
+| Finding | State |
+|---|---|
+| CONFIRM-1 High | Fixed. Paste into the second stays allowed while the first is blank; the first must then be typed. Test: `confirm_dom_js.cjs` section 35, `rights_confirm_dom.cjs`. |
+| CONFIRM-2 High | Fixed on the page: what autofill writes into a box that must be typed is taken out again. Proven on the DOM stub only; the full-Chromium run (`rights_confirm_autofill.py`) was not run again, as free memory stayed under 4 GB. |
+| CONFIRM-3 Medium | Fixed by the shared fix of `@UVALIDATE` (c6194d1). Live on 2.6.2 the click from the second box reached the button. |
+| CONFIRM-4 Medium | Fixed: the server tells a read-only or locked form to the page, and a page with both boxes disabled shows the saved values. Seen live on 2.6.2 for read-only rights and for a locked record. |
+| CONFIRM-5 Medium | Fixed: change and blur while the window is not in front are not a leave. |
+| CONFIRM-6 Medium | Not changeable without changing the box's type; the guide now says the limit and points to `@PASSWORDMASK`. |
+| CONFIRM-7 Medium | Fixed by the `@UVALIDATE` branch. |
+| CONFIRM-8 Low | Fixed: a sentence about a character that cannot be seen. |
+| CONFIRM-9 Low | Fixed: fields worked out from the second entry (`confirmEchoSecond`) and grey texts that pipe the first (`confirmHint`). |
+| CONFIRM-10 Low | Survey wording fixed. Translating the built-in sentences is open: no tag has it; the user decides. |
+| CONFIRM-11 Low | Fixed: "Copy is turned off until the two entries match." |
+| CONFIRM-12 Low | Fixed, all four points. |
+| CONFIRM-13 Low | Fixed by the `@UVALIDATE` branch. |
+| CONFIRM-14 Low | Fixed: one search of the page for all hidden entries; the dictionary is read once per project. Server: 1,000 pairs 1.3 s to 0.27 s. |
+| CONFIRM-15 Info | No change. |
+| CONFIRM-16 Low (new, live) | Fixed: a dropdown choice that pipes the hidden first entry shows dots until the pair matches. |
+
 ### CONFIRM-1 [High] [PROVEN] Pasting the same text into both boxes confirms the pair, when the second box is filled first
 
 - Who: everybody who can type in the form (P1 to P9, P14 to P16, P18).
@@ -212,3 +233,14 @@ twice, the second time in a fresh browser and a fresh run of the whole suite.
 2. If somebody removes the second box from the page in the browser, the save goes through and the
    audit logs "missing".
 3. The Data Import Tool and the API are not stopped. The validation scan lists those pairs.
+
+### CONFIRM-16 [Low] [PROVEN live] A dropdown choice that pipes the first entry shows it while it is hidden
+
+- Who: everybody who types in the form, where a dropdown's choice pipes the first entry (`1, [phone] | 2, ...`).
+- Steps: pid 178, 2.6.2: type the first entry, leave it. Open "Call on".
+- Expected: the guide says the live piping of the first entry is hidden with it.
+- Actual: REDCap rewrites the choice by AJAX a moment after the box is left. The choice shows the value in
+  clear next to the hidden box. On a saved record it shows at once.
+- Cause: only `span.piping_receiver` elements were hidden; REDCap writes dropdown choices as option text.
+- Fix: the server sends such dropdowns in `confirmHint`; the page shows dots in place of each choice that
+  holds the hidden value until the pair matches. The dropdown can still be used.

@@ -81,3 +81,6 @@ what,size,ms_median,ms_p95,queries,bytes
 "leave a second entry, each first hidden: searches of the whole page",1000 pairs,,,3,
 "one change of the page (a line, a label, a piped value), each first hidden: searches of the whole page",1000 pairs,,,1000,
 "one beat of the page's timer, each first hidden: searches of the whole page",1000 pairs,,,0,
+"server after the fixes (fix/confirm-findings on v2.9.0): page configuration, with the tag (PHP processor time, median of 5)","500 fields, 100 pairs",93.8,109.4,4,
+"server after the fixes (fix/confirm-findings on v2.9.0): page configuration, with the tag (PHP processor time, median of 5)","2000 fields, 100 pairs",93.8,109.4,4,
+"server after the fixes (fix/confirm-findings on v2.9.0): page configuration, with the tag (PHP processor time, median of 5)","2000 fields, 1000 pairs",265.6,265.6,4,

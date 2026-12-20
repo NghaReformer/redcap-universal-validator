@@ -11,3 +11,7 @@ case,person,surface,expected,actual,result,evidence
 "LIVE: form rights read only: the saved values are shown and nobody is told to type",P11 read only on the form,page,shown,"hidden, told to type again",fail,"CONFIRM-4; uvtag_tester, pid 178, record I-2, 2026-12-14, module 2.6.2"
 "LIVE: a clerk opens imported first entries: each is hidden and asks for the second; Save held with four names",P5 clerk,save,held,held,pass,"uvtag_tester, pid 178, record I-1, 2026-12-14, module 2.6.2"
 "LIVE: the clerk types phone, e-mail, date and PIN again: four ticks, the record saves",P5 clerk,save,saved,saved,pass,"uvtag_tester, pid 178, record I-1, 2026-12-14, module 2.6.2"
+"LIVE: a group member opens a record of no group: REDCap refuses, and the page holds none of its entries",P6 clerk in a group,page,no value in the page,no value in the page,pass,"uvtag_tester in North, pid 178, record I-2, 2026-12-20, module 2.6.2"
+"LIVE: a group member types a pair twice: tick, the record saves",P6 clerk in a group,save,saved,saved,pass,"uvtag_tester in North, pid 178, record N-1, 2026-12-20, module 2.6.2"
+"LIVE: a whole locked record: the saved values are shown and nobody is told to type",P14 locked form,page,shown,"hidden, told to type again",fail,"CONFIRM-4; pid 178, record I-2 locked, 2026-12-20, module 2.6.2"
+"LIVE: Back after leaving a form with typed text: nothing to restore, REDCap loads the form empty",P1 administrator,page,no half pair kept,form loads empty,pass,"pid 178, record B-1 (never saved), 2026-12-20"

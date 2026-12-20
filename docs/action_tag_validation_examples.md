@@ -6281,7 +6281,8 @@ languages](#messages-in-several-languages)).
   works out from it: a calc field, `@CALCTEXT` or `@CALCDATE` that reads
   `[phone]`, or a `@DEFAULT`, `@SETVALUE` or `@PREFILL` that pipes it. A field
   whose `@PLACEHOLDER` pipes it loses the grey text only, so it can still be
-  typed in. What REDCap works out from a second entry typed before the first
+  typed in, and a dropdown choice that pipes it shows dots in place of the
+  value, so the dropdown can still be used. What REDCap works out from a second entry typed before the first
   is hidden with that entry.
 - A pair where branching logic hides either field is not compared, on the
   page, in the post-save audit or in the scan.
