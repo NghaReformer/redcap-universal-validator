@@ -5431,6 +5431,13 @@ function QRID_registerBlocker(input, fieldName, blockMode, mode){
        form with hundreds of blank required fields made an alert of hundreds
        of lines, taller than the screen (REQ-7) */
     function names(items, heads){
+      /* a field two rules hold for the same reason is one line (CONFIRM-12) */
+      var told = Object.create(null);
+      items = items.filter(function(el){
+        var k = (heads ? heads(el) : "") + "\x1f" + (el.__qridFieldName || "") + "\x1f" + badLabel(el);
+        if(told[k]) return false;
+        return (told[k] = true);
+      });
       var listed = items.length > QRID_SAVE_LIST_MAX ? items.slice(0, QRID_SAVE_LIST_MAX) : items, out = "", last = null;
       for(var ni = 0; ni < listed.length; ni++){
         var h = heads ? heads(listed[ni]) : "";
@@ -9440,15 +9447,49 @@ function QRIDJustifyInit(QRID_CONFIG){
    tests/confirm_dom_js.cjs locks this contract. */
 var QRID_CONFIRM_TEXT = {
   hint: "Type “{label}” again here, from the source. The first entry is hidden until the two match.",
-  noFirst: "Type the first entry in “{label}” too, from the source. This entry is hidden until the two match.",
+  noFirst: "Type the first entry in “{label}” too, from the source, or empty this box. This entry is hidden until the two match.",
   differ: "The two entries differ. Check the source and type the second one again.",
   again: "If they keep differing, check the source document: the first entry may be the wrong one.",
   match: "The two entries match.",
+  unseen: "They look the same, but one holds a character that cannot be seen, or a letter put together in another way. Empty both boxes and type them.",
   noPaste: "Paste and suggested text are turned off here: type the value.",
+  noPasteFirst: "This entry was pasted or filled in by the browser, so paste and suggested text are turned off in “{label}”: type it.",
+  noCopy: "Copy is turned off until the two entries match.",
+  viewMissing: "This value was not typed a second time.",
+  viewNoFirst: "This entry has no first entry in “{label}”.",
+  viewDiffer: "The two entries differ.",
   hidden: "Hidden, so that the next box is typed without looking at this one.",
   hiddenSecond: "Hidden, so that the first entry is typed without looking at this one.",
   show: "Show", hide: "Hide"
 };
+/* A respondent types what they know: there is no source document to check. */
+if(QRID_IS_SURVEY){
+  QRID_CONFIRM_TEXT.hint = "Type “{label}” again here. The first entry is hidden until the two match.";
+  QRID_CONFIRM_TEXT.noFirst = "Type “{label}” above too, or empty this box. This entry is hidden until the two match.";
+  QRID_CONFIRM_TEXT.differ = "The two entries differ. Type the second one again.";
+  QRID_CONFIRM_TEXT.again = "If they keep differing, the first entry may be the wrong one: type that one again too.";
+}
+/* Whether the browser's autofill wrote the box's text. Assistive software
+   that sets a box's value also sends an input event with no inputType, and
+   leaves this mark off. */
+function QRID_autofilled(el){
+  if(!el || typeof el.matches !== "function") return false;
+  var marks = [":autofill", ":-webkit-autofill"];
+  for(var i = 0; i < marks.length; i++){ try { if(el.matches(marks[i])) return true; } catch(x){} }
+  return false;
+}
+/* Whether two entries that differ look alike on the screen: equal once the
+   characters nobody sees are out, every space is the plain one and each
+   letter is built in one way (NFC). It words the line; the verdict stays
+   QRID_confirmVerdict's, as on the server. */
+function QRID_confirmLooksSame(spec, a, b){
+  function plain(v){
+    v = String(v).replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, "")
+      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ");
+    return typeof v.normalize === "function" ? v.normalize("NFC") : v;
+  }
+  return QRID_confirmKey(spec, plain(a)) === QRID_confirmKey(spec, plain(b));
+}
 /* After this many differing verdicts in a row the message adds "again". */
 var QRID_CONFIRM_AGAIN_AFTER = 3;
 /* Whether the browser hides an input's text with -webkit-text-security. */
@@ -9512,7 +9553,11 @@ function QRID_attrHold(el, k, v, who, on){
 /* The masks that hide now, each with the function that hides what REDCap
    draws later (a label drawn again, a row it shows): one MutationObserver
    for them all, observing only while one of them hides. */
-var QRID_CONFIRM_VEILS = { list: [], mo: null };
+var QRID_CONFIRM_VEILS = { list: [], mo: null, piped: null };   /* piped: the page's piped values, during one look */
+/* Every place where REDCap shows a piped value now. */
+function QRID_confirmPiped(){
+  return document.querySelectorAll ? document.querySelectorAll(".piping_receiver") : [];
+}
 function QRID_confirmVeil(fn, on){
   var S = QRID_CONFIRM_VEILS, i = S.list.indexOf(fn);
   if(on && i < 0) S.list.push(fn);
@@ -9520,7 +9565,10 @@ function QRID_confirmVeil(fn, on){
   if(S.list.length && !S.mo && typeof MutationObserver !== "undefined" && document.body){
     S.mo = new MutationObserver(function(){
       var fns = S.list.slice();
+      /* one search of the page serves every mask (CONFIRM-14) */
+      S.piped = QRID_confirmPiped();
       for(var k = 0; k < fns.length; k++){ try { fns[k](); } catch(e){} }
+      S.piped = null;
     });
     S.mo.observe(document.body, { childList: true, subtree: true });
   } else if(!S.list.length && S.mo){
@@ -9568,11 +9616,19 @@ function QRID_confirmMask(el, fieldName, opts){
   var textless = opts.textless === true, native = QRID_textSecurityNative();
   var on = false, peek = false, peekAt = "", hiding = false;
   var overlay = null, saved = null, covered = [];
-  var echo = [], given = Array.isArray(opts.echo) ? opts.echo : [];
-  for(var gi = 0; gi < given.length; gi++){
-    var g = given[gi];
-    if(typeof g === "string" && /^[a-z][a-z0-9_]*$/.test(g) && g !== fieldName && echo.indexOf(g) < 0) echo.push(g);
+  function names_(given){
+    var out = [];
+    for(var gi = 0; gi < (Array.isArray(given) ? given.length : 0); gi++){
+      var g = given[gi];
+      if(typeof g === "string" && /^[a-z][a-z0-9_]*$/.test(g) && g !== fieldName && out.indexOf(g) < 0) out.push(g);
+    }
+    return out;
   }
+  /* hints: the fields whose @PLACEHOLDER, or a dropdown whose choices, pipe
+     this one. The person types or chooses in them, so only the grey text or
+     the text of the choice that shows the value is taken away, not the box
+     (CONFIRM-9, CONFIRM-16). */
+  var echo = names_(opts.echo), hints = names_(opts.hints);
   /* compiled once, not at each look */
   var names = [fieldName].concat(echo).map(function(f){ return String(f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
   var PIPED = new RegExp("(?:^|\\s)piperec-[^\\s]*-(?:" + names.join("|") + ")(?:-[a-z]+)?(?:\\s|$)");
@@ -9583,7 +9639,8 @@ function QRID_confirmMask(el, fieldName, opts){
     btn.setAttribute("data-uv-confirm-show", fieldName);
     btn.setAttribute("aria-pressed", "false");
     if(el.id) btn.setAttribute("aria-controls", el.id);
-    btn.style.cssText = "display:none;margin-left:6px;padding:1px 8px;font-size:12px;font-family:inherit;cursor:pointer";
+    /* 24 px at least, for a finger (WCAG 2.2, 2.5.8) */
+    btn.style.cssText = "display:none;margin-left:6px;padding:1px 8px;min-width:24px;min-height:24px;font-size:12px;font-family:inherit;cursor:pointer";
     btn.innerHTML = QRID_escapeHtml(T.show);
     btn.__qridWord = T.show;
     if(el.parentNode) el.parentNode.insertBefore(btn, el.nextSibling);
@@ -9601,10 +9658,8 @@ function QRID_confirmMask(el, fieldName, opts){
   /* what shows the value elsewhere on the page now */
   function cover(){
     var out = [], i;
-    if(document.querySelectorAll){
-      var all = document.querySelectorAll(".piping_receiver");
-      for(i = 0; i < all.length; i++) if(PIPED.test(" " + (all[i].className || "") + " ")) out.push(all[i]);
-    }
+    var all = QRID_CONFIRM_VEILS.piped || QRID_confirmPiped();
+    for(i = 0; i < all.length; i++) if(PIPED.test(" " + (all[i].className || "") + " ")) out.push(all[i]);
     for(i = 0; i < echo.length; i++){
       var box = QRID_findAnchor(echo[i]);
       if(box && QRID_typedAnchor(box, echo[i])) out.push(box);
@@ -9622,6 +9677,39 @@ function QRID_confirmMask(el, fieldName, opts){
       if(now[i].style.visibility !== "hidden") now[i].style.visibility = "hidden";
     }
     covered = now;
+    for(i = 0; i < hints.length; i++){
+      var h = QRID_findAnchor(hints[i]);
+      if(h && String(h.tagName || "").toLowerCase() === "select") choices(h);
+      else QRID_attrHold(h, "placeholder", "", "mask " + fieldName, hiding);
+    }
+    /* a line that came or went above the box moved it: the dots go along */
+    if(overlay && hiding) place();
+  }
+  /* REDCap writes a piped value into a dropdown's choices a moment after the
+     box is left: each choice that holds the hidden value, or a value worked
+     out from it, shows dots instead while it hides. A choice REDCap wrote
+     again in the meantime is left as REDCap wrote it. */
+  var CHOICE_DOTS = "\u2022\u2022\u2022\u2022\u2022\u2022";
+  function choices(sel){
+    var vals = [], i, k, o, t;
+    if(hiding){
+      vals.push(value().trim());
+      for(i = 0; i < echo.length; i++){ var b = QRID_findAnchor(echo[i]); if(b && typeof b.value === "string") vals.push(b.value.trim()); }
+    }
+    var opts = sel.options || [];
+    for(i = 0; i < opts.length; i++){
+      o = opts[i];
+      if(o.__qridDots && !hiding){
+        if(o.text === CHOICE_DOTS) o.text = o.__qridDots;
+        o.__qridDots = null;
+        continue;
+      }
+      if(!hiding || o.value === "" || (o.__qridDots && o.text === CHOICE_DOTS)) continue;
+      t = String(o.text || "");
+      for(k = 0; k < vals.length; k++){
+        if(vals[k] !== "" && t.indexOf(vals[k]) >= 0){ o.__qridDots = t; o.text = CHOICE_DOTS; break; }
+      }
+    }
   }
   function dots(){
     var v = value(), n = 0;
@@ -9703,8 +9791,9 @@ function QRID_confirmMask(el, fieldName, opts){
       QRID_confirmPut(note, on ? QRID_escapeHtml(opts.note || T.hidden) : "",
         on ? "display:block;margin:2px 0;font-size:12px;font-family:inherit;color:#555" : "display:none");
     }
-    if(hide !== was) QRID_confirmVeil(veil, hide);
-    veil();
+    /* what REDCap draws while it hides, the observer tells (QRID_confirmVeil) */
+    if(hide !== was){ QRID_confirmVeil(veil, hide); veil(); }
+    else if(hide && typeof MutationObserver === "undefined") veil();
   }
   if(btn) btn.addEventListener("click", function(e){
     if(e && e.preventDefault) e.preventDefault();
@@ -9751,18 +9840,13 @@ function QRIDConfirmInit(QRID_CONFIG){
     if(DEFERRED) BLOCK = "off";
     /* the fields REDCap works out from the first entry (the dictionary hook
        writes them): hidden with it */
-    var echo = [];
-    if(Array.isArray(cfg.confirmEcho)){
-      for(var ei = 0; ei < cfg.confirmEcho.length; ei++){
-        var e = cfg.confirmEcho[ei];
-        if(typeof e === "string" && /^[a-z][a-z0-9_]*$/.test(e)) echo.push(e);
-      }
-    }
+    function list(k){ return (Array.isArray(cfg[k]) ? cfg[k] : []).filter(function(f){ return typeof f === "string" && /^[a-z][a-z0-9_]*$/.test(f); }); }
     return { configError: configError, gate: GATE, blockSave: BLOCK, of: of,
              spec: { mark: (cfg.confirmMark === "point" || cfg.confirmMark === "comma") ? cfg.confirmMark : null,
                      caseSensitive: cfg.caseSensitive === true, digits: cfg.confirmCompare === "digits" },
              paste: cfg.confirmPaste === "allow" ? "allow" : "refuse",
-             echo: echo,
+             /* of the first entry, of the second, and the placeholders that pipe the first */
+             echo: list("confirmEcho"), echoSecond: list("confirmEchoSecond"), hints: list("confirmHint"),
              deferred: DEFERRED,
              deferredWhy: (cfg.deferredWhy && cfg.deferredWhy.length) ? cfg.deferredWhy : null,
              message: (typeof cfg.message === "string" && cfg.message !== "") ? cfg.message : "",
@@ -9774,11 +9858,15 @@ function QRIDConfirmInit(QRID_CONFIG){
   var configError = VS.configError;
   var OF = VS.all.length ? VS.all[0].of : "";
   var ANY_BLOCK = VS.firstBlock !== "off";
-  var ANY_REFUSE = false, ECHO = [];
+  var ANY_REFUSE = false, ECHO = [], ECHO_SECOND = [], HINTS = [];
   for(var vi = 0; vi < VS.all.length; vi++){
     if(VS.all[vi].paste === "refuse") ANY_REFUSE = true;
-    for(var ej = 0; ej < VS.all[vi].echo.length; ej++) if(ECHO.indexOf(VS.all[vi].echo[ej]) < 0) ECHO.push(VS.all[vi].echo[ej]);
+    ECHO = ECHO.concat(VS.all[vi].echo);
+    ECHO_SECOND = ECHO_SECOND.concat(VS.all[vi].echoSecond);
+    HINTS = HINTS.concat(VS.all[vi].hints);
   }
+  /* a form this person may only read, or a locked one (the server says so) */
+  var READ_ONLY = !!(QRID_COMBINED_CONFIG && QRID_COMBINED_CONFIG.formReadOnly === true);
   /* an entry as QRID_confirmVerdict reads it: a checkbox map or a boolean is blank */
   function asEntry(v){ return (typeof v === "string" || typeof v === "number") ? String(v) : ""; }
   /* Whether the rule refuses paste now. The one variant that applies, if it
@@ -9803,8 +9891,8 @@ function QRIDConfirmInit(QRID_CONFIG){
     /* REDCap's @PASSWORDMASK draws a box as a password box: its text is
        hidden already, so its mask hides only its piping and echo */
     function textless(el){ return String(el.type || "").toLowerCase() === "password"; }
-    var maskA = QRID_confirmMask(first, OF, { echo: ECHO, note: T.hidden, textless: textless(first) });
-    var maskB = QRID_confirmMask(input, fieldName, { note: T.hiddenSecond, textless: textless(input) });
+    var maskA = QRID_confirmMask(first, OF, { echo: ECHO, hints: HINTS, note: T.hidden, textless: textless(first) });
+    var maskB = QRID_confirmMask(input, fieldName, { echo: ECHO_SECOND, note: T.hiddenSecond, textless: textless(input) });
     var GITEM = null;
     if(ANY_BLOCK && !configError){
       GITEM = { __qridInvalid: false, __qridBlockMode: "off", __qridType: QRID_CONFIG.type,
@@ -9827,10 +9915,20 @@ function QRIDConfirmInit(QRID_CONFIG){
     var misses = 0;                     /* differing verdicts in a row, as the second was left */
     var judged = asEntry(readSecond());  /* the second as loaded or as last left: leaving it unchanged is no miss */
     var ticked = false;                 /* the tick is showing */
-    var refused = false;                /* a paste or drop was refused since the last verdict */
-    var said = null;                    /* the region's line, paste note aside: { css, html }, or null */
+    var refused = "";                   /* the note of what was refused since the last verdict: a paste, a drop, a copy */
+    var undone = null;                  /* the pair as an autofill taken out again left it: its note stays while the pair does */
+    var said = null;                    /* the region's line, that note aside: { css, html }, or null */
+    /* The second entry came by paste, drop or the browser while the first was
+       blank. Nothing was copied then, so it was let in; the first must be
+       typed now, or one clipboard or one profile would fill both
+       (CONFIRM-1, CONFIRM-2). Emptying the second ends it. */
+    var untyped = false;
+    var wasFirst = asEntry(readFirst()), wasSecond = asEntry(readSecond());   /* each box before its next input event */
+    function both(a, b){ return asEntry(a) + "\x1f" + asEntry(b); }
+    /* nobody can type here: the saved values are shown, and said of, as they are (CONFIRM-4) */
+    function viewing(){ return READ_ONLY || (first.disabled === true && input.disabled === true); }
     function show(){
-      var note = QRID_escapeHtml(T.noPaste);
+      var note = QRID_escapeHtml(refused);
       if(said) QRID_confirmPut(msg, said.html + (refused ? " " + note : ""), said.css);
       else if(refused) QRID_confirmPut(msg, note, line("info", "").css);
       else QRID_confirmPut(msg, "", "display:none");
@@ -9843,8 +9941,12 @@ function QRIDConfirmInit(QRID_CONFIG){
     function judge(why){
       var act = QRID_activeVariants(VS);
       var a = readFirst(), b = readSecond();
-      /* a refused paste's note lasts until the next verdict */
-      refused = false;
+      /* a refused paste's note lasts until the next verdict. The browser
+         leaves a box it filled at once, so that note waits for a new value. */
+      if(undone === null || undone !== both(a, b) || act.length !== 1 || act[0].deferred){ refused = ""; undone = null; }
+      wasFirst = asEntry(a);
+      wasSecond = asEntry(b);
+      if(QRID_isBlank(wasSecond)) untyped = false;
       /* the browser's offers of text follow the paste rule (PAGE-9), in
          both boxes: a profile filled into both would match untyped */
       QRID_attrHold(input, "autocomplete", "off", "paste", pastePolicy(act));
@@ -9882,7 +9984,6 @@ function QRIDConfirmInit(QRID_CONFIG){
            the pair changes: none for a pair saved equal, nor at save */
         var tick = verdict === "match" && (ticked || why === "first" || why === "second");
         quiet();
-        refused = false;
         if(tick){
           said = line("ok", "&#10003; " + QRID_escapeHtml(T.match));
           QRID_setModeState(input, "v", "ok");
@@ -9892,6 +9993,15 @@ function QRIDConfirmInit(QRID_CONFIG){
       }
       ticked = false;
       var firstHolds = holds(a), firstBlank = QRID_isBlank(asEntry(a));
+      if(viewing()){
+        masks(false, false);
+        quiet();
+        if(verdict === "differs" && !firstBlank) QRID_setModeState(input, "v", "bad");
+        said = verdict === "missing" ? line("info", QRID_escapeHtml(T.viewMissing))
+          : firstBlank ? line("info", QRID_escapeHtml(T.viewNoFirst.replace("{label}", function(){ return label(); })))
+          : line("bad", "&#10007; " + QRID_escapeHtml(T.viewDiffer));
+        return;
+      }
       /* the first is hidden while it holds a value, never a code; a second
          typed before the first is hidden while the first is blank (WG-1) */
       masks(firstHolds, firstBlank && !QRID_isBlank(asEntry(b)));
@@ -9913,19 +10023,55 @@ function QRIDConfirmInit(QRID_CONFIG){
       }
       QRID_setModeState(input, "v", "bad");
       said = line("bad", "&#10007; " + (V.message ? QRID_ruleHtml(V, "message") : QRID_escapeHtml(T.differ))
-        + (misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : "") + V.snapshotNote);
+        + (QRID_confirmLooksSame(V.spec, asEntry(a), asEntry(b)) ? " " + QRID_escapeHtml(T.unseen)
+          : misses >= QRID_CONFIRM_AGAIN_AFTER ? " " + QRID_escapeHtml(T.again) : "") + V.snapshotNote);
+    }
+    /* What was refused is said beside the line shown, with no verdict: the
+       entry is still being typed (PAGE-5). */
+    function refuse(e, note){
+      if(e){ e.preventDefault(); undone = null; }
+      refused = note;
+      show();
     }
     /* Paste, drop and the browser's other insertions of text the person did
-       not type are refused while the rule refuses paste (pastePolicy) and the
-       first holds a value: a second typed before the first copies nothing.
-       Typing and dictation (insertText) are not refused. A refusal adds its
-       note to the line shown and gives no verdict: the second is still being
-       typed (PAGE-5). */
-    function refuse(e){
-      if(!holds(readFirst()) || !pastePolicy(QRID_activeVariants(VS))) return;
-      if(e && e.preventDefault) e.preventDefault();
-      refused = true;
-      show();
+       not type are refused while the rule refuses paste (pastePolicy): in the
+       second while the first holds a value, and in the first while the second
+       holds one that was not typed. Null where they go in: a second entered
+       before the first copies nothing. Typing and dictation (insertText) are
+       never refused. */
+    function refusalIn(el){
+      if(!pastePolicy(QRID_activeVariants(VS))) return null;
+      if(el === input) return holds(readFirst()) ? T.noPaste : null;
+      return untyped && !QRID_isBlank(asEntry(readSecond())) ? T.noPasteFirst.replace("{label}", function(){ return label(); }) : null;
+    }
+    function guardEntry(el){
+      function stop(e){ var why = refusalIn(el); if(why !== null) refuse(e, why); }
+      /* Autofill asks nobody first (no paste, no beforeinput that can be
+         stopped): what it wrote is taken out again, as a refused paste
+         would never have gone in (CONFIRM-2). */
+      function entered(e){
+        var now = asEntry(el.value), was = el === input ? wasSecond : wasFirst;
+        var kind = e && typeof e.inputType === "string" ? e.inputType : "";
+        var mine = e && e.isTrusted === false;             /* a script's own event: REDCap, the camera's Scan button */
+        var filled = !mine && (NOT_TYPED[kind] === 1 || (kind === "" && QRID_autofilled(el)));
+        if(filled && now !== was){
+          var why = refusalIn(el);
+          if(why !== null){
+            el.value = was;
+            undone = both(readFirst(), readSecond());
+            refuse(null, why);
+            return;
+          }
+          if(el === input) untyped = true;
+        } else if(el === input && (QRID_isBlank(was) || QRID_isBlank(now))) untyped = false;
+        if(el === input) wasSecond = now; else wasFirst = now;
+      }
+      el.addEventListener("paste", stop);
+      el.addEventListener("drop", stop);
+      el.addEventListener("beforeinput", function(e){
+        if(e && typeof e.inputType === "string" && NOT_TYPED[e.inputType] === 1) stop(e);
+      });
+      el.addEventListener("input", entered);
     }
     /* Copy, cut and drag out of either entry are refused while the pair is
        not confirmed: while no variant, whatever its gate, reads the two
@@ -9933,6 +10079,7 @@ function QRIDConfirmInit(QRID_CONFIG){
        the masks nor "paste" change that: an entry typed first and copied
        into the other would confirm nothing (WG-1, WG-2, WG-3). */
     function unconfirmed(){
+      if(viewing()) return false;
       var a = readFirst(), b = readSecond();
       for(var i = 0; i < VS.all.length; i++){
         var v = QRID_confirmVerdict(VS.all[i].spec, a, b);
@@ -9940,29 +10087,30 @@ function QRIDConfirmInit(QRID_CONFIG){
       }
       return true;
     }
-    function noCopy(e){ if(e && e.preventDefault && unconfirmed()) e.preventDefault(); }
+    function noCopy(e){ if(e && e.preventDefault && unconfirmed()) refuse(e, T.noCopy); }
     var OUT = ["copy", "cut", "dragstart"];
     for(var oi = 0; oi < OUT.length; oi++){
       if(first.addEventListener) first.addEventListener(OUT[oi], noCopy);
       if(input.addEventListener) input.addEventListener(OUT[oi], noCopy);
     }
     var NOT_TYPED = { insertFromPaste: 1, insertFromPasteAsQuotation: 1, insertFromDrop: 1, insertFromYank: 1, insertReplacementText: 1 };
-    if(input.addEventListener){
-      input.addEventListener("paste", refuse);
-      input.addEventListener("drop", refuse);
-      input.addEventListener("beforeinput", function(e){
-        if(e && typeof e.inputType === "string" && NOT_TYPED[e.inputType] === 1) refuse(e);
-      });
-      input.addEventListener("change", function(){ refused = false; check("second"); });
-      input.addEventListener("blur", function(){ check("second"); });
+    /* The browser sends change and blur to the box the person types in also
+       when they look at another window, such as the source itself: they have
+       not left the box, and the next blur judges it (CONFIRM-5). */
+    function away(el){
+      return typeof document.hasFocus === "function" && document.hasFocus() === false && document.activeElement === el;
     }
-    if(first.addEventListener){
-      first.addEventListener("change", function(){ check("first"); });
-      first.addEventListener("blur", function(){ check("first"); });
+    function leaves(el, why){
+      function left(){ if(!away(el)) check(why); }
+      el.addEventListener("change", left);
+      el.addEventListener("blur", left);
     }
+    if(input.addEventListener){ guardEntry(input); leaves(input, "second"); }
+    if(first.addEventListener){ guardEntry(first); leaves(first, "first"); }
     /* a change no event announces (a script, REDCap's Missing Data Code
        menu): judged once the person is not typing in the box it changed */
-    var later = QRID_afterTyping(function(){ check("watch"); });
+    function watch(){ if(!away(input) && !away(first)) check("watch"); }
+    var later = QRID_afterTyping(watch);
     [OF, fieldName].forEach(function(f){
       var w = QRID_WHEN.gateFor("[" + f + "]<>''", null);
       if(w) w.onChange(later);
@@ -9971,7 +10119,7 @@ function QRIDConfirmInit(QRID_CONFIG){
       if(VS.all[gi].gate) VS.all[gi].gate.onChange(later);
     }
     /* the rows are shown or hidden by REDCap's doBranching, with no event */
-    QRID_onBranching(function(){ check("watch"); });
+    QRID_onBranching(watch);
     check("load");
     return true;
   }
@@ -12777,7 +12925,7 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread",
                       "writeonceSaved", "writeonceValuesUnread", "justifyReason",
                       "justifyStale", "confirmOf", "confirmCompare", "confirmPaste",
-                      "confirmMark", "confirmEcho"];
+                      "confirmMark", "confirmEcho", "confirmEchoSecond", "confirmHint"];
   var MODE_OF_TYPE = {
     "single": "check",
     "pooled": "check",

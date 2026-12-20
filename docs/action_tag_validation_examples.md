@@ -6185,12 +6185,16 @@ already (below), so the module refuses `"digits"` there.
   text among them, into the second field while the first entry holds a
   value. The note "Paste and suggested text are turned off here: type the
   value." is added to the line under the field, and nothing is compared until
-  the person leaves it. Autocomplete is turned off in both fields, so one
-  pick from the browser's list cannot fill both, and spell check in the
-  second while the first entry holds a value. `"allow"` lets them through. A barcode reader that types the value as keys works either way.
+  the person leaves it. A second entry that was pasted while the first was
+  still blank goes in, and then the first must be typed: paste is refused
+  there, and the line says why. Autocomplete is turned off in both fields. A
+  browser can fill a saved name, e-mail or address all the same; what it puts
+  into the box that must be typed is taken out again, so one pick from its
+  list never fills both. Spell check is off in the second while the first
+  entry holds a value. `"allow"` lets them through. A barcode reader that types the value as keys works either way.
 - Copy, cut and drag out of either entry are refused until the two match,
   whatever `paste` says, so a value typed once cannot be copied into the
-  other box.
+  other box. The line says "Copy is turned off until the two entries match."
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
 - `when`: the two entries are compared only while the condition holds. It
@@ -6235,13 +6239,22 @@ languages](#messages-in-several-languages)).
 - A second entry typed before the first is a difference while the first is
   blank. It is hidden the same way, with its own Show button, and the line
   under it reads "Type the first entry in “Phone number” too, from the
-  source. This entry is hidden until the two match."
+  source, or empty this box. This entry is hidden until the two match."
 - A first entry with no second entry is "not confirmed": the note asks for
   the second entry and the save is held as for a difference.
 - The entries are compared when the person leaves the second field, when the
   person leaves the first field, and at save, by the Enter key too. They are
-  never compared while a field is being typed in. A second entry typed and
-  never left is compared at save.
+  never compared while a field is being typed in, and looking at another
+  window, such as the source itself, is not leaving the field. A second entry
+  typed and never left is compared at save.
+- Two entries that look the same on the screen can differ: one holds a
+  character that cannot be seen, such as the marks a phone puts round a copied
+  number, or an accent put together in another way. The line then adds "They
+  look the same, but one holds a character that cannot be seen, or a letter
+  put together in another way. Empty both boxes and type them."
+- On a form the person may only read, or a locked one, nothing is hidden and
+  nobody is asked to type. A pair saved without a match reads "The two entries
+  differ." or "This value was not typed a second time."
 - Changing the first entry after a match hides it again, and the two are
   compared again.
 - The tick answers an entry the person just made. A record saved with two
@@ -6258,15 +6271,25 @@ languages](#messages-in-several-languages)).
   it does so; elsewhere the text is made transparent, a row of dots is laid
   over the box, and selected text stays transparent. While an entry is hidden
   the browser offers no suggestions and no autocomplete for it.
+- Hidden means hidden from the eye. A screen reader still reads the text of a
+  hidden box when the person moves to it, since the field's type stays the
+  same; the note under the box tells them why it is hidden. Where the second
+  entry must not be heard either, give the first field `@PASSWORDMASK`.
 - What would show the first entry elsewhere on the page is hidden with it:
   REDCap's live piping of the field, also when REDCap draws it later (a label
   drawn again in another language), and the fields of the form that REDCap
   works out from it: a calc field, `@CALCTEXT` or `@CALCDATE` that reads
-  `[phone]`, or a `@DEFAULT`, `@SETVALUE` or `@PREFILL` that pipes it.
+  `[phone]`, or a `@DEFAULT`, `@SETVALUE` or `@PREFILL` that pipes it. A field
+  whose `@PLACEHOLDER` pipes it loses the grey text only, so it can still be
+  typed in, and a dropdown choice that pipes it shows dots in place of the
+  value, so the dropdown can still be used. What REDCap works out from a second entry typed before the first
+  is hidden with that entry.
 - A pair where branching logic hides either field is not compared, on the
   page, in the post-save audit or in the scan.
 - On a survey, Previous Page and Save & Return Later are not held. On a survey
-  shown one section per page, both fields must be in one section.
+  shown one section per page, both fields must be in one section. A respondent
+  reads the same sentences without "from the source": "Type “E-mail” again
+  here. The first entry is hidden until the two match."
 - `@UVJUSTIFY` does not stand for `@UVCONFIRM`: a reason does not make two
   different entries agree.
 - Several `@UVCONFIRM` tags on one field, each with its own `when`, must name

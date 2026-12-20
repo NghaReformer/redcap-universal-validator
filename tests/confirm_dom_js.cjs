@@ -272,7 +272,7 @@ function countWrites(el) {
 }
 const R = (extra) => Object.assign({ type: 'confirm', fields: ['phone2'], confirmOf: ['phone'], blockSave: 'hard' }, extra || {});
 const HINT = 'Type “phone” again here, from the source. The first entry is hidden until the two match.';
-const NO_FIRST = 'Type the first entry in “phone” too, from the source. This entry is hidden until the two match.';
+const NO_FIRST = 'Type the first entry in “phone” too, from the source, or empty this box. This entry is hidden until the two match.';
 const DIFFER = 'The two entries differ. Check the source and type the second one again.';
 const AGAIN = 'If they keep differing, check the source document: the first entry may be the wrong one.';
 const MATCH = 'The two entries match.';
@@ -1155,6 +1155,214 @@ const HIDDEN_SECOND = 'Hidden, so that the first entry is typed without looking 
   check('confirmEcho: a password first hides its echo too', calc.style.visibility === 'hidden');
   type(env, b, '1234');
   check('... and shows it on a match', calc.style.visibility === '');
+}
+
+// ---- 35) the findings of the 2026-12-12 test (reports/tag-tests-2026-12-12/confirm/findings.md) ----
+/* Text put into a box in one go, as the browser tells it: the events that can be refused first. False when refused. */
+function putIn(env, el, value, kind, refusable) {
+  if (refusable !== false && ((kind === 'insertFromPaste' && refused(el, 'paste')) || refused(el, 'beforeinput', { inputType: kind }))) return false;
+  el.value = value; el.fire('input', { inputType: kind, isTrusted: true }); flush();
+  return el.value === value;
+}
+/* One pick from a saved profile: the value is written, marked :autofill and announced, and the browser leaves the box. */
+function autofill(env, el, value) {
+  el.value = value;
+  let mark = true;
+  el.matches = (sel) => mark && sel === ':autofill';
+  Object.defineProperty(el, 'value', { get() { return value; }, set(v) { value = String(v); mark = false; }, configurable: true });
+  el.fire('input', { isTrusted: true }); el.fire('change', { isTrusted: true }); el.fire('blur', { isTrusted: true }); flush();
+}
+{
+  /* CONFIRM-16: a dropdown whose choice pipes the first entry; REDCap writes the value into it after the box is left */
+  const DOTS = '\u2022\u2022\u2022\u2022\u2022\u2022';
+  const a = text('phone', ''), b = text('phone2', '');
+  const pick = makeEl('select'); pick.name = 'call_on'; pick.id = 'call_on';
+  const opt = (value, t) => ({ value, text: t });
+  pick.options = [opt('', ''), opt('1', '______'), opt('2', 'Another number')];
+  const env = boot([a, b, pick], { rules: [R({ confirmHint: ['call_on'] })] });
+  type(env, a, '677');
+  pick.options[1].text = '677'; env.mutate();
+  check('CONFIRM-16: the choice that shows the hidden first entry shows dots, the others are left', pick.options[1].text === DOTS && pick.options[2].text === 'Another number', pick.options.map((o) => o.text));
+  check('... the box itself stays, to be chosen in', pick.style.visibility !== 'hidden');
+  type(env, a, '6789'); pick.options[1].text = '6789'; env.mutate();
+  check('... a new value REDCap writes is hidden too', pick.options[1].text === DOTS);
+  type(env, b, '6789');
+  check('... and shows again with the match', pick.options[1].text === '6789', pick.options[1].text);
+}
+const NO_PASTE_FIRST = 'This entry was pasted or filled in by the browser, so paste and suggested text are turned off in “phone”: type it.';
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  check('CONFIRM-1: with no first yet, paste goes into the second', putIn(env, b, '677', 'insertFromPaste'));
+  b.fire('change'); b.fire('blur'); flush();
+  check('CONFIRM-1: ... then not into the first', !putIn(env, a, '677', 'insertFromPaste') && a.value === '');
+  check('... and the line says which box to type in', shown(env, 'phone2') === NO_FIRST + ' ' + NO_PASTE_FIRST, shown(env, 'phone2'));
+  check('... nor by a drop', refused(a, 'drop') && refused(a, 'beforeinput', { inputType: 'insertFromDrop' }));
+  check('... the save is held', save(env) === 'held');
+  type(env, a, '677');
+  check('CONFIRM-1: the first typed: a match', shown(env, 'phone2') === MATCH && save(env) === 'saved', shown(env, 'phone2'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  putIn(env, b, '677', 'insertFromPaste');
+  type(env, b, '');
+  type(env, b, '677');
+  check('CONFIRM-1: the second emptied and typed: paste goes into the first', putIn(env, a, '677', 'insertFromPaste'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  putIn(env, b, '677', 'insertFromPaste');
+  typing(env, b, ''); typing(env, b, '6'); typing(env, b, '677');
+  b.fire('change'); b.fire('blur'); flush();
+  check('CONFIRM-1: the second emptied and typed again without leaving the box: paste goes into the first', putIn(env, a, '677', 'insertFromPaste'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R({ confirmPaste: 'allow' })] });
+  check('CONFIRM-1: "paste":"allow": both pastes go in', putIn(env, b, '677', 'insertFromPaste') && putIn(env, a, '677', 'insertFromPaste'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '111'); type(env, b, '222'); type(env, a, '');
+  putIn(env, b, '677', 'insertFromPaste');
+  check('CONFIRM-1: the first emptied, the second pasted: the first is not pasted', !putIn(env, a, '677', 'insertFromPaste'));
+}
+{
+  const a = text('mail', ''), b = text('mail2', '');
+  const rule = R({ fields: ['mail2'], confirmOf: ['mail'] });
+  const env = boot([a, b], { rules: [rule] });
+  autofill(env, a, 'a@example.org'); autofill(env, b, 'a@example.org');
+  check('CONFIRM-2: one pick from a saved profile fills the first entry only', a.value === 'a@example.org' && b.value === '', [a.value, b.value]);
+  check('... the line says so, also once the browser has left the box', shown(env, 'mail2').slice(-NO_PASTE.length) === NO_PASTE, shown(env, 'mail2'));
+  check('... the save is held', save(env) === 'held');
+  type(env, b, 'a@example.org');
+  check('... the second typed: a match', shown(env, 'mail2') === MATCH, shown(env, 'mail2'));
+}
+{
+  const a = text('mail', ''), b = text('mail2', '');
+  const env = boot([a, b], { rules: [R({ fields: ['mail2'], confirmOf: ['mail'] })] });
+  autofill(env, b, 'a@example.org'); autofill(env, a, 'a@example.org');
+  check('CONFIRM-2: the second filled before the first: the first stays blank, to be typed', a.value === '' && b.value === 'a@example.org', [a.value, b.value]);
+  check('... the save is held', save(env) === 'held');
+}
+{
+  const a = text('phone', '677'), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  typing(env, b, '67');
+  check('CONFIRM-2: suggested text a browser does not let the page stop is taken out again', !putIn(env, b, '677', 'insertReplacementText', false) && b.value === '67', b.value);
+  b.value = '677'; b.fire('input', { isTrusted: true });
+  check('... a box filled by assistive software (no kind, no autofill mark) keeps its text', b.value === '677');
+  type(env, b, '');
+  b.value = '677'; b.matches = () => true; b.fire('input', { isTrusted: false });
+  check('... and so does one a script of the page writes (the camera scan button)', b.value === '677');
+}
+{
+  const a = text('phone', '677'), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R({ confirmPaste: 'allow' })] });
+  autofill(env, b, '677');
+  check('CONFIRM-2: "paste":"allow" lets autofill in', b.value === '677' && save(env) === 'saved');
+}
+for (const [second, line, why] of [['', 'This value was not typed a second time.', 'no second entry'], ['688', 'The two entries differ.', 'two that differ']]) {
+  for (const how of ['the server says read only', 'both boxes are disabled']) {
+    const off = how === 'both boxes are disabled' ? { disabled: true } : {};
+    const a = text('phone', '677', off), b = text('phone2', second, off);
+    const env = boot([a, b], Object.assign({ rules: [R()] }, off.disabled ? {} : { formReadOnly: true }));
+    check('CONFIRM-4: ' + how + ', ' + why + ': the saved value shows', !masked(a) && showBtn(env, 'phone').style.display === 'none');
+    check('... and the line asks for nothing', shown(env, 'phone2') === line, shown(env, 'phone2'));
+    check('... copy is free, and no save is held', !refused(a, 'copy') && save(env) === 'saved');
+  }
+}
+{
+  const a = text('phone', ''), b = text('phone2', '688');
+  const env = boot([a, b], { rules: [R()], formReadOnly: true });
+  check('CONFIRM-4: a second with no first, read only: shown, and said', !masked(b) && shown(env, 'phone2') === 'This entry has no first entry in “phone”.', shown(env, 'phone2'));
+}
+{
+  const a = text('phone', '677', { disabled: true }), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  check('CONFIRM-4: one box alone disabled is no read-only form', masked(a) && shown(env, 'phone2') === HINT);
+}
+{
+  const a = text('phone', ''), b = text('phone2', ''), k = text('kind', '1');
+  const env = boot([a, b, k], { rules: [R({ when: "[kind]='1'" })] });
+  const look = (el) => { env.doc.hasFocus = () => false; env.doc.activeElement = el; el.fire('change'); env.win.doBranching(); el.fire('blur'); env.poll(); env.doc.hasFocus = () => true; };
+  typing(env, a, '67'); look(a);
+  check('CONFIRM-5: another window looked at: the half-typed first stays in sight', !masked(a) && shown(env, 'phone2') === '', shown(env, 'phone2'));
+  env.doc.activeElement = null; type(env, a, '677');
+  for (const v of ['6', '67', '671']) { typing(env, b, v); look(b); }
+  check('CONFIRM-5: ... a half-typed second is not judged', shown(env, 'phone2') === HINT, shown(env, 'phone2'));
+  check('... a save still judges it', save(env) === 'held');
+  env.doc.activeElement = null; type(env, b, '677');
+  check('... and leaving the box does', shown(env, 'phone2') === MATCH, shown(env, 'phone2'));
+}
+{
+  const UNSEEN = 'They look the same, but one holds a character that cannot be seen, or a letter put together in another way. Empty both boxes and type them.';
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  for (const [x, y, why] of [['é', 'e\u0301', 'an accent built in another way'], ['12 3', '12\u00a03', 'a no-break space'], ['677', '\u202a677\u202c', 'direction marks'], ['677', '6\u200b77', 'a zero-width space']]) {
+    type(env, a, x); type(env, b, y);
+    check('CONFIRM-8: ' + why + ' differs, and the line says why', shown(env, 'phone2') === DIFFER + ' ' + UNSEEN && save(env) === 'held', shown(env, 'phone2'));
+  }
+  type(env, a, '677'); type(env, b, '678');
+  check('CONFIRM-8: a real difference gets no such sentence', shown(env, 'phone2').indexOf(UNSEEN) < 0, shown(env, 'phone2'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', ''), calc = text('b_calc', ''), other = text('other', '');
+  other.setAttribute('placeholder', '677');
+  const env = boot([a, b, calc, other], { rules: [R({ confirmEchoSecond: ['b_calc'], confirmHint: ['other'] })] });
+  type(env, b, '677');
+  check('CONFIRM-9: a second typed first: what is worked out from it is hidden too', calc.style.visibility === 'hidden' && other.getAttribute('placeholder') === '677');
+  type(env, a, '678');
+  check('CONFIRM-9: the first hidden: its grey text in another box goes, the box stays', other.getAttribute('placeholder') === '' && other.style.visibility === '' && calc.style.visibility === '');
+  type(env, a, '677');
+  check('... and comes back with the match', other.getAttribute('placeholder') === '677');
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()], context: 'survey' });
+  type(env, a, '677');
+  check('CONFIRM-10: a respondent is asked in words without "source"', shown(env, 'phone2') === 'Type “phone” again here. The first entry is hidden until the two match.', shown(env, 'phone2'));
+  for (const v of ['1', '2', '3']) type(env, b, v);
+  check('... and told of a difference without it', shown(env, 'phone2') === 'The two entries differ. Type the second one again. If they keep differing, the first entry may be the wrong one: type that one again too.', shown(env, 'phone2'));
+  type(env, a, '');
+  check('... and of a blank first', shown(env, 'phone2') === 'Type “phone” above too, or empty this box. This entry is hidden until the two match.', shown(env, 'phone2'));
+}
+{
+  const a = text('phone', ''), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R()] });
+  type(env, a, '677');
+  check('CONFIRM-11: a copy refused says so', refused(a, 'copy') && shown(env, 'phone2') === HINT + ' Copy is turned off until the two entries match.', shown(env, 'phone2'));
+  check('... and not for long', (type(env, b, '688'), shown(env, 'phone2') === DIFFER), shown(env, 'phone2'));
+  check('CONFIRM-12: Show is 24 pixels high at least', showBtn(env, 'phone').style.getPropertyValue('min-height') === '24px');
+}
+{
+  const a = text('phone', '677'), b = text('phone2', '');
+  let top = 20;
+  a.getBoundingClientRect = () => ({ left: 10, top, width: 120, height: 22 });
+  const env = boot([a, b], { rules: [R()] }, { native: false });
+  const at = dotsOf(env, 'phone').style.getPropertyValue('top');
+  top = 80; env.mutate();
+  check('CONFIRM-12: the dots go along when a line appears above the box', at === '120px' && dotsOf(env, 'phone').style.getPropertyValue('top') === '180px', dotsOf(env, 'phone').style.getPropertyValue('top'));
+}
+{
+  const a = text('phone', '677'), b = text('phone2', '');
+  const env = boot([a, b], { rules: [R(), { type: 'required', fields: ['phone2'], blockSave: 'hard' }] });
+  check('CONFIRM-12: a field two rules hold is named once', save(env) === 'held' && said(env).split('phone2').length === 2, said(env));
+}
+{
+  const els = [], rules = [];
+  for (let i = 0; i < 20; i++) { els.push(text('a' + i, '1'), text('b' + i, '')); rules.push(R({ fields: ['b' + i], confirmOf: ['a' + i] })); }
+  const env = boot(els, { rules });
+  let looks = 0;
+  const was = env.doc.querySelectorAll;
+  env.doc.querySelectorAll = function (sel) { looks++; return was.call(this, sel); };
+  env.mutate();
+  check('CONFIRM-14: 20 hidden entries search a changed page once', looks === 1, looks);
+  looks = 0; env.win.doBranching(); flush();
+  check('CONFIRM-14: ... and not at all when REDCap runs its branching', looks === 0, looks);
 }
 
 console.log('confirm_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');

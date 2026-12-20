@@ -219,6 +219,10 @@ check('survey sentence', $got === 'The two entries of this answer differ.', $got
 // the list of fields worked out from the first entry, written by the dictionary hook
 $ce = function ($echo) { return AnnotationRules::checkConfirm(['type' => 'confirm', 'confirmOf' => ['a'], 'blockSave' => 'hard', 'confirmEcho' => $echo]); };
 check('checkConfirm: a list of field names worked out from the first entry is kept', $ce(['b_calc', 'c']) === []);
+foreach (['confirmEchoSecond', 'confirmHint'] as $k) {
+    $with = function ($v) use ($k) { return AnnotationRules::checkConfirm(['type' => 'confirm', 'confirmOf' => ['a'], 'blockSave' => 'hard', $k => $v]); };
+    check("checkConfirm: $k is a list of field names too", $with(['b_calc']) === [] && $with([]) !== [] && $with(['B c']) !== [] && $with('b') !== []);
+}
 foreach (['a text' => 'b', 'an empty list' => [], 'a map' => ['x' => 'b'], 'a name that is no field name' => ['B c'], 'a number' => [5]] as $what => $bad) {
     check('checkConfirm: ' . $what . ' as the worked-out fields is refused', (bool) array_filter($ce($bad), function ($e) { return strpos($e, 'worked out from a confirmed field') !== false; }));
 }

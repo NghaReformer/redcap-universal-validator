@@ -1,0 +1,24 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,t_main,,text,Record ID,,,,,,,,,,,,,
+nm,t_main,,text,Name,,,,,,,,,,,,,
+phone,t_main,,text,Phone number,,,,,,,,,,,,,
+phone2,t_main,,text,Phone number again,,,,,,,,,,,,,@UVCONFIRM=[phone]
+agree,t_main,,yesno,Consent given,,,,,,,,,,,,,
+pipe_lab,t_main,,descriptive,The phone number as typed: [phone],,,,,,,,,,,,,
+ph_other,t_main,,text,Other contact,,,,,,,,,,,,,@PLACEHOLDER='[phone]'
+dd_other,t_main,,dropdown,Call on,"1, [phone] | 2, Another number",,,,,,,,,,,,
+calc2,t_main,,calc,Worked out from the second entry,[phone2]*1,,,,,,,,,,,,
+email,t_main,,text,Email,,,email,,,,,,,,,,
+email2,t_main,,text,Email again,,,email,,,,,,,,,,@UVCONFIRM=[email]
+usph,t_main,,text,Phone (North America),,,phone,,,,,,,,,,
+usph2,t_main,,text,Phone (North America) again,,,phone,,,,,,,,,,@UVCONFIRM=[usph]
+dob,t_main,,text,Date of birth,,,date_dmy,,,,,,,,,,
+dob2,t_main,,text,Date of birth again,,,date_dmy,,,,,,,,,,@UVCONFIRM=[dob]
+sam,t_main,,text,Sample number,,,,,,,,,,,,,
+sam2,t_main,,text,Sample number again,,,,,,,,,,,,,"@UVCONFIRM={""of"":""[sam]"",""when"":""[oth_yn]='1'"",""message"":""The two sample numbers differ.""}"
+pin,t_main,,text,Clinic PIN,,,,,,,,,,,,,@PASSWORDMASK
+pin2,t_main,,text,Clinic PIN again,,,,,,,,,,,,,@UVCONFIRM=[pin]
+town,t_main,,text,Town,,,,,,,,,,,,,
+oth_yn,t_other,,yesno,Sample taken,,,,,,,,,,,,,
+oth_txt,t_other,,text,Other text,,,,,,,,,,,,,
+sec_txt,t_secret,,text,Secret text,,,,,,,,,,,,,
