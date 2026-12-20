@@ -12979,10 +12979,11 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "growthCurveKey", "growthTableKey", "growthChartWhy", "growthChartSource",
                       "deltaVs", "deltaVsOp", "deltaVsLabel", "deltaVsFound", "deltaVsComma",
                       "deltaMax", "deltaMaxPct", "deltaDirection", "deltaUnit", "deltaText",
-                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread", "writeonceRoleGone",
-                      "writeonceSaved", "writeonceValuesUnread", "justifyReason",
-                      "justifyStale", "confirmOf", "confirmCompare", "confirmPaste",
-                      "confirmMark", "confirmEcho", "confirmEchoSecond", "confirmHint"];
+                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread",
+                      "writeonceRoleGone", "writeonceSaved", "writeonceValuesUnread",
+                      "justifyReason", "justifyStale", "confirmOf", "confirmCompare",
+                      "confirmPaste", "confirmMark", "confirmEcho", "confirmEchoSecond",
+                      "confirmHint"];
   var MODE_OF_TYPE = {
     "single": "check",
     "pooled": "check",
