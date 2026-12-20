@@ -5,6 +5,7 @@
  * Counts only: they do not depend on how busy the computer is.
  * Run:  php tests/rights_writeonce_cost_php.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/rights_writeonce_sim.php';
 
 $count = function ($what, $size, callable $do) {

@@ -4,6 +4,7 @@
  * Run:  UV_REPORT=<folder> php tests/rights_writeonce_php.php
  * Expected answers come from docs/action_tag_validation_examples.md, "@UVWRITEONCE".
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/rights_writeonce_sim.php';
 
 const ROLE_DM = 1; const ROLE_MO = 2; const ROLE_DE = 3;

@@ -3,6 +3,7 @@
  * rights_writeonce_config_php.php - @UVWRITEONCE settings, field types, other tags, time zones, scan gaps.
  * Run:  UV_REPORT=<folder> php tests/rights_writeonce_config_php.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/rights_writeonce_sim.php';
 use INSPIRE\UniversalValidator\AnnotationRules;
 

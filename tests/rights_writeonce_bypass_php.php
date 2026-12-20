@@ -4,6 +4,7 @@
  * Run:  UV_REPORT=<folder> php tests/rights_writeonce_bypass_php.php
  * A failing check is a defect; its name is in the findings file.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/rights_writeonce_sim.php';
 
 const PK = 'record_id';
