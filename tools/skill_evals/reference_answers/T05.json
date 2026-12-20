@@ -1,0 +1,5 @@
+{
+ "field": "sample_id",
+ "annotation": "@UVALIDATE={\"blockSave\":\"hard\",\"alternates\":[{\"label\":\"NEW\",\"pattern\":\"NW[0-9]{5}[0-9A-Z]\",\"algorithm\":\"3736\"},{\"label\":\"LEGACY\",\"pattern\":\"OL[0-9]{6}\",\"algorithm\":\"none\"}]}",
+ "notes": ""
+}

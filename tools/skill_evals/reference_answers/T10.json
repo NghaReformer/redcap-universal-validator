@@ -1,0 +1,5 @@
+{
+ "field": "symptoms_other",
+ "annotation": "@UVREQUIRED={\"when\":\"[symptoms(99)]='1'\"}",
+ "notes": ""
+}

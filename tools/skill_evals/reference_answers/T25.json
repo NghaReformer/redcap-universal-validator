@@ -1,0 +1,5 @@
+{
+ "field": "enrol_no",
+ "annotation": "@UVCOUNTER={\"when\":\"[eligible]='1'\",\"scope\":\"dag\",\"format\":\"S-{seq:4}\"}",
+ "notes": ""
+}

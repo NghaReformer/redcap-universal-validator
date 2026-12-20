@@ -1,0 +1,5 @@
+{
+ "field": "fu_visit_date",
+ "annotation": "@UVWINDOW={\"from\":\"[baseline_date]\",\"window\":[21,35],\"blockSave\":\"hard\"}",
+ "notes": ""
+}

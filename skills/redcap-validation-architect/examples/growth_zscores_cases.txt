@@ -1,0 +1,15 @@
+# php scripts/uv_expect.php -f examples/growth_zscores_cases.txt
+# WHO weight-for-age, a child born 2025-01-15 and weighed on 2026-01-15 (12 months)
+
+@UVRANGE={"reference":"who-wfa","sex":"[sex]","male":"1","female":"2","age":{"dob":"[dob]","at":"[visit_date]"},"soft":[-2,2],"hard":[-5,5],"return":{"z":"[wfa_z]"}}
+9.6 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => ok, z -0.04
+9.6 with sex=2, dob=2025-01-15, visit_date=2026-01-15 => ok, z 0.57
+7.0 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => soft-low, z -2.90
+4.0 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => hard-low, z -6.59
+96 with sex=1, dob=2025-01-15, visit_date=2026-01-15 => hard-high, z 63.86
+9.6 with sex=, dob=2025-01-15, visit_date=2026-01-15 => not evaluated
+
+# visit_date: within the first five years of life, not in the future
+@UVWINDOW={"from":"[dob]","window":[0,5],"unit":"years","notFuture":true}
+2026-01-15 with dob=2025-01-15, today=2026-12-20 => ok
+2024-12-31 with dob=2025-01-15, today=2026-12-20 => window-early
