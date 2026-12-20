@@ -22,6 +22,8 @@ use INSPIRE\UniversalValidator\Scan\ScanStore;
 use INSPIRE\UniversalValidator\Scan\ScanOutcome;
 use INSPIRE\UniversalValidator\Scan\SqlScanStore;
 
+require_once __DIR__ . '/../../support/raw_rights.php';
+
 // ScanService builds a CatchUp for every work request; the shared bootstrap
 // does not load it.
 require_once __DIR__ . '/../../../php/Scan/CatchUp.php';
@@ -33,8 +35,8 @@ if (!class_exists('UvCronModule', false)) {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null)
         {
-            return array('design' => true, 'data_export_tool' => '1', 'group_id' => null,
-                         'forms' => array('demographics' => '1'));
+            return \raw_rights(array('design' => true, 'data_export_tool' => '1', 'group_id' => null,
+                         'forms' => array('demographics' => '1')));
         }
         public function getUsername() { return 'alice'; }
     }
@@ -45,8 +47,8 @@ if (!class_exists('UvCronModule', false)) {
         public function hasDesignRights() { return false; }
         public function getRights($pid = null)
         {
-            return array('design' => '0', 'data_export_tool' => '0', 'group_id' => null,
-                         'forms' => array('demographics' => '1'));
+            return \raw_rights(array('design' => '0', 'data_export_tool' => '0', 'group_id' => null,
+                         'forms' => array('demographics' => '1')));
         }
         public function getUsername() { return 'mallory'; }
     }

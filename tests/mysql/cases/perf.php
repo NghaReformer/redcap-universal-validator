@@ -37,6 +37,8 @@ use INSPIRE\UniversalValidator\Scan\Schema;
 use INSPIRE\UniversalValidator\Scan\ScanService;
 use INSPIRE\UniversalValidator\Scan\ScanStore;
 
+require_once __DIR__ . '/../../support/raw_rights.php';
+
 // ScanService builds a CatchUp for every work request; nothing else in this
 // suite does, so the shared bootstrap does not load it.
 require_once __DIR__ . '/../../../php/Scan/CatchUp.php';
@@ -48,8 +50,8 @@ if (!class_exists('UvPerfModule', false)) {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null)
         {
-            return array('design' => true, 'data_export_tool' => '1', 'group_id' => null,
-                         'forms' => array('demographics' => '1'));
+            return \raw_rights(array('design' => true, 'data_export_tool' => '1', 'group_id' => null,
+                         'forms' => array('demographics' => '1')));
         }
         public function getUsername() { return 'alice'; }
     }

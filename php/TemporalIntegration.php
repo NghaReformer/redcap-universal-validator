@@ -87,7 +87,7 @@ trait TemporalIntegration
     {
         $resolver=$this->temporalResolverFor($shape,$node,$browser);
         if(isset($rule['branches'])){
-            $out=$rule;$problems=[];$active=[];$fallback=null;$selectorUnknown=false;$selectorStale=false;
+            $out=$rule;$problems=[];$active=[];$fallback=null;$selectorUnknown=false;$selectorStale=false;$selectorWhy=[];
             // A mode with branch groups (@UVRANGE: one per reference) picks one branch per group (Branching).
             // A selector that cannot be resolved, or was read when the page was built, belongs to its own
             // group then: the other groups are still judged (UniversalValidator::ruleFindings, QRID_activeVariants).
@@ -105,7 +105,7 @@ trait TemporalIntegration
                 if($browser){
                     $b=$this->temporalPrepared($flat,$shape,$node,$ctx,true,$mayRead);
                     if($b['problems']){
-                        $b['rule']['deferred']=true;$b['rule']['deferredWhy']=['Extended validation unavailable: '.implode(', ',$b['problems']).'.'];
+                        $b['rule']['deferred']=true;$b['rule']['deferredWhy']=[TemporalRules::pageWhy($b['problems'])];
                         unset($b['rule']['references'],$b['rule']['uniqueRecordAsts']);
                         // Keep the successfully compiled selector so an inactive
                         // unresolved assertion does not poison another branch.
@@ -113,7 +113,7 @@ trait TemporalIntegration
                     }
                     $out['branches'][$i]=$b['rule'];
                     if($b['problems']||!empty($b['offPage'])||TemporalRules::extended($flat))$offGroup[$group[$i]]=true;
-                    if($g['problems']){$selectorUnknown=true;$unknownGroup[$group[$i]]=true;}
+                    if($g['problems']){$selectorUnknown=true;$unknownGroup[$group[$i]]=true;$selectorWhy[$group[$i]]=array_merge($selectorWhy[$group[$i]]??[],$g['problems']);}
                     if(!empty($g['stale'])){$selectorStale=true;$staleGroup[$group[$i]]=true;}
                 }else{
                     if(empty($branch['when'])){$fallback=$i;if(!isset($picks[$group[$i]]))$picks[$group[$i]]=['else'=>$i,'active'=>[]];else $picks[$group[$i]]['else']=$i;}
@@ -121,7 +121,14 @@ trait TemporalIntegration
                     elseif(($g['rule']['when']??'')==='1=1'){$active[]=$i;$picks[$group[$i]]['active'][]=$i;}
                 }
             }
-            if($selectorUnknown&&(!$grouped||count($unknownGroup)===count(array_unique($group))))return ['rule'=>$out,'problems'=>['unresolved branch selector']];
+            // A selector withheld from this viewer alone: the audit reads every form and does choose a branch,
+            // so the page says that the rule is checked after the save, as it does for a rule without branches (CHOICES-7).
+            $withheldOnly=function(array $why){return $why&&array_values(array_unique($why))===['unauthorized'];};
+            if($selectorUnknown&&(!$grouped||count($unknownGroup)===count(array_unique($group)))){
+                if(!$browser||!$withheldOnly(array_merge(...array_values($selectorWhy))))return ['rule'=>$out,'problems'=>['unresolved branch selector']];
+                $out['deferredChecked']=true;
+                return ['rule'=>$out,'problems'=>['unauthorized']];
+            }
             if($browser){
                 // A selector read when the page was built may pick the wrong branch, so no
                 // branch blocks: not even a "notFuture" that reads only the live field.
@@ -134,7 +141,9 @@ trait TemporalIntegration
                         if(isset($unknownGroup[$group[$i]])){
                             $out['branches'][$i]['deferred']=true;$out['branches'][$i]['selectorBlocked']=true;
                             // The page names the reference on this line (QRIDRangeInit).
-                            $out['branches'][$i]['deferredWhy']=['Extended validation unavailable: unresolved branch selector.'];
+                            $alone=$withheldOnly($selectorWhy[$group[$i]]??[]);
+                            $out['branches'][$i]['deferredWhy']=[TemporalRules::pageWhy([$alone?'unauthorized':'unresolved branch selector'])];
+                            if($alone)$out['branches'][$i]['deferredChecked']=true;
                         }
                         if(isset($staleGroup[$group[$i]])){
                             $out['branches'][$i]['blockSave']='off';$out['branches'][$i]['snapshotGate']=true;
@@ -197,8 +206,7 @@ trait TemporalIntegration
         if(($rule['uniqueScope']??null)==='record'&&!$prepared['problems']){
             $tests=[];
             if ($browser && $mayRead) foreach (TemporalRules::fields($rule) as $requiredField) {
-                $owner = $shape->field($requiredField)['form'] ?? null;
-                if (!$owner || !$mayRead($owner)) return ['rule'=>$rule,'problems'=>['unauthorized']];
+                if (!$mayRead($requiredField)) return ['rule'=>$rule,'problems'=>['unauthorized']];
             }
             $results=[];
             // Values compare as @UVEXISTS compares them (Logic::lookupKey): letter case
@@ -360,15 +368,18 @@ trait TemporalIntegration
         $this->temporalBegin($pid);
         try{
             $dd=$this->dataDictionary($pid)?:[];$shape=$this->temporalShape($pid,$dd);$node=$this->temporalReadRecord($pid,$record,$extended,$shape,$event);
-            $rights=$context==='survey'?null:$this->userFormRights($pid);
-            $mayRead=function($form)use($rights){return self::mayReadForm($rights,$form);};
-            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[]];
+            // The two exceptions of a page without an event reference (foldRuleConditions) hold here too: the
+            // fields the project shares, and on a survey the fields whose answer may be told.
+            $mayRead=$this->fieldReader($pid,$context);$named=[];
+            foreach($extended as $r)foreach(TemporalRules::fields($r) as $f)$named[$f]=$f;
+            $ctx=['event'=>$event,'instrument'=>$instrument,'instance'=>$instance,'unsaved'=>true,'values'=>[],
+                'answerable'=>$this->answerableFields($pid,$context,array_values($named),$instrument)];
             $bucket=$shape->bucket($event,$instrument);
             if($bucket['state']==='ok') $ctx['values']=$bucket['bucket']===null?($node[$event]??[]):($node['repeat_instances'][$event][$bucket['bucket']][$instance]??[]);
             foreach($extended as $i=>$r){
                 // Do not ship complete record-local uniqueness tuples unless every component is disclosable.
                 $p=$this->temporalPrepared($r,$shape,$node,$ctx,true,$mayRead);$out[$i]=$p['rule'];
-                if($p['problems']){$out[$i]['deferred']=true;$out[$i]['deferredWhy']=['Extended validation unavailable: '.implode(', ',$p['problems']).'.'];
+                if($p['problems']){$out[$i]['deferred']=true;$out[$i]['deferredWhy']=[TemporalRules::pageWhy($p['problems'])];
                     // Every folded key the browser could act on: condition trees, record tuples, operands.
                     $folded=['whenAst','uniqueRecordAsts','references'];foreach(ModeRegistry::refKeys('cond','test') as $rk)$folded[]=$rk['ast'];foreach(ModeRegistry::operandKeys() as $rk){$folded[]=$rk['op'];if(isset($rk['nearest']['found']))$folded[]=$rk['nearest']['found'];}
                     foreach($folded as $k)unset($out[$i][$k]);

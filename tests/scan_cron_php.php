@@ -124,6 +124,7 @@ namespace ExternalModules {
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
 
 require_once __DIR__ . '/../UniversalValidator.php';
 
@@ -1034,7 +1035,7 @@ final class MemoUser
     public $forms;
     public function __construct(array $forms) { $this->forms = $forms; }
     public function isSuperUser() { return false; }
-    public function getRights($pid) { return [$pid => ['forms' => $this->forms, 'group_id' => null, 'expiration' => '']]; }
+    public function getRights($pid) { return \raw_rights([$pid => ['forms' => $this->forms, 'group_id' => null, 'expiration' => '']]); }
 }
 $rightsIn = new ReflectionMethod(UniversalValidator::class, 'userRightsIn');
 $rightsIn->setAccessible(true);
@@ -1046,7 +1047,7 @@ $m->systemSettings = $on;
 $m->tables = $tables;
 $m->user = new MemoUser(['demographics' => '1']);
 // What REDCap says now, in the levels of whichever version the stub speaks.
-$now = function () use (&$m) { return $m->user->getRights(42)[42]['forms']; };
+$now = function () use (&$m) { return $m->user->forms; };
 $before = $now();
 check('memos: the rights read really is remembered within a request',
     $rightsIn->invoke($m, 42)['forms'] === $before

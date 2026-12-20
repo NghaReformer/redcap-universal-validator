@@ -91,12 +91,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function isSuperUser() { return false; }
         public function getRights($pid = null) {
-            return isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null;
+            return \raw_rights(isset(\REDCap::$rightsBy[(int) $pid][$this->n]) ? \REDCap::$rightsBy[(int) $pid][$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = [];          // pid => records
         public static $dictionaries = [];  // pid => dictionary
@@ -166,7 +167,7 @@ namespace {
         }
         public static function getRepeatingFormsEvents($pid = null) { return isset(self::$repeats[(int) $pid]) ? self::$repeats[(int) $pid] : []; }
         public static function getEventNames($unique = false, $assoc = false, $id = null) { return [351 => 'enrolment_arm_1', 352 => 'visit_arm_1']; }
-        public static function getGroupNames($unique = false, $g = null) { return [7 => 'north', 8 => 'south'][$g] ?? ''; }
+        public static function getGroupNames($unique = false, $g = null) { $all = [7 => 'north', 8 => 'south']; return $g === null ? $all : ($all[$g] ?? ''); }
         public static function getRecordIdField() { return 'record_id'; }
         public static function getUserRights($u = null) { return []; }
     }
@@ -841,7 +842,9 @@ namespace {
         save($m, null, 'hash');
         $inert = !\REDCap::$saves;
         check('a survey save (' . ($who === null ? 'no user' : 'a signed-in browser') . ') writes nothing: found ' . json_encode($found)
-            . ', blank ' . json_encode($blank) . ', no branch ' . json_encode($inert), $found && $blank && $inert && !unconfigurable($m));
+            . ', blank ' . json_encode($blank) . ', no branch ' . json_encode($inert), $found && $blank && $inert);
+        // the branch is chosen by a field of another form, which the survey page is not told (ASSERT-2)
+        check('...and the log names the field that keeps a branch silent there', count($w = unconfigurable($m)) === 1 && strpos($w[0], '[home]') !== false && strpos($w[0], 'Shared reference fields') !== false);
     }
     $m = mod();
     save($m, null, 'hash');

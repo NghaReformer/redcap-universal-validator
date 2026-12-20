@@ -97,7 +97,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $u = null) { return self::$rights; }
-        public static function getGroupNames($a = false, $b = null) { return ''; }
+        public static function getGroupNames($a = false, $b = null) { return $b === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
         public static function getInstrumentEventMappings($pid = null) { return self::$eventMappings; }
     }
@@ -238,6 +238,10 @@ namespace {
         ['comma decimal in a summed entry, read from the pool', '[a_val]+{s}>=15', ['s'=>['field'=>'b_open','event'=>'baseline_arm_1','aggregate'=>'sum','excludeCurrent'=>true]], '', '9,5', 'number_comma_decimal'],
         // with no arithmetic, the page's aggregate is built from the entries baked into its tree
         ['MDC -99 in a sum compared with no arithmetic', '[a_val]<={s}', $sum, "-99, Not done", '-99', 'integer'],
+        // < > <= >= read a code as a blank by themselves (ASSERT-6); "=" reads it as written outside arithmetic and sums
+        ['MDC -99 in a sum compared by "=", no arithmetic', '[a_val]=10 and {s}=11', $sum, "-99, Not done", '-99', 'integer'],
+        ['MDC -99 in a summed entry compared by "="', '[a_val]+{s}=21', $sum, "-99, Not done", '-99', 'integer'],
+        ['direct reference compared by "=": MDC is no answer in arithmetic', '[a_val]+[baseline_arm_1][b_open][4]=15', null, "-99, Not done", '-99', 'integer'],
     ] as list($label,$expr,$refs,$codes,$b4,$val)){
         $m=$arith($expr,$refs,$codes,$b4,$val);
         $p=render($m,'fa');
@@ -254,7 +258,7 @@ namespace {
         // a_val is 10 and the other entry 11: every row holds once a code is skipped and a comma read
         check($label.': the save audit finds the rule holds ('.$sv.')',$sv==='pass');
         // the scan reads the saved entries from one pool per record (AddressResolver::summary)
-        $saved=count(array_filter($res['violations'],function($v){return (string)$v['record']==='1'&&(int)$v['instance']===1&&$v['field']==='a_val';}));
+        $saved=count(array_filter($res['violations'],function($v){return (string)$v['record']==='1'&&(int)$v['event_id']===1&&(int)$v['instance']===1&&$v['field']==='a_val';}));
         check($label.': the scan agrees with the save audit on the saved entry ('.$saved.' violation(s), audit '.$sv.')',
             ($sv==='violation logged')===($saved===1)&&$saved<=1&&(strpos($sv,'unconfigurable')===0)===(count($res['unconfigurable'])>0));
     }

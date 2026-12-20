@@ -1,0 +1,72 @@
+what,size,ms_median,ms_p95,queries,bytes
+page build on the server,"pairs, 5 asserts on 50 fields",not-run,not-run,1,1761
+audit after a save,"pairs, 5 asserts on 50 fields",not-run,not-run,1,
+page build on the server,"pairs, 50 asserts on 500 fields",not-run,not-run,1,17119
+audit after a save,"pairs, 50 asserts on 500 fields",not-run,not-run,1,
+page build on the server,"pairs, 200 asserts on 500 fields",not-run,not-run,1,45849
+audit after a save,"pairs, 200 asserts on 500 fields",not-run,not-run,1,
+page build on the server,"pairs, 200 asserts on 2000 fields",not-run,not-run,1,70067
+audit after a save,"pairs, 200 asserts on 2000 fields",not-run,not-run,1,
+page build on the server,"pairs, 2000 asserts on 2000 fields",not-run,not-run,1,421472
+audit after a save,"pairs, 2000 asserts on 2000 fields",not-run,not-run,1,
+page build on the server,"200 asserts read one field, 2000 fields",not-run,not-run,1,69242
+audit after a save,"200 asserts read one field, 2000 fields",not-run,not-run,1,
+page build on the server,"chain of 50 dependent fields, 500 fields",not-run,not-run,1,22144
+audit after a save,"chain of 50 dependent fields, 500 fields",not-run,not-run,1,
+page build on the server,"200 asserts of 454 characters and 19 fields, 2000 fields",not-run,not-run,1,503401
+audit after a save,"200 asserts of 454 characters and 19 fields, 2000 fields",not-run,not-run,1,
+page build on the server,"200 asserts read another form, 500 fields",not-run,not-run,1,53251
+audit after a save,"200 asserts read another form, 500 fields",not-run,not-run,1,
+page build on the server,"10 branches on one field, 50 fields",not-run,not-run,1,3242
+audit after a save,"10 branches on one field, 50 fields",not-run,not-run,1,
+page build on the server,"1 assert on 50 fields, dictionary of 10,000",not-run,not-run,1,1194
+audit after a save,"1 assert on 50 fields, dictionary of 10,000",not-run,not-run,1,
+page build on the server,"notes field against a notes field, 50 fields",not-run,not-run,1,1176
+audit after a save,"notes field against a notes field, 50 fields",not-run,not-run,1,
+"page build, condition text","10,000 characters, in quotes, quoted",not-run,not-run,,1153
+"page build, condition text","10,000 characters, in quotes, bare",not-run,not-run,,1470
+"page build, condition text","10,000 opening brackets, quoted",not-run,not-run,,1153
+"page build, condition text","10,000 opening brackets, bare",not-run,not-run,,1153
+"page build, condition text","10,000 ""not"", quoted",not-run,not-run,,1153
+"page build, condition text","10,000 ""not"", bare",not-run,not-run,,1174
+"page build, condition text","100,000 spaces, quoted",not-run,not-run,,101194
+"page build, condition text","100,000 spaces, bare",not-run,not-run,,1142
+"page build, condition text","50,000 quotes, quoted",not-run,not-run,,1153
+"page build, condition text","50,000 quotes, bare",not-run,not-run,,1416
+"page build, condition text","400 characters of digits, quoted",not-run,not-run,,1983
+"page build, condition text","400 characters of digits, bare",not-run,not-run,,1931
+"page build, condition text","50,000 digits, quoted",not-run,not-run,,1153
+"page build, condition text","50,000 digits, bare",not-run,not-run,,1153
+"scan, 20 asserts per record","200 records, 2 findings",not-run,not-run,2,56623104
+"page build, one record of the project",200 records,not-run,not-run,1,
+"audit after a save, one record of the project",200 records,not-run,not-run,1,
+"scan, 20 asserts per record","1000 records, 10 findings",not-run,not-run,6,58720256
+"page build, one record of the project",1000 records,not-run,not-run,1,
+"audit after a save, one record of the project",1000 records,not-run,not-run,1,
+"scan, 20 asserts per record","5000 records, 50 findings",not-run,not-run,26,73400320
+"page build, one record of the project",5000 records,not-run,not-run,1,
+"audit after a save, one record of the project",5000 records,not-run,not-run,1,
+page start in the browser: field values read / fields looked up,"pairs, 5 asserts on 50 fields (4 rules)",not-run,not-run,56 / 48,
+one change in the browser: field values read / fields looked up,"pairs, 5 asserts on 50 fields (4 rules)",not-run,not-run,34 / 15,
+page start in the browser: field values read / fields looked up,"pairs, 50 asserts on 500 fields (49 rules)",not-run,not-run,686 / 588,
+one change in the browser: field values read / fields looked up,"pairs, 50 asserts on 500 fields (49 rules)",not-run,not-run,34 / 15,
+page start in the browser: field values read / fields looked up,"pairs, 200 asserts on 500 fields (199 rules)",not-run,not-run,2786 / 2388,
+one change in the browser: field values read / fields looked up,"pairs, 200 asserts on 500 fields (199 rules)",not-run,not-run,34 / 15,
+page start in the browser: field values read / fields looked up,"pairs, 200 asserts on 2000 fields (199 rules)",not-run,not-run,2786 / 2388,
+one change in the browser: field values read / fields looked up,"pairs, 200 asserts on 2000 fields (199 rules)",not-run,not-run,34 / 15,
+page start in the browser: field values read / fields looked up,"pairs, 2000 asserts on 2000 fields (1999 rules)",not-run,not-run,23990 / 17994,
+one change in the browser: field values read / fields looked up,"pairs, 2000 asserts on 2000 fields (1999 rules)",not-run,not-run,54 / 25,
+page start in the browser: field values read / fields looked up,"200 asserts read one field, 2000 fields (200 rules)",not-run,not-run,2402 / 1803,
+one change in the browser: field values read / fields looked up,"200 asserts read one field, 2000 fields (200 rules)",not-run,not-run,4004 / 2000,
+page start in the browser: field values read / fields looked up,"chain of 50 dependent fields, 500 fields (50 rules)",not-run,not-run,702 / 503,
+one change in the browser: field values read / fields looked up,"chain of 50 dependent fields, 500 fields (50 rules)",not-run,not-run,52 / 24,
+page start in the browser: field values read / fields looked up,"200 asserts of 454 characters and 19 fields, 2000 fields (200 rules)",not-run,not-run,16036 / 8654,
+one change in the browser: field values read / fields looked up,"200 asserts of 454 characters and 19 fields, 2000 fields (200 rules)",not-run,not-run,31204 / 15600,
+page start in the browser: field values read / fields looked up,"200 asserts read another form, 500 fields (200 rules)",not-run,not-run,1600 / 1400,
+one change in the browser: field values read / fields looked up,"200 asserts read another form, 500 fields (200 rules)",not-run,not-run,22 / 9,
+page start in the browser: field values read / fields looked up,"10 branches on one field, 50 fields (1 rules)",not-run,not-run,24 / 17,
+one change in the browser: field values read / fields looked up,"10 branches on one field, 50 fields (1 rules)",not-run,not-run,404 / 200,
+page start in the browser: field values read / fields looked up,"1 assert on 50 fields, dictionary of 10,000 (1 rules)",not-run,not-run,14 / 12,
+one change in the browser: field values read / fields looked up,"1 assert on 50 fields, dictionary of 10,000 (1 rules)",not-run,not-run,24 / 10,
+page start in the browser: field values read / fields looked up,"notes field against a notes field, 50 fields (1 rules)",not-run,not-run,6 / 8,
+one change in the browser: field values read / fields looked up,"notes field against a notes field, 50 fields (1 rules)",not-run,not-run,8 / 2,

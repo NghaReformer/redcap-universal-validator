@@ -45,7 +45,11 @@ field.</p>
 <code>[field]</code> and <code>[checkbox(code)]</code> references, the operators
 <code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code>
 <code>&gt;=</code> <code>&lt;=</code>, <code>and</code> / <code>or</code> /
-<code>not</code>, and parentheses. ISO dates and numbers compare correctly. A field
+<code>not</code>, and parentheses. ISO dates and numbers compare correctly. Two dates,
+with a time or without, are compared at the part both hold: a date and a datetime by
+the day. <code>by</code> and a unit (<code>year</code>, <code>month</code>,
+<code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>) names the
+part: <code>[discharge_time]&gt;=[admission_time] by day</code>. A field
 validated as a number, a calc and a slider are read as the number they hold (a saved
 <code>12,5</code> is 12.5), and two numbers compare by value, so <code>02</code>
 equals <code>2</code>. A condition that names no field, such as <code>1=0</code>, is
@@ -164,7 +168,7 @@ field.</p>
 
 <h3>With rights to the field, live but advisory</h3>
 
-<p>For staff data entry with REDCap rights to the other instrument, or for a field
+<p>For staff data entry with REDCap rights to the other instrument, or on a data entry form for a field
 listed in the project setting <strong>Shared reference fields</strong>, the off-page
 value is resolved on the server and baked into the condition, so the check stays
 <strong>live</strong> as you type.</p>
@@ -181,12 +185,19 @@ are the enforcement record.</p>
 <h3>Without rights, deferred (detected, not prevented)</h3>
 
 <p>On a <strong>survey</strong>, or for a user <strong>without rights</strong> to the
-referenced instrument, the value is never sent to the page and the rule is
-<strong>deferred</strong>: the browser shows no verdict, never blocks, and the save is
-accepted. <code>redcap_save_record</code> fires after the write, so the audit logs the
+referenced instrument, neither the value nor the answer of the rule is sent to the page,
+and the rule is <strong>deferred</strong>: the browser shows no verdict, never blocks, and
+the save is accepted. This holds for a comparison with a fixed value too, because whether
+<code>[hiv]='1'</code> holds is the result in other words. A staff form says that the rule
+is checked after the save. <code>redcap_save_record</code> fires after the write, so the audit logs the
 violation once it has happened and the Validation scan can find it later. Deferring
 buys privacy at the cost of both live feedback and the block, and someone has to read
 the log or run the scan.</p>
+
+<p>To have a rule act for everybody, list the field under <strong>Shared reference
+fields</strong>. A survey page is then told only whether the condition holds, never the
+value, and a comparison with what the respondent types stays with the audit. List for a
+survey only what every respondent may know.</p>
 
 <h3>Unresolvable references are refused</h3>
 

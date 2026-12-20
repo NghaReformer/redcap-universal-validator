@@ -144,17 +144,18 @@ check('RT-P10 "+" inside "*" is not taken into it', $key('([a]+[b])*[c] > 10') !
 
 // ---- RT-S1: a comparison that mixes a live field with an off-page field this viewer may not read is frozen to
 // the constant for no answer. Worked out from the live field's saved value, it told the viewer one bit per save,
-// and a binary search over saved values found the protected sum.
+// and a binary search over saved values found the protected sum. The same for a field whose answer alone may be told
+// (a shared one, on a survey): what stands on the page is the respondent's guess.
 foreach (['[u] >= [x] + [y]', '[u] >= [x]'] as $t) {
     $p = Logic::parse($t, ['arith' => true]);
-    foreach ([Logic::BLANK_PASSES, Logic::BLANK_INERT] as $blank) {
+    foreach ([[], ['x' => 'other', 'y' => 'other']] as $answerable) foreach ([Logic::BLANK_PASSES, Logic::BLANK_INERT] as $blank) {
         $seen = [];
         foreach (['73760', '73761', '0', '99999999'] as $u) {
-            $fr = false; $bl = []; $sn = [];
-            $seen[] = json_encode(Logic::fold($p['ast'], ['u' => $u, 'x' => '70000', 'y' => '3761'], ['u' => true], [], $fr, [], $bl, $sn, $blank));
+            $fr = false; $bl = []; $sn = []; $memo = [];
+            $seen[] = json_encode(Logic::fold($p['ast'], ['u' => $u, 'x' => '70000', 'y' => '3761'], ['u' => true], [], $fr, [], $bl, $sn, $blank, false, [], [], false, null, $memo, $answerable));
             if (!$fr) $seen[] = 'not frozen';
         }
-        check('RT-S1 "' . $t . '" frozen for a viewer who may not read [x]: the same constant whatever [u] holds (' . implode(' ', array_unique($seen)) . ')',
+        check('RT-S1 "' . $t . '" frozen for a viewer who may not read [x]' . ($answerable ? ', though its answer may be told' : '') . ': the same constant whatever [u] holds (' . implode(' ', array_unique($seen)) . ')',
             array_unique($seen) === [json_encode(['const', (bool) $blank])]);
     }
 }
@@ -217,6 +218,7 @@ $long = ['p' => '7' . str_repeat('3', 1999), 'q' => '9' . str_repeat('1', 1999),
 $units = 0;
 $count = function ($u) use (&$units) { $units += $u; return true; };
 $lim = false;
+$may = array_fill_keys(['p', 'q', 'r', 's'], true);   // a person who may read them: nobody else is told an answer (ASSERT-2)
 Logic::evaluate($pf['ast'], $long, Logic::BLANK_PASSES, false, [], [], false, $count, $lim);
 $once = $units;
 $units = 0;
@@ -224,7 +226,7 @@ $memo = [];
 $out = [];
 foreach ([[Logic::BLANK_INERT, false], [Logic::BLANK_INERT, true], [Logic::BLANK_PASSES, false], [Logic::BLANK_PASSES, true], [Logic::BLANK_PASSES, Logic::EXACT]] as $pass) {
     $fr = false; $bl = []; $sn = [];
-    $out[] = Logic::fold($pf['ast'], $long, [], [], $fr, [], $bl, $sn, $pass[0], $pass[1], [], [], false, $count, $memo);
+    $out[] = Logic::fold($pf['ast'], $long, [], $may, $fr, [], $bl, $sn, $pass[0], $pass[1], [], [], false, $count, $memo);
 }
 check('S6: five folds of one condition pay for its arithmetic once (' . $units . ' units against ' . $once . ' for one evaluation)', $once > 0 && $units === $once);
 check('S6: ... and every fold settles it as one evaluation does (' . json_encode($out[0]) . ')',
@@ -232,15 +234,15 @@ check('S6: ... and every fold settles it as one evaluation does (' . json_encode
 $refuse = function ($u) { return false; };
 foreach ([false, true] as $mx) {
     $fr = false; $bl = []; $sn = []; $memo = [];
-    $f = Logic::fold($pf['ast'], $long, [], [], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], $mx, $refuse, $memo);
+    $f = Logic::fold($pf['ast'], $long, [], $may, $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], $mx, $refuse, $memo);
     check('S6: a fold whose payment is refused settles the comparison as the digit limit does, to $mixed = ' . json_encode($mx) . ' (' . json_encode($f) . ')',
         $f === ['and', [['const', $mx], ['const', $mx]]]);
 }
 $fr = false; $bl = []; $sn = []; $memo = [];
-$f = Logic::fold($pf['ast'], ['p' => '2', 'q' => '3', 'r' => '1', 's' => '1'], [], [], $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], false, $refuse, $memo);
+$f = Logic::fold($pf['ast'], ['p' => '2', 'q' => '3', 'r' => '1', 's' => '1'], [], $may, $fr, [], $bl, $sn, Logic::BLANK_PASSES, false, [], [], false, $refuse, $memo);
 check('S6: short values pay nothing, so a spent budget does not stop them (' . json_encode($f) . ')', $f === ['and', [['const', true], ['const', true]]]);
 $fr = false; $bl = []; $sn = []; $memo = [];
-$f = Logic::fold(Logic::parse('[p] / ([q] - [q]) > 1', ['arith' => true])['ast'], ['p' => '2', 'q' => '3'], [], [], $fr, [], $bl, $sn, Logic::BLANK_INERT, false, [], [], false, null, $memo);
+$f = Logic::fold(Logic::parse('[p] / ([q] - [q]) > 1', ['arith' => true])['ast'], ['p' => '2', 'q' => '3'], [], $may, $fr, [], $bl, $sn, Logic::BLANK_INERT, false, [], [], false, null, $memo);
 check('S6: a settled division by zero has no answer: the role\'s blank (' . json_encode($f) . ')', $f === ['const', Logic::BLANK_INERT]);
 
 // ---- E8 (red team 2026-11-25): a checkbox marked with a Missing Data Code gives arithmetic no answer ----

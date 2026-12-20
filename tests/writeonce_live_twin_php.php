@@ -80,7 +80,7 @@ namespace ExternalModules {
         private $n; public function __construct($n) { $this->n = $n; }
         public function getUsername() { return $this->n; }
         public function hasDesignRights() { return true; }
-        public function getRights($pid = null) { return \REDCap::$rights['tester'] ?? null; }
+        public function getRights($pid = null) { return \raw_rights(\REDCap::$rights['tester'] ?? null); }
     }
     class LogRows {
         private $r; public function __construct(array $r) { $this->r = $r; }
@@ -89,6 +89,7 @@ namespace ExternalModules {
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     class REDCap {
         public static $data = []; public static $dictionary = []; public static $rights = []; public static $mappings = null;
         public static function getInstrumentEventMappings($pid = null) { return self::$mappings; }
@@ -99,7 +100,7 @@ namespace {
         }
         public static function getDataDictionary($pid, $f = 'array') { return self::$dictionary; }
         public static function getUserRights($pid = null, $user = null) { return self::$rights; }
-        public static function getGroupNames($u = false, $g = null) { return ''; }
+        public static function getGroupNames($u = false, $g = null) { return $g === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     /** pid 149, arm 1: event ids as on chpr-redcap.org; uv_writeonce_test at visit_1_arm_1 and at unscheduled_arm_1, which repeats as a whole. */

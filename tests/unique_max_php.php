@@ -134,12 +134,13 @@ namespace ExternalModules {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null) {
             $all = \REDCap::$rights;
-            return isset($all[$this->n]) ? $all[$this->n] : null;
+            return \raw_rights(isset($all[$this->n]) ? $all[$this->n] : null);
         }
     }
 }
 
 namespace {
+    require_once __DIR__ . '/support/raw_rights.php';
     ini_set('session.use_cookies', '0');
     ini_set('session.use_only_cookies', '0');
     ini_set('session.cache_limiter', '');
@@ -491,11 +492,10 @@ namespace {
         verdict($r) === want('free') && !array_key_exists('max', $r));
 
     // The answer can tell which branch the saved values chose: branches
-    // differ in what they search, how they count and whom they answer. The
-    // page tells as much: each condition on a field it does not show comes
-    // to it as true or false (SEC-005). So a user who cannot read that
-    // field's form, and a survey without it on its instrument, are answered
-    // from the branch the page enforces.
+    // differ in what they search, how they count and whom they answer. So a
+    // user who cannot read the form of the field that chooses, and a survey
+    // without it on its instrument, get no answer, as their page gets no
+    // branch (ASSERT-2). A field the project shares is told to both.
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'arm' => uvf('reg'), 'secret_arm' => uvf('secret'),
         'btop' => uvf('reg', '@UVUNIQUE={"when":"[arm]=\'1\'","max":2,"surveys":true} @UVUNIQUE={"when":"[arm]=\'2\'","max":600,"surveys":true}'),
         'bsec' => uvf('reg', '@UVUNIQUE={"when":"[secret_arm]=\'1\'","max":2} @UVUNIQUE={"when":"[secret_arm]=\'2\'"}'),
@@ -510,18 +510,27 @@ namespace {
     $r3 = surveyAsk(mk($BT), 'btop', ['btop' => 'S'], '3');
     check('branches: a survey whose branch rests on a field of its own form is answered in each branch (got ' . json_encode([$r1, $r3]) . ')',
         verdict($r1) === want('used') && $r3 === ['unknown' => true, 'record' => null]);
-    $whens = function ($record, $field) use ($BT) {
-        $pr = pageRule(pageOf(mk($BT), $record), $field);
+    $sharing = function () use ($BT) { $m = mk($BT); $m->projectSettings['shared-reference-fields'] = 'secret_arm'; return $m; };
+    $whens = function ($m, $record, $field) {
+        $pr = pageRule(pageOf($m, $record), $field);
         return array_map(function ($b) { return $b['whenAst'] ?? null; }, isset($pr['branches']) ? $pr['branches'] : []);
     };
-    check('branches: the page of a user who cannot read the form of secret_arm already says which branch holds (got '
-        . json_encode([$whens('1', 'bsec'), $whens('3', 'bsec')]) . ')',
-        $whens('1', 'bsec') === [['const', true], ['const', false]] && $whens('3', 'bsec') === [['const', false], ['const', true]]);
+    check('branches: the page of a user who cannot read the form of secret_arm does not say which branch holds (got '
+        . json_encode([$whens(mk($BT), '1', 'bsec'), $whens(mk($BT), '3', 'bsec')]) . ')',
+        $whens(mk($BT), '1', 'bsec') === [['const', true], ['const', true]] && $whens(mk($BT), '3', 'bsec') === [['const', true], ['const', true]]);
     $r = ask(mk($BT), 'bsec', ['bsec' => 'S'], '1', 'nurse');
-    check('branches: ...so the live check answers that user from it (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+    check('branches: ...so the live check gives that user one refusal whatever secret_arm holds (got ' . json_encode($r) . ')',
+        isset($r['error']) && $r === ask(mk($BT), 'bsec', ['bsec' => 'S'], '3', 'nurse'));
     $r1 = surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '1');
-    $r3 = surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '3');
-    check('branches: and a survey whose branch rests on a field of another form, in each branch (got ' . json_encode([$r1, $r3]) . ')',
+    check('branches: and a survey whose branch rests on a field of another form (got ' . json_encode($r1) . ')',
+        isset($r1['error']) && $r1 === surveyAsk(mk($BT), 'bsv', ['bsv' => 'S'], '3'));
+    check('branches: a field the project shares chooses the branch on the page of that user',
+        $whens($sharing(), '1', 'bsec') === [['const', true], ['const', false]] && $whens($sharing(), '3', 'bsec') === [['const', false], ['const', true]]);
+    $r = ask($sharing(), 'bsec', ['bsec' => 'S'], '1', 'nurse');
+    check('branches: ...so the live check answers that user from it (got ' . json_encode($r) . ')', verdict($r) === want('used'));
+    $r1 = surveyAsk($sharing(), 'bsv', ['bsv' => 'S'], '1');
+    $r3 = surveyAsk($sharing(), 'bsv', ['bsv' => 'S'], '3');
+    check('branches: and a survey, in each branch (got ' . json_encode([$r1, $r3]) . ')',
         verdict($r1) === want('used') && verdict($r3) === 'used' && $r3['record'] === null);
 
     // A comparison of a field the page shows with a field of a form the
@@ -538,8 +547,8 @@ namespace {
            '2' => [351 => ['record_id' => '2', 'bx' => 'S']]];
     $GLOBALS['__TEST_USER'] = 'nurse';
     $pw = pageRule(pageOf(mk($GX), '1'), 'bx');
-    check('branches: the page settles [guess]=[secret_code] for a user who cannot read secret (got ' . json_encode($pw['branches'][0]['whenAst'] ?? null) . ')',
-        ($pw['branches'][0]['whenAst'] ?? null) === ['const', false]);
+    check('branches: the page gets no saved answer of [guess]=[secret_code] for a user who cannot read secret (got ' . json_encode($pw['branches'][0]['whenAst'] ?? null) . ')',
+        ($pw['branches'][0]['whenAst'] ?? null) === ['const', true] && strpos((string) ($pw['branches'][0]['when'] ?? ''), 'secret_code') === false);
     check('branches: ...and defers both branches, so the page enforces neither (got ' . json_encode(array_column($pw['branches'] ?? [], 'deferred')) . ')',
         !empty($pw['branches'][0]['deferred']) && !empty($pw['branches'][1]['deferred']));
     $got = [];
@@ -563,6 +572,26 @@ namespace {
     check('branches: ...but not on a survey, whose page defers the rule for everyone (got ' . json_encode($onSurvey) . ')',
         strpos($onSurvey, 'error') === 0);
 
+    // The guess can be a saved one too: on a third form that the caller may
+    // open, with the rule on this one. Neither field is on the page then, and
+    // the answer followed the saved guess (ASSERT-1).
+    \REDCap::$dictionary['sguess'] = uvf('mine');
+    \REDCap::$dictionary['by'] = uvf('reg', '@UVUNIQUE={"when":"[sguess]=[secret_code]","max":2} @UVUNIQUE');
+    \REDCap::$rights['nurse']['forms']['mine'] = '1';
+    $saved = function ($guess, $user) {
+        $m = mk(['1' => [351 => ['record_id' => '1', 'secret_code' => 'K7', 'sguess' => $guess]], '2' => [351 => ['record_id' => '2', 'by' => 'S']]], $user);
+        $b = pageRule(pageOf($m, '1'), 'by')['branches'] ?? [];
+        return [!empty($b[0]['deferred']), verdict(ask($m, 'by', ['by' => 'S'], '1', $user))];
+    };
+    $got = [$saved('A1', 'nurse'), $saved('K7', 'nurse')];
+    \REDCap::$rights['nurse']['forms']['secret'] = '1';
+    $may = [$saved('A1', 'nurse'), $saved('K7', 'nurse')];
+    unset(\REDCap::$rights['nurse']['forms']['secret'], \REDCap::$rights['nurse']['forms']['mine']);
+    check('branches: a guess saved on a form the caller may open gets the same refusal, right or wrong, and the page defers the branches (got ' . json_encode($got) . ')',
+        $got[0] === $got[1] && $got[0][0] === true && strpos($got[0][1], 'error') === 0);
+    check('branches: ...while a caller who may read both forms is answered from the saved values (got ' . json_encode($may) . ')',
+        $may === [[false, 'used'], [false, want('free')]]);
+
     // A condition on a field the server could not read, here one of a form
     // that repeats on its own (which instance is meant cannot be told), is
     // never worked out from a blank: the page defers every branch, and the
@@ -577,7 +606,16 @@ namespace {
     $pu = pageRule(pageOf(mk($UN), '1'), 'hun');
     $r = ask(mk($UN), 'hun', ['hun' => 'S'], '1', 'nurse');
     $rw = ask(mk($UN), 'hwn', ['hwn' => 'S'], '1', 'nurse');
+    // a survey is told the answer of a field the project shares, though not of one that cannot be read
+    \REDCap::$dictionary['hus'] = uvf('reg', '@UVUNIQUE={"when":"[vtype]<>\'1\'","max":5,"surveys":true} @UVUNIQUE={"message":"plain","surveys":true}');
+    $hus = mk($UN); $hus->projectSettings['shared-reference-fields'] = 'vtype';
+    $rs = surveyAsk($hus, 'hus', ['hus' => 'S'], '1');
     \REDCap::$repeating = null;
+    $hus = mk($UN); $hus->projectSettings['shared-reference-fields'] = 'vtype';
+    $once = surveyAsk($hus, 'hus', ['hus' => 'S'], '1');
+    unset(\REDCap::$dictionary['hus']);
+    check('branches: a survey gets no answer from a blank either, when a shared field cannot be read, and gets one when it can (got ' . json_encode([$rs, $once]) . ')',
+        isset($rs['error']) && !isset($once['error']));
     check('branches: a condition on a field that cannot be read defers both branches on the page (got ' . json_encode(array_column($pu['branches'] ?? [], 'deferred')) . ')',
         !empty($pu['branches'][0]['deferred']) && !empty($pu['branches'][1]['deferred']));
     check('branches: ...and the live check chooses no branch from a blank, and tells staff the condition was not worked out (got ' . json_encode($r) . ')',
@@ -612,6 +650,7 @@ namespace {
     mk($PG)->redcap_survey_page_top(149, '1', 'reg', 351, null, 'sv-hash', null, 1);
     preg_match('#application/json" id="inspire-validator-config">(.*?)</script>#s', (string) ob_get_clean(), $mm);
     unset($_GET['__page__']);
+    $pl2 = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'pbl');
     $pg2 = pageRule(json_decode(isset($mm[1]) ? $mm[1] : 'null', true), 'pbx');
     unset($GLOBALS['__BY_SECTION']);
     check('branches: on page two of a survey, a comparison of a page-one field with a field the respondent cannot read defers the branches (got '
@@ -619,6 +658,8 @@ namespace {
         !empty($pg2['branches'][0]['deferred']) && !empty($pg2['branches'][1]['deferred']));
     check('branches: ...and the live check chooses no branch (got ' . json_encode($onPageTwo) . ')',
         isset($onPageTwo['error']) && !isset($onPageTwo['used']));
+    check('branches: ...and the page itself is told which branch a literal chooses (got ' . json_encode(array_column($pl2['branches'] ?? [], 'whenAst')) . ')',
+        array_column($pl2['branches'] ?? [], 'whenAst') === [['const', true]] && empty($pl2['branches'][0]['deferred']) && empty($pl2['branches'][1]['deferred']));
     check('branches: ...while one with a literal is settled from the saved page-one answer, not the value sent for it, and the branch of max 2 is chosen (got ' . json_encode($literal) . ')',
         verdict($literal) === want('free'));
 
@@ -659,8 +700,8 @@ namespace {
     \REDCap::$dictionary = ['record_id' => uvf('reg'), 'sfield' => uvf('reg')];
     $row = function (array $extra) {
         $m = mk(rows('sfield', ['1' => 'R', '2' => 'R', '3' => 'R']));
-        $m->subSettings = ['rules' => [['rule-type' => 'unique', 'fields' => ['sfield'], 'block-save' => 'off'] + $extra]];
-        return [$m, ruleFor($m, 'sfield')];
+        $m->subSettings = ['rules' => [$extra + ['rule-type' => 'unique', 'fields' => ['sfield'], 'block-save' => 'off']]];
+        return [$m, ruleFor($m, isset($extra['fields']) ? $extra['fields'][0] : 'sfield')];
     };
     list(, $sr) = $row([]);
     check('settings: a row with no "unique-max" has no limit', is_array($sr) && empty($sr['configError']) && !isset($sr['uniqueMax']));
@@ -673,6 +714,12 @@ namespace {
     list(, $sr) = $row(['unique-max' => '4', 'message' => 'At most {max} records may share this ID']);
     check('settings: "{max}" in the row\'s message is filled in (got ' . json_encode($sr['message'] ?? null) . ')',
         ($sr['message'] ?? null) === 'At most 4 records may share this ID');
+    foreach ([[], ['unique-max' => '3'], ['fields' => ['sfield', 'record_id']]] as $x) {
+        list(, $sr) = $row(['fields' => ['record_id']] + $x);
+        if (isset($x['fields'])) list(, $sr) = $row($x);
+        check('settings: a row on the record ID field is refused (UNIQUE-12; got ' . json_encode($sr) . ')',
+            strpos((string) ($sr['configError'] ?? ''), '"record_id" is the record ID field: no two records share an ID') !== false);
+    }
     foreach (['abc', '0', '10001', '2.5', '-2', '1234567', '3 4'] as $bad) {
         list(, $sr) = $row(['unique-max' => $bad]);
         check('settings: "' . $bad . '" is refused (got ' . json_encode($sr) . ')',
@@ -1856,9 +1903,9 @@ namespace {
             $asked && array_diff_key($asked, $ahead) === []);
         check('prebuild: ...and nothing the lookups do not ask for (extra ' . json_encode(array_keys(array_diff_key($ahead, $asked))) . ')',
             array_diff_key($ahead, $asked) === []);
-        check('prebuild: ...a number field under its mark, a "max" key with "with" or a group as a composite entry',
+        check('prebuild: ...a number field under its mark, a key with "with" or a group as a composite entry, with "max" and without (UNIQUE-8)',
             isset($ahead['149|p2|"point"']) && isset($ahead['149|p3|"point"']) && isset($ahead['149|p5|null'])
-            && count(array_filter(array_keys($ahead), function ($k) { return strpos($k, '149|{') === 0; })) === 2);
+            && count(array_filter(array_keys($ahead), function ($k) { return strpos($k, '149|{') === 0; })) === 3);
         // The lap: every project the module is on in, once per LOOKUP_PREBUILD_EVERY.
         $FAKE->wants = [];
         $m->systemSettings = [];

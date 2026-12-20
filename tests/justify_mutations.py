@@ -421,11 +421,11 @@ MUTATIONS = [
 
     # ---- the page ----
     ('a partial survey save lets through every field paired with a reason, reason or not (J2-7)', ENGINE,
-     '      if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;\n      return QRID_itemHolds(el) && !QRID_justified(el);',
-     '      if(partial && (QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0 || QRID_justifiable(el))) return false;\n'
+     '        if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;\n        return QRID_itemHolds(el) && !QRID_justified(el);',
+     '        if(partial && (QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0 || QRID_justifiable(el))) return false;\n'
      '      return QRID_itemHolds(el) && !QRID_justified(el);', DOM),
     ('a partial survey save holds the modes that wait for a complete response', ENGINE,
-     '      if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;\n      return QRID_itemHolds(el) && !QRID_justified(el);',
+     '        if(partial && QRID_PARTIAL_SAVE.types.indexOf(el.__qridType) >= 0) return false;\n        return QRID_itemHolds(el) && !QRID_justified(el);',
      '      return QRID_itemHolds(el) && !QRID_justified(el);', DOM),
     ('a given reason releases nothing', ENGINE,
      '      return QRID_itemHolds(el) && !QRID_justified(el);',

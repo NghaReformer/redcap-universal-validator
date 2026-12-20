@@ -201,6 +201,7 @@ false condition skips the rule; it never erases the value.</p>
 <tr><td><code>[field]</code> and <code>[checkbox(code)]</code> references</td><td>Functions such as <code>datediff(...)</code>, and smart variables such as <code>[record-name]</code></td></tr>
 <tr><td><code>'text'</code>, <code>"text"</code> and number literals</td><td>Piping, a field reference inside quotes such as <code>'[b]'</code>; characters outside printable ASCII</td></tr>
 <tr><td><code>=</code> <code>&lt;&gt;</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code></td><td><code>==</code>, <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> (write <code>=</code>, <code>and</code>, <code>or</code>, <code>not</code>)</td></tr>
+<tr><td>Two dates or two times by a unit: <code>[a]&gt;=[b] by day</code></td><td>A unit one side does not hold, such as <code>by hour</code> on a date</td></tr>
 <tr><td><code>and</code> / <code>or</code> / <code>not</code>, parentheses</td><td>More than 500 characters, 20 field references or 10 nesting levels</td></tr>
 <tr><td><code>+</code> <code>-</code> <code>*</code> <code>/</code> and <code>abs()</code>, when the project turns arithmetic on (see <a href="../uvassert/"><code>@UVASSERT</code></a>)</td><td>Arithmetic while that setting is off</td></tr>
 <tr><td><code>[event][field]</code> and instance selectors, when the project turns event and instance references on</td><td>Those references while that setting is off</td></tr>

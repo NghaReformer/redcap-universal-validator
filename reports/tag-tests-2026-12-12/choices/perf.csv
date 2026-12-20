@@ -1,0 +1,100 @@
+what,size,ms_median,ms_p95,queries,bytes
+"engine: load and first run [busy computer, to be repeated]","1 dropdown x 50 choices x 2 branches, one parent",22.9,34.4,,884
+"engine: one parent change, handler [busy computer, to be repeated]","1 dropdown x 50 choices x 2 branches, one parent",0.7,1.7,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 dropdown x 50 choices x 2 branches, one parent",1.4,8.8,,
+"engine: load and first run [busy computer, to be repeated]","1 dropdown x 500 choices x 20 branches, one parent",27.3,29.7,,9214
+"engine: one parent change, handler [busy computer, to be repeated]","1 dropdown x 500 choices x 20 branches, one parent",0.8,1.2,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 dropdown x 500 choices x 20 branches, one parent",1.9,3.1,,
+"engine: load and first run [busy computer, to be repeated]","1 dropdown x 5000 choices x 200 branches, one parent",242.7,309.1,,101838
+"engine: one parent change, handler [busy computer, to be repeated]","1 dropdown x 5000 choices x 200 branches, one parent",4.3,8.9,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 dropdown x 5000 choices x 200 branches, one parent",10.4,13.6,,
+"engine: load and first run [busy computer, to be repeated]","1 radio x 50 choices x 2 branches, one parent",25.2,26.3,,884
+"engine: one parent change, handler [busy computer, to be repeated]","1 radio x 50 choices x 2 branches, one parent",0.3,0.7,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 radio x 50 choices x 2 branches, one parent",1.4,3.2,,
+"engine: load and first run [busy computer, to be repeated]","1 radio x 500 choices x 20 branches, one parent",32.7,35.8,,9214
+"engine: one parent change, handler [busy computer, to be repeated]","1 radio x 500 choices x 20 branches, one parent",0.8,1.9,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 radio x 500 choices x 20 branches, one parent",2,4,,
+"engine: load and first run [busy computer, to be repeated]","1 checkbox x 50 choices x 2 branches, one parent",30.6,30.6,,884
+"engine: one parent change, handler [busy computer, to be repeated]","1 checkbox x 50 choices x 2 branches, one parent",0.3,0.5,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 checkbox x 50 choices x 2 branches, one parent",1.5,2.4,,
+"engine: load and first run [busy computer, to be repeated]","1 checkbox x 500 choices x 20 branches, one parent",69.6,79.5,,9214
+"engine: one parent change, handler [busy computer, to be repeated]","1 checkbox x 500 choices x 20 branches, one parent",1.3,5.5,,
+"engine: one parent change until laid out [busy computer, to be repeated]","1 checkbox x 500 choices x 20 branches, one parent",2.8,6.8,,
+"engine: load and first run [busy computer, to be repeated]","50 dropdown x 20 choices x 2 branches, one parent",41.6,47,,26192
+"engine: one parent change, handler [busy computer, to be repeated]","50 dropdown x 20 choices x 2 branches, one parent",15.7,25.6,,
+"engine: one parent change until laid out [busy computer, to be repeated]","50 dropdown x 20 choices x 2 branches, one parent",26.5,34.9,,
+"engine: load and first run [busy computer, to be repeated]","100 dropdown x 20 choices x 2 branches, one parent",72.3,76.6,,52393
+"engine: one parent change, handler [busy computer, to be repeated]","100 dropdown x 20 choices x 2 branches, one parent",44.4,57.8,,
+"engine: one parent change until laid out [busy computer, to be repeated]","100 dropdown x 20 choices x 2 branches, one parent",63.5,93.4,,
+"engine: load and first run [busy computer, to be repeated]","200 dropdown x 20 choices x 2 branches, one parent",191.2,208.3,,104893
+"engine: one parent change, handler [busy computer, to be repeated]","200 dropdown x 20 choices x 2 branches, one parent",159.7,216.4,,
+"engine: one parent change until laid out [busy computer, to be repeated]","200 dropdown x 20 choices x 2 branches, one parent",203.1,253.3,,
+"engine: load and first run [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, one parent",1171.8,1194.6,,262393
+"engine: one parent change, handler [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, one parent",1239.7,1377.6,,
+"engine: one parent change until laid out [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, one parent",1342.2,1510.6,,
+"engine: load and first run [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, a parent each",1789.5,1795.4,,269961
+"engine: one parent change, handler [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, a parent each",2.7,9.2,,
+"engine: one parent change until laid out [busy computer, to be repeated]","500 dropdown x 20 choices x 2 branches, a parent each",8.2,33.4,,
+"engine: load and first run [busy computer, to be repeated]","50 radio x 20 choices x 2 branches, one parent",59.4,76.5,,26192
+"engine: one parent change, handler [busy computer, to be repeated]","50 radio x 20 choices x 2 branches, one parent",2.6,4.8,,
+"engine: one parent change until laid out [busy computer, to be repeated]","50 radio x 20 choices x 2 branches, one parent",19.8,68.1,,
+"engine: load and first run [busy computer, to be repeated]","100 radio x 20 choices x 2 branches, one parent",144.8,183.7,,52393
+"engine: one parent change, handler [busy computer, to be repeated]","100 radio x 20 choices x 2 branches, one parent",5.5,7.8,,
+"engine: one parent change until laid out [busy computer, to be repeated]","100 radio x 20 choices x 2 branches, one parent",41.5,225,,
+"engine: load and first run [busy computer, to be repeated]","200 radio x 20 choices x 2 branches, one parent",409.6,420.1,,104893
+"engine: one parent change, handler [busy computer, to be repeated]","200 radio x 20 choices x 2 branches, one parent",10.4,21.6,,
+"engine: one parent change until laid out [busy computer, to be repeated]","200 radio x 20 choices x 2 branches, one parent",64.1,800.7,,
+"engine: load and first run [busy computer, to be repeated]","500 radio x 20 choices x 2 branches, one parent",2715.4,2854.9,,262393
+"engine: one parent change, handler [busy computer, to be repeated]","500 radio x 20 choices x 2 branches, one parent",41.2,76.1,,
+"engine: one parent change until laid out [busy computer, to be repeated]","500 radio x 20 choices x 2 branches, one parent",182.7,5600.7,,
+"engine: load and first run [busy computer, to be repeated]","50 checkbox x 20 choices x 2 branches, one parent",198.6,202.3,,26192
+"engine: one parent change, handler [busy computer, to be repeated]","50 checkbox x 20 choices x 2 branches, one parent",3.5,5.3,,
+"engine: one parent change until laid out [busy computer, to be repeated]","50 checkbox x 20 choices x 2 branches, one parent",21,26.6,,
+"engine: load and first run [busy computer, to be repeated]","100 checkbox x 20 choices x 2 branches, one parent",751.5,756.4,,52393
+"engine: one parent change, handler [busy computer, to be repeated]","100 checkbox x 20 choices x 2 branches, one parent",6.5,9.1,,
+"engine: one parent change until laid out [busy computer, to be repeated]","100 checkbox x 20 choices x 2 branches, one parent",42.9,48,,
+"engine: load and first run [busy computer, to be repeated]","200 checkbox x 20 choices x 2 branches, one parent",3551.6,4119.2,,104893
+"engine: one parent change, handler [busy computer, to be repeated]","200 checkbox x 20 choices x 2 branches, one parent",16.1,24.5,,
+"engine: one parent change until laid out [busy computer, to be repeated]","200 checkbox x 20 choices x 2 branches, one parent",95.9,179,,
+"server: page hook [busy computer, to be repeated]",1 fields x 50 choices x 2 branches,2.2,165,,1024
+"server: save hook [busy computer, to be repeated]",1 fields x 50 choices x 2 branches,1.3,4.3,,
+"server: page hook [busy computer, to be repeated]",1 fields x 500 choices x 20 branches,7.5,71.3,,10240
+"server: save hook [busy computer, to be repeated]",1 fields x 500 choices x 20 branches,7.2,61,,
+"server: page hook [busy computer, to be repeated]",1 fields x 5000 choices x 200 branches,363.7,508.2,,104448
+"server: save hook [busy computer, to be repeated]",1 fields x 5000 choices x 200 branches,327.5,389,,
+"server: page hook [busy computer, to be repeated]","10 fields x 500 choices x 20 branches, same list",90,145.6,,94208
+"server: save hook [busy computer, to be repeated]","10 fields x 500 choices x 20 branches, same list",117.4,293,,
+"server: page hook [busy computer, to be repeated]","10 fields x 500 choices x 20 branches, own lists",101,150,,94208
+"server: save hook [busy computer, to be repeated]","10 fields x 500 choices x 20 branches, own lists",111.2,169.7,,
+"server: page hook [busy computer, to be repeated]","100 fields x 500 choices x 20 branches, same list",984.6,1087.1,,942080
+"server: save hook [busy computer, to be repeated]","100 fields x 500 choices x 20 branches, same list",1051.3,1210.2,,
+"server: page hook [busy computer, to be repeated]","100 fields x 500 choices x 20 branches, own lists",1055.2,1358.1,,942080
+"server: save hook [busy computer, to be repeated]","100 fields x 500 choices x 20 branches, own lists",1015,1282,,
+"server: page hook [busy computer, to be repeated]","50 fields x 20 choices x 2 branches, same list",40.6,85,,27648
+"server: save hook [busy computer, to be repeated]","50 fields x 20 choices x 2 branches, same list",46,77.7,,
+"server: page hook [busy computer, to be repeated]","50 fields x 20 choices x 2 branches, own lists",39,70.6,,27648
+"server: save hook [busy computer, to be repeated]","50 fields x 20 choices x 2 branches, own lists",53.3,78.9,,
+"server: page hook [busy computer, to be repeated]","500 fields x 20 choices x 2 branches, same list",380.5,625.9,,272384
+"server: save hook [busy computer, to be repeated]","500 fields x 20 choices x 2 branches, same list",534.5,754.5,,
+"server: page hook [busy computer, to be repeated]","2000 fields x 20 choices x 2 branches, same list",1737.8,2057.4,,1091584
+"server: save hook [busy computer, to be repeated]","2000 fields x 20 choices x 2 branches, same list",2489.7,3201.5,,
+"server: page hook [busy computer, to be repeated]","10 fields x 5000 choices x 200 branches, same list",3850.2,4258.9,,1038336
+"server: save hook [busy computer, to be repeated]","10 fields x 5000 choices x 200 branches, same list",3745.9,4162.1,,
+"server: page hook [busy computer, to be repeated]","10 fields x 5000 choices x 200 branches, own lists",3093.4,4359.5,,1039360
+"server: save hook [busy computer, to be repeated]","10 fields x 5000 choices x 200 branches, own lists",3335.5,3451.2,,
+"server: page hook [busy computer, to be repeated]","100 fields x 5000 choices x 200 branches, same list",71320.9,71320.9,,10384384
+"server: save hook [busy computer, to be repeated]","100 fields x 5000 choices x 200 branches, same list",54205.6,54205.6,,
+server: peak memory in MB of a page without a filtered field: 43,1 x 5000 x 200 (fields x choices x branches),,,,45088768
+server: peak memory in MB of a page without a filtered field: 150,5 x 5000 x 200 (fields x choices x branches),,,,157286400
+server: peak memory in MB of a page without a filtered field: 283,10 x 5000 x 200 (fields x choices x branches),,,,296747008
+"server: peak memory in MB of a page without a filtered field: over 512, the page dies",20 x 5000 x 200 (fields x choices x branches),,,,
+"engine: one parent change, steps: 150 lookups by name, 50 of them after the page changed, 2000 options moved","50 dropdown x 20 choices x 2 branches, one parent",,,,
+"engine: one parent change, steps: 300 lookups by name, 100 of them after the page changed, 4000 options moved","100 dropdown x 20 choices x 2 branches, one parent",,,,
+"engine: one parent change, steps: 600 lookups by name, 200 of them after the page changed, 8000 options moved","200 dropdown x 20 choices x 2 branches, one parent",,,,
+"engine: one parent change, steps: 1500 lookups by name, 500 of them after the page changed, 20000 options moved","500 dropdown x 20 choices x 2 branches, one parent",,,,
+"server: page, record reads (REDCap::getData), one record read whatever the project holds","1 filtered fields, 1 and 1,000 records",,,1,
+"server: save, record reads (REDCap::getData), one record read whatever the project holds","1 filtered fields, 1 and 1,000 records",,,1,
+"server: page, record reads (REDCap::getData), one record read whatever the project holds","50 filtered fields, 1 and 1,000 records",,,1,
+"server: save, record reads (REDCap::getData), one record read whatever the project holds","50 filtered fields, 1 and 1,000 records",,,1,
+"server: page, record reads (REDCap::getData), one record read whatever the project holds","500 filtered fields, 1 and 1,000 records",,,1,
+"server: save, record reads (REDCap::getData), one record read whatever the project holds","500 filtered fields, 1 and 1,000 records",,,1,

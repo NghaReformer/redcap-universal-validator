@@ -25,6 +25,7 @@ namespace {
         http_response_code(404);
         exit;
     }
+    require_once __DIR__ . '/support/raw_rights.php';
 
     require_once __DIR__ . '/../php/ScanPageView.php';
     require_once __DIR__ . '/../php/ScanCapabilities.php';
@@ -393,8 +394,8 @@ namespace {
         public function hasDesignRights() { return true; }
         public function getRights($pid = null)
         {
-            return ['design' => true, 'data_export_tool' => '1', 'group_id' => 7,
-                    'forms' => ['fa' => '1']];
+            return \raw_rights(['design' => true, 'data_export_tool' => '1', 'group_id' => 7,
+                    'forms' => ['fa' => '1']]);
         }
     }
 
@@ -418,7 +419,7 @@ namespace {
         /** @var ?string who this is; the request memo keys on it */
         public $name = null;
         public function hasDesignRights() { return $this->design; }
-        public function getRights($pid = null) { return $this->rights; }
+        public function getRights($pid = null) { return \raw_rights($this->rights); }
         public function getUsername() { return $this->name; }
     }
 

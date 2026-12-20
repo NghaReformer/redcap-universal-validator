@@ -83,7 +83,7 @@ check('the trim keeps an em space, as the server does', L.trim('\u2003x\u2003') 
   const out = L.trim(inner);
   check('the trim passes over a long inner run of space in linear time', out === inner.slice(0, -1) && Date.now() - t0 < 200);
   const chars = [' ', '\t', '\r', '\n', '\0', '\v', '\u00a0', 'a', '\u2003', '-'];
-  const old = (v) => String(v).replace(/^[ \t\r\n\0\v\u00a0]+|[ \t\r\n\0\v\u00a0]+$/g, '');
+  const old = (v) => String(v).replace(/\r\n?/g, '\n').replace(/^[ \t\r\n\0\v\u00a0]+|[ \t\r\n\0\v\u00a0]+$/g, '');
   let same = true;
   for (let k = 0; k < 20000 && same; k++) {
     let s = '';

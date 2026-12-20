@@ -116,14 +116,25 @@ Not every tag has all three:
 | `@UVCHOICES`, `@UVWINDOW`, `@UVRANGE`, `@UVDELTA`, `@UVJUSTIFY` | refused | none | JSON only |
 | `@UVCONFIRM` | refused | the first entry's `[field]` | yes |
 
+**What may stand beside a tag.** Put a space, a line break or punctuation between a tag
+and its neighbours: `@UVALIDATE @READONLY`, `@UVALIDATE, @READONLY` and `(@UVALIDATE)`
+all hold the bare tag. A letter, a digit, `_`, or `-` with one of them behind it makes
+another name (`@UVALIDATED`, `@UVALIDATE-2`), which the module does not read. A value
+needs `=`: `@UVALIDATE:verhoeff` and `@UVALIDATE{...}` show a configuration error. A tag
+name inside quotes (`"@UVALIDATE"`) is text about the tag. After a short value put a space
+or a line break: in `@UVALIDATE=verhoeff, @READONLY` the comma is read as part of the
+value, and the field shows an error.
+
 **JSON must be real JSON.** Double quotes around keys and string values; `true`/`false`
 unquoted. Single quotes or a trailing comma produce a visible configuration error under
 the field, never a silently skipped rule. Note that REDCap logic literals use single
 quotes *inside* a JSON string, which is exactly why the outer quoting must be double:
-`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON is refused too
+`{"when":"[consent]='1'"}`. A setting written twice in one tag's JSON, or in one of the
+objects inside it, is refused too
 (`names "when" twice`), since only the last one would be read. A setting written as
 `null` is refused on every tag, with the message of its type (`"when" must be a
-string.`): leave a setting out to mean none. `"scan"` and `"enter"` in `@UVALIDATE`
+string.`), inside an `alternates` entry as well: leave a setting out to mean none.
+`"algorithm":""` is refused for the same reason. `"scan"` and `"enter"` in `@UVALIDATE`
 give a warning instead, as any wrong value of theirs does.
 
 **A malformed tag is always visible.** An unknown option name, a bad algorithm, a
@@ -154,6 +165,17 @@ notice but never block a save.
 `return` are the exception: the rule owns them, and a false `when` empties them. In
 `@UVCOUNTER`, `when` says who is counted; an entry that does not meet it gets no
 number. See [The `when` condition language](#the-when-condition-language).
+
+**A `when` that reads another form makes the rule advisory.** The other form's value was
+read when the page opened and may have changed since, so the save is not held, whatever
+`blockSave` says. While the value fails, the message says so and names the field the rule
+depended on, as in "(checked because of `arm`, read when this page was opened — reload if
+it has changed since. This check does not block saving; it is re-checked after the
+save.)". A person who may not open the other form gets no verdict, since it would tell
+them what that form holds: they read that the rule is checked after the save. A survey
+respondent sees nothing. The project setting
+[Shared reference fields](#fields-on-other-instruments-who-sees-the-answer) lets a rule
+on a listed field act for everybody. The post-save audit checks the saved values.
 
 **Arithmetic is opt-in.** With *Enable arithmetic in conditions* ticked in the
 project settings, a `when`, an `@UVASSERT` test, a `@UVCOUNTER` `when` and an
@@ -295,13 +317,15 @@ Pattern rules worth knowing:
   spells one (`fc[0-9]{4}`, `[a-z]`) is refused: write `FC[0-9]{4}`.
 - **Printable ASCII only.** The browser and server regex engines are only proven to
   agree on that subset.
+- **At most 512 characters.** Shorten a long list of codes with classes and groups
+  (`AB(?:0[0-9]|1[0-2])`), or use `@UVEXISTS` for a list of allowed values.
 - **Python-only constructs are rejected** with a specific message: `\A`, `\Z`,
   `(?P<name>…)`. Use `^`/`$` and plain groups.
 - **Catastrophically backtracking patterns are rejected at save time** — nested
   quantifiers (`(a+)+`), a repeated ambiguous group (`(a|aa)+`), overlapping unbounded
   quantifiers (`.*.*`, `[0-9]*[0-9]*`). The fix: put a required, non-overlapping piece
   between quantifiers, or use bounded `{n}` counts. `.*x.*`, `[A-Z]+[0-9]+`, `FC[0-9]{4}`
-  all pass.
+  all pass. A group hides nothing: `(?:.*.*)X` is judged as `.*.*X` is.
 - **`{,n}` and quantifiers with spaces are rejected** (`FC[0-9]{,4}`, `[0-9]{2, 3}`).
   The browser reads them as literal text and PHP 8.4 reads them as counts, so the two
   would disagree. Write `{0,4}` or `{2,3}`, or escape the brace (`\{`) when you mean
@@ -410,6 +434,15 @@ rule these four keys are refused, and so is `keepChars` unless the rule has
 two real IDs, and the parser could not tell the difference. The same applies to exact
 lengths: `[4,5,9]` is rejected because 9 = 4 + 5. Narrow the range, set exact lengths,
 or split into separate fields. This is checked when you save, not discovered on a form.
+
+**Separators.** A comma, a semicolon, a tab, a line break, a space or `|` that a person
+types between two IDs keeps them apart, so a mistyped ID is marked as wrong whatever
+stands beside it. No ID runs past a comma, a semicolon, a tab or a line break. An ID
+written in groups (`FC1 0589 C`) is still one ID, as long as no word of it belongs to a
+neighbour. A character that the pattern or `keepChars` uses is part of the ID and
+separates nothing. IDs that run together can only be told apart by their length: set
+`idLengths` there, because with a range of lengths a wrong ID and its neighbours can
+now and then be cut into other IDs that pass.
 With `alternates`, the check runs over the lengths of every entry together; see
 [When IDs cannot share one pooled field](#when-ids-cannot-share-one-pooled-field).
 
@@ -1121,7 +1154,8 @@ that has one, `<`, `>`, `<=` and `>=` compare text with its letter case too.
 ```
 
 `message` is optional but **strongly recommended**: only you can word what an arbitrary
-relationship means. Without it the module shows a generic line.
+relationship means. Without it the module shows a generic line. The text is shown as
+written: a `[field]` in it is not replaced by the field's value.
 
 ### Level 4 — enforcement
 
@@ -1247,8 +1281,8 @@ multiply and divide, and take `abs()`:
   `type: constraint`).
 - **Cross-form (1.6.0).** A comparison between the field you are typing in and a field
   on **another instrument in the same event** is checked **live**, provided you are
-  entitled to read that instrument — staff data entry, with REDCap rights to it, or a
-  field listed in the project setting **Shared reference fields** (never on a survey).
+  entitled to read that instrument (staff data entry, with REDCap rights to it) or the
+  field is listed in the project setting **Shared reference fields** (data entry only).
   The value is resolved on the server and baked into the condition, so the check reacts
   to every keystroke exactly as a same-instrument one does. It never blocks the save,
   at any `blockSave`: the other form's value was read when the page opened, and the
@@ -1257,8 +1291,10 @@ multiply and divide, and take `abs()`:
   with *"(compared against `scr_screen_date`, read when this page was opened — reload if
   it has changed since.)"*, so a stale snapshot is distinguishable from a real
   violation. Survey respondents get the plain message, without field names.
-- On a **survey**, or for a user **without rights** to the referenced instrument, the
-  value is never sent to the page. The rule is then **deferred**.
+- On a **survey**, or for a user **without rights** to the referenced instrument, neither
+  the value nor the answer is sent to the page, and the rule is **deferred**. That holds
+  for a comparison with a fixed value (`[hiv]='1'`) too. See
+  [who sees the answer](#fields-on-other-instruments-who-sees-the-answer).
 - **Deferred means detection, not prevention.** A deferred rule shows no verdict and
   never blocks, so the save is **accepted** and the value is written.
   `redcap_save_record` fires *after* the write: the audit logs the violation to the
@@ -1305,6 +1341,9 @@ answered: the requirement is met.
 ```text
 @UVREQUIRED="[consent]='1'"
 ```
+
+With nothing after the `=` the tag is refused, so a condition that was deleted never
+leaves a field that is always required. Write the tag alone for that.
 
 The bare value **is** the `when` condition. The requirement turns on and off live as
 the referenced fields change — pick the consent option and the notice appears
@@ -1393,9 +1432,15 @@ anything else, such as another action tag or a note, is not read.
 - **A read-only field is still reported.** The page never holds the save for it, but the
   audit logs its blank and the scan lists it. Leave `@UVREQUIRED` off a read-only field
   that is meant to stay empty.
+- **A field with nothing to pick never holds the save.** An SQL field whose query found no
+  row, or a list whose every choice is disabled (as when `@MAXCHOICE` has used them up),
+  shows the notice and the save goes through. The audit still logs the blank.
 - **A field REDCap hides is not required.** While branching logic or `@HIDDEN` hides the
   row there is no notice and the save goes through. The audit and the scan skip a blank
-  field while its branching logic is false.
+  field while its branching logic is false. `@HIDDEN` inside REDCap's `@IF(...)` counts only
+  when the condition picks it.
+- **In a Notes field with `@RICHTEXT`**, text that shows nothing (a space, an empty line) is a
+  blank, although the editor saves markup for it.
 - **A survey response is judged once it is complete.** On a survey page, Previous Page
   and Save & Return Later are not held by a blank required field, and the audit judges
   `@UVREQUIRED` on a survey save only once the instrument is Complete. The scan still
@@ -1597,13 +1642,25 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   values compare by code. `@UVEXISTS` compares the same way, so the two tags agree when
   one field carries both. Values that only look alike stay different: `SP–1` with an
   en dash is not `SP-1`, and neither is `SP-1` after a zero-width space from a paste.
+  A line break in a Notes field is one line break however it was saved.
+- **Double data entry.** With REDCap's double data entry on, `100--1`, `100--2` and the
+  merged `100` are one participant: no duplicates of each other, and one holder for
+  `max`. In any other project those names are three records.
+- **Not on the record ID field.** REDCap never saves two records under one ID, so the
+  tag there is a configuration error.
+- **What the page says.** "No other record holds this value.", with "in this event" or
+  "of the same Data Access Group" when the scope says so, and "combination" in place of
+  "value" when the rule has `with`. A respondent reads "Not used before.".
 - **Save never asks the server.** Save goes by the answer the page has,
-  however old: "already recorded" blocks as the rule says, "not used before" lets
+  however old: "already recorded" blocks as the rule says, a free value lets
   the save through. A value typed just before Save is asked as Save re-judges
   the field; the save then waits with no dialog, for at most 1.5 seconds by
   default (system setting *Live lookups: how long a save waits*), and goes on
-  by itself when the answer lands or the time is up. To ask again
-  about a value, change it or reload the form.
+  by itself when the answer lands or the time is up.
+- **An old answer is asked again.** Leaving the field again, or typing the value again,
+  asks once more when the answer is 30 seconds old or older. The old line stands until
+  the new answer lands, so a value another user has corrected meanwhile turns free
+  without opening the form again.
 - **Missing Data Codes are never duplicates in the tagged field or an `also` field.**
   Ten records marked `UNK` share no value, and `unk` typed in one record is no duplicate
   of a saved `UNK`. In a `with` field a code is compared like any other value: two
@@ -1620,7 +1677,10 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   once, in place of a read of every value, and the post-save audit logs the field as not
   checked, with the reason. The Validation scan still checks it. The cron builds the
   index of every field a rule looks in before anyone types there, so this happens only
-  in the minutes after a field is added or its index is reset.
+  in the minutes after a field is added or its index is reset. Where an administrator
+  has turned the index off, the reason says that the field holds too many values to search
+  while typing. Once a day the cron compares each index with the data table and builds
+  again one that lost its keys.
 - **Data Access Groups.** Under `project` and `event` scope a value is a duplicate
   whichever group holds it. A user in a group is told *already recorded* for a value
   another group holds, with no record named, and the post-save audit logs the duplicate.
@@ -1629,7 +1689,8 @@ value and is refused when 40 do. `{max}` in the message shows the number.
   re-checks the saved value against every other record and logs a collision
   (`type: unique`, `reason: duplicate-value`). The next page the person opens says so
   once, naming the record and the field (project setting **Notice after a save** turns
-  this off).
+  this off). Only a person whose rights let them read the field, and every field the rule
+  compared, gets that note.
 - **Transport failures fail open.** A network error never traps a save: the field says
   "could not check" and the save goes through. Surveys never show "could not check":
   there a failed check shows nothing and lets the save through, and the audit is the
@@ -1637,8 +1698,11 @@ value and is refused when 40 do. `{max}` in the message shows the number.
 - **The limit counts new values.** 120 values a minute that the session has not asked
   about in the last ten minutes, shared with `@UVEXISTS` (system setting **Live
   lookups: new values a minute**). A value the session asked about in the last ten
-  minutes is answered without counting (the newest 400 values are kept). Over the
-  limit a lookup answers "could not check".
+  minutes is answered without counting (the newest 400 values are kept). What the open
+  record already holds is never counted, so going through many saved records does not
+  use the limit up. Over the limit a lookup answers "could not check".
+- **Long texts.** A value may be up to 65,535 bytes, what a REDCap field holds. A longer
+  one answers "could not check (the text is too long to look up)".
 - **One request as the form opens.** The lookups of a form's `@UVUNIQUE` and
   `@UVEXISTS` fields go out together when it opens, at most 40 to a request, and each
   field asks alone after that.
@@ -1680,8 +1744,16 @@ everything else stays.
 `show`/`hide` per tag; the codes must exist in the field's own choice list
 (an unknown code is a configuration error naming the real codes). So is an empty
 list, a code listed twice, a `hide` of every code, or a list that leaves nothing to
-pick beside REDCap's own `@HIDECHOICE`: to take the question away, hide the field with
-branching logic.
+pick beside REDCap's own `@HIDECHOICE` or `@SHOWCHOICE`: to take the question away,
+hide the field with branching logic.
+
+Write a code that has a decimal point in quotes. Without quotes `1.10` is the number
+1.1, so it is refused on a field that has the codes `1.1` and `1.10`.
+
+Compare with the code in the condition too: `[country]='1'`, not `[country]='Cameroon'`.
+A condition with a text that is none of the field's codes is never true. A user with
+design rights gets a warning that lists the codes under the field; the rule stays on,
+because a code taken off the list can still be in saved records.
 
 ### Level 3 — a cascade is one tag per branch
 
@@ -1713,19 +1785,19 @@ three-level cascade is this same pattern on two fields: `region` branches on
   site and the stale site stays visible (a dropdown keeps it in place, greyed
   but still enabled, because a browser does not submit a disabled selected
   option), the field is flagged with your message, and `blockSave` decides
-  whether the save is challenged. The module never erases an entered value.
+  whether the save is challenged. The module never erases an entered value. Without a
+  `message` the line names the choice, such as `"Lagos" is no longer available while
+  "Country" is "Cameroon"`, and says what to do about it.
 - A value outside the field's choice list entirely (a missing-data code such
   as `-99`) is out of the filter's scope and never flagged. Nor is a project Missing
   Data Code that is also one of the field's codes: the page and the server both leave
-  such a field alone.
+  such a dropdown or radio field alone, and such a box of a checkbox field.
 - Conditions may reference fields on other instruments in the same event; they
-  are resolved server-side against saved values. A comparison of such a field with a
-  fixed value is settled on the server. A comparison with a field on this form gets
-  the saved value only for a user with REDCap rights to the other instrument, or when
-  the field is listed in **Shared reference fields**; on a survey, or without those
-  rights, the value is withheld and the rule is deferred
+  are resolved server-side against saved values, for a user with REDCap rights to the
+  other instrument, or when the field is listed in **Shared reference fields**. On a
+  survey, or without those rights, the rule is deferred
   (every branch of a cascade), so the filter does not apply from that condition and
-  every choice shows. See [the `when` condition language](#the-when-condition-language).
+  every choice shows. A staff form says so under the field, and the save is checked. See [the `when` condition language](#the-when-condition-language).
 - Not available on yes/no, true/false, sql, or matrix fields — the tag is
   refused there with a configuration error.
 - The post-save audit logs a saved hidden choice as `type: choices`,
@@ -2016,9 +2088,8 @@ warning.
   respondent sees nothing about it. To check the window live for every user,
   name the `from` field in the project setting **Shared reference fields**:
   each data-entry form of the record may then read it, whatever the person's
-  form rights. Surveys never do. The setting covers a plain `[field]` only: a
-  `from` in another event or instance (`[baseline_arm_1][visit_date]`) still
-  needs rights to its form.
+  form rights, also in another event or instance
+  (`[baseline_arm_1][visit_date]`). A survey page is never sent the date.
 - **`notFuture` and `notPast` keep their `blockSave`.** "After today" and
   "before today" do not depend on the `from` date, so a hard rule still blocks a
   future date, or a new past one, when the window part is advisory or not sent. A `from` in another event works the same way: the window
@@ -2683,7 +2754,10 @@ this record.
   format the field shows. A time is written `'08:30'`. A number field with a
   decimal comma is read by value (a saved `3,5` is 3.5); write the number in
   `where` with a point. A field compared with a field must hold the same kind
-  of value: two dates, two numbers with the same decimal mark, and so on.
+  of value: two dates, two numbers with the same decimal mark, and so on. Two
+  dates, with a time or without, are compared at the part both hold, a date and
+  a datetime by the day, and so are two times. `by` and a unit names a coarser
+  part, as in `when`: `[received_at]=[collected_at] by day`.
 - **What it can test.** Up to 10 fields of the entry found, each as `[field]`
   or, for a checkbox, `[field(code)]` with one of its codes. No event or
   instance references, no `[record]`, no `{alias}`. A field on a repeating form
@@ -3121,6 +3195,11 @@ included. The notes name the limits:
 > ⚠ This value is lower than usual (expected 12 to 17.5 g/dL).
 >
 > ✗ This value is above the plausible range (allowed 3 to 25 g/dL).
+
+At Save, an implausible value is named under "please fix". An unusual value is
+not: once nothing needs fixing, the save asks about it, with the usual range
+beside its name ("Unusual, please check: Haemoglobin: expected 12 to 17.5
+g/dL").
 
 The note appears when the user leaves the field, not while a number is being
 typed, so "1" on the way to "12" is never flagged.
@@ -3717,8 +3796,7 @@ case need `caseSensitive`.
   saved; a survey shows no note. The post-save audit checks it. To check the
   z-score live for every user, name the input field in the project setting
   **Shared reference fields**: each data-entry form of the record may then
-  read it, whatever the person's form rights. Surveys never do, and an input
-  written with an event or instance still follows form rights.
+  read it, whatever the person's form rights. A survey page is never sent it.
 - **Inputs in another event** need event and instance references turned on in
   the project settings, e.g. `"dob":"[enrolment_arm_1][dob]"`. Such a rule never
   blocks on the page; the post-save audit and the scan check every entry.
@@ -3941,7 +4019,15 @@ no `soft` or `hard`: none of the four is made from a limit.
   enrolment form) would change a returned field on a form that person may only
   read, the field keeps its value and the module log gets a rule problem. A
   locked form, a locked record, or a form the user may only read is not filled
-  on the page.
+  on the page. A survey respondent's save writes them whoever is signed in to
+  REDCap in the same browser.
+- **What the returned values tell.** They stay on their form, so everyone who
+  may open it can read them, also a person who may not open the form with the
+  sex and the date of birth. Limits, percentiles and reference values with many
+  decimals give those back: at 4 decimals, the median weight of `who-wfa` is
+  different for nearly every sex and day of life. Where the date of birth is an
+  identifier, return limits with one decimal, or put the returned fields on a
+  form with the same rights as the date of birth.
 
 ### Level 7 — a growth reference of your own
 
@@ -4602,7 +4688,7 @@ bundled reference.
   Under `@UVWRITEONCE` a code locks nothing, and one saved over a locked value
   is logged as `cleared`. In a `when` condition `=` and `<>` read the
   code as written, as REDCap's branching logic does, and `<`, `>`, `<=` and `>=`
-  get no answer from it, as from a blank field.
+  get no answer from it, as from a blank field, in this event or in another.
 - **Comma decimals.** On a field with comma-decimal validation
   (`number_1dp_comma_decimal` and the like), `17,5` is read as 17.5 and the
   notes write the limits with a comma. Limits in the tag are always written
@@ -5175,8 +5261,8 @@ blocks, and a calc field never blocks.
   Staff see that the change is checked when the record is saved. To check it
   live for every user, name the `vs` field in the project setting **Shared
   reference fields**: each data-entry form of the record may then read it,
-  whatever the person's form rights. Surveys never do, and a `vs` written
-  with an event or instance still follows form rights.
+  whatever the person's form rights, also in another event or instance. A
+  survey page is never sent it.
 - **Typing.** A note waits while the person is still typing in a field the
   rule reads (the field itself, its `vs` or a field of its `when`), and comes
   when they leave it. The save judges every field first either way.
@@ -6080,7 +6166,9 @@ already (below), so the module refuses `"digits"` there.
 - `blockSave`: `"hard"`, the default, holds the save while the entries
   differ; `"confirm"` asks "Save anyway?"; `"off"` only shows the note.
 - `when`: the two entries are compared only while the condition holds. It
-  may not read either entry. Paste stays refused while it is false.
+  may not read either entry. Paste stays refused while it is false. A
+  condition that reads another form never holds the save, and the note under
+  the second field says so.
 - `message`: replaces the line "The two entries differ. Check the source and
   type the second one again." It may be a map of language ids to texts
   ([Level 4](#level-4--a-dose-with-the-note-in-two-languages)).
@@ -6309,7 +6397,8 @@ and `where` on `@UVEXISTS`, which takes no event or instance references. It is a
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `[field]` and `[checkbox(code)]` references                                                   | Arbitrary functions (`datediff(...)`, etc.)             |
 | Text/number literals and the comparisons `=` `<>` `!=` `>` `<` `>=` `<=`                      | Piping (a `[field]` inside quotes); `==` (write `=`); letters outside printable ASCII, such as `'Yaoundé'` (compare the code a choice field stores) |
-| Dates as `'2026-03-01'`, times as `'08:30'`, numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | A date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text, two compared fields of different kinds, and the unquoted numbers `.5`, `5.`, `+5` and `1e5` |
+| Dates as `'2026-03-01'`, times as `'08:30'`, numbers with digits, an optional leading minus and an optional decimal part (`-5`, `0.5`) | A date, time or number written another way (`'01-01-2000'`, `'12,5'`), a date not in the calendar (`'2024-02-31'`), `<` `>` `<=` `>=` between a number field and text, two compared fields of different kinds (a date and a number), and the unquoted numbers `.5`, `5.`, `+5` and `1e5` |
+| Two dates, with a time or without, at the part both hold, or by the unit named: `[a]>=[b] by day` (`year`, `month`, `day`, `hour`, `minute`, `second`) | A unit one side does not hold (`by hour` on a date), and `by` after text, a number or arithmetic |
 | With arithmetic enabled: `+` `-` `*` `/` and `abs()` ([`@UVASSERT` Level 7](#level-7--arithmetic-opt-in)) | Arithmetic while it is off, and in `from`, `vs`, `elapsedFrom` and the field keys of `@UVRANGE` (`sex`, `age`, `by` and the field of `measured`) |
 | `and` / `or` / `not` in any letter case, and parentheses                                      | `&&`, `\|\|` and `!`: write `and`, `or`, `not`          |
 | With extended references enabled: `[event][field]`, instance selectors and `{alias}` bindings | Unsupported smart variables such as `[record-name]`     |
@@ -6402,17 +6491,17 @@ Semantics:
 - **Missing Data Codes.** A field marked with one of the project's Missing Data Codes
   has no answer to `<`, `>`, `<=` and `>=`, as a blank field has none; `=` and `<>` read
   the code as written, so `[visit_date]<>'UNK'` works. In arithmetic, an item marked
-  with a code gives no answer.
+  with a code gives no answer. A code in another event or instance is read the same way.
 - **Fields on the same instrument react live.** A calc field updates without DOM events,
   so a calc reference refreshes at the next event on any watched field.
 - **Fields on other instruments.** Such a field cannot change while this page is open, so
   the server resolves it against the record's saved values. What happens next depends on
-  the shape of the comparison:
+  the shape of the comparison, for a person who may open the other form:
 
   - Compared against a **literal** (`[baseline_eligible]='1'`) there is no live side at
     all, so the whole comparison is settled on the server and sent as a `true`/`false`.
-    Correct as of page load, and nothing on this page can change it — which is exactly
-    why it never blocks a save (1.6.0). Someone editing that other form in another tab
+    It is correct as of page load, and nothing on this page can change it. For that
+    reason it never blocks a save (1.6.0). Someone editing that other form in another tab
     makes the constant stale, and a stale `true` would silently accept an invalid save
     while a stale `false` would block a valid one with no way out. The rule stays
     advisory and names the fields it was read from, so you can reload if they have
@@ -6420,19 +6509,39 @@ Semantics:
   - Compared against a field **on this instrument** (`[end_date]>=[start_date]`) the
     comparison is kept **live** since 1.6.0: the off-page value is baked in as a literal
     and the browser re-checks on every keystroke, exactly like a same-instrument rule.
-    This only happens when you are entitled to read that instrument — authenticated data
-    entry, with REDCap rights to it — or when the field is listed in the project setting
-    **Shared reference fields** (data entry only, never a survey). Otherwise the value is
-    withheld and the rule is
-    **deferred**: no verdict, never blocks, and **the save is accepted**. The audit runs
-    after the write and logs it; the Validation scan finds it later. Detection, not
-    prevention.
+  - Two fields of **other instruments**, or of other events, compared with each other
+    (`[guess]>=[result]`, neither on this form): the answer is worked out on the server.
 
-  Either way the page carries field names, your literals and booleans — plus, for the
-  live case, values you already have the right to read. A survey respondent never
-  receives one, and a user without rights to that instrument receives only the values
-  of shared reference fields. A brand-new record has no saved
-  values, so such references resolve as `''`.
+  A brand-new record has no saved values, so such references resolve as `''`.
+
+  <a id="fields-on-other-instruments-who-sees-the-answer"></a>**Who sees the answer.**
+  Whether `[hiv]='1'` holds is the HIV result in other words. So a person who may not
+  open the form a condition reads, and a survey respondent, get neither the value nor the
+  answer, whatever the field is compared with. The rule is **deferred** for them: no
+  verdict, no block, and **the save is accepted**. A staff form says under the field that
+  the rule reads an answer on a form the person may not open and is checked after the
+  save. The audit runs after the write and logs what it finds; the Validation scan finds
+  it later. A person with read-only rights to the form is one who may open it.
+
+  | | may open the other form | may not open it | survey respondent |
+  |---|---|---|---|
+  | `[hiv]='1'`, a fixed value | answered | deferred | deferred |
+  | `[visit_date]>=[consent_date]`, a field on this page | live | deferred | deferred |
+  | `[guess]=[code]`, two fields of other forms | answered | deferred | deferred |
+  | ... with the field under **Shared reference fields** | as before | as if they may open it | a fixed value is answered; a comparison with a typed answer is deferred |
+  | a field of the survey itself, on another page | live, the whole form is one page | live | a fixed value is answered; a comparison with a typed answer is deferred |
+
+  **Shared reference fields** is a project setting. A listed field is one that every
+  data-entry form of the record may read, in any event or instance. A survey page is told
+  whether the condition holds and never the value, but a respondent can tell from the rule
+  what the field holds, so list for a survey only what every respondent may know. The
+  module log names each survey rule that stays silent for this reason, with the field to
+  list (`uvalidate-unconfigurable`, one line a rule).
+
+  Up to 2.7.6 the `true`/`false` of a comparison with a literal went to everyone who
+  opened the page, surveys included. Up to 2.7.0 so did the answer about two fields of two
+  other forms, from which a person could read the hidden value by saving one guess after
+  another.
 - **A reference the module cannot resolve is refused, not treated as blank (1.6.0).**
   Before 1.6.0 an unreadable reference was indistinguishable from a genuine blank, so a
   rule could be checked against a `''` that had never been read, in the browser and in
@@ -6921,10 +7030,38 @@ it looks: the tag validates the field it sits on, and that is where the message 
 > as REDCap's own logic does. A rule that writes it otherwise (`[dob]>='01-01-2000'`
 > on a D-M-Y field) is refused when it is saved, with the same check `where` has: a
 > time literal is written `'08:30'`, a number compared with a number field takes a
-> decimal point, and two fields compared hold the same kind (two dates, not a date
-> and a datetime). A date that is still being typed is compared as typed
-> until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
+> decimal point, and two fields compared hold the same kind (two dates or two
+> times, not a date and a number). A date that is still being typed is compared as
+> typed until it is a whole date. Up to 2.1.0 the page compared the text as shown, so a
 > D-M-Y comparison could order by day on the page.
+>
+> **Two dates are compared at the part both hold.** A date compared with a datetime is
+> compared by the day, and a datetime or a time to the minute with one to the second by
+> the minute, in a field or in a literal. With a visit on `2026-12-09`, an X-ray at
+> `2026-12-09 08:15` passes `[xray_time]>=[visit_date]`, and `<=` and `=` too, and fails
+> `>`. `14:21` and `14:21:18` are the same time, and `14:20:59` is before both. Two
+> values of one kind are compared whole. A date and a time alone share no part, so a rule
+> that compares them is refused.
+>
+> **`by` and a unit names the part to compare.** Write `by year`, `by month`, `by day`,
+> `by hour`, `by minute` or `by second` after a comparison. `[discharge_time]>=[admission_time] by day`
+> accepts any time on the day of admission, and `[sample_date]=[visit_date] by month`
+> any day of the same month of the same year. The unit belongs to that one comparison, so
+> a condition may hold several: `[a]>=[b] by day and [c]>=[d] by hour`. Both sides must be
+> dates, or both times, and both must hold the unit: `by hour` between a date and a
+> datetime is refused when the rule is saved, and the message says which units fit. `by`
+> works in `assert`, in every `when` and in the `where` of `@UVEXISTS`. It compares parts
+> of two dates; for the number of days between them, use `@UVWINDOW`.
+>
+> A date written without a time stands for the whole day: `[result_time]<='2026-03-01'`
+> accepts 23:59 on that day. Up to 2.6.2 it was compared as text, so that day failed `<=`
+> and passed `>`. For midnight, write `'2026-03-01 00:00'`.
+>
+> A Text field without a date validation holds no date for the module, even when it copies
+> one (a hidden helper filled by `@CALCTEXT`), so a date compared with it is refused. Give
+> it a date or datetime validation and fill it with `@CALCDATE`. Lookups match the value as
+> stored, so the fields of an `@UVEXISTS` or `@UVUNIQUE` lookup, and of an `@UVEXISTS`
+> `return`, still need the same kind.
 
 ```text
 # on: discharge_date
@@ -6959,6 +7096,20 @@ it looks: the tag validates the field it sits on, and that is where the message 
 
 # on: followup_date
 @UVASSERT={"assert":"[followup_date]>[enrollment_date]","when":"[visit_type]='3'","message":"A follow-up visit must be after enrollment"}
+```
+
+```text
+# on: xray_time — a datetime against a date: the day counts
+@UVASSERT={"assert":"[xray_time]>=[visit_date]","message":"The X-ray is dated before the visit"}
+
+# on: discharge_time — two datetimes compared by the day
+@UVASSERT={"assert":"[discharge_time]>=[admission_time] by day","message":"Discharge is before the day of admission"}
+
+# on: sample_date — the same month of the same year
+@UVASSERT={"assert":"[sample_date]=[visit_date] by month","message":"Take the sample in the month of the visit"}
+
+# on: result_time — each comparison names its own unit
+@UVASSERT="[result_time]>=[collection_date] by day and [result_time]>=[received_time] by hour"
 ```
 
 #### Numeric plausibility
@@ -7072,8 +7223,8 @@ value, and `0677123456` would confirm `677123456`.
 The plain-reference examples below use the **same event**. For other events or
 independent repeats, use the opt-in [qualified references and matching bindings](#validation-across-events-and-repeating-instruments).
 
-**1. Off-instrument field compared against a literal** — no live side, so the server
-settles it and sends a `true`/`false`:
+**1. Off-instrument field compared against a literal.** There is no live side, so the
+server settles it and sends a `true`/`false` to a person who may open the screening form:
 
 ```text
 # on: enrollment_id — baseline_eligible lives on the screening form
@@ -7081,7 +7232,10 @@ settles it and sends a `true`/`false`:
 ```
 
 - Correct as of page load; nothing on this page can change it, so it does not react live
-  (and does not need to). The screening value never reaches the browser.
+  (and does not need to).
+- A person who may not open the screening form reads that the rule is checked after the
+  save, and a survey says nothing. To have the message for everybody, list
+  `baseline_eligible` under **Shared reference fields** in the project settings.
 - On a **brand-new record** there are no saved values, so the reference resolves to `''`
   and the assertion is false — on a form where the host field is filled, every new record
   shows the message. Gate it (`{"when":"[record_status]<>''"}`) if that is not what you
@@ -7878,7 +8032,7 @@ or when a designer should not edit annotations.
 | How to log invalid values | `hashed` (the default: a keyed hash of the value, the record ID as it is), `none` (no value, the record ID as a keyed hash), `raw` (the value and the record ID as they are), `off` (no detections; audit errors are still logged, with no record identifier). |
 | Validation scan — use the durable scan | Tick for the resumable, batch scan. Needs the installation-wide switch as well. |
 | Scan report: value beside each finding | `locations` (default), `identifier-redacted`, or `raw`. |
-| Shared reference fields | Field names, separated by commas, that every data-entry form of a record may read for its checks, whatever the person's rights to the form the field is on. Never on surveys. List only fields every project user may know. |
+| Shared reference fields | Field names, separated by commas, that every data-entry form of a record may read for its checks, whatever the person's rights to the form the field is on. A survey page is told only whether a condition on a listed field holds, never its value. List only fields every project user may know, and for a survey only what every respondent may know. |
 | Notice after a save — do not show it | Tick to keep the after-save findings of the live lookups, and the `@UVCOUNTER` note of the number given, in the module log and the scan only. |
 | Quiet mode | Tick to show nothing under a field that passes; problems and notices show as before. |
 | Debug: include exception messages | Leave off in production: exception text can quote data. It also logs a `uvalidate-faults` entry per request that caught an exception, and serves the readable `js/engine.js`. |
@@ -8169,7 +8323,7 @@ the counter.
 | `of`            | string        | *(required)* | The field of the first entry: one field reference with no event or instance, a Text field on the same form with the same validation; not the field itself, not the record ID field, not a field another `@UVCONFIRM` names, and not a second entry itself; one the person types (not a field REDCap or MyCap fills in, a read-only field, one with `@HIDDEN`, `@HIDDEN-FORM`, `@HIDDEN-SURVEY` or `@HIDDEN-APP`, an ontology search, `@UVCOUNTER` or `@UVWRITEONCE`); on a survey shown one section per page, in the field's section |
 | `compare`       | string        | `exact`      | `exact`, or `digits` to compare the digits alone, each as typed; not on a field with a number validation |
 | `paste`         | string        | `refuse`     | `refuse` turns off paste, drop and suggested text in the second field while the first holds a value, and autocomplete in both fields; `allow` lets them through. Copy, cut and drag out of either entry are refused until the two match, either way |
-| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ |
+| `blockSave`     | string        | `hard`       | `off`, `confirm` or `hard` while the entries differ; with a `when` that reads another form the save is never held |
 | `when`          | string        | *(none)*     | Compared only while the condition holds; may not read either entry |
 | `message`       | string or map | generic line | Replaces "The two entries differ. Check the source and type the second one again." |
 | `caseSensitive` | boolean       | `false`      | Letter case counts |
@@ -8238,6 +8392,7 @@ every tag.
 | ID length (`idLengths`, `idMinLen`, `idMaxLen`, alternate `lengths`) | 64 |
 | Exact lengths, or format-and-length pairs, in one pooled rule | 32 |
 | `expectedIds` | 9,999 |
+| ID `pattern` | 512 characters |
 | One-ID value checked | 512 characters |
 | Pooled value scanned | 4,096 characters |
 | `keepChars` length | 64 |
@@ -8252,7 +8407,8 @@ every tag.
 | `@UVEXISTS` `match` pairs | 5 |
 | `@UVEXISTS` `return` pairs | 10 |
 | `@UVEXISTS` `where` fields | 10 |
-| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes do not count (Control Center setting) |
+| `@UVUNIQUE` and `@UVEXISTS` new values per user session, per project | 120 a minute; values asked about in the last ten minutes, and values the open record holds, do not count (Control Center setting) |
+| One value in a `@UVUNIQUE` or `@UVEXISTS` lookup | 65,535 bytes |
 | `@UVUNIQUE` and `@UVEXISTS` checks on surveys | 30 a minute per browser session; per project 600 a minute without a session, 6,000 with one; 300 a minute per address |
 | Whole-field reads for survey lookups | 60 a minute per project |
 | Saved values of a field a live lookup reads from the data table, while the value index is not built (more: "could not check") | 50,000 |
@@ -8468,7 +8624,7 @@ With *Enable arithmetic in conditions* on in the project settings:
 
 ---
 
-*Documents Universal REDCap Validation Toolkit 2.6.2. Every tag on this page is parsed by
+*Documents Universal REDCap Validation Toolkit 2.8.0. Every tag on this page is parsed by
 `tests/docs_examples_php.php`, so an example that stops matching the module fails the build. For the full training
 guide see [`USER_GUIDE.md`](USER_GUIDE.md); for installation see
 [`INSTALL.md`](INSTALL.md); for the manual REDCap test checklist see

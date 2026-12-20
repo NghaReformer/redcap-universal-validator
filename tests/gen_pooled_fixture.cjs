@@ -156,6 +156,22 @@ add('ownership: owners only at declared lengths', { strip: '-', alternates: [
   { label: 'OLD', pattern: '[A-Z][0-9]{7}',             algorithm: 'none', lengths: [8] },
 ] }, 'A1234567 ' + M9);
 
+// A separator the person typed keeps two IDs apart (VALIDATE-1). With the
+// default lengths 8 to 14 a wrong ID and its neighbour were cut up into other,
+// valid IDs: 93 of 30,000 boxes of two IDs of 10 characters, one mistyped, read
+// "all verified", and 45 of 4,000 boxes of twelve IDs of 8.
+const sepCfg = { algorithm: mod37 };
+const D = [0, 1, 2, 3, 4, 5].map((i) => app('KP' + String(70413 + 977 * i) + 'QR'));   // 10 characters each
+for (const [name, sep] of [['comma', ', '], ['semicolon', ';'], ['line break', '\n'], ['tab', '\t'], ['space', ' '], ['bar', ' | ']]) {
+  add('separator: ' + name + ', every ID of the box with one wrong one', sepCfg,
+    D.map((id, i) => (i === 2 ? id.slice(0, 4) + (id[4] === '7' ? '8' : '7') + id.slice(5) : id)).join(sep));
+}
+add('separator: an ID in groups of characters is one ID', sepCfg, D[0].slice(0, 3) + ' ' + D[0].slice(3, 7) + ' ' + D[0].slice(7) + ', ' + D[1]);
+add('separator: no ID runs past a comma', sepCfg, D[0].slice(0, 5) + ',' + D[0].slice(5));
+add('separator: one the pattern uses is part of the ID', { algorithm: 'none', idPattern: 'A,[0-9]{3}', idLengths: [5] }, 'A,123 A,456');
+add('separator: jammed IDs are still read apart', sepCfg, D[0] + D[1]);
+add('separator: words that are no IDs', checkCfg, 'two IDs: ' + A + ' and ' + B);
+
 const out = {
   generated_by: 'tests/gen_pooled_fixture.cjs',
   note: 'Frozen browser pooled-parser output; recomputed by pooled_js.cjs and pooled_php.php.',

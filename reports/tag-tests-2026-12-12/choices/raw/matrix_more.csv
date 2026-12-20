@@ -1,0 +1,18 @@
+"[fix/choices-findings] CHOICES-1 20 fields x 5,000 choices x 200 branches, any form, 512 MB",all,page,the page opens,"opens, 30 MB",pass,tests/rights_choices_memory_php.php
+"[fix/choices-findings] CHOICES-2 lookups of the parent in one change, 500 filtered dropdowns",all,page,a fixed number,1,pass,tests/rights_choices_steps_js.cjs
+[fix/choices-findings] CHOICES-3 deferred filter says so on a staff form,P2 P8 P11 P12 P13 P15 P18 P20 without rights to the parent form,page,a notice,"a notice, checked after the save",pass,"tests/rights_choices_findings_php.php A, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-4 identical tag on another form is re-checked when the parent is saved,all,audit,a_other=2 logged,a_other=2 logged,pass,tests/rights_choices_findings_php.php D
+[fix/choices-findings] CHOICES-5 condition with a code or label the parent does not have,P3,page,a set-up message,"a warning with the codes, the rule stays on",pass,"tests/rights_choices_findings_php.php C, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-5 the same form for a person who does not design,P5,page,no warning,no warning,pass,tests/rights_choices_findings_php.php C
+[fix/choices-findings] CHOICES-6 Back after parent and site were changed: the answer comes back and is sent,all,page,"country 2, site 201","country 2, site 201, save sends 201",pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-7 notice about the check after the save, cascade over another event",P11 P12 without rights,page,says it is checked after the save,says it is checked after the save,pass,tests/rights_choices_findings_php.php B
+[fix/choices-findings] CHOICES-8 ticked box that is a Missing Data Code,all,page,left alone,"left alone, also in the audit and the scan",pass,"tests/rights_choices_findings_php.php I, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-9 ""show"":[1.10]",P3,page,1.10 or a set-up message,"the code of that size, or a set-up message where two match",pass,tests/rights_choices_findings_php.php E
+"[fix/choices-findings] CHOICES-10 the page gives the answer alone, not the condition beside it",P11 no access to t_secret,page,the answer alone,the answer beside fixed words,pass,tests/rights_choices_findings_php.php F
+"[fix/choices-findings] CHOICES-11 message names the choice, says untick for boxes and tell the study team for a locked field",all,page,as described,as described,pass,tests/choices_dom_js.cjs
+[fix/choices-findings] CHOICES-12 focus after Space on a hidden ticked box,all,page,in the field,the next box shown,pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+"[fix/choices-findings] CHOICES-13 375 px, condition with long field names",all,page,at most 375 px wide,375 px wide,pass,"browser pane of the desktop app, local page, tests/choices_dom_js.cjs"
+[fix/choices-findings] CHOICES-14 show only what @SHOWCHOICE takes away,P3,page,a set-up message,a set-up message,pass,tests/rights_choices_findings_php.php N
+"[fix/choices-findings] CHOICES-15 JSON hint, double message, contrast of a kept choice",P3,page,as described,as described,pass,"tests/rights_choices_findings_php.php M, tests/choices_dom_js.cjs"
+"[fix/choices-findings] every kind of person once more, 525 checks",P1 to P20,page,as documented,as documented,pass,tests/rights_choices_php.php
+"[fix/choices-findings] scan store, worker, counting, justified and report cases on MySQL 5.7, MySQL 8.0, MariaDB 10.5, MariaDB 10.11",P17,scan,pass,797 checks pass on each,pass,tests/mysql/run.php

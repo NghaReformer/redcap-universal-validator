@@ -73,7 +73,7 @@ namespace {
             return self::$dictionary;
         }
         public static function getUserRights($pid = null, $u = null) { return self::$rights; }
-        public static function getGroupNames($a = false, $b = null) { return ''; }
+        public static function getGroupNames($a = false, $b = null) { return $b === null ? [] : ''; }
         public static function getRecordIdField() { return 'record_id'; }
     }
     require_once __DIR__ . '/../UniversalValidator.php';
@@ -143,14 +143,20 @@ namespace {
         check('C: the rule is marked frozen (so it will defer)', $fz === true);
     }
 
-    // ---- D. no live side -> fold, but do NOT defer ------------------------
+    // ---- D. no live side: an answer only where it may be told (ASSERT-2) ----
     {
         $vals = ['o1' => 'x', 'o2' => 'x'];
         $live = ['mine' => true];
         $fz = false;
-        $ast = fold("[o1]=[o2]", $vals, $live, [], $fz);
-        check('D: an all-off-page comparison folds to a const', strpos(enc($ast), '"const"') !== false);
+        $ast = fold("[o1]=[o2]", $vals, $live, ['o1' => true, 'o2' => true], $fz);
+        check('D: an all-off-page comparison of fields the viewer may read folds to its answer', enc($ast) === '["const",true]');
         check('D: and does NOT mark the rule frozen (nothing live was lost)', $fz === false);
+        foreach (["[o1]=[o2]", "[o1]='x'", "[o1]<>'x'"] as $c) {
+            $seen = [];
+            foreach (['x', 'y'] as $v) { $fz = false; $seen[] = enc(fold($c, ['o1' => $v, 'o2' => 'x'], $live, ['o2' => true], $fz)) . ($fz ? ' frozen' : ''); }
+            check('D: ' . $c . ', [o1] not readable: one answer whatever it holds, and the rule is frozen (' . json_encode($seen) . ')',
+                $seen[0] === $seen[1] && substr($seen[0], -6) === 'frozen');
+        }
         // literal-only comparisons likewise
         $fz = false;
         fold("'1'='1'", $vals, $live, [], $fz);
@@ -217,7 +223,7 @@ namespace {
         check('E: the secret never appears anywhere in the page', strpos($p['html'], 'SECRETVAL') === false);
     }
 
-    // ---- F. a frozen "when" with a LIVE assert must not defer -------------
+    // ---- F. a "when" on a form this person may not open, with a LIVE assert: left to the save (ASSERT-2) ----
     // NOTE the deliberate split between the designer's own literal
     // ('GATELITERAL', which the module has always shipped as part of the
     // condition text) and the stored record VALUE ('SECRETVAL', which must
@@ -229,13 +235,20 @@ namespace {
             '@UVASSERT={"assert":"[a_val]=[a_gate]","when":"[c_secret]=\'GATELITERAL\'","message":"m","blockSave":"hard"}';
         $p = render(mkMod($d, $RIGHTS, $DATA), 'fa');
         $r = ruleOf($p, 'a_val');
-        check('F: the assert stays live (both fields on this form)',
-            $r && strpos(json_encode($r['assertAst']), '"const"') === false);
-        check('F: a frozen WHEN does not defer the rule', $r && empty($r['deferred']));
+        check('F: the rule is left to the check after the save, and says so', $r && !empty($r['deferred']) && !empty($r['deferredChecked']));
+        $d['record_id'] = $d['record_id'] ?? [];
+        $open = ruleOf(render(mkMod($d, ['nurse' => ['forms' => ['fa' => '1', 'fb' => '1', 'fc' => '1']]] + $RIGHTS, $DATA), 'fa'), 'a_val');
+        check('F: a person who may open that form gets the live rule, its gate settled',
+            $open && empty($open['deferred']) && strpos(json_encode($open['assertAst']), '"const"') === false && ($open['whenAst'] ?? null) === ['const', false]);
         check('F: the when is folded to a constant', $r && strpos(json_encode($r['whenAst']), '"const"') !== false);
         check('F: the stored VALUE of the gate field never reaches the page',
             strpos($p['html'], 'SECRETVAL') === false);
-        check('F: (control) the designer\'s own literal IS shipped, as always',
+        // Beside its answer, the text of the condition states the saved value
+        // (CHOICES-10): a person without the form gets words in its place.
+        check('F: the text of the condition does not stand beside its answer for this person',
+            strpos($p['html'], 'GATELITERAL') === false && $r && strpos($r['when'], 'c_secret') === false);
+        $p = render(mkMod($d, ['nurse' => ['forms' => ['fa' => '1', 'fb' => '1', 'fc' => '1']]], $DATA), 'fa');
+        check('F: (control) a person with the form gets the designer\'s own words',
             strpos($p['html'], 'GATELITERAL') !== false);
     }
 
@@ -312,8 +325,8 @@ namespace {
         $rv = ruleOf($p, 'a_val');
         $rq = ruleOf($p, 'a_gate');
         check('K: a check rule carries no deferred flag', $rv !== null && empty($rv['deferred']));
-        check('K: a required rule with a frozen when is not deferred',
-            $rq !== null && empty($rq['deferred']));
+        check('K: a required rule whose "when" reads a form this person may not open is left to the save',
+            $rq !== null && !empty($rq['deferred']) && !empty($rq['deferredChecked']));
         check('K: the required rule\'s when still folded (no leak)',
             $rq !== null && strpos(json_encode(isset($rq['whenAst']) ? $rq['whenAst'] : null), '"const"') !== false);
         check('K: no stored record VALUE in the page for any mode',

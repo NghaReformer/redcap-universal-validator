@@ -1594,3 +1594,69 @@ $NEIGHBOUR = uv_neighbour($PID);
         $A->query('DELETE FROM ' . Schema::table($t));
     }
 }
+
+// -- double data entry: a participant is one holder (UNIQUE-4 of 2026-12-12) ---
+//
+// REDCap keeps the two entries of participant 100 as "100--1" and "100--2" and
+// the merged one as "100". In a project with double data entry on, a group
+// counts participants; in any other, the same names are three records.
+{
+    $DPID = 904;
+    $KEY = 'dde-key';
+    $UF = '\INSPIRE\UniversalValidator\Scan\UniqueFinalizer';
+    $P = array(
+        'OWN' => array('100--1', '100--2', '100'),          // one participant
+        'TWO' => array('200--1', '200--2', '300--1'),       // two
+        'ODD' => array('7--3', '7--1', '--1'),              // "7--3" and "--1" are whole names
+        'CAP' => array('400--1', '400--2', '401', '401--1'),// two participants under a cap of 2
+    );
+    foreach (array(true, false) as $dde) {
+        $dgen = uv_generation('dde-' . ($dde ? 'on' : 'off'));
+        foreach ($P as $group => $recs) {
+            foreach ($recs as $rec) {
+                $g = bin2hex(\INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_UNIQUE, $DPID, $group, $KEY));
+                $h = bin2hex(\INSPIRE\UniversalValidator\Scan\Hmac::raw(\INSPIRE\UniversalValidator\Scan\Hmac::P_RECORD, $DPID, $rec, $KEY));
+                $A->query('INSERT INTO ' . Schema::table('unique_candidate') . "
+                    (project_id, generation_id, rule_source_id, rule_revision, group_hmac, scope_key,
+                     record_hash, record_id_bin, event_id, instance, host_form, field, version_scanned, cap)
+                    VALUES ($DPID, $dgen, 'r1', '" . str_repeat('c', 64) . "', UNHEX('$g'), 'project', UNHEX('$h'), '$rec', 1, 1, 'f', 'hospno', NULL, "
+                    . ($group === 'CAP' ? 2 : 1) . ')');
+            }
+        }
+        $gone = array();
+        $dRead = function ($locs) use ($P) {
+            $out = array();
+            foreach ($locs as $l) {
+                foreach ($P as $group => $recs) if (in_array($l['record'], $recs, true)) $out[\INSPIRE\UniversalValidator\Scan\UniqueFinalizer::locKey($l)] = array($group);
+            }
+            return array('ok' => true, 'values' => $out, 'why' => null);
+        };
+        $dFin = new $UF($dbA, array('pid' => $DPID, 'seq' => 3, 'hmacKey' => $KEY, 'read' => $dRead, 'doubleEntry' => $dde));
+        for ($i = 0; $i < 60; $i++) if ($dFin->step($dgen, 10)['done']) break;
+        $who = array();
+        foreach ($dbA->select('SELECT record_id_bin FROM ' . Schema::table('finding')
+                . ' WHERE project_id = ? AND generation_id = ? AND active_slot = 1 ORDER BY record_id_bin', array($DPID, $dgen)) as $r) $who[] = (string) $r[0];
+        $want = $dde ? array('--1', '200--1', '200--2', '300--1', '7--1', '7--3')
+            : array('--1', '100', '100--1', '100--2', '200--1', '200--2', '300--1', '400--1', '400--2', '401', '401--1', '7--1', '7--3');
+        sort($want, SORT_STRING);
+        sort($who, SORT_STRING);
+        check('double data entry ' . ($dde ? 'on: the entries of one participant are no duplicates of each other, and a cap counts participants'
+            : 'off: the same names are records of their own') . ' (got ' . json_encode($who) . ')', $who === $want);
+    }
+    // A record that left a group is recounted the same way (dropCandidates).
+    $dgen = uv_generation('dde-on');
+    $g = $dbA->select('SELECT group_id, group_hmac, candidate_epoch FROM ' . Schema::table('unique_group')
+        . ' g WHERE project_id = ? AND generation_id = ? AND EXISTS (SELECT 1 FROM ' . Schema::table('unique_candidate')
+        . " c WHERE c.project_id = g.project_id AND c.generation_id = g.generation_id AND c.group_hmac = g.group_hmac AND c.record_id_bin = '300--1')", array($DPID, $dgen));
+    $c = $dbA->select('SELECT candidate_id FROM ' . Schema::table('unique_candidate') . " WHERE project_id = ? AND generation_id = ? AND record_id_bin = '300--1'", array($DPID, $dgen));
+    $drop = new \ReflectionMethod($UF, 'dropCandidates');
+    $drop->setAccessible(true);
+    $dFin = new $UF($dbA, array('pid' => $DPID, 'seq' => 3, 'hmacKey' => $KEY, 'read' => $dRead, 'doubleEntry' => true));
+    $drop->invoke($dFin, $dgen, array('group_id' => (int) $g[0][0], 'group_hmac' => $g[0][1], 'candidate_epoch' => (int) $g[0][2]), array((int) $c[0][0]));
+    $left = $dbA->select('SELECT phase, distinct_records FROM ' . Schema::table('unique_group') . ' WHERE group_id = ?', array((int) $g[0][0]));
+    check('double data entry: the two entries that are left are one participant, and the group is settled (got ' . json_encode($left) . ')',
+        (string) $left[0][0] === $UF::G_SINGLETON && (int) $left[0][1] === 1);
+    foreach (array('finding', 'unique_candidate', 'unique_group') as $t) {
+        $A->query('DELETE FROM ' . Schema::table($t) . ' WHERE project_id = ' . $DPID);
+    }
+}

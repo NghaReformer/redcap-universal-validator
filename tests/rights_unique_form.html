@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>stand-in form</title>
+<style>body{font:13px Arial;margin:0}#questiontable{width:100%;max-width:800px;border-collapse:collapse}#questiontable td{border:1px solid #ddd;padding:6px}.labelrc{width:60%}input[type=text]{max-width:95%}</style></head><body>
+<form id="form" name="form" method="post" action="#"><table id="questiontable"><tbody id="b"></tbody></table><button type="button" id="submit-btn-saverecord" name="submit-btn-saverecord">Save &amp; Exit Form</button></form>
+<script>
+const P = new URLSearchParams(location.search), n = +(P.get('n') || 50), t = +(P.get('t') || n), delay = +(P.get('d') || 80), eng = P.get('e') || 'engine.min.js';
+let h = ''; for (let i = 1; i <= n; i++) h += `<tr id="f${i}-tr" sq_id="f${i}"><td class="labelrc"><label id="label-f${i}" for="f${i}">Question ${i}: sample number</label></td><td class="data"><input type="text" name="f${i}" id="f${i}" autocomplete="new-password" aria-labelledby="label-f${i}" value="${P.get('v') ? 'V' + i : ''}" class="x-form-text x-form-field"></td></tr>`;
+if (P.get('radio')) h = h.replace('<tr id="f2-tr"', '<tr id="rad-tr" sq_id="rad"><td class="labelrc">Sex</td><td class="data"><input type="radio" name="rad___radio" id="rad1" value="1"> <label for="rad1">Female</label> <input type="radio" name="rad___radio" id="rad2" value="2"> <label for="rad2">Male</label></td></tr><tr id="f2-tr"');
+document.getElementById('b').innerHTML = h; window.saves = []; window.dataEntrySubmit = function (b) { saves.push(typeof b === 'string' ? b : (b && b.name)); return false; };
+document.getElementById('submit-btn-saverecord').setAttribute('onclick', 'dataEntrySubmit(this);return false;'); window.log = []; ['mousedown', 'mouseup', 'click'].forEach(t => document.addEventListener(t, e => log.push(t + ':' + (e.target.id || e.target.tagName)), true));
+window.calls = []; window.taken = new Set(['DUP']); window.answer = null;
+window.ExternalModules = { T: { UV: { ajax(a, p) { calls.push([a, p]); const one = q => { const v = q.values[q.field]; return window.answer ? window.answer(v) : { used: taken.has(v), record: taken.has(v) ? '1042' : null }; };
+  return new Promise(r => setTimeout(() => r(a === 'lookup-batch' ? { answers: p.items.map(i => one(i.payload)) } : one(p)), delay)); } } } };
+const rules = []; for (let i = 1; i <= t; i++) rules.push(Object.assign({ type: 'unique', fields: ['f' + i], blockSave: 'hard' }, JSON.parse(P.get('r') || '{}')));
+window.INSPIRE_VALIDATOR_CONFIG = { singleFields: [], pooledFields: [], jsmoName: 'ExternalModules.T.UV', context: P.get('c') || 'form', rules };
+window.uvSaid = []; window.alert = t => { uvSaid.push(String(t)); };
+window.bytes = JSON.stringify(INSPIRE_VALIDATOR_CONFIG).length; window.R = {};
+window.shift = 0; try { new PerformanceObserver(l => l.getEntries().forEach(e => { window.shift += e.value; })).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+fetch(eng).then(r => r.text()).then(src => { const s = document.createElement('script'); const t0 = performance.now(); s.textContent = src; document.body.appendChild(s); R.parseAndFirstRun = performance.now() - t0; window.ready = true; });
+window.bench = (f, k) => { const el = document.getElementsByName(f)[0], a = []; for (let i = 0; i < k; i++) { const t0 = performance.now(); el.value = 'X' + i; el.dispatchEvent(new Event('input', { bubbles: true })); const t1 = performance.now(); el.dispatchEvent(new Event('change', { bubbles: true })); el.dispatchEvent(new Event('blur')); void document.body.offsetHeight; a.push([t1 - t0, performance.now() - t0]); } const m = j => { const b = a.map(x => x[j]).sort((x, y) => x - y); return [b[b.length >> 1], b[Math.ceil(b.length * .95) - 1]].map(x => +x.toFixed(2)); }; return { key: m(0), change: m(1) }; };
+</script></body></html>

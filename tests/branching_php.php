@@ -308,6 +308,8 @@ $n++;
     check('groups: fixed limits are a group of their own', Branching::fieldConflicts([$rg(null), $rg('who-wfa')]) === []);
     check('groups: two fixed-limit rules with no "when" still conflict',
         isset(Branching::fieldConflicts([$rg(null), $rg(null)])['wt']));
+    $c = Branching::fieldConflicts([$rg(null), $rg(null)])['wt'];
+    check('groups: that message names no "reference", since neither rule has one (RANGE-10)', strpos(Branching::message('wt', $c), 'reference') === false);
     $c = Branching::fieldConflicts([$rg('who-wfa', ['when' => "[a]='1'"]), $rg('who-wfa', ['when' => "[a]='1'"])]);
     check('groups: an identical "when" within one reference conflicts',
         isset($c['wt']) && $c['wt']['kind'] === 'identical-when'

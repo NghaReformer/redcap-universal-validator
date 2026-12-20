@@ -321,7 +321,7 @@ modeStep('B4', 'uj_pool', 'uj_pool_why', (e) => type(e, 'uj_pool', '79927398713 
 modeStep('B5', 'uj_dia', 'uj_dia_why', (e) => { type(e, 'uj_sys', '80'); type(e, 'uj_dia', '90'); },
   { '-c': '✗ The diastolic pressure must be below the systolic.' }, (e) => pick(e, 'uj_dia_why', '1'));
 modeStep('B6', 'uj_dose', 'uj_dose_why', (e) => { pick(e, 'uj_arm', '1'); pick(e, 'uj_dose', '1'); pick(e, 'uj_arm', '2'); },
-  { '-ch': '✗ The selected choice is no longer available while: [uj_arm]=\'2\' — pick one of the choices shown (the current answer is kept until you do).' },
+  { '-ch': '✗ "1" is no longer available while: [uj_arm]=\'2\' — pick one of the choices shown (the current answer is kept until you do).' },
   (e) => type(e, 'uj_dose_why', 'Dose by weight'));
 modeStep('B7', 'uj_visit', 'uj_visit_why', (e) => { type(e, 'uj_anchor', '2026-10-01'); type(e, 'uj_visit', '2026-10-20'); },
   { '-w': '✗ This date must be between 2026-10-01 and 2026-10-15. (0 to 14 days after [uj_anchor])' },
@@ -491,7 +491,7 @@ const FORMAT_OK = '✓ ID format OK. (This project\'s IDs carry no check charact
   const env = boot(PAGES.form, V.F1, { ready: READONLY });
   type(env, 'uj_code', 'UJ-1');
   check('F1 UJ-1: the format note and the duplicate check\'s answer', sorted(notes(env, 'uj_code')) === sorted({
-    '(id)': '✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.', '-q': '✓ Not used before.', '-j': NOTE('uj_code_why') }), notes(env, 'uj_code'));
+    '(id)': '✗ FORMAT error — the ID is incomplete. Still remaining: 2 x digit.', '-q': '✓ No other record holds this value.', '-j': NOTE('uj_code_why') }), notes(env, 'uj_code'));
   check('F1 the page asked the module about UJ-1', env.asked.indexOf('XE-1 unique-check uj_code UJ-1') >= 0, env.asked);
   let s = save(env);
   check('F1 Save is held, the line naming the reason field', s === 'held: ' + HELD + offer('uj_code', 'uj_code_why'), s);
@@ -504,7 +504,7 @@ const FORMAT_OK = '✓ ID format OK. (This project\'s IDs carry no check charact
   const env = boot(PAGES.form, V.F2, { ready: READONLY });
   type(env, 'uj_code', 'UJ-001');
   check('F2 UJ-001: format OK and not used before, no note asking for a reason', sorted(notes(env, 'uj_code')) === sorted({
-    '(id)': FORMAT_OK, '-q': '✓ Not used before.' }), notes(env, 'uj_code'));
+    '(id)': FORMAT_OK, '-q': '✓ No other record holds this value.' }), notes(env, 'uj_code'));
   check('F2 the record saves', save(env) === 'saved');
 }
 {

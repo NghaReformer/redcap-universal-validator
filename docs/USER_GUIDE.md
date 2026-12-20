@@ -263,7 +263,11 @@ schemes (`gs1`, `aba`, `mrz`) catch every single-digit error at any length but
 miss adjacent swaps of digits differing by 5. `weighted_mod11` (ISBN-10) is fully
 strong **only up to 9 digits**; at 10+ digits one position goes blind to
 substitutions, so prefer `iso7064_mod11_2` or `iso7064_mod97_10` for longer
-numbers. Luhn is the weakest and is offered for compatibility only.
+numbers. Luhn is the weakest of the digit methods and is offered for compatibility
+only. `iso7064_letters1` is for letters only, as the table says: it counts `0` as
+`Q`, `1` as `R` and so on, so in IDs that mix letters and digits it misses 1.4 % of
+single wrong characters. `aba_mod10` is made for the 9 digits of a routing number;
+at some other lengths it also misses a swap of the last two digits.
 
 ### The `source` modifier
 
@@ -314,7 +318,8 @@ Rules for the annotation form:
 - The module does not read REDCap's `@IF(...)`. A module tag inside it would
   apply whatever the condition says, so it is refused with a configuration
   error. Put the tag outside `@IF` and give the rule a `"when"` with the
-  condition instead.
+  condition instead. (The condition is read for one thing only: whether a
+  `@HIDDEN` inside `@IF` hides a `@UVREQUIRED` field from the audit and the scan.)
 - A tag name inside the value of another tag is text, not a tag. A
   `"message"` that names `@UVREQUIRED`, or `@DEFAULT='see @UVALIDATE rules'`,
   makes no rule. The same holds for a name that follows a letter or digit,
@@ -442,14 +447,22 @@ characters with the default check. You expect 3 per pool.
 | Value in the box | Result |
 |---|---|
 | `0ABC0000H0ABC0001F0DEF00093` | ✅ 3 IDs, all verified |
-| `0ABC0000H, 0ABC0001F 0DEF00093` | ✅ same 3 IDs (separators optional) |
+| `0ABC0000H, 0ABC0001F 0DEF00093` | ✅ same 3 IDs (separators are optional with an exact length) |
 | `0ABC0000H0ABC0001FZZ` | ⚠️ 2 IDs + leftover junk `ZZ` |
 | `0ABC0000H0ABC0001F0ABC0000H` | ⚠️ 3 IDs, the last a duplicate of the first |
 | `0DEF00093` alone | ⚠️ 1 ID read but 3 expected |
 
 **What the typist sees.** One chip per member: green ✓ for verified, red ✗ for a
-bad check, red ⊗ "(again!)" for a duplicate, amber ? for junk — with a one-line
+bad check, amber ⊗ "(again!)" for a duplicate, red ? for junk — with a one-line
 summary like *"2 IDs read — leftover text that is not an ID"*.
+
+**Separate the IDs, or give their exact length.** A comma, a semicolon, a tab, a
+line break, a space or `|` between two IDs keeps them apart: a mistyped ID is then
+shown as wrong, whatever its neighbours are. Where IDs run together with nothing
+between them, only the exact length says where one ends. With the default lengths
+(8 to 14) and no separator, a wrong ID and the ones beside it can sometimes be cut
+into other IDs that pass their check: 3 to 16 boxes in 1,000 that held one wrong
+character did so in our test. Set `idLengths` for such a field; none did then.
 
 ### Scenario 6: A pooled field of format-only codes
 
@@ -600,6 +613,7 @@ One condition may mix `and`, `or` and `not` with parentheses:
 | `'text'` / `"text"` / number literals | smart variables (`[record-name]`, …) |
 | `=` `<>` `!=` `>` `<` `>=` `<=` | `[event][field]` and instance selectors, unless extended references are on for the project |
 | `and` / `or` / `not` in any letter case, parentheses | `&&`, `\|\|` and `!` (the error says which word to write) |
+| two dates, with a time or without, at the part both hold (a date and a datetime by the day), or by the unit you name: `[a]>=[b] by day`, with `year`, `month`, `day`, `hour`, `minute` or `second` | a unit one side does not hold (`by hour` on a date), and a date compared with a time alone, a number or plain text |
 | `+` `-` `*` `/` and `abs()`, when the project turns arithmetic on (see Arithmetic below) | arithmetic while that setting is off, and piping |
 | | a character outside printable ASCII, such as `'Yaoundé'` (compare the code a choice stores) |
 | | a field compared with itself, such as `[dose]>[dose]` |
@@ -808,11 +822,16 @@ Each detected ID becomes a chip:
 |---|---|
 | 🟢 ✓ `0ABC0000H` | Verified |
 | 🔴 ✗ `0ABC0001X` | Failed its check character |
-| 🔴 ⊗ `0ABC0000H` (again!) | A duplicate of one already scanned |
-| 🟡 ? `ZZ` | Leftover text that is not an ID |
+| ⚪ ○ `FC1-0589` | Right format; this kind of ID has no check character |
+| 🟡 ⊗ `0ABC0000H` (again!) | A duplicate of one already scanned |
+| 🔴 ? `ZZ` | Leftover text that is not an ID |
 
 A one-line summary sits above the chips, e.g. *"3 IDs read — all verified ✓"* or
-*"2 IDs read — leftover text that is not an ID; 5 IDs read but 3 expected"*.
+*"2 IDs read — leftover text that is not an ID; 2 IDs read but 3 expected"*.
+
+With more than 24 chips, the list scrolls in a box of its own, and the chips that
+need a look stand above it after *"To check:"*. Tab to the box and use the arrow
+keys to scroll it without a mouse.
 
 ### Scanning a code with the camera
 
@@ -903,8 +922,9 @@ Depending on how the rule is set:
 
 ### Surveys and accessibility
 
-- On **survey pages**, respondents see a plain message ("this does not match the
-  expected format") without the technical detail staff see on data-entry forms.
+- On **survey pages**, respondents see a plain message (*"This entry is not in the
+  expected format."*, *"This ID looks mistyped - please check it."*) without the
+  position, the pattern or the check character that staff see on data-entry forms.
 - Messages are announced to **screen readers** (they are polite live regions tied
   to the field with `aria-describedby` / `aria-invalid`), and every state pairs a
   color with a text symbol (✓ ✗ ⊗ ?), so the meaning does not depend on color
@@ -1310,8 +1330,8 @@ in the Configure dialog) checks the value against every other record when it is
 entered or changed, with optional composite keys (`with`), project/DAG/event
 scopes, and a real save block. When the check cannot be made, staff see "Could
 not check" with the reason, and the save goes through; the limit on lookups
-(120 values a minute that the session has not asked about before) is no
-exception. The live check is advisory: an answer is as old as the check that
+(120 values a minute that the session has not asked about before and the
+record does not hold) is no exception. The live check is advisory: an answer is as old as the check that
 gave it. Save never asks the server; it goes by the answer the page has. Only a
 lookup already on its way holds the save, with no dialog, for at most 1.5
 seconds, and the save goes on by itself; nobody is asked to wait and save again.
@@ -1381,7 +1401,7 @@ this one is open. On a survey, or for a user without rights to that form, the
 `notPast`, and
 the window is checked when the record is saved. To check it live on data-entry
 forms for users without rights to that form, name the `from` field in the
-project setting **Shared reference fields**, which never applies on surveys. The same tag checks dates
+project setting **Shared reference fields**; a survey page is never sent that date. The same tag checks dates
 counted from today (`"from":"today","window":[-7,0]`), calendar periods
 (`"period":"month","offset":-1` for last month) and `"notPast":true`; those parts
 judge a saved value against the day it was saved, so an old record never turns
@@ -1472,7 +1492,8 @@ Yes. Add `where`, a condition on the entry found:
 It takes the language of `when`. A condition is one comparison, or several joined
 with `and`, `or` and `not`, with parentheses, keywords in any letter case. Its fields are
 fields of the entry found, compared with fixed values or with each other; to
-compare with a field of this record, use `match`. A checkbox box is tested as
+compare with a field of this record, use `match`. Two dates may be compared by a
+unit, `[received_at]=[collected_at] by day`. A checkbox box is tested as
 `[field(code)]`. Dates are written Y-M-D (`'2026-03-01'`) and numbers with a
 decimal point. A comparison with a blank side of `<`, `>`, `<=` or `>=` is
 never true, and `not(...)` around it does not make it true. In a project with
@@ -1794,6 +1815,26 @@ reference's own values at each birthday for the child's sex instead, at most
 Multi-Language Management language, and the chart's x title can hold `{unit}`
 for the word of the unit it counts in. Earlier visits are not shown yet.
 
+**Why does a rule that reads another form say nothing on a survey, or for some people?**
+Whether a rule on a field holds says something about that field: a message that
+appears only when `[hiv]='1'` tells the reader the HIV result. So a person who
+may not open the form the field is on gets no verdict from such a rule. Under
+the field they read that it "reads an answer on a form you may not open" and is
+checked after the save; a survey respondent sees nothing. This holds for every
+tag, for a `when` as for a test, and the save is never held. The check after the
+save and the Validation scan judge the value for everybody. A person with
+read-only rights to the other form counts as one who may open it.
+
+To let such a rule act for everybody, a project administrator lists the field
+under **Shared reference fields** in the project settings. Every data-entry form
+may then read it. A survey page is told only whether the condition holds, so a
+respondent can tell from the rule what the field holds: list for a survey only
+what every respondent may know. A comparison with what the respondent types, and
+a `from`, `vs` or growth input on another form, stay with the check after the
+save. The module log names each survey rule that stays silent
+(`uvalidate-unconfigurable`, with the field to list). Up to 2.7.6 a comparison
+with a fixed value, such as `"when":"[hiv]='1'"`, was answered on every page.
+
 **What happens to a field marked with a missing data code?**
 A field marked with one of the project's missing data codes (REDCap's "M"
 button, or an imported `UNK` or `-99`) holds the code itself. REDCap does not
@@ -1815,8 +1856,10 @@ code is the one value that need not be written as Y-M-D. `<`, `>`, `<=` and
 `>=` get no answer from a code, as from a blank field, so
 `[end_date]>=[start_date]` with the start marked `UNK` is no violation and a
 `when` of `[start_date]>='2025-01-01'` does not apply. A reference to another
-event or instance, such as `[start_date][baseline_arm_1]`, reads the code as
-written in every comparison.
+event or instance, such as `[baseline_arm_1][start_date]`, follows the same
+rule: no answer to `<`, `>`, `<=` and `>=`, and `=` and `<>` read the code as
+written. Up to 2.7.6 such a reference read the code as text in every
+comparison, so a date in this event was reported against a start marked `UNK`.
 
 **Why did `@UVUNIQUE` miss a duplicate date while it was being typed?**
 In 2.1.0 and earlier, on a D-M-Y or M-D-Y date field the page sent the date as

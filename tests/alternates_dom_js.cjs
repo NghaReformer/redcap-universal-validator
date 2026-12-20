@@ -390,7 +390,7 @@ for (const extra of [{ idLengths: [8] }, { idMinLen: 8 }, { idMaxLen: 14 }, { id
     const env = boot([box], { singleFields: [], pooledFields: [], rules: [
       { type: 'pooled', fields: ['pool'], strip: '-', alternates: ALTS },
     ] });
-    return /too long to scan/.test(msgOf(env, 'pool').innerHTML);
+    return /IDs were not read: this box has more than/.test(msgOf(env, 'pool').innerHTML);
   };
   check('L-5: over the UTF-16 count but under the cap is still scanned',
     tooLong('\u{1F600}'.repeat(2049)) === false);

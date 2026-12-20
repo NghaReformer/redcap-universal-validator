@@ -1253,7 +1253,179 @@ function acFixture(value, opts) {
   check('R1113 CHO-11: ...and is not marked or greyed as stale', a.o.getAttribute('data-uv-stale') === null && !a.o.style.color);
   check('R1113 CHO-11: ...and the field is not flagged', a.pick.getAttribute('aria-invalid') === null);
   const b = mk(['UNK']);
-  check('R1113 CHO-11 control: where NA is not a code the option is marked stale', b.o.getAttribute('data-uv-stale') === '1' && b.o.style.color === '#8a8a8a');
+  check('R1113 CHO-11 control: where NA is not a code the option is marked stale', b.o.getAttribute('data-uv-stale') === '1' && b.o.style.color === '#6b6b6b');
+}
+
+// ---- tag test 2026-12-12 (reports/tag-tests-2026-12-12/choices/findings.md) ----
+// when: the condition and its tree, as the server sends both.
+const eq = (f, v) => ({ when: '[' + f + "]='" + v + "'", whenAst: ['cmp', '=', ['ref', f, null], ['lit', v]] });
+function named(sel, labels) { sel.children.forEach((o) => { o.text = labels[o.value] || ''; }); sel.options = sel.children; return sel; }
+function select(name, codes, value, labels) {
+  const el = makeEl('select'); el.name = name;
+  [''].concat(codes).forEach((v) => el.appendChild(option(v)));
+  el.value = value;
+  Object.defineProperty(el, 'selectedIndex', { get() { return el.children.findIndex((o) => o.value === el.value); }, configurable: true });
+  return labels ? named(el, labels) : el;
+}
+function label(field, text) { const el = makeEl('td'); el.id = 'label-' + field; el.textContent = text; return el; }
+
+// CHOICES-2: 60 filtered dropdowns on one field look that field up once per change.
+{
+  const ctl = select('region', ['1', '2'], '1');
+  const els = [ctl], rules = [];
+  for (let i = 0; i < 60; i++) {
+    els.push(select('s' + i, ['a', 'b'], ''));
+    rules.push({ type: 'choices', fields: ['s' + i], choicesAll: ['a', 'b'],
+      branches: [Object.assign({ choicesShow: ['a'] }, eq('region', '1')), Object.assign({ choicesShow: ['b'] }, eq('region', '2'))] });
+  }
+  const env = boot(els, { singleFields: [], pooledFields: [], rules });
+  let looked = 0; const byName = env.doc.getElementsByName;
+  env.doc.getElementsByName = (nm) => { if (nm === 'region') looked++; return byName.call(env.doc, nm); };
+  ctl.value = '2'; ctl.fire('change');
+  check('CHOICES-2: all 60 are filtered by the new answer', els.slice(1).every((e) => selectValues(e).join(',') === ',b'));
+  check('CHOICES-2: the changed field is looked up once, not once per rule (got ' + looked + ')', looked <= 1);
+  // the kept element is asked again when it has left the page
+  ctl.isConnected = false; const ctl2 = select('region', ['1', '2'], '1'); env.allEls[env.allEls.indexOf(ctl)] = ctl2;
+  ctl.fire('change');
+  check('CHOICES-2: a field REDCap drew again is read afresh', els.slice(1).every((e) => selectValues(e).join(',') === ',a'));
+}
+
+// CHOICES-6: after Back the browser puts the typed answers back once the page
+// is parsed. Every choice stays until that is over.
+{
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'performance'), later = global.setTimeout;
+  const run = (type, readyState) => {
+    const country = select('country', ['1', '2'], '1'), site = select('site', ['101', '201'], '101', { 101: 'Centre', 201: 'Lagos' });
+    const box = makeEl('input'); box.id = 'rc-ac-input_site'; box.type = 'text'; box.value = 'Centre';   // REDCap's autocomplete box
+    const waits = [], win = {};
+    Object.defineProperty(globalThis, 'performance', { value: { getEntriesByType: (k) => (k === 'navigation' ? [{ type }] : []) }, configurable: true, writable: true });
+    global.setTimeout = (fn, ms) => { waits.push([ms, fn]); return 0; };
+    const env = boot([country, site, box], { singleFields: [], pooledFields: [], rules: [{ type: 'choices', fields: ['site'], choicesAll: ['101', '201'],
+      branches: [Object.assign({ choicesShow: ['101'], blockSave: 'hard' }, eq('country', '1')), Object.assign({ choicesShow: ['201'], blockSave: 'hard' }, eq('country', '2'))] }] },
+    (w, d) => { d.readyState = readyState; w.addEventListener = (t, fn) => { (win[t] = win[t] || []).push(fn); }; });
+    return { country, site, box, env, waits, shown: () => (win.pageshow || []).forEach((fn) => fn({})), flush: (ms) => waits.splice(0).forEach((w) => { if (w[0] <= ms) w[1](); else waits.push(w); }) };
+  };
+  let t = run('back_forward', 'interactive');
+  check('CHOICES-6: after Back every choice stays until the answers are back', selectValues(t.site).join(',') === ',101,201');
+  t.country.value = '2'; t.site.value = '201';          // the browser, without an event
+  t.shown(); t.flush(0);
+  check('CHOICES-6: the restored answer is kept and the filter is on', t.site.value === '201' && selectValues(t.site).join(',') === ',201');
+  check('CHOICES-6: ...with no message', !/no longer/.test((rMsg(t.env, 'site') || {}).innerHTML || ''));
+  check('CHOICES-6: ...and the autocomplete box shows that answer, not the saved one (got ' + t.box.value + ')', t.box.value === 'Lagos');
+  t = run('back_forward', 'interactive'); t.country.value = '2'; t.site.value = ''; t.shown(); t.flush(0);
+  check('CHOICES-6: an answer taken away before leaving leaves the box blank', t.box.value === '');
+  t = run('back_forward', 'interactive'); t.country.value = '2'; t.site.value = '201'; t.box.value = 'La'; t.env.doc.activeElement = t.box; t.shown(); t.flush(0);
+  check('CHOICES-6: a box somebody is typing in is left alone', t.box.value === 'La');
+  t = run('back_forward', 'interactive'); t.country.value = '2'; t.site.value = '201'; t.flush(3000);
+  check('CHOICES-6: a page that never finishes loading is filtered after a while', selectValues(t.site).join(',') === ',201');
+  t = run('reload', 'interactive');
+  check('CHOICES-6: the same on a reload, where Firefox keeps the answers', selectValues(t.site).join(',') === ',101,201');
+  t = run('navigate', 'interactive');
+  check('CHOICES-6 control: an ordinary page is filtered at once', selectValues(t.site).join(',') === ',101');
+  t = run('back_forward', 'complete');
+  check('CHOICES-6 control: a page that is already there is filtered at once', selectValues(t.site).join(',') === ',101');
+  global.setTimeout = later;
+  if (own) Object.defineProperty(globalThis, 'performance', own); else delete globalThis.performance;
+}
+
+// CHOICES-8: a ticked box whose code is a project Missing Data Code marks the field.
+{
+  const mk = (missing) => {
+    const ctl = select('country', ['1', '2'], '1'), opts = ['1', '3', '9'].map((c) => r17chk('a', c));
+    opts[2].visible.checked = true; opts[2].hidden.value = '9';
+    const els = [ctl]; opts.forEach((o) => els.push(o.hidden, o.visible));
+    const env = boot(els, { singleFields: [], pooledFields: [], missingCodes: missing, rules: [Object.assign({ type: 'choices', fields: ['a'], choicesAll: ['1', '3', '9'], choicesShow: ['1'], blockSave: 'hard' }, eq('country', '1'))] });
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return { env, opts, held: ev._prevented };
+  };
+  let t = mk(['9']);
+  check('CHOICES-8: the box is left alone and the save goes through', t.held === false && t.env.NS.validators.a && t.env.NS.validators.a.test() === true);
+  check('CHOICES-8: ...and stays on the page', t.opts[2].rowShown());
+  t.opts[1].set(true); const ev = submitEv(); t.env.doc.fire('submit', ev);
+  check('CHOICES-8: another hidden box is still judged', ev._prevented === true);
+  t = mk(['UNK']);
+  check('CHOICES-8 control: where 9 is an ordinary code the box is judged', t.held === true);
+}
+
+// CHOICES-11: the message names the choice, the answer it depends on, and what can be done.
+{
+  const both = (o) => {
+    const country = select('country', ['1', '2'], '1', { 1: 'Cameroon', 2: 'Nigeria' }), site = select('site', ['101', '201'], '201', { 101: 'Bamenda', 201: 'Lagos <b>' });
+    if (o.locked) site.disabled = true;
+    const env = boot([country, site, label('country', 'Country of residence')], Object.assign({ singleFields: [], pooledFields: [],
+      rules: [Object.assign({ type: 'choices', fields: ['site'], choicesAll: ['101', '201'], choicesShow: ['101'], blockSave: 'hard' }, eq('country', '1'), o.rule || {})] }, o.config || {}));
+    return env.allEls.map((e) => e.innerHTML || '').filter((t) => /no longer/.test(t)).join('');
+  };
+  let m = both({});
+  check('CHOICES-11: a dropdown names the choice and the parent\'s answer, escaped (got ' + m + ')',
+    m === '&#10007; "Lagos &lt;b&gt;" is no longer available while "Country of residence" is "Cameroon" — pick one of the choices shown (the current answer is kept until you do).');
+  m = both({ locked: true });
+  check('CHOICES-11: a field that cannot be changed sends to the study team (got ' + m + ')', /cannot be changed here, so tell the study team\.$/.test(m) && !/pick/.test(m));
+  m = both({ rule: { when: "[country]='1' or [country]='9'", whenAst: ['or', [['cmp', '=', ['ref', 'country', null], ['lit', '1']], ['cmp', '=', ['ref', 'country', null], ['lit', '9']]]] } });
+  check('CHOICES-11: any other condition is given as written (got ' + m + ')', m.indexOf(" while: [country]=") > 0);
+  m = both({ config: { context: 'survey' } });
+  check('CHOICES-11: a survey names no condition (got ' + m + ')', /no longer available — pick/.test(m) && !/Country/.test(m));
+  const boxes = (ticked) => {
+    const ctl = select('country', ['1'], '1'), opts = ['1', '2', '3'].map((c) => r17chk('a', c));
+    const els = [ctl]; opts.forEach((o) => { if (ticked.includes(o.code)) { o.visible.checked = true; o.hidden.value = o.code; } els.push(o.hidden, o.visible); });
+    const env = boot(els, { singleFields: [], pooledFields: [], rules: [Object.assign({ type: 'choices', fields: ['a'], choicesAll: ['1', '2', '3'], choicesShow: ['1'] }, eq('country', '1'))] },
+      () => { ['Fever', 'Cough', 'Rash'].forEach((t, i) => { opts[i].visible.parentNode.textContent = ' ' + t + ' '; }); });
+    return env.allEls.map((e) => e.innerHTML || '').filter((t) => /no longer/.test(t)).join('');
+  };
+  m = boxes(['2']);
+  check('CHOICES-11: one box: untick it (got ' + m + ')', /"Cough" is no longer available/.test(m) && /— untick it \(/.test(m));
+  m = boxes(['1', '2', '3']);
+  check('CHOICES-11: several boxes are all named (got ' + m + ')', /"Cough" and "Rash" are no longer available/.test(m) && /— untick them \(/.test(m) && !/Fever/.test(m));
+}
+
+// CHOICES-12: a box that goes away under the keyboard hands the focus to the next choice shown.
+{
+  const go = (codes, show, at) => {
+    const ctl = select('country', ['1'], '1'), opts = codes.map((c) => r17chk('a', c)), el = opts[codes.indexOf(at)];
+    el.visible.checked = true; el.hidden.value = at;
+    const els = [ctl]; opts.forEach((o) => els.push(o.hidden, o.visible));
+    const env = boot(els, { singleFields: [], pooledFields: [], rules: [Object.assign({ type: 'choices', fields: ['a'], choicesAll: codes, choicesShow: show }, eq('country', '1'))] });
+    env.doc.activeElement = el.visible;
+    el.set(false);
+    return opts.filter((o) => o.visible._focused).map((o) => o.code).join(',') + (el.rowShown() ? ' shown' : ' gone');
+  };
+  check('CHOICES-12: to the next one', go(['1', '2', '3', '4'], ['1', '4'], '2') === '4 gone');
+  check('CHOICES-12: to the one before when none follows', go(['1', '2', '3', '4'], ['1', '2'], '4') === '2 gone');
+  check('CHOICES-12 control: a box that stays keeps the focus', go(['1', '2'], ['1'], '1') === ' shown');
+}
+
+// CHOICES-13: long words break. CHOICES-3: a rule this person cannot run says so.
+{
+  const country = select('country', ['1'], '1'), site = select('site', ['101', '201'], '201');
+  let env = boot([country, site], { singleFields: [], pooledFields: [], rules: [Object.assign({ type: 'choices', fields: ['site'], choicesAll: ['101', '201'], choicesShow: ['101'] }, eq('country', '1'))] });
+  check('CHOICES-13: the message may break anywhere', /overflow-wrap:anywhere/.test(rMsg(env, 'site').style.cssText));
+  const why = 'it reads an answer on a form you may not open.';
+  const held = (config) => {
+    const s = select('site', ['101', '201'], '201');
+    env = boot([s], Object.assign({ singleFields: [], pooledFields: [], rules: [{ type: 'choices', fields: ['site'], choicesAll: ['101', '201'], choicesShow: ['101'], blockSave: 'hard',
+      when: '(an answer on a form you may not open)', whenAst: ['const', true], deferred: true, deferredWhy: [why], deferredChecked: true }] }, config || {}));
+    const ev = submitEv(); env.doc.fire('submit', ev);
+    return { all: selectValues(s).join(',') === ',101,201', held: ev._prevented, m: env.allEls.map((e) => e.innerHTML || '').join('') };
+  };
+  let h = held();
+  check('CHOICES-3: every choice shows, the save goes through', h.all && !h.held);
+  check('CHOICES-3: the page says that the rule is off here and checked after the save (got ' + h.m + ')',
+    h.m.indexOf('This rule is not being checked — ' + why + ' It is checked after the record is saved.') > 0);
+  h = held({ context: 'survey' });
+  check('CHOICES-3: a survey says nothing', h.all && !h.held && h.m.indexOf('not being checked') < 0);
+}
+
+// CHOICES-5: the warning for a condition with a code the field does not have.
+{
+  const words = 'The "when" condition compares "[country]" with \'Cameroon\', which is not one of its codes (1, 2). Write the code, not the label.';
+  const line = (config) => {
+    const site = select('site', ['101'], '');
+    const env = boot([site], Object.assign({ singleFields: [], pooledFields: [], rules: [], setupWarnings: { site: [words], elsewhere: ['x'] } }, config || {}));
+    return env.allEls.filter((e) => /-setupwarn$/.test(e.id)).map((e) => e.textContent);
+  };
+  let got = line();
+  check('CHOICES-5: one line under the field (got ' + JSON.stringify(got) + ')', got.length === 1 && got[0].indexOf('Validator configuration warning: ' + words) > 0);
+  check('CHOICES-5: none on a survey', line({ context: 'survey' }).length === 0);
 }
 
 console.log((fail === 0 ? 'OK' : 'FAILED') + ' — choices_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');
