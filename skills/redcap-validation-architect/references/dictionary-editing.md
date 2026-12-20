@@ -86,6 +86,10 @@ Go field by field and ask what must be true of its value, using the field's type
 A dictionary holds more rules than its text validation shows. Read every field for these patterns, whatever the
 field of study:
 
+- **List every yes/no that another field can contradict.** Before writing rules, go through each yes/no and
+  eligibility answer and name the measured or recorded value that decides it (an x-ray read, a score, a count, a
+  date). Each pair is a consistency check: `@UVASSERT` on the yes/no with the value in `assert`. Keep the list in
+  your notes so no pair is dropped.
 - **A label that states a threshold is a rule.** "Score of 0.3 or more", "temperature above 37.5", "aged 18 or
   older", "household income below the poverty line": when the form also records the measured value, tie the answer
   to it with `@UVASSERT` (`"assert":"[score]>=0.3","when":"[eligible_score]='1'"`, and the reverse for No when the
