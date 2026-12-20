@@ -47,13 +47,15 @@ engine's code.
    `references` bindings and `@UVUNIQUE=record`. Both are off by default. If you do not know, ask, or write tags that
    work with both off and say so.
 7. **Be honest about enforcement.** `blockSave` holds a save in the browser only. API and Data Import Tool writes are
-   not stopped; the post-save audit logs violations and the Validation scan finds them later. Say this whenever the
+   not stopped, nor are REDCap Mobile App syncs; the post-save audit may not log them (it did not run for an import
+   on REDCap 17.0.6), so the Validation scan is what finds them. Say this whenever the
    person relies on a block for data integrity. See `references/enforcement-and-coverage.md`.
 8. **Ask how strict; default to confirm.** When the person did not say whether a rule should only warn, ask before
    saving, or block, use `"blockSave":"confirm"` (on `@UVRANGE`, `"hardBlock":"confirm"`) and say that you chose it.
    Use `hard` only when they asked to block the save. `uv_lint` adds a note to every rule that has no strictness set.
    A field the dictionary already marks Required (`required_field` = `y`) counts as asked: give it
    `@UVREQUIRED={"blockSave":"hard"}`, since REDCap's own flag only warns. Never pair that flag with a `confirm` rule.
+   Skip read-only fields (`@READONLY`, `@CALCTEXT`, `@CALCDATE`, calc): nobody can fill them on the form.
 9. **Saved data before a new block.** Before a rule that can hold a save goes on a project that already has records,
    tell the person to run the module's Validation scan for it first. A saved record that breaks the rule is held the
    next time someone saves its form (`hard`), or the person is asked each time (`confirm`). `uv_lint_dictionary

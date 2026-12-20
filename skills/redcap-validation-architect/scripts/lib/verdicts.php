@@ -158,7 +158,7 @@ final class UvVerdicts
                 } elseif (isset($frag['windowFrom'])) {
                     $f = preg_match('/\[([A-Za-z0-9_]+)\]$/', $frag['windowFrom'], $mm) ? $mm[1] : '';
                     $anchor = isset($with[$f]) && is_string($with[$f]) ? $with[$f] : '';
-                    $ftype = preg_match('/\d \d\d:\d\d/', $anchor) ? 'datetime' : 'date';
+                    $ftype = preg_match('/\d \d\d:\d\d:\d\d$/', $anchor) ? 'datetime_seconds' : (preg_match('/\d \d\d:\d\d/', $anchor) ? 'datetime' : 'date');
                 }
                 $spec = ['lo' => $frag['windowLo'] ?? null, 'hi' => $frag['windowHi'] ?? null, 'unit' => $frag['windowUnit'] ?? 'days',
                          'period' => $frag['windowPeriod'] ?? null, 'offLo' => $frag['windowOffLo'] ?? 0, 'offHi' => $frag['windowOffHi'] ?? 0,

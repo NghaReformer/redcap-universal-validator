@@ -45,5 +45,5 @@ rule opts in with `"surveys":true`.
 
 ## What to say when handing over a rule
 
-"This holds the save on the form. It does not stop API or import writes; the audit logs those, and the Validation
-scan finds them. Turn the scan on if data arrives by import."
+"This holds the save on the form. It does not stop API, import or Mobile App writes, and the audit may not log
+them; the Validation scan finds them. Turn the scan on if data arrives by import."

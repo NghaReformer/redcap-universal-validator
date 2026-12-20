@@ -94,15 +94,25 @@ foreach ($rows as $r) {
             $problems[] = [$f, $w, $w . ' is not a tag of this module.'];
         }
     }
+    foreach (UvSkill::textWarnings($ann) as $m) $warnings[] = [$f, '@UVALIDATE', $m];
     $frags = UvSkill::parse($ann, $opts);
     if ($frags === null) continue;
+    // a field nobody can correct on the form: read-only tags or a calculated field
+    $readOnly = preg_match('/@(READONLY|CALCTEXT|CALCDATE)\b/i', $ann) || strtolower(trim($dd->cell($r, 'type'))) === 'calc';
     foreach ($frags as $frag) {
         if (isset($frag['error'])) { $problems[] = [$f, $frag['_tag'] ?? '@UV', $frag['error']]; continue; }
         $rulesSeen++;
         $tag = UvSkill::tagOf($frag);
         foreach ($dd->ruleProblems($f, $frag, $opts) as $m) $problems[] = [$f, $tag, $m];
         foreach ($dd->ruleWarnings($frag, $opts) as $m) $warnings[] = [$f, $tag, $m];
-        foreach ($dd->otherFormReads($f, $frag) as $n => $form) $advisory[$f][$n] = $form;
+        $reads = $dd->otherFormReads($f, $frag);
+        foreach ($reads as $n => $form) $advisory[$f][$n] = $form;
+        if ($readOnly && (($frag['type'] ?? '') === 'required' || (UvSkill::holdsSave($frag) || UvSkill::asksOnSave($frag)))) {
+            $warnings[] = [$f, $tag, 'the field is read-only or calculated, so nobody can correct it on the form: a rule that requires it or holds the save can only stop the form. Check the source field instead.'];
+        }
+        if ($reads && ($frag['blockSave'] ?? '') === 'hard') {
+            $warnings[] = [$f, $tag, '"blockSave":"hard" on a rule that reads ' . implode(', ', array_keys($reads)) . ' on another form: that part never holds the save on the page (see ADVISORY).'];
+        }
     }
     list($bp, $bw) = $dd->branchIssues($frags, $opts);
     foreach ($bp as $m) $problems[] = [$f, '', $m];

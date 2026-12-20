@@ -147,6 +147,26 @@ final class UvSkill
             . 'Put the tag in a file and use -f file.txt, or pipe it in with -f -.';
     }
 
+    /**
+     * Warnings read from the tag text itself, before defaults are filled in:
+     * an @UVALIDATE with a pattern but no "algorithm" also checks an
+     * ISO 7064 Mod 37,36 check character (the module's default), which
+     * refuses most plain values.
+     */
+    public static function textWarnings($text)
+    {
+        $out = [];
+        if (preg_match_all('/@UVALIDATE\s*=\s*(\{(?:[^{}]|\{[^{}]*\})*\})/i', (string) $text, $m)) {
+            foreach ($m[1] as $json) {
+                if (preg_match('/"(pattern|idPattern)"\s*:/', $json) && !preg_match('/"algorithm"\s*:/', $json)) {
+                    $out[] = '@UVALIDATE: a pattern without "algorithm" also checks an ISO 7064 Mod 37,36 check character '
+                        . '(the default). For a format with no check character write "algorithm":"none".';
+                }
+            }
+        }
+        return $out;
+    }
+
     /** Whether a parsed rule asks the person to confirm before a browser save. */
     public static function asksOnSave(array $f)
     {

@@ -15,7 +15,8 @@
 Good validation depends on facts the dictionary does not hold: the protocol's limits, the ID format, how strict each
 rule should be, how data reaches REDCap. Ask for them before you write tags, not after.
 
-- **Ask once, early, in one numbered batch.** Ten questions at most. Put the ones that change the most tags first.
+- **Ask once, early, in one numbered batch.** About ten questions; sub-questions are fine where one topic needs
+  them (the ID interview), and a few more where the project truly needs them. Put the ones that change the most tags first.
 - **Give your default with each question**, so a short "yes" settles it: "Required fields block the save (my
   default), or only warn?"
 - **Ask only what changes the tags.** Do not ask what the dictionary already shows. Say what you inferred instead:
@@ -51,7 +52,7 @@ Ask each unless the person or the file has already answered it.
    and `hard` for fields already marked Required.
 4. **Saved records**: is the project in production with data? Default: yes, so new blocks wait for a Validation scan.
 5. **Who enters data, and how**: staff on forms, participants on surveys, the REDCap Mobile App, imports, the API?
-   Only form and survey saves are checked as they happen; the rest only by the audit and the scan.
+   Only form and survey saves are checked as they happen; the rest only by the Validation scan (the audit may not run for them).
 6. **IDs**: run the ID interview below for every kind of ID. It needs sample IDs, so ask for them in the first batch.
 7. **Limits and windows** from the protocol: plausible and usual ranges with units, visit and procedure windows,
    how late data may be entered.
@@ -100,6 +101,7 @@ Add the questions that fit. The rules each type usually needs are listed so you 
 | Laboratory, specimens, biobank | Specimen and aliquot IDs with check characters, chain of dates and times (collection, receipt, test, result), invalid results repeated, storage positions unique | ID and barcode formats; turnaround times; result codes that need a repeat; how batches or pools are recorded |
 | Registry or surveillance | Case unique per person (name and date of birth), dates in order (onset, diagnosis, report), reporting delay, codes from a list | How one person is identified across reports; reporting deadline; which case definitions the form encodes |
 | Programme monitoring, evaluation | Counts that add up, a period's dates inside the period, no negative numbers, targets | Reporting period; which totals must match; allowed corrections after submission |
+| Costing, facility or service assessment | Costs and counts never negative, whole currency units, parts no more than totals, one assessment per facility and period, rows complete when started | Currency and units; costing period; which facility list; upper limits that should only ask |
 | Education, workforce, administration | IDs unique, dates of service in order, grades or scores in range, one record per person per period | Scales and pass marks; academic or fiscal periods |
 | Animal, agricultural, environmental | Sample or site IDs, measurement ranges by species, crop or season, units, GPS within the study area | Species and unit ranges; sampling schedule; site list |
 

@@ -146,7 +146,7 @@ Two questions: did the event happen in its window, and was it recorded soon enou
 | Gap | Where it belongs |
 | --- | --- |
 | A form never started; a whole visit missing | Validation scan, a REDCap Data Quality rule, or a report |
-| Values written by the API or the Data Import Tool | The post-save audit and the Validation scan (rules check only browser saves as they happen) |
+| Values written by the API, the Data Import Tool or a Mobile App sync | The Validation scan; the post-save audit may not run for them (rules check only browser saves as they happen) |
 | Time between entry and event when the dates are on another form | A report on the form's save time |
 | The same person enrolled under two different names | Record linkage outside REDCap |
 | Whether a value is true | Source data verification |

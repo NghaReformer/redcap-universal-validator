@@ -104,8 +104,18 @@ says; `uv_lint.php` shows it for your tag.
   required, so no `when` is needed to repeat the branching.
 - **`@UVALIDATE` takes `note`, not `message`.** Every other tag that shows text takes `message`; on `@UVALIDATE` it
   is refused (`unknown @UVALIDATE option(s): message`).
-- **The default `strip` removes `-`, `/`, space, `_` and `|`** before an `@UVALIDATE` pattern is matched. A pattern
-  that spells out a hyphen (`[A-Z]{2}-[0-9]{4}`) then never matches: set `"strip":""`.
+- **The default `strip` removes `-`, `/`, space, `_`, `|` and `\`** before the check character is computed, so a
+  separator never changes the check. A `pattern` that spells out a hyphen (`ST[0-9]-[0-9]{5}[0-9A-Z]`) still
+  matches the typed value. Prove it with `uv_expect`.
+- **`@UVALIDATE` always computes a check character unless told not to.** With no `algorithm` it uses ISO 7064
+  Mod 37,36, so `@UVALIDATE={"pattern":"[0-9]+"}` refuses most plain numbers. For a format with no check character
+  write `"algorithm":"none"`.
+- **The REDCap Mobile App, imports and the API are not checked as values are entered.** Only a save in the browser
+  (data entry form or survey) can be held. Values that arrive by Mobile App sync, Data Import Tool or API are not
+  held, and the post-save audit may not log them either (it did not run for a Data Import Tool import on REDCap
+  17.0.6; see `references/module/scan-and-audit.md`). A Validation scan finds them. When the team uses these
+  routes, say so in the hand-over and recommend a scan after each sync or import.
+- **IDs are upper-cased before they are matched**, so a pattern cannot refuse lower-case letters.
 - **Same-kind tags on one field must have conditions that can never both be true.** Two `@UVASSERT`s with
   `"when":"[a]='1'"` and `"when":"[b]='1'"` are a conflict when both hold: the field shows a validation conflict,
   checks nothing and never blocks. Lint passes. Write one tag with a combined condition, or `when`s on the same

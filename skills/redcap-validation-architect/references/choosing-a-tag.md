@@ -98,6 +98,21 @@ Each of these was checked with `uv_expect`; test your own copy the same way.
 - **"None of the above" on a checkbox.** `@UVCHOICES` on the checkbox itself:
   `@UVCHOICES={"when":"[scheme(6)]='1'","hide":["1","2","3","4","5"],"blockSave":"confirm"}`. A saved mix of "None" and
   another box is then reported.
+- **"Not in the future" blocks, "entered late" only asks, on one date.** These are two `@UVWINDOW` rules, and two
+  on one field without exclusive `when`s are refused. Keep the definite error on the date
+  (`@UVWINDOW={"notFuture":true,"blockSave":"hard"}`, or with `from` for the order) and put the lateness check on a
+  field filled at the end of the form, such as the form completion date:
+  `@UVWINDOW={"from":"[activity_date]","window":[0,2],"blockSave":"confirm"}`. Without such a field, choose one
+  strictness and say which check was left out.
+- **No value entered twice across many slots of one record** (sites 1 to 26). Each comparison needs a pair of
+  fields, and one condition reads at most 20 fields. Write each pair once and spread the pairs over the slots: put
+  the pair (i, j) on slot j while it reads fewer than 20 fields, else on slot i. Guard each rule with its own slot:
+  `"when":"[site_7]<>''"`.
+- **A field that sits inside a descriptive field's table** (embedded with `{field}`) has no branching of its own; it
+  shows only when its row or table does. Repeat the container's branching as the rule's `when`, for example
+  `@UVREQUIRED={"when":"[platform(2)]='1'","blockSave":"hard"}`, so the rule does not fire on a row nobody sees.
+- **Read-only fields** (`@READONLY`, `@CALCTEXT`, `@CALCDATE`, calc fields): nobody can correct them on the form, so
+  give them no `@UVREQUIRED` and no rule that blocks. Check the source field instead.
 - **An ID whose format you were not told.** Do not invent a check character or a pattern. A fixed length or an
   `@CHARLIMIT`/`@PLACEHOLDER` in the dictionary is a hint, not a format. Ask for the format; until it is known, add
   `@UVUNIQUE` where the ID is created and list the format as a question.

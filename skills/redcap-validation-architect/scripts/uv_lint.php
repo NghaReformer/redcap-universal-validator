@@ -88,6 +88,7 @@ foreach ($items as list($where, $text)) {
             $entry['notes'] = array_merge($entry['notes'], $bw);
         }
     }
+    foreach (UvSkill::textWarnings($text) as $w) $entry['notes'][] = $w;
     $hint = $entry['errors'] ? UvSkill::quoteHint($text) : null;
     if ($hint !== null) $entry['errors'][] = 'hint: ' . $hint;
     if ($entry['errors']) { $entry['ok'] = false; $bad++; }

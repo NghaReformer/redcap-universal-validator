@@ -257,6 +257,36 @@ $check('uv_id_detect: a mix that fits nothing exits 1, says so, and warns about 
 $code = $run([$s('scripts/uv_id_detect.php'), $mint('luhn', ['1234'])[0]], $out);
 $check('uv_id_detect: one sample that several algorithms accept exits 3 and asks for more', $code === 3 && strpos(implode("\n", $out), 'more good IDs') !== false);
 
+// round-2 evaluation findings
+$code = $run([$s('scripts/uv_lint.php'), '@UVALIDATE={"pattern":"[0-9]+","blockSave":"hard"}'], $out);
+$check('uv_lint warns that a pattern without "algorithm" also checks Mod 37,36', strpos(implode("\n", $out), 'without "algorithm" also checks') !== false);
+$code = $run([$s('scripts/uv_lint.php'), '@UVALIDATE={"algorithm":"none","pattern":"[0-9]+","blockSave":"hard"}'], $out);
+$check('uv_lint stays quiet when "algorithm" is given', strpos(implode("\n", $out), 'without "algorithm"') === false);
+$code = $run([$s('scripts/uv_expect.php'), '@UVWINDOW={"from":"[s]","window":[0,2]}', '2026-03-02 10:00:00 with s=2026-03-01 09:00:00 => ok'], $out);
+$check('uv_expect: a window counted from a date-time with seconds is judged: ' . end($out), $code === 0);
+$code = $run([$s('scripts/uv_expect.php'), '@UVALIDATE={"algorithm":"none","pattern":"ST[0-9]-[0-9]{5}"}', 'ST1-00359 => valid', 'ST1-0035 => refused'], $out);
+$check('a pattern that spells out a hyphen matches under the default strip: ' . end($out), $code === 0);
+$fr = tempnam(sys_get_temp_dir(), 'uvro') . '.csv';
+file_put_contents($fr, "field_name,form_name,section_header,field_type,field_label,select_choices_or_calculations,field_note,text_validation_type_or_show_slider_number,text_validation_min,text_validation_max,identifier,branching_logic,required_field,custom_alignment,question_number,matrix_group_name,matrix_ranking,field_annotation\n"
+    . "record_id,a,,text,ID,,,,,,,,,,,,,\n"
+    . "start,a,,text,Start,,,date_ymd,,,,,,,,,,\n"
+    . "copy_id,b,,text,Copy,,,,,,,,y,,,,,\"@READONLY @CALCTEXT([record_id]) @UVREQUIRED={\"\"blockSave\"\":\"\"hard\"\"}\"\n"
+    . "end,b,,text,End,,,date_ymd,,,,,,,,,,\"@UVASSERT={\"\"assert\"\":\"\"[end]>=[start]\"\",\"\"blockSave\"\":\"\"hard\"\"}\"\n");
+$code = $run([$s('scripts/uv_lint_dictionary.php'), $fr], $out);
+$all = implode("\n", $out);
+$check('uv_lint_dictionary warns about @UVREQUIRED on a read-only field', (bool) preg_match('/copy_id\s+@UVREQUIRED: the field is read-only/', $all));
+$check('uv_lint_dictionary warns about "hard" on a rule that reads another form', (bool) preg_match('/end\s+@UVASSERT: "blockSave":"hard" on a rule that reads start on another form/', $all));
+unlink($fr);
+$cq = file_get_contents($s('references/clarifying-questions.md'));
+$check('clarifying-questions.md holds the ID interview with samples and uv_id_detect', strpos($cq, '## The ID interview') !== false && strpos($cq, 'uv_id_detect.php') !== false && stripos($cq, 'never ask for IDs of enrolled participants') !== false);
+$dq = file_get_contents($s('references/data-quality-dimensions.md'));
+$miss = [];
+foreach (['completeness', 'uniqueness', 'validity', 'accuracy', 'consistency', 'timeliness'] as $d) if (stripos($dq, $d) === false) $miss[] = $d;
+foreach (['@UVALIDATE', '@UVRANGE', '@UVDELTA', '@UVASSERT', '@UVREQUIRED', '@UVUNIQUE', '@UVEXISTS', '@UVCHOICES', '@UVWINDOW', '@UVCONFIRM', '@UVCOUNTER', '@UVWRITEONCE', '@UVJUSTIFY'] as $t) if (strpos($dq, $t) === false) $miss[] = $t;
+$check('data-quality-dimensions.md names the six dimensions and every tag: ' . implode(', ', $miss), !$miss);
+$sk = file_get_contents($s('SKILL.md'));
+$check('SKILL.md sends IDs through samples and uv_id_detect', strpos($sk, 'IDs are proved with samples') !== false && strpos($sk, 'uv_id_detect') !== false);
+
 // 4. the evaluation set is solvable and graded by the module's code
 $code = $run(["$root/tools/skill_evals/grade.php", "$root/tools/skill_evals/reference_answers"], $out);
 $check('reference answers pass every evaluation task: ' . end($out), $code === 0);
