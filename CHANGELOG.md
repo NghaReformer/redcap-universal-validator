@@ -3,6 +3,44 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## 2.11.0 — 2026-12-20
+
+**`@UVWRITEONCE`: the findings of the 2026-12-12 test.** Nothing in the database changes and no setting is new. Three things to know before the update. A tag that names a role the project does not have no longer shows a configuration error: the field stays locked for everyone who holds none of its other roles, and the module log names the missing role. Records made by a public survey, forms wiped with "Delete all data for this form" and deleted repeating instances are judged from now on, so the first scan can list changes and clearings made before the update. The notice after a save goes only to the person whose save made the change.
+
+### Added
+
+- A role named by a `@UVWRITEONCE` tag that is not a role of the project keeps the rule. Staff see "A user role this lock names is not a role of the project any more. Tell the study team."; a survey respondent is not told. The save audit and the scan report it as a rule problem that names the role (WRITEONCE-2).
+- The Validation scan judges each deleted instance of a repeating form whose locked field REDCap's log shows a save of (WRITEONCE-3).
+
+### Fixed
+
+- **Records made by a public survey were never checked (WRITEONCE-14, High, found live).** REDCap 17.0.6 writes the record id line of a survey's first save before the form's status line; that row is now read as the start of the record. "Create Response" counts as a creating save too.
+- **Renaming or deleting a role opened the locked field for everybody (WRITEONCE-2).** It now stays locked for everyone who holds none of the roles left.
+- **A Notes or Text value ending a line with `',` hid every later change of the record's locked fields (WRITEONCE-1).** The next line is now read as more of the typed value. A rule problem of one record names the record as findings do (`record`, or `record_hmac` when the module log keeps no record ids; nothing when logging is off) and is logged once per record.
+- The scan missed a locked value wiped by "Delete all data for this form" or by deleting a repeating instance, and called the scan complete (WRITEONCE-3).
+- The notice after a save named a locked field at every later save of the form, by anyone. It now goes only to the save that made the change; when the tag names no roles it asks the person to tell the study team (WRITEONCE-4).
+- A save an administrator makes while viewing the project as another user is judged by that user's roles. REDCap logs the administrator's name for such a save (WRITEONCE-12, seen live).
+- A value of only spaces nobody can see (no-break space, zero-width space, form feed, byte-order mark) locked the field. It now counts as blank, as for `@UVREQUIRED`; a role name made of such spaces is refused (WRITEONCE-6).
+- When REDCap gave no saved value back, the field was open without a note. Staff now see the note (WRITEONCE-7).
+- A user name with a capital letter outside A to Z, such as "Élodie", was not found in its role (WRITEONCE-10).
+- In a dropdown with search, the lock note follows the search box and a screen reader reads it; picking another choice no longer leaves its text in the box (WRITEONCE-9, WRITEONCE-15).
+- A locked slider moved under the mouse and the arrow keys when REDCap built it after the lock ran, and its note covered the next questions (WRITEONCE-16, WRITEONCE-17).
+
+### Changed
+
+- README and guide: a role that is not a role of the project keeps the field locked; a deleted repeating instance is found by the scan only; a change over a randomised value that REDCap logs outside a data save goes unseen (WRITEONCE-11); saves made while viewing as another user.
+- `docs/testbed/WRITEONCE_LIVE_ACCEPTANCE.md`: steps A1, F, H2 and H3 match the code.
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together. Check the module log after the update for rule problems that name a role.
+
+### Tests
+
+- New in CI: `tests/rights_writeonce_php.php`, `rights_writeonce_bypass_php.php`, `rights_writeonce_config_php.php` and `rights_writeonce_cost_php.php`, on the simulated REDCap `tests/rights_writeonce_sim.php`.
+- Not in CI, since they need a database or a browser: `rights_writeonce_db_php.php`, `rights_writeonce_browser.py`.
+- `tests/writeonce_mutations.py` has 339 mutations, 21 of them new; the suites notice each one.
+
 ## 2.10.0 — 2026-12-20
 
 **`@UVCONFIRM`: the findings of the 2026-12-12 test.** Nothing in the database changes and no setting is new. Two things change what people see: a form the person may only read, or a locked one, now shows both saved entries of a pair, and a dropdown choice or grey text that pipes the first entry shows dots until the two entries match. A page with a pair now reads whether the form is locked (three small queries). This is why the version is 2.10.0 and not 2.9.1.
