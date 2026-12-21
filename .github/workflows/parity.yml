@@ -419,6 +419,22 @@ jobs:
           php tests/delta_module_php.php
           php tests/delta_live_twin_php.php
           python3 tests/delta_mutations.py
+      - name: "@UVDELTA for every kind of person (P1 to P20: page, save, audit, scan), one check per defect of the 2026-12-12 test, the verdict against an exact oracle, and random histories through the module and the engine"
+        run: |
+          php tests/rights_delta_php.php
+          php tests/rights_delta_defects_php.php
+          php tests/rights_delta_pages.php "$RUNNER_TEMP/delta_pages.json"
+          node tests/rights_delta_js.cjs "$RUNNER_TEMP/delta_pages.json"
+          php tests/rights_delta_tags.php "$RUNNER_TEMP/delta_tags.json"
+          node tests/rights_delta_defects_js.cjs "$RUNNER_TEMP/delta_tags.json"
+          python3 tests/rights_delta_oracle.py "$RUNNER_TEMP/delta_cases.json" 20000
+          php tests/rights_delta_fuzz.php "$RUNNER_TEMP/delta_cases.json"
+          node tests/rights_delta_fuzz.cjs "$RUNNER_TEMP/delta_cases.json"
+          node tests/rights_delta_fuzz.cjs "$RUNNER_TEMP/delta_cases.json" engine.min.js
+          python3 tests/rights_delta_model.py make 300 2 "$RUNNER_TEMP/delta_h"
+          php tests/rights_delta_driver.php "$RUNNER_TEMP/delta_h/scenarios.json" "$RUNNER_TEMP/delta_h/answers.json"
+          node tests/rights_delta_driver.cjs "$RUNNER_TEMP/delta_h/scenarios.json" "$RUNNER_TEMP/delta_h/answers.json" "$RUNNER_TEMP/delta_h/page.json"
+          python3 tests/rights_delta_model.py judge "$RUNNER_TEMP/delta_h"
       - name: PHP @UVWRITEONCE verdict vs fixture, the log reader, grammar, roles, hooks, page, audit, scan, the live run sheet's answers, and every mutation the suites must kill (those of the SQL run where UV_DB_HOST names a server; the 2 of the composed form of role names run here, with intl)
         run: |
           php tests/writeonce_php.php

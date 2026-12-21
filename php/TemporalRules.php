@@ -274,7 +274,7 @@ final class TemporalRules
             if($event===null||!is_string($event)||in_array($event,['event-name','previous-event-name','next-event-name','first-event-name','last-event-name'],true))continue;
             $meta=$shape->field($field);if(!$meta||!$shape->events())continue;
             $resolved=$shape->eventId($event,null,$meta['form']);
-            if($resolved['state']!=='ok'){$errors[]='Unknown event reference: '.$event.'.';continue;}
+            if($resolved['state']!=='ok'){$errors[]='Unknown event reference: ['.$event.']['.$field.'] names no event of this project.';continue;}
             $bucket=$shape->bucket($resolved['event'],$meta['form']);
             if($bucket['state']==='missing')$errors[]='Referenced instrument is not designated in '.$event.'.';
             if($bucket['state']==='ok'&&$bucket['bucket']===null&&$instance!==null)$errors[]='Instance selector targets a non-repeating instrument in '.$event.'.';

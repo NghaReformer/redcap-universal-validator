@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>delta guard</title><body><form id="form" name="form" onsubmit="return false">
+<input type="hidden" id="field_validation_error_state" value="0">
+<table><tr id="w0-tr"><td>w0</td><td><input type="text" name="w0" value="70"></td></tr>
+<tr id="w-tr"><td><label id="label-w">Weight now</label></td><td><input type="text" name="w" value=""></td></tr>
+<tr id="c-tr"><td><label id="label-c">Weight asked</label></td><td><input type="text" name="c" value=""></td></tr>
+<tr id="p-tr"><td><label id="label-p">Weight, previous visit</label></td><td><input type="text" name="p" value=""></td></tr>
+<tr id="r-tr"><td><label id="label-r">Read only</label></td><td><input type="text" name="r" value="99" readonly></td></tr></table>
+<button type="button" name="submit-btn-saverecord" onclick="dataEntrySubmit(this);return false;">Save &amp; Exit</button>
+<button type="button" name="submit-btn-savecontinue" onclick="dataEntrySubmit(this);return false;">Save &amp; Stay</button>
+<button type="button" name="submit-btn-cancel" onclick="dataEntrySubmit(this);return false;">Cancel</button></form><script>
+var saves=[],said=[];window.alert=t=>{said.push('alert: '+t)};window.answer=false;window.confirm=t=>{said.push('confirm: '+t);return window.answer};
+window.dataEntrySubmit=function(b){saves.push(b&&(b.name||(b[0]&&b[0].name)))};
+document.querySelectorAll('input[type=text]').forEach(i=>i.addEventListener('keydown',function(e){if(e.key==='Enter'){this.blur();if(document.getElementById('field_validation_error_state').value==='0')dataEntrySubmit(document.querySelector('[name=submit-btn-saverecord]'));}}));
+const R=(f,op,block)=>({type:'delta',fields:[f],deltaVs:op[0]==='ref'?'[w0]':'[previous-event-name][p]',deltaVsOp:op,deltaVsLabel:op[0]==='ref'?'[w0]':'the previous event',deltaMax:'5',deltaUnit:'kg',deltaText:'a change of at most 5 kg',deltaGroup:'g',blockSave:block,extendedAdvisory:op[0]!=='ref'});
+window.INSPIRE_VALIDATOR_CONFIG={context:'form',singleFields:[],pooledFields:[],blockSave:'off',rules:[R('w',['ref','w0',null],'hard'),R('c',['ref','w0',null],'confirm'),R('p',['lit','70'],'hard'),R('r',['ref','w0',null],'hard')]};
+</script><script src="../../js/engine.min.js"></script>

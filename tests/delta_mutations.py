@@ -37,13 +37,49 @@ BRANCHING = 'php/Branching.php'
 RESOLVER = 'php/AddressResolver.php'
 INTEGRATION = 'php/TemporalIntegration.php'
 SHAPE = 'php/ProjectShape.php'
+DEFECTS_PHP = 'tests/rights_delta_defects_php.php'
+# A suite that needs its input built first: the commands, run in order, all must pass.
+DEFECTS_JS = (('php', 'tests/rights_delta_tags.php', 'delta_tags.json'), ('node', 'tests/rights_delta_defects_js.cjs', 'delta_tags.json'))
+RIGHTS_JS = (('php', 'tests/rights_delta_pages.php', 'delta_pages.json'), ('node', 'tests/rights_delta_js.cjs', 'delta_pages.json'))
 # What the copy holds: every folder and file the named suites read (registry_php.php reads
 # site/, growth_module_php.php reads README.md and site/).
 COPY_FOLDERS = ['php', 'js', 'tests', 'data', 'docs', 'site']
 COPY_FILES = [UV, 'config.json', 'README.md']
 
-# (name, file, original, replacement, suite)
+# (name, file, original, replacement, suite); original and replacement may be lists of pairs,
+# applied together; suite may be a tuple of commands.
 MUTATIONS = [
+    # ---- the fixes of the 2026-12-12 tag test ----
+    ('DELTA-1: the saved entry judged after the others', INTEGRATION,
+     ['        $judge($saved);\n        $rest=[];', '        $judge($rest);\n    }'],
+     ['        $rest=[];', '        $judge($rest);$judge($saved);\n    }'], DEFECTS_PHP),
+    ('DELTA-1: blank later entries queued again', INTEGRATION,
+     'if($blankInert&&!$here&&self::entryBlank($fields,$ctx[\'values\']))continue;', '', DEFECTS_PHP),
+    ('DELTA-1: no look ahead from the saved entry', RESOLVER,
+     'if ($ahead !== null) return $ahead;', '', DEFECTS_PHP),
+    ('DELTA-3: the compared entry itself skipped', UV,
+     '$self === $field ? \'\' : $earlier, $charge);', '$earlier, $charge); if ($self === $field) continue;', DEFECTS_PHP),
+    ('DELTA-5: the note after a save told without the vs rights', UV,
+     "'vs' => $vs, 'reads' => $vsFields] + $found;", "'vs' => $vs] + $found;", DEFECTS_PHP),
+    ('DELTA-5: no note after a save for @UVDELTA', UV,
+     "'up' => 'this value rose by more than allowed since", "'upx' => 'this value rose by more than allowed since", DEFECTS_PHP),
+    ('DELTA-5: a blank field noted for a barred person', ENGINE,
+     'return QRID_deltaNumber(t, !!V.spec.decimalComma) === "" ? own : { verdict: "withheld" };',
+     'return { verdict: "withheld" };', RIGHTS_JS),
+    ('DELTA-6: a hidden vs told on the survey', ENGINE,
+     'if(QRID_IS_SURVEY && V.vsHidden){', 'if(false){', DEFECTS_JS),
+    ('DELTA-6: the page hook marks no hidden vs', UV,
+     "if ($hidden($r)) $rules[$i]['deltaVsHidden'] = true;", '', DEFECTS_JS),
+    ('DELTA-7: the earlier value cut at 70 places', TEMPORAL,
+     "$inArith=!empty($rk['exact']);$node=$member($r);$inArith=false;", '$node=$member($r);', DEFECTS_PHP),
+    ('DELTA-8: a message of spaces kept', RULES,
+     "if ($k === 'message' && trim($cfg[$k], \" \\t\\r\\n\\x0B\\xC2\\xA0\") === '') continue;", '', DEFECTS_JS),
+    ('DELTA-10: curly quotes not named in the refusal', RULES,
+     "        return $curly\n            ? ", "        return false\n            ? ", DEFECTS_PHP),
+    ('DELTA-10: the refusal of an unknown event without its field', TEMPORAL,
+     "'Unknown event reference: ['.$event.']['.$field.'] names no event of this project.'", "'Unknown event reference: '.$event.'.'", DEFECTS_PHP),
+    ('DELTA-10: the percent rounded in floating point', ENGINE,
+     'var one = Math.round(Number((p * 10).toPrecision(12))) / 10;', 'var one = Math.round(p * 10) / 10;', DEFECTS_JS),
     # ---- the verdict, PHP ----
     ('an earlier 0 judged by maxPct', LOGIC,
      "if ($pct !== null && self::decCmp($base, '0') === 0) {",
@@ -805,8 +841,8 @@ MUTATIONS = [
      "if($earlier['state']!=='ok')$unknown=true;else foreach($earlier['events'] as $id)$ids[$id]=true;",
      "if($earlier['state']!=='ok')$unknown=true;", MODULE),
     ('a finding does not say which entry it was compared with', UV,
-     "                'vs' => $vs] + $found;",
-     "                'vs' => $vs];", MODULE),
+     "                'vs' => $vs, 'reads' => $vsFields] + $found;",
+     "                'vs' => $vs, 'reads' => $vsFields];", MODULE),
     ('the page is not told which entry the value came from', TEMPORAL,
      "if($found!==null&&isset($r['nearest'])&&$node[0]==='lit')$compiled[$found]=self::foundAt($r,$shape,$browser);",
      '', MODULE),
@@ -855,8 +891,8 @@ MUTATIONS = [
      'return { kind: "bad", block: V.blockSave,\n',
      'return { kind: "bad", block: "off",\n', DOM),
     ('a withheld earlier value hides text in the field', ENGINE,
-     'return own.verdict === "invalid" ? own : { verdict: "withheld" };',
-     'return { verdict: "withheld" };', DOM),
+     'if(own.verdict === "invalid") return own;',
+     '', DOM),
     ('test() passes a value that cannot be compared', ENGINE,
      'if(v === "up" || v === "down" || v === "invalid") return false;',
      'if(v === "up" || v === "down") return false;', DOM),
@@ -874,14 +910,23 @@ MUTATIONS = [
      "                if ($stop !== null && (string)$stop['event'] === (string)$id) return false;",
      '', MODULE),
     ('a walk that passes the saved visit not counted as reading it', RESOLVER,
-     '                if ((string)$id === (string)$event) return true;',
-     '                if ((string)$id === (string)$event) return false;', MODULE),
+     "$field['form']);\n            if ($earlier['state'] !== 'ok') return true;\n            foreach ($earlier['events'] as $id) {\n                if ((string)$id === (string)$event) return true;",
+     "$field['form']);\n            if ($earlier['state'] !== 'ok') return true;\n            foreach ($earlier['events'] as $id) {\n                if ((string)$id === (string)$event) return false;", MODULE),
+    ('DELTA-1: the look ahead does not stop at the saved visit', RESOLVER,
+     "$form);\n            if ($earlier['state'] !== 'ok') return true;\n            foreach ($earlier['events'] as $id) {\n                if ((string)$id === (string)$event) return true;",
+     "$form);\n            if ($earlier['state'] !== 'ok') return true;\n            foreach ($earlier['events'] as $id) {\n                if ((string)$id === (string)$event) return false;", DEFECTS_PHP),
     ('an instance walk that stopped after the saved instance counted as reading it', RESOLVER,
      "        return $stop === null || (int)$instance >= (int)$stop['instance'];",
      '        return true;', MODULE),
     ('a later instance counted as read by an earlier one', RESOLVER,
-     '        if ((int)$instance >= $own) return false;',
-     '', MODULE),
+     "        if ((int)$instance >= $own) return false;\n        return $stop === null",
+     "        return $stop === null", MODULE),
+    ('DELTA-1: the look ahead counts a later instance as read by an earlier one', RESOLVER,
+     "        if ((int)$instance >= $own) return false;\n        $key = 'i|'",
+     "        $key = 'i|'", MODULE),
+    ('DELTA-1: the look ahead counts an instance as read past one that holds a value', RESOLVER,
+     '        return $next === null || $own <= $next;',
+     '        return true;', MODULE),
     ('a walk that cannot be read taken as not reading the saved entry', RESOLVER,
      "        if (!in_array($r['state'] ?? null, ['ok','absent'], true)) return true;",
      "        if (!in_array($r['state'] ?? null, ['ok','absent'], true)) return false;", MODULE),
@@ -914,6 +959,12 @@ MUTATIONS = [
 
 
 def run(suite, cwd):
+    if isinstance(suite, tuple):
+        for tool, script, *args in suite:
+            res = subprocess.run([NODE if tool == 'node' else PHP, script, *args], cwd=cwd, capture_output=True, text=True,
+                                 encoding='utf-8', errors='replace')
+            if res.returncode != 0: return res
+        return res
     cmd = [NODE, suite] if suite.endswith('.cjs') else [PHP, suite]
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
@@ -928,16 +979,20 @@ def main():
             shutil.copy2(ROOT / filename, copy / filename)
         # in the copy, so a suite that needs a file the copy lacks stops the run here
         # instead of killing every mutation named to it (review R11-4)
-        for suite in sorted({m[-1] for m in MUTATIONS}):
+        for suite in sorted({m[-1] for m in MUTATIONS}, key=str):
             res = run(suite, copy)
             if res.returncode != 0:
                 sys.exit(f'{suite} fails before any mutation:\n{res.stdout[-2000:]}{res.stderr[-2000:]}')
         for name, filename, original, replacement, suite in MUTATIONS:
             path = copy / filename
             source = path.read_text(encoding='utf-8')
-            if source.count(original) != 1:
-                sys.exit(f'{name}: the anchor must occur once in {filename}, found {source.count(original)}')
-            path.write_text(source.replace(original, replacement), encoding='utf-8', newline='')
+            mutated = source
+            pairs = zip(original, replacement) if isinstance(original, list) else [(original, replacement)]
+            for a, b in pairs:
+                if mutated.count(a) != 1:
+                    sys.exit(f'{name}: the anchor must occur once in {filename}, found {mutated.count(a)}')
+                mutated = mutated.replace(a, b)
+            path.write_text(mutated, encoding='utf-8', newline='')
             if filename.endswith('.php'):
                 subprocess.run([PHP, '-l', str(path)], check=True, stdout=subprocess.DEVNULL)
             result = run(suite, copy)

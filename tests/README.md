@@ -99,6 +99,14 @@ php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssi
 php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
 php  tests/counter_history_php.php  # @UVCOUNTER: was the record deleted or its id made again since its number
 php  tests/counter_edge_php.php   # @UVCOUNTER at its limits: grammar corners, read-back, byte limits, corrections, random walks
+php  tests/rights_delta_php.php         # @UVDELTA for every kind of person (P1 to P20) on a REDCap stand-in (rights_delta_base.php): page, save, audit, scan
+php  tests/rights_delta_defects_php.php # @UVDELTA one check per server defect of the 2026-12-12 test (DELTA-1 to DELTA-9); each fails without its fix
+php  tests/rights_delta_pages.php OUT && node tests/rights_delta_js.cjs OUT     # @UVDELTA what the engine shows each kind of person
+php  tests/rights_delta_tags.php OUT && node tests/rights_delta_defects_js.cjs OUT # @UVDELTA one check per page defect (DELTA-6, -8, -10)
+python tests/rights_delta_oracle.py OUT N && php tests/rights_delta_fuzz.php OUT && node tests/rights_delta_fuzz.cjs OUT # @UVDELTA verdict against an exact oracle (Python Fraction)
+python tests/rights_delta_model.py make N SEED DIR, then rights_delta_driver.php/.cjs, then model judge DIR # @UVDELTA random histories: page, save audit and scan against a model
+php  tests/rights_delta_bench.php [csv] # @UVDELTA server time per page, save and scan (UV_CPU=1 for processor time); by hand
+php  tests/rights_delta_in_docker.php SUITE # runs a suite from a copy of the tree inside a container (PHP 7.4, 8.4); by hand
 php  tests/rights_counter_php.php # @UVCOUNTER for every kind of person (P1 to P20) on a small REDCap (support/rights_counter_harness.php): save, page, audit, scan
 php  tests/rights_counter_db.php  # @UVCOUNTER many saves at once through the whole save hook (needs the uvtag databases)
 php  tests/rights_counter_perf.php # @UVCOUNTER rows read per save, page and scan batch at 1k to 400k records (needs the uvtag databases)
@@ -920,7 +928,7 @@ inner spaces.
   the sheet saved before them (`sheet_b1`, `sheet_c2`, `sheet_d1` and their
   `_values`), so the "save anyway?" dialogs of B2 and C3 are checked word for
   word, and section F checks each configuration error under its own field.
-- `delta_mutations.py` applies 305 mutations to a copy of the code, one at a
+- `delta_mutations.py` applies 322 mutations to a copy of the code, one at a
   time, and fails if the named suite still passes on any of them. The copy
   holds every folder and file the named suites read (`site/` and `README.md`
   among them), and every suite must pass in it before the first mutation, so

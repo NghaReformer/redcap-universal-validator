@@ -1,0 +1,92 @@
+what,size,ms_median,ms_p95,queries,bytes
+"processor time, page: rules on one form, vs on another form",1 rules,0,78.1,1,677
+"processor time, page: rules on one form, vs on another form",10 rules,0,15.6,1,2639
+"processor time, page: rules on one form, vs on another form",50 rules,15.6,15.6,1,11431
+"processor time, page: rules on one form, vs on another form",200 rules,31.3,46.9,1,44599
+"processor time, page: rules on one form, vs on another form",500 rules,93.8,125,1,111133
+"processor time, page: rules on one form, vs on another form",2000 rules,296.9,312.5,1,445797
+"processor time, page: rules on one form, previous-instance, 10 earlier instances",10 rules,0,15.6,1,3871
+"processor time, page: rules on one form, previous-instance, 10 earlier instances",50 rules,15.6,31.3,1,17663
+"processor time, page: rules on one form, previous-instance, 10 earlier instances",200 rules,46.9,78.1,1,69783
+"processor time, page: rules on one form, previous-instance, 10 earlier instances",500 rules,140.6,171.9,1,174417
+"processor time, page: 20 rules, earlier instances all filled",1 instances,0,15.6,1,7319
+"processor time, page: 20 rules, earlier instances all filled",10 instances,0,15.6,1,7319
+"processor time, page: 20 rules, earlier instances all filled",100 instances,0,15.6,1,7319
+"processor time, page: 20 rules, earlier instances all filled",1000 instances,15.6,15.6,1,7319
+"processor time, page: 20 rules, earlier instances blank but the first",10 instances,15.6,15.6,1,7319
+"processor time, page: 20 rules, earlier instances blank but the first",100 instances,0,15.6,1,7319
+"processor time, page: 20 rules, earlier instances blank but the first",1000 instances,0,15.6,1,7319
+"processor time, page: 200 rules, 100 earlier instances (the brief)",200 x 100,62.5,62.5,1,69783
+"processor time, save of the last instance: 20 rules, all filled",10 instances,15.6,15.6,1,
+"processor time, save of the last instance: 20 rules, all filled",100 instances,15.6,31.3,1,
+"processor time, save of the last instance: 20 rules, all filled",300 instances,78.1,109.4,1,
+"processor time, save of the last instance: 20 rules, all filled",1000 instances,218.8,218.8,1,
+"processor time, save of the last instance: 20 rules, blank but the first and last",10 instances,15.6,15.6,1,
+"processor time, save of the last instance: 20 rules, blank but the first and last",100 instances,78.1,109.4,1,
+"processor time, save of the last instance: 20 rules, blank but the first and last",300 instances,437.5,468.8,1,
+"processor time, save of the last instance: 20 rules, blank but the first and last",1000 instances,3796.9,3859.4,1,
+"processor time, save of the first instance: 20 rules, blank but the first and last",10 instances,0,15.6,1,
+"processor time, save of the first instance: 20 rules, blank but the first and last",100 instances,250,296.9,1,
+"processor time, save of the first instance: 20 rules, blank but the first and last",300 instances,1125,1156.3,1,
+"processor time, save of the first instance: 20 rules, blank but the first and last",1000 instances,4031.3,4078.1,1,
+"processor time, save of the last of 100 instances, all filled",50 rules,46.9,109.4,1,
+"processor time, save of the last of 100 instances, all filled",200 rules,265.6,281.3,1,
+"processor time, scan of one record: 20 rules, all filled",10 instances,31.3,46.9,2,
+"processor time, scan of one record: 20 rules, all filled",100 instances,156.3,187.5,2,
+"processor time, scan of one record: 20 rules, all filled",300 instances,500,515.6,2,
+"processor time, page: 20 rules, other records in the project",1000 records,0,15.6,1,7319
+"processor time, page: 20 rules, other records in the project",10000 records,0,15.6,1,7319
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",1 rules,1,158.1,1,677
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",10 rules,2.5,56.4,1,2639
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",50 rules,12.8,28.7,1,11431
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",200 rules,113,169.3,1,44599
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",500 rules,144.4,232.5,1,111133
+"wall time, machine at 100% from other work, page: rules on one form, vs on another form",2000 rules,595.2,730.2,1,445797
+"wall time, machine at 100% from other work, page: rules on one form, previous-instance, 10 earlier instances",10 rules,4.1,15.8,1,3871
+"wall time, machine at 100% from other work, page: rules on one form, previous-instance, 10 earlier instances",50 rules,25.6,54,1,17663
+"wall time, machine at 100% from other work, page: rules on one form, previous-instance, 10 earlier instances",200 rules,92,109.7,1,69783
+"wall time, machine at 100% from other work, page: rules on one form, previous-instance, 10 earlier instances",500 rules,255.6,290.7,1,174417
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances all filled",1 instances,9.7,46.5,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances all filled",10 instances,8.2,22.1,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances all filled",100 instances,7.7,18.3,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances all filled",1000 instances,10,13.7,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances blank but the first",10 instances,6.4,9,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances blank but the first",100 instances,6.6,9.9,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, earlier instances blank but the first",1000 instances,8,8.9,1,7319
+"wall time, machine at 100% from other work, page: 200 rules, 100 earlier instances (the brief)",200 x 100,74.4,96.6,1,69783
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, all filled",10 instances,12.5,15.4,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, all filled",100 instances,33.6,50.2,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, all filled",300 instances,109.2,144.9,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, all filled",1000 instances,414.2,573.4,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, blank but the first and last",10 instances,16,35.7,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, blank but the first and last",100 instances,130.6,158.4,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, blank but the first and last",300 instances,673.3,1352.4,1,
+"wall time, machine at 100% from other work, save of the last instance: 20 rules, blank but the first and last",1000 instances,9195.3,11380.1,1,
+"wall time, machine at 100% from other work, save of the first instance: 20 rules, blank but the first and last",10 instances,38.8,68.6,1,
+"wall time, machine at 100% from other work, save of the first instance: 20 rules, blank but the first and last",100 instances,599.1,800.2,1,
+"wall time, machine at 100% from other work, save of the first instance: 20 rules, blank but the first and last",300 instances,2967.7,4325.3,1,
+"wall time, machine at 100% from other work, save of the first instance: 20 rules, blank but the first and last",1000 instances,11866.4,14942.8,1,
+"wall time, machine at 100% from other work, save of the last of 100 instances, all filled",50 rules,145.8,175.5,1,
+"wall time, machine at 100% from other work, save of the last of 100 instances, all filled",200 rules,690.5,814.9,1,
+"wall time, machine at 100% from other work, scan of one record: 20 rules, all filled",10 instances,92.6,93.6,2,
+"wall time, machine at 100% from other work, scan of one record: 20 rules, all filled",100 instances,352.5,595.5,2,
+"wall time, machine at 100% from other work, scan of one record: 20 rules, all filled",300 instances,1088.7,1440.7,2,
+"wall time, machine at 100% from other work, page: 20 rules, other records in the project",1000 records,6.6,43.8,1,7319
+"wall time, machine at 100% from other work, page: 20 rules, other records in the project",10000 records,7.8,24.5,1,7319
+"browser: the script read and started, every field compares with one field of the page",50 fields,6.1,7.7,0,10768
+"browser: one field changed, every field compares with one field of the page",50 fields,0.1,0.4,0,
+browser: the one field all others compare with is changed,50 fields,3.1,4.7,0,
+"browser: the script read and started, every field compares with a saved value",50 fields,6.0,21.3,0,12309
+"browser: one field changed, every field compares with a saved value",50 fields,0.1,0.5,0,
+"browser: the script read and started, every field compares with one field of the page",500 fields,162.3,176.5,0,107549
+"browser: one field changed, every field compares with one field of the page",500 fields,0.1,0.3,0,
+browser: the one field all others compare with is changed,500 fields,40.2,59.7,0,
+"browser: the script read and started, every field compares with a saved value",500 fields,170.2,365.5,0,123441
+"browser: one field changed, every field compares with a saved value",500 fields,0.2,0.6,0,
+"browser: the script read and started, every field compares with a saved value",1000 fields,485.5,551.8,0,247306
+"browser: one field changed, every field compares with a saved value",1000 fields,0.1,0.3,0,
+"browser: the script read and started, every field compares with one field of the page",2000 fields,2656.8,2656.8,0,432973
+"browser: one field changed, every field compares with one field of the page",2000 fields,0.1,0.4,0,
+browser: the one field all others compare with is changed,2000 fields,172.5,553.5,0,
+"browser: the script read and started, every field compares with a saved value",2000 fields,1870.2,2089.4,0,497866
+"browser: one field changed, every field compares with a saved value",2000 fields,0.1,0.5,0,

@@ -111,6 +111,7 @@ namespace {
         'UniversalValidator::growthPageNeed' => 'operand',
         'UniversalValidator::anyOperandWithheld' => 'operand',
         'UniversalValidator::lockReadsCalc' => 'operand',
+        'UniversalValidator::pageDelta' => 'operand',
         'UniversalValidator::conditionKindProblem' => 'tree',
         'UniversalValidator::arithKindProblem' => 'tree',
         'UniversalValidator::operandKind' => 'operand',
