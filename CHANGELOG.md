@@ -3,6 +3,46 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## 2.13.0 — 2026-12-21
+
+**`@UVDELTA`: the findings of the 2026-12-12 test.** People now see a note after a form save when the save broke a `@UVDELTA` rule, and the scan reports text on the entry a rule compares with. This is why the version is 2.13.0 and not 2.12.1. Nothing in the database changes and no setting is new.
+
+### Added
+
+- **A note after the save for `@UVDELTA` (DELTA-5).** A comparison with another form, event or instance never holds the save, so a person barred from that form never heard the result. After a form save the next page now names the field once: the value rose or fell by more than allowed since the earlier value, is not a number, or is too long to be compared. Only a person who may read the field and the `vs` field is told, as for `@UVUNIQUE`. There is no note after a survey save or an import. The project setting "Notice after a save" turns it off.
+
+### Fixed
+
+- **On a long record the check after the save found nothing (DELTA-1, Medium).** With 20 tagged fields and 1,000 instances, most of them blank, the audit spent the record's whole budget choosing which other entries to check again, before it judged the entry just saved, and logged "Extended audit incomplete". The entry just saved is now judged first, later entries that read it are found in one look ahead per field, and a later entry whose tagged fields are all blank is not checked again. The same save takes 0.3 s instead of 3.7 s and finds all 20 rises.
+- **Text on the entry a rule compares with was never reported (DELTA-3, Medium).** "about 70" typed at the first visit in a field with no validation was flagged on the page, but the audit and the scan skipped that entry. Both now report it as `not-a-number` (or `too-long`), as the page does.
+- A blank field showed a note to a person barred from the earlier value's form. A blank field now has no note (DELTA-5).
+- **A survey showed the value of a field `@HIDDEN-SURVEY` hides (DELTA-6).** When an action tag hides the `vs` field from respondents (`@HIDDEN-SURVEY`, `@HIDDEN`, also under `@IF` when unsure), the note says only that the value rose or fell by more than allowed, with the limit, never the earlier value or the size of the change.
+- Numbers past 10^70 on the event and instance path: `1e80` after `1e80` was reported as a rise. The earlier value of a `vs` is now read with every digit (DELTA-7).
+- A `message` of only spaces showed a red cross with no words. It now counts as no message, and the module's own sentence is shown (DELTA-8).
+- A percent ending in exactly .x5 is rounded up: 0.3 from 1.6 now reads 18.8%. A tag written with curly quotes is refused with advice that names them, for every tag. "Unknown event reference" quotes the reference with its field (DELTA-10).
+
+Fixed before this release: DELTA-2 in 2.7.0, DELTA-4 in 2.7.4, DELTA-9 in 2.8.0, and the slow start of a form with 2,000 tagged fields with the `@UVREQUIRED` fixes (REQUIRED-6).
+
+### Changed
+
+- `php/modes.json`: the delta mode has `"blankInert": true` and a page hook `pageDelta`; its `deltaVs` operand is read `"exact"`; the new client key `deltaVsHidden` goes to a survey page. New `ModeRegistry::blankInert()`.
+- The after-save notice has four new texts under `delta`, and the text of the setting "Notice after a save" now names `@UVDELTA`.
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php`, `config.json`, the `php` folder and the `js` folder together. People will see a note after a form save for a `@UVDELTA` finding; a project that does not want it ticks "Notice after a save — do not show it". A project that kept text in a no-validation field at a compared entry will see `not-a-number` findings for those entries in its next scan.
+
+### Not fixed
+
+- `"blockSave":"hard"` with `previous-event` or `previous-instance` never holds a save. The README and the guide say so. The person still sees the red note, which says the value is checked again after the save.
+- Deleting an event or an instance runs no save hook in REDCap, so the entries that compared with it are checked again only by the scan. The README says so.
+
+### Tests
+
+- New in CI: `rights_delta_php.php` (292 checks, every kind of person P1 to P20), `rights_delta_defects_php.php` (32 checks, each fails without its fix), `rights_delta_js.cjs`, `rights_delta_defects_js.cjs`, an exact oracle fuzzed against PHP, `engine.js` and `engine.min.js` (20,000 cases, no difference), and a random history model.
+- `tests/delta_mutations.py` has 322 mutations, 17 new; the suites notice each one.
+- Not in CI: `rights_delta_bench.php` and `rights_delta_in_docker.php`, which need a server or a container.
+
 ## 2.12.0 — 2026-12-21
 
 **`@UVCOUNTER`: the findings of the 2026-12-12 test, and the race that failed the database suite on MariaDB.** Nothing in the database changes and no setting is new. A save that gave no number now says so and asks the person to save again, and a number REDCap refuses to write is reported as given but not written. A record made after a counter no longer adopts a number typed into its field; the scan reports it as `differs`. This is why the version is 2.12.0 and not 2.11.1.
