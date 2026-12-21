@@ -439,6 +439,16 @@ final class RcLog
         }
         return 'no';
     }
+    /** ValueHistory::deletedSince: a delete or an erase, not a new start of the id. */
+    public function deletedSince($record, $since)
+    {
+        foreach (RC::$history as $h) {
+            if ($h[0] < $since) continue;
+            if ($h[1] === 'ERASE') return 'yes';
+            if ($h[2] === (string) $record && $h[1] === 'DELETE') return 'yes';
+        }
+        return 'no';
+    }
 }
 
 /** One dictionary row. */

@@ -99,6 +99,10 @@ php  tests/counter_php.php        # @UVCOUNTER grammar, ledger keys, CounterAssi
 php  tests/counter_module_php.php # @UVCOUNTER hooks, page, save, restore, scope, key repeats, audit
 php  tests/counter_history_php.php  # @UVCOUNTER: was the record deleted or its id made again since its number
 php  tests/counter_edge_php.php   # @UVCOUNTER at its limits: grammar corners, read-back, byte limits, corrections, random walks
+php  tests/rights_counter_php.php # @UVCOUNTER for every kind of person (P1 to P20) on a small REDCap (support/rights_counter_harness.php): save, page, audit, scan
+php  tests/rights_counter_db.php  # @UVCOUNTER many saves at once through the whole save hook (needs the uvtag databases)
+php  tests/rights_counter_perf.php # @UVCOUNTER rows read per save, page and scan batch at 1k to 400k records (needs the uvtag databases)
+node tests/rights_counter_browser.js # @UVCOUNTER box in headless Chrome, by hand: keyboard, screen reader names, 375 px, timings
 node tests/counter_dom_js.cjs     # @UVCOUNTER page: read-only field, never holds the save, survey row hidden
 php  tests/arith_php.php          # arithmetic in conditions vs arith_fixture.json, digit limit, budget, parse option, fold
 node tests/arith_js.cjs           # arithmetic in conditions, browser twin, same fixture
@@ -1338,14 +1342,27 @@ the field as one this person cannot change, as it reads `@READONLY`; a
 configuration error shows under the field; on a survey page the counter's row
 is hidden.
 
-`counter_mutations.py` applies 90 mutations to a copy of the code, one at a
+`counter_mutations.py` applies 113 mutations to a copy of the code, one at a
 time, and fails if the named suite still passes on any of them. 21 of them
 break what the edge tests of 2026-12-08 fixed (F1 to F7, and the person kept
 for a repeat), each killed by `counter_edge_php.php`, `counter_module_php.php`
-or `scan_schema_php.php`. Three mutate the
+or `scan_schema_php.php`. 25 break what the tag test of 2026-12-12 fixed
+(COUNTER-n, and the retire race of 2026-12-14), most killed by
+`rights_counter_php.php`. Six mutate the
 SQL and are killed only by `tests/mysql/run.php` (case `counter`); they run
 when `UV_DB_HOST` and the other `UV_DB_*` variables name a server, and are
 reported as skipped otherwise. `--check` checks the anchors only.
+
+`rights_counter_php.php` meets the tag as each kind of person (P1 to P20 of
+the tag tests: administrators, people in a group or none, people with read-only
+or no rights to the counter's form, surveys, imports, locked forms, renamed and
+deleted records, double data entry) on the small REDCap of
+`support/rights_counter_harness.php`, whose `saveData` refuses a whole call
+for one locked field as REDCap does. A check that names a COUNTER-n finding
+still open counts as a known defect and does not fail the suite; every other
+check does. `rights_counter_db.php` runs many saves at once through the whole
+save hook on a real server: each person is a Fiber with a connection of its
+own, and the statements interleave as N web requests would.
 
 ## `arith_*` — arithmetic in conditions
 

@@ -6266,6 +6266,11 @@ class UniversalValidator extends AbstractExternalModule
                 $log = $this->counterLog($pid);
                 return $log === false ? 'unknown' : (string) $log->endedSince((string) $other, (int) $since);
             },
+            // whether a record renamed away was deleted since: only "no" brings its retired number back (COUNTER-11)
+            'deletedOnly' => function ($other, $since) use ($pid) {
+                $log = $this->counterLog($pid);
+                return $log === false ? 'unknown' : (string) $log->deletedSince((string) $other, (int) $since);
+            },
             // whether the record was made, or made again, since the counter was: it then adopts nothing (COUNTER-6)
             'madeSince' => function ($rec, $since) use ($pid) { return $this->counterMadeSince($pid, $rec, $since); },
         ]);

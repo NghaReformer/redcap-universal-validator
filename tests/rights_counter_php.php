@@ -525,7 +525,7 @@ same('moved to another group and renamed later: the number moves with the record
 $life(); RC::$clock = $T;
 rcSave('1001', 'screen_form', []); RC::$clock = $T + 100; rcRename('1001', '1010'); RC::$clock = $T + 200; RC::$history[] = [$T + 200, 'MADE', '1001', null, null, null]; rcSave('1001', 'screen_form', []);
 RC::$clock = $T + 300; $m = rcSave('1010', 'screen_form', []);
-same('renamed 1001 to 1010, a new 1001 saved first: record 1010 keeps its number with no finding', 'P14', 'audit', [], rcFindings($m), 'COUNTER-RENAMEREUSE');
+same('renamed 1001 to 1010, a new 1001 saved first: record 1010 keeps its number with no finding', 'P14', 'audit', [], rcFindings($m));
 
 // a deadlock while the number is written (MariaDB 10.11, COUNTER-17): the save tries once more
 $life(); RC::$clock = null;

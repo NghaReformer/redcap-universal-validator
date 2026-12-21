@@ -575,6 +575,54 @@ final class CounterStore
     }
 
     /**
+     * The retired entries of a stratum, of a whole record or event (instance
+     * 0), that hold text $label, at most LABEL_MATCHES: ['record', 'event_id'
+     * => int, 'instance' => int, 'retired' => int, 'assigned_at' => int,
+     * 'claim_token']. Found through ix_label.
+     */
+    public function findRetiredByLabel($pid, $counter, $stratum, $label)
+    {
+        $r = $this->db->select('SELECT record, event_id, instance, retired, assigned_at, claim_token FROM ' . Schema::table('counter_entry') . '
+            WHERE project_id = ? AND counter_id = ? AND stratum_key = ? AND label = ? AND retired > 0 AND status = ? AND instance = 0
+            LIMIT ' . self::LABEL_MATCHES,
+            [(int) $pid, (string) $counter, (string) $stratum, (string) $label, self::STATUS_DELETED]);
+        $out = [];
+        foreach ($r ?: [] as $row) {
+            $out[] = ['record' => (string) $row[0], 'event_id' => (int) $row[1], 'instance' => (int) $row[2], 'retired' => (int) $row[3],
+                      'assigned_at' => (int) $row[4], 'claim_token' => (string) $row[5]];
+        }
+        return $out;
+    }
+
+    /**
+     * Bring back a retired entry of record $from as the live entry of record
+     * $to, with the person it owned: the record was renamed to $to, and its
+     * old id was used for a new record whose save retired the entry before
+     * $to was saved (COUNTER-11). Fenced by the retired value and the claim
+     * token of the entry that was found. False when it is no longer there,
+     * or $to holds an entry there already.
+     */
+    public function reviveEntry($pid, $counter, $from, $to, $event, $instance, $mark, $token)
+    {
+        self::fits($to, 400, 'record id');
+        try {
+            $this->db->exec('UPDATE ' . Schema::table('counter_entry') . ' SET record = ?, retired = 0, status = IF(seq IS NULL, ?, ?)
+                WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = ?
+                  AND status = ? AND claim_token = ?',
+                [(string) $to, self::STATUS_REPEAT, self::STATUS_ASSIGNED, (int) $pid, (string) $counter, (string) $from, (int) $event, (int) $instance,
+                 (int) $mark, self::STATUS_DELETED, (string) $token]);
+        } catch (\Throwable $e) {
+            if (DbError::isDuplicateKey($e)) return false;
+            throw $e;
+        }
+        if ($this->db->affected() !== 1) return false;
+        $this->db->exec('UPDATE ' . Schema::table('counter_unit') . ' SET record = ?, retired = 0
+            WHERE project_id = ? AND counter_id = ? AND record = ? AND event_id = ? AND instance = ? AND retired = ?',
+            [(string) $to, (int) $pid, (string) $counter, (string) $from, (int) $event, (int) $instance, (int) $mark]);
+        return true;
+    }
+
+    /**
      * Move a numbered entry from record $from to record $to (the record was
      * renamed), with the person it owns. False when there was no such entry,
      * or $to holds an entry there already. $token is the claim token of the

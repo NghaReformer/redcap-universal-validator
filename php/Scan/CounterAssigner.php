@@ -107,6 +107,9 @@ final class CounterAssigner
      *                     'deleted' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether a
      *                                record that is gone was deleted (not renamed) since $since; only 'no'
      *                                lets its number follow a field that shows it (takeOver),
+     *                     'deletedOnly' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether
+     *                                the record was deleted (a new start of its id is no delete) since $since;
+     *                                only 'no' brings a retired entry back to the record that shows its text,
      *                     'madeSince' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether
      *                                the record was made, or made again, since $since (the counter's
      *                                creation); 'yes' adopts nothing (takeOver)]
@@ -405,6 +408,28 @@ final class CounterAssigner
                     $h = self::heldOutcome($moved);
                     $h['outcome'] = 'moved';
                     return $h;
+                }
+            }
+            // Renamed, and its old id used for a new record that was saved
+            // first: that save retired the entry as a record made again. The
+            // log shows no delete of the old id, so the number follows the field
+            // that shows it (COUNTER-11). Only one such entry is an answer.
+            $deletedOnly = isset($at['deletedOnly']) && is_callable($at['deletedOnly']) ? $at['deletedOnly'] : null;
+            if ($from === null && $deletedOnly !== null && $instance === 0) {
+                $back = null;
+                foreach ($this->store->findRetiredByLabel($pid, $counter, $stratum, $value) as $c) {
+                    if ($c['record'] === $record || $c['event_id'] !== $event) continue;
+                    if ((string) call_user_func($deletedOnly, $c['record'], (int) $c['assigned_at']) !== 'no') continue;
+                    if ($back !== null) { $back = null; break; }
+                    $back = $c;
+                }
+                if ($back !== null && $this->store->reviveEntry($pid, $counter, $back['record'], $record, $event, $instance, $back['retired'], $back['claim_token'])) {
+                    $moved = $this->store->entry($pid, $counter, $record, $event, $instance);
+                    if ($moved !== null) {
+                        $h = self::heldOutcome($moved);
+                        $h['outcome'] = 'moved';
+                        return $h;
+                    }
                 }
             }
         }

@@ -473,6 +473,21 @@ $r = again($SECRET, $db, $clock)->settle(spec(), at('E', ['counted' => true, 'va
     'gone' => function ($rec) { return null; }]));
 check('a record that cannot be read is not gone', $r['outcome'] === 'foreign');
 
+// COUNTER-11: renamed A to C, and a new record A saved first: its save retired A's entry as a
+// record made again. C shows the number; the log shows no delete of A, so the number comes back to C.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('A'));
+again($SECRET, $db, $clock)->settle(spec(), at('A', ['counted' => true, 'value' => '', 'ended' => function () { return 'yes'; }]));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1', 'gone' => function () { return false; },
+    'deletedOnly' => function ($rec) { return $rec === 'A' ? 'yes' : 'no'; }]));
+check('a retired number whose record was deleted stays retired', $r['outcome'] === 'foreign' && !isset($db->entry['7|screen_seq|C|0|0']));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1', 'gone' => function () { return false; },
+    'deletedOnly' => function () { return 'no'; }]));
+check('one renamed away, not deleted, comes back to the record that shows it', $r['outcome'] === 'moved' && $r['seq'] === 1
+    && $db->entry['7|screen_seq|C|0|0']['status'] === CounterStore::STATUS_ASSIGNED && $db->entry['7|screen_seq|A|0|0']['seq'] === '2'
+    && count($db->retired) === 0);
+check('and no number is given twice', again($SECRET, $db, $clock)->number(spec(), at('D'))['seq'] === 3);
+
 // Numbers the field held before the counter: adopted, never given again.
 $a = rig($SECRET, $db, $clock);
 $calls = 0;

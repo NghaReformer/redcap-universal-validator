@@ -155,8 +155,8 @@ MUTATIONS = [
      "                if ($start === true) return 'yes';",
      "", CH),
     ('an INSERT at the moment of the number read as a new record', HISTORY,
-     "                if ((string) $row[1] <= $ts) continue;",
-     "                if ((string) $row[1] < $ts) continue;", CH),
+     "                if (!$starts || (string) $row[1] <= $ts) continue;",
+     "                if (!$starts || (string) $row[1] < $ts) continue;", CH),
     ('a record delete read as none', HISTORY,
      "            if (self::wholeRecordDelete($row)) return 'yes';",
      "", CH),
@@ -379,7 +379,7 @@ MUTATIONS = [
      "        $from = $this->foldStart((int) $since, $ts);",
      "        $from = $ts;", RCP),
     ('a row of the repeated hour read as after the number (COUNTER-16)', HISTORY,
-     "                if ($v === 'DELETE' || ($v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;\n                continue;",
+     "                if ($v === 'DELETE' || ($starts && $v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;\n                continue;",
      "", RCP),
     ('a deadlock never tried again (COUNTER-17)', UV,
      "                        if (!Scan\\DbError::isLockConflict($e)) throw $e;",
@@ -396,6 +396,12 @@ MUTATIONS = [
     ('a counter box with no title (COUNTER-13)', ENGINE,
      '    if(el.getAttribute && el.setAttribute && !el.getAttribute("title")) el.setAttribute("title", TITLE);\n',
      '', CD),
+    ('a retired number brought back though its record was deleted (COUNTER-11)', ASSIGNER,
+     "                    if ((string) call_user_func($deletedOnly, $c['record'], (int) $c['assigned_at']) !== 'no') continue;\n",
+     "", CP),
+    ('a retired entry brought back under any token (server, COUNTER-11)', STORE,
+     "                  AND status = ? AND claim_token = ?',\n                [(string) $to, self::STATUS_REPEAT",
+     "                  AND status = ? AND ? IS NOT NULL',\n                [(string) $to, self::STATUS_REPEAT", MYSQL),
 ]
 
 

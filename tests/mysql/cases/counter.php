@@ -131,6 +131,18 @@ $count = function ($conn, $sql) { $r = $conn->query($sql)->fetch_row(); return (
     check('counter: the entry holding a text is found by it, with its token', count($found) === 1 && $found[0]['record'] === 'mv-new'
         && $found[0]['claim_token'] === $su->entry(990, 'screen_seq', 'mv-new', 0, 0)['claim_token']);
 
+    // A retired entry comes back under the record it was renamed to (COUNTER-11), only under its own mark and token.
+    $rv = $a->number($spec, $at('rv-old'));
+    $rvTok = $su->entry(990, 'screen_seq', 'rv-old', 0, 0)['claim_token'];
+    $su->retire(990, 'screen_seq', 'rv-old', 0, 0, time(), $rvTok);
+    $gone = $su->findRetiredByLabel(990, 'screen_seq', CounterStore::stratumKey($SECRET, 990, 'screen_seq', []), (string) $rv['seq']);
+    check('counter: a retired entry is found by its text', count($gone) === 1 && $gone[0]['record'] === 'rv-old' && $gone[0]['claim_token'] === $rvTok);
+    check('counter: it does not come back under another token', $su->reviveEntry(990, 'screen_seq', 'rv-old', 'rv-new', 0, 0, $gone[0]['retired'], 'zzzzzzzz') === false);
+    check('counter: it comes back under the record it was renamed to, numbered again',
+        $su->reviveEntry(990, 'screen_seq', 'rv-old', 'rv-new', 0, 0, $gone[0]['retired'], $rvTok) === true
+        && $su->entry(990, 'screen_seq', 'rv-new', 0, 0)['seq'] === $rv['seq']
+        && $su->entry(990, 'screen_seq', 'rv-new', 0, 0)['status'] === CounterStore::STATUS_ASSIGNED);
+
     // Two connections, the race of 2026-12-14 made certain: A reads the old entry of a record made again and
     // stops inside "ended"; on the other connection B retires it and numbers the record. A then retires
     // nothing (busy), and B's number stays live. Without the token in retire's WHERE, A retired it.

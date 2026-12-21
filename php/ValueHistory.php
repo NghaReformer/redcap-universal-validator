@@ -324,8 +324,10 @@ final class ValueHistory
      * more than ENDED_ROWS such rows since then.
      *
      * @param ?string[] $formFields the fields of the deleted form that count (null: any)
+     * @param bool $starts false: a new start of the id is no end, only a delete
+     *                     or an erase is (deletedSince)
      */
-    public function endedSince($record, $since, $eventId = null, $instance = null, ?array $formFields = null)
+    public function endedSince($record, $since, $eventId = null, $instance = null, ?array $formFields = null, $starts = true)
     {
         $record = (string) $record;
         $ts = (new \DateTimeImmutable('@' . (int) $since))->setTimezone($this->logZone)->format('YmdHis');
@@ -354,12 +356,12 @@ final class ValueHistory
             if ((string) $row[1] < $ts) {
                 // a row of the repeated hour: before or after $since, nobody can say
                 $v = isset($row[6]) ? strtoupper((string) $row[6]) : '';
-                if ($v === 'DELETE' || ($v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;
+                if ($v === 'DELETE' || ($starts && $v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;
                 continue;
             }
             $verb = isset($row[6]) ? strtoupper((string) $row[6]) : '';
             if ($verb === 'INSERT') {
-                if ((string) $row[1] <= $ts) continue;
+                if (!$starts || (string) $row[1] <= $ts) continue;
                 $start = $this->idField === null || $this->madeLast(isset($row[3]) ? $row[3] : null, isset($row[7]) ? $row[7] : null)
                     ? true : $this->startOf(isset($row[3]) ? $row[3] : null);
                 if ($start === true) return 'yes';
@@ -387,6 +389,17 @@ final class ValueHistory
             foreach ($formFields as $f) if (isset($fields[(string) $f])) return 'yes';
         }
         return $unknown ? 'unknown' : 'no';
+    }
+
+    /**
+     * Whether the whole record $record was deleted, or the project's data
+     * erased, after unix time $since: endedSince() without a new start of the
+     * id. A record renamed away and its old id used again is no delete
+     * (COUNTER-11). 'yes', 'no' or 'unknown'.
+     */
+    public function deletedSince($record, $since)
+    {
+        return $this->endedSince($record, $since, null, null, null, false);
     }
 
     /**

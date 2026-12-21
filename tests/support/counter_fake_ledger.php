@@ -152,6 +152,18 @@ final class CounterFakeDb implements ScanDb
             }
             return $out;
         }
+        if (strpos($sql, 'SELECT record, event_id, instance, retired, assigned_at, claim_token FROM uv_counter_entry ') === 0) {
+            list($pid, $counter, $stratum, $label, $status) = $p;
+            $out = [];
+            foreach ($this->retired as $r) {
+                $parts = explode('|', $r['k']);
+                if ($parts[0] !== (string) $pid || $parts[1] !== (string) $counter || (int) $parts[4] !== 0) continue;
+                if ($r['stratum_key'] !== $stratum || $r['label'] !== $label || $r['status'] !== $status) continue;
+                $out[] = [$parts[2], $parts[3], $parts[4], (string) $r['mark'], (string) $r['assigned_at'], (string) $r['claim_token']];
+                if (count($out) >= 3) break;
+            }
+            return $out;
+        }
         if (strpos($sql, 'SELECT record, event_id, instance, seq, retired FROM uv_counter_unit ') === 0) {
             $k = implode('|', $p);
             if (!isset($this->unit[$k])) return [];
@@ -297,6 +309,33 @@ final class CounterFakeDb implements ScanDb
                 if (strpos($uk, $p[1] . '|' . $p[2] . '|') !== 0) continue;
                 if ($u['record'] !== (string) $p[3] || $u['event_id'] !== (int) $p[4] || $u['instance'] !== (int) $p[5] || $u['retired'] !== 0) continue;
                 $this->unit[$uk]['retired'] = (int) $p[0];
+                $n++;
+            }
+            return $n;
+        }
+        if (strpos($sql, 'UPDATE uv_counter_entry SET record = ?, retired = 0') === 0) {
+            list($to, $sRepeat, $sAssigned, $pid, $counter, $from, $event, $instance, $mark, $sDeleted, $token) = $p;
+            $k = $pid . '|' . $counter . '|' . $from . '|' . $event . '|' . $instance;
+            $live = $pid . '|' . $counter . '|' . $to . '|' . $event . '|' . $instance;
+            foreach ($this->retired as $i => $r) {
+                if ($r['k'] !== $k || $r['mark'] !== (int) $mark || $r['status'] !== $sDeleted || $r['claim_token'] !== (string) $token) continue;
+                if (isset($this->entry[$live])) throw new FakeDuplicateKey('PRIMARY');
+                $row = $r;
+                unset($row['k'], $row['mark']);
+                $row['status'] = $row['seq'] === null ? $sRepeat : $sAssigned;
+                $this->entry[$live] = $row;
+                array_splice($this->retired, $i, 1);
+                return 1;
+            }
+            return 0;
+        }
+        if (strpos($sql, 'UPDATE uv_counter_unit SET record = ?, retired = 0') === 0) {
+            $n = 0;
+            foreach ($this->unit as $uk => $u) {
+                if (strpos($uk, $p[1] . '|' . $p[2] . '|') !== 0) continue;
+                if ($u['record'] !== (string) $p[3] || $u['event_id'] !== (int) $p[4] || $u['instance'] !== (int) $p[5] || $u['retired'] !== (int) $p[6]) continue;
+                $this->unit[$uk]['record'] = (string) $p[0];
+                $this->unit[$uk]['retired'] = 0;
                 $n++;
             }
             return $n;
