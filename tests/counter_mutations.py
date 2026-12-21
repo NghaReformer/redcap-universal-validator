@@ -382,7 +382,7 @@ MUTATIONS = [
      "                if ($v === 'DELETE' || ($starts && $v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;\n                continue;",
      "", RCP),
     ('a deadlock never tried again (COUNTER-17)', UV,
-     "                        if (!Scan\\DbError::isLockConflict($e)) throw $e;",
+     "                        if (!Scan\\DbError::isDeadlock($e)) throw $e;",
      "                        throw $e;", RCP),
     ('START TRANSACTION not asked on MariaDB (COUNTER-14)', UV,
      "            $r = $db->select('SELECT @@in_transaction', []);\n            return isset($r[0][0]) && (string) $r[0][0] === '1';",

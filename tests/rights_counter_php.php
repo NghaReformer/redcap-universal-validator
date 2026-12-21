@@ -534,6 +534,12 @@ RC::$ledger->failNext['UPDATE uv_counter_entry SET seq = ?'] = new \RuntimeExcep
 $m = rcSave('1', 'screen_form', []);
 same('a deadlock as the number is written: the second try writes one', 'P5', 'save', '2', RC::val('1', 'c'));
 same('and no error is logged for it', 'P5', 'audit', [], rcLogged($m, 'uvalidate-audit-error'));
+$life(); RC::$clock = null;
+rcModule();
+RC::$ledger->failNext['UPDATE uv_counter_entry SET seq = ?'] = new \RuntimeException('Lock wait timeout exceeded; try restarting transaction', 1205);
+$m = rcSave('1', 'screen_form', []);
+same('a lock wait timeout is not tried again: it waited its whole limit already', 'P5', 'save', '', RC::val('1', 'c'));
+same('and it is logged', 'P5', 'audit', 1, count(rcLogged($m, 'uvalidate-audit-error')));
 
 // three counters on one form: what they read is read once for the form, not once per counter (COUNTER-18)
 $life(); RC::$clock = null;

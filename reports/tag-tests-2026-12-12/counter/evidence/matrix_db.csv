@@ -1,0 +1,12 @@
+case,person,surface,expected,actual,result,evidence
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MySQL 8.0)",P5,save,"1 to N, each once, no gap",as expected in 6 rounds of run 1,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MySQL 5.7)",P5,save,"1 to N, each once, no gap",as expected in 6 rounds of run 1,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MariaDB 10.5)",P5,save,"1 to N, each once, no gap","as expected in 6 rounds of run 1 and 12 rounds of run 2",pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MariaDB 10.11)",P5,save,"1 to N, each once, no gap","one person of 10 got no number in round 10002 of run 1 and round 10004 of run 2 (error 1213, deadlock); no number twice",fail,evidence/concurrency_run2.txt (COUNTER-17)
+"2, 10 and 50 saves of one new record at once, four engines",P5,save,one number and the next one free,as expected,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record of the same person at once (key), four engines",P5,save,one number between them,as expected,pass,evidence/concurrency_run1.txt
+"the same: every one of those saves shows the number or says that there is none yet",P5,page,a number or a note,"1 to 48 of 50 saves left the field blank with no note and no log entry",fail,evidence/concurrency_run1.txt (COUNTER-3)
+"20 people save, 10 connections are lost at a random statement, then everybody saves again (6 rounds on each engine)",P5,save,"everybody has one number, no number twice, no claim left behind",as expected,pass,evidence/concurrency_run1.txt
+another transaction holds the counter row,P17,save,"no number, logged, the next save numbers with no gap","as expected; the save waited 6.6 to 9.8 s with a lock wait limit of 2 s and 4 counters",pass,evidence/concurrency_run1.txt
+a save inside a transaction opened with START TRANSACTION,P17,save,no number (the guide),4 numbers taken inside the transaction on all four engines,fail,evidence/concurrency_run1.txt (COUNTER-14)
+another person saves while that transaction is open,P5,save,not kept waiting,waited 6.3 to 11.5 s and got no number,fail,evidence/concurrency_run1.txt (COUNTER-14)

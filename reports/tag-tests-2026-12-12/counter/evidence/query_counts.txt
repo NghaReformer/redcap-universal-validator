@@ -1,0 +1,54 @@
+plain x1
+   first save of the counter: 13 statements (4 writes), 3 getData, 1 saveData
+   a new record: 10 statements (3 writes), 3 getData, 1 saveData
+   the same record again: 4 statements (0 writes), 2 getData, 0 saveData
+   blank field written back: 4 statements (0 writes), 3 getData, 1 saveData
+   a person counted before: 10 statements (3 writes), 3 getData, 1 saveData
+plain x5
+   first save of the counter: 57 statements (20 writes), 7 getData, 1 saveData
+   a new record: 42 statements (15 writes), 7 getData, 1 saveData
+   the same record again: 12 statements (0 writes), 6 getData, 0 saveData
+   blank field written back: 12 statements (0 writes), 7 getData, 1 saveData
+   a person counted before: 42 statements (15 writes), 7 getData, 1 saveData
+plain x25
+   first save of the counter: 277 statements (100 writes), 27 getData, 1 saveData
+   a new record: 202 statements (75 writes), 27 getData, 1 saveData
+   the same record again: 52 statements (0 writes), 26 getData, 0 saveData
+   blank field written back: 52 statements (0 writes), 27 getData, 1 saveData
+   a person counted before: 202 statements (75 writes), 27 getData, 1 saveData
+dag x1
+   first save of the counter: 16 statements (5 writes), 4 getData, 1 saveData
+   a new record: 11 statements (3 writes), 4 getData, 1 saveData
+   the same record again: 4 statements (0 writes), 2 getData, 0 saveData
+   blank field written back: 4 statements (0 writes), 3 getData, 1 saveData
+   a person counted before: 11 statements (3 writes), 4 getData, 1 saveData
+dag x5
+   first save of the counter: 60 statements (21 writes), 12 getData, 1 saveData
+   a new record: 43 statements (15 writes), 12 getData, 1 saveData
+   the same record again: 12 statements (0 writes), 6 getData, 0 saveData
+   blank field written back: 12 statements (0 writes), 7 getData, 1 saveData
+   a person counted before: 43 statements (15 writes), 12 getData, 1 saveData
+dag x25
+   first save of the counter: 280 statements (101 writes), 52 getData, 1 saveData
+   a new record: 203 statements (75 writes), 52 getData, 1 saveData
+   the same record again: 52 statements (0 writes), 26 getData, 0 saveData
+   blank field written back: 52 statements (0 writes), 27 getData, 1 saveData
+   a person counted before: 203 statements (75 writes), 52 getData, 1 saveData
+key x1
+   first save of the counter: 16 statements (5 writes), 3 getData, 1 saveData
+   a new record: 13 statements (4 writes), 3 getData, 1 saveData
+   the same record again: 5 statements (0 writes), 2 getData, 0 saveData
+   blank field written back: 5 statements (0 writes), 3 getData, 1 saveData
+   a person counted before: 11 statements (3 writes), 3 getData, 1 saveData
+key x5
+   first save of the counter: 72 statements (25 writes), 7 getData, 1 saveData
+   a new record: 57 statements (20 writes), 7 getData, 1 saveData
+   the same record again: 17 statements (0 writes), 6 getData, 0 saveData
+   blank field written back: 17 statements (0 writes), 7 getData, 1 saveData
+   a person counted before: 47 statements (15 writes), 7 getData, 1 saveData
+key x25
+   first save of the counter: 352 statements (125 writes), 27 getData, 1 saveData
+   a new record: 277 statements (100 writes), 27 getData, 1 saveData
+   the same record again: 77 statements (0 writes), 26 getData, 0 saveData
+   blank field written back: 77 statements (0 writes), 27 getData, 1 saveData
+   a person counted before: 227 statements (75 writes), 27 getData, 1 saveData

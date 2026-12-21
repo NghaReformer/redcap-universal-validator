@@ -1,0 +1,47 @@
+server 8.0.46, one commit of one row: 20.5 ms
+page of one form | 1000 records | 3307.3 | 5486.8 | 1 + 0 getData; rows read 1 | 0
+save: a new record takes 3 numbers | 1000 records | 153.5 | 229.9 | 32 + 6 getData; rows read 67 | 0
+save: a person counted before (repeat) | 1000 records | 126.8 | 144.4 | 28 + 6 getData; rows read 62 | 0
+save: a numbered record, nothing to do | 1000 records | 22.7 | 24.6 | 9 + 4 getData; rows read 37 | 0
+save: 3 blank fields written back (reads the log) | 1000 records | 63.3 | 86.8 | 16 + 5 getData; rows read 71 | 0
+first save ever of a counter whose field holds a number in every record | 1000 records | 65.9 | 72.8 | 13 + 3 getData; rows read 3083 | 0
+scan: the ledger of 200 records, 3 counters | 1000 records | 30.6 | 32.6 | 3 + 0 getData; rows read 1001 | 0
+page of one form | 10000 records | 65.7 | 140.8 | 1 + 0 getData; rows read 1 | 0
+save: a new record takes 3 numbers | 10000 records | 383.5 | 1371.4 | 32 + 6 getData; rows read 67 | 0
+save: a person counted before (repeat) | 10000 records | 217.5 | 315.1 | 28 + 6 getData; rows read 62 | 0
+save: a numbered record, nothing to do | 10000 records | 32.1 | 56.9 | 9 + 4 getData; rows read 37 | 0
+save: 3 blank fields written back (reads the log) | 10000 records | 87.9 | 145 | 16 + 5 getData; rows read 71 | 0
+first save ever of a counter whose field holds a number in every record | 10000 records | 112.8 | 162.6 | 13 + 3 getData; rows read 30083 | 0
+scan: the ledger of 200 records, 3 counters | 10000 records | 31.9 | 47.1 | 3 + 0 getData; rows read 1600 | 0
+page of one form | 100000 records | 2899.9 | 5079.9 | 1 + 0 getData; rows read 1 | 0
+save: a new record takes 3 numbers | 100000 records | 388.2 | 1053.2 | 32 + 6 getData; rows read 67 | 0
+save: a person counted before (repeat) | 100000 records | 108 | 151.1 | 28 + 6 getData; rows read 62 | 0
+save: a numbered record, nothing to do | 100000 records | 22.7 | 24.4 | 9 + 4 getData; rows read 37 | 0
+save: 3 blank fields written back (reads the log) | 100000 records | 58.4 | 66.8 | 16 + 5 getData; rows read 71 | 0
+first save ever of a counter whose field holds a number in every record | 100000 records | 761.3 | 1017 | 13 + 3 getData; rows read 300083 | 0
+scan: the ledger of 200 records, 3 counters | 100000 records | 256.1 | 966.8 | 3 + 0 getData; rows read 1600 | 0
+
+CSV
+"page of one form","1000 records","3307.3","5486.8","1 + 0 getData; rows read 1","0"
+"save: a new record takes 3 numbers","1000 records","153.5","229.9","32 + 6 getData; rows read 67","0"
+"save: a person counted before (repeat)","1000 records","126.8","144.4","28 + 6 getData; rows read 62","0"
+"save: a numbered record, nothing to do","1000 records","22.7","24.6","9 + 4 getData; rows read 37","0"
+"save: 3 blank fields written back (reads the log)","1000 records","63.3","86.8","16 + 5 getData; rows read 71","0"
+"first save ever of a counter whose field holds a number in every record","1000 records","65.9","72.8","13 + 3 getData; rows read 3083","0"
+"scan: the ledger of 200 records, 3 counters","1000 records","30.6","32.6","3 + 0 getData; rows read 1001","0"
+"page of one form","10000 records","65.7","140.8","1 + 0 getData; rows read 1","0"
+"save: a new record takes 3 numbers","10000 records","383.5","1371.4","32 + 6 getData; rows read 67","0"
+"save: a person counted before (repeat)","10000 records","217.5","315.1","28 + 6 getData; rows read 62","0"
+"save: a numbered record, nothing to do","10000 records","32.1","56.9","9 + 4 getData; rows read 37","0"
+"save: 3 blank fields written back (reads the log)","10000 records","87.9","145","16 + 5 getData; rows read 71","0"
+"first save ever of a counter whose field holds a number in every record","10000 records","112.8","162.6","13 + 3 getData; rows read 30083","0"
+"scan: the ledger of 200 records, 3 counters","10000 records","31.9","47.1","3 + 0 getData; rows read 1600","0"
+"page of one form","100000 records","2899.9","5079.9","1 + 0 getData; rows read 1","0"
+"save: a new record takes 3 numbers","100000 records","388.2","1053.2","32 + 6 getData; rows read 67","0"
+"save: a person counted before (repeat)","100000 records","108","151.1","28 + 6 getData; rows read 62","0"
+"save: a numbered record, nothing to do","100000 records","22.7","24.4","9 + 4 getData; rows read 37","0"
+"save: 3 blank fields written back (reads the log)","100000 records","58.4","66.8","16 + 5 getData; rows read 71","0"
+"first save ever of a counter whose field holds a number in every record","100000 records","761.3","1017","13 + 3 getData; rows read 300083","0"
+"scan: the ledger of 200 records, 3 counters","100000 records","256.1","966.8","3 + 0 getData; rows read 1600","0"
+plan: project_field rows 193364 Using temporary  SELECT DISTINCT value FROM redcap_data WHERE project_id = 149 AND field_name = 'c_all'
+plan: uq_counter_seq rows 1 Using index condition; Using where  SELECT record FROM uv_counter_entry WHERE project_id = 149 AND counter_id = 'c_all' AND st

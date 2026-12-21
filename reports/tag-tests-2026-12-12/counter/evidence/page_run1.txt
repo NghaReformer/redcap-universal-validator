@@ -1,0 +1,23 @@
+page: engine run, 0 counters | 50 fields | 12.2 | 12.8 | 0 | 305
+page: one change event, 0 counters | 50 fields | 0.00 | 0.10 | 0 | 305
+page: engine run, 1 counters | 50 fields | 13.3 | 15.6 | 0 | 341
+page: one change event, 1 counters | 50 fields | 0.00 | 0.10 | 0 | 341
+page: engine run, 25 counters | 50 fields | 14.5 | 18.6 | 0 | 1244
+page: one change event, 25 counters | 50 fields | 0.00 | 0.10 | 0 | 1244
+page: engine run, 0 counters | 500 fields | 15.3 | 17.2 | 0 | 305
+page: one change event, 0 counters | 500 fields | 0.00 | 0.10 | 0 | 305
+page: engine run, 1 counters | 500 fields | 14.4 | 16.4 | 0 | 341
+page: one change event, 1 counters | 500 fields | 0.00 | 0.10 | 0 | 341
+page: engine run, 25 counters | 500 fields | 14.4 | 19.0 | 0 | 1244
+page: one change event, 25 counters | 500 fields | 0.00 | 0.10 | 0 | 1244
+page: engine run, 0 counters | 2000 fields | 12.7 | 18.6 | 0 | 305
+page: one change event, 0 counters | 2000 fields | 0.00 | 0.10 | 0 | 305
+page: engine run, 1 counters | 2000 fields | 14.7 | 17.1 | 0 | 341
+page: one change event, 1 counters | 2000 fields | 0.00 | 0.10 | 0 | 341
+page: engine run, 25 counters | 2000 fields | 14.4 | 19.0 | 0 | 1244
+page: one change event, 25 counters | 2000 fields | 0.00 | 0.10 | 0 | 1244
+  COUNTER-PLACEHOLDER  the text of the blank box fits a box of REDCap's usual width: got [207,158]
+  COUNTER-LOOK  the box looks different from a box the person fills in: got "the same background, text, border and cursor"
+  COUNTER-LOOK  a numbered box says somewhere on the page why it cannot be changed: got {"title":"","desc":null,"sameLook":true}
+  COUNTER-PLACEHOLDER  a saved record that is not counted (eligible 0): the blank box promises no number: got "Assigned when the record is saved"
+24 checks, 4 show a known defect, 0 unexpected

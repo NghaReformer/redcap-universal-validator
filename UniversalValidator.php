@@ -6103,10 +6103,11 @@ class UniversalValidator extends AbstractExternalModule
                     try {
                         $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
                     } catch (\Throwable $e) {
-                        // A deadlock or lock wait undid the statement; the claims were given
-                        // back, so the same entry settles on a second try. A number taken
-                        // before it stays a gap (COUNTER-17).
-                        if (!Scan\DbError::isLockConflict($e)) throw $e;
+                        // A deadlock undid the statement at once; the claims were given back,
+                        // so the same entry settles on a second try. A number taken before it
+                        // stays a gap (COUNTER-17). A lock wait timeout is not tried again: it
+                        // has waited its whole limit already.
+                        if (!Scan\DbError::isDeadlock($e)) throw $e;
                         usleep(self::COUNTER_BUSY_PAUSE_US);
                         $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
                     }

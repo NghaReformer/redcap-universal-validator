@@ -1,0 +1,12 @@
+case,person,surface,expected,actual,result,evidence
+"live: every check of rights (direct rights, roles, groups, form levels)",P3,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P4,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P5,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P6,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P7,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P8,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+live: a person in several groups switches group while the page is open,P9,page,the number follows the record's group,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+live: no access and read only on the counter's form,P11,page,the note tells no number,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: mobile app sync",P17,import,numbered on the next save,no device and no app login,not-run,
+"live: double data entry",P18,save,one number for one participant,needs a project setting that only an administrator page changes,not-run,
+"live: production, draft changes, analysis, completed",P19,save,numbered as in development,status of the test project was not changed,not-run,

@@ -1,0 +1,693 @@
+case,person,surface,expected,actual,result,evidence
+"live: a new record page: text, width and look of the counter box",P1,page,as in the local page checks,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: first save of a new record: number in the field and note on the next page,P1,save,number and note,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: group chosen on the form at the first save,P1,save,the number has the prefix of that group,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: counter whose when reads a calc on another form,P1,save,numbered by the same save,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: calc for every second person after the module wrote the number,P1,save,recalculated,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: another form with a counter is locked (COUNTER-1),P14,save,the open form shows its number,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: e-signed form and locked record,P14,save,as a locked form,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+"live: counter field marked required in REDCap, data entry form",P1,page,the first save goes through,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+"live: counter field marked required in REDCap, survey",P16,survey,the respondent can submit,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: counter field hidden by branching logic and numbered,P1,page,no question to erase the value,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+"live: survey by the public link: row hidden, no number in the page or in the PDF a respondent may download",P16,survey,no number,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: survey finished in the browser of a signed-in administrator,P16,survey,"numbered, no note","Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: record id typed in other letters in the address,P1,save,one entry,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+"live: record renamed, deleted, made again",P1,save,as in the local runs,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: Data Import Tool writes and leaves out the counter field,P17,import,numbered on the next save,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+live: validation scan: texts of the counter findings,P1,scan,as in the local runs,"Chrome answered no script call in three tries between 23:24 and 23:45 (machine out of memory, waiting for restart)",not-run,
+"numbers of four counters, REDCap answers ""all+col"": P1 administrator, no group (new)",P1,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P1 administrator, no group (new)",P1,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P1 administrator, no group (new) (all+col)",P1,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P3 design rights, no group (new)",P3,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P3 design rights, no group (new)",P3,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P3 design rights, no group (new) (all+col)",P3,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P4 design rights, in a group (new)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (new)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (new) (all+col)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P4 design rights, in a group (new)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (new)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (new) (all)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P4 design rights, in a group (new)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (new)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (new) (own+col)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P4 design rights, in a group (new)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (new)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (new) (own)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P5 no design rights, no group (new)",P5,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P5 no design rights, no group (new)",P5,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P5 no design rights, no group (new) (all+col)",P5,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P6 no design rights, in a group (new)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (new)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (new) (all+col)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P6 no design rights, in a group (new)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (new)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (new) (all)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P6 no design rights, in a group (new)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (new)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (new) (own+col)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P6 no design rights, in a group (new)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (new)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (new) (own)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P7 a role, no group (new)",P7,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P7 a role, no group (new)",P7,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P7 a role, no group (new) (all+col)",P7,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P8 a role, in a group (new)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (new)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (new) (all+col)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P8 a role, in a group (new)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (new)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (new) (all)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P8 a role, in a group (new)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (new)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (new) (own+col)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P8 a role, in a group (new)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (new)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (new) (own)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 no access to the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (new) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 no access to the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (new) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 no access to the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (new) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 no access to the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (new) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 read only on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (new) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 read only on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (new) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 read only on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (new) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 read only on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (new) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 edit survey responses on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 edit survey responses on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 edit survey responses on the counter form (new) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 delete on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 delete on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 delete on the counter form (new) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 all rights on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (new) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 all rights on the counter form (new)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (new) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 all rights on the counter form (new)",P11,save,"{""2"":[""1"",""1"",""south-0001"",""1""]}","{""2"":[""1"",""1"",""south-0001"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (new) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 all rights on the counter form (new)",P11,save,"{""2"":[""1"",""1"",""south-0001"",""1""]}","{""2"":[""1"",""1"",""south-0001"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (new),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (new) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 integers (new)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (new),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (new) (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 integers (new)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (new),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (new) (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 integers (new)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (new),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (new) (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 integers (new)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (new),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (new) (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 no export rights (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (new) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 no export rights (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (new) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 no export rights (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (new) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 no export rights (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (new) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 de-identified export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (new) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 de-identified export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (new) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 de-identified export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (new) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 de-identified export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (new) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 identifiers removed (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (new) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 identifiers removed (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (new) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 identifiers removed (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (new) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 identifiers removed (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (new) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 full export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (new) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 full export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (new) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 full export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (new) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 full export (new)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (new),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (new) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P14 no create, rename or delete (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (new)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (new) (all+col)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P14 no create, rename or delete (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (new)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (new) (all)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P14 no create, rename or delete (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (new)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (new) (own+col)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P14 no create, rename or delete (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (new)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (new) (own)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P14 may lock (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (new),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (new) (all+col),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P14 may lock (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (new),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (new) (all),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P14 may lock (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (new),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (new) (own+col),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P14 may lock (new)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (new),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (new) (own),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P15 expired (new)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (new),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (new) (all+col),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P15 expired (new)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (new),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (new) (all),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P15 expired (new)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (new),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (new) (own+col),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P15 expired (new)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (new),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (new) (own),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P1 administrator, no group (old)",P1,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P1 administrator, no group (old)",P1,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P1 administrator, no group (old) (all+col)",P1,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P3 design rights, no group (old)",P3,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P3 design rights, no group (old)",P3,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P3 design rights, no group (old) (all+col)",P3,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P4 design rights, in a group (old)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (old)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (old) (all+col)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P4 design rights, in a group (old)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (old)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (old) (all)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P4 design rights, in a group (old)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (old)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (old) (own+col)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P4 design rights, in a group (old)",P4,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P4 design rights, in a group (old)",P4,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P4 design rights, in a group (old) (own)",P4,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P5 no design rights, no group (old)",P5,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P5 no design rights, no group (old)",P5,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P5 no design rights, no group (old) (all+col)",P5,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P6 no design rights, in a group (old)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (old)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (old) (all+col)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P6 no design rights, in a group (old)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (old)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (old) (all)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P6 no design rights, in a group (old)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (old)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (old) (own+col)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P6 no design rights, in a group (old)",P6,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P6 no design rights, in a group (old)",P6,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P6 no design rights, in a group (old) (own)",P6,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P7 a role, no group (old)",P7,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P7 a role, no group (old)",P7,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P7 a role, no group (old) (all+col)",P7,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P8 a role, in a group (old)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (old)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (old) (all+col)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P8 a role, in a group (old)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (old)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (old) (all)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P8 a role, in a group (old)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (old)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (old) (own+col)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P8 a role, in a group (old)",P8,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P8 a role, in a group (old)",P8,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P8 a role, in a group (old) (own)",P8,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 no access to the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (old) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 no access to the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (old) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 no access to the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (old) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 no access to the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 no access to the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 no access to the counter form (old) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 read only on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (old) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 read only on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (old) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 read only on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (old) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 read only on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 read only on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 read only on the counter form (old) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 edit survey responses on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 edit survey responses on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 edit survey responses on the counter form (old) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 delete on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 delete on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 delete on the counter form (old) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P11 all rights on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (old) (all+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P11 all rights on the counter form (old)",P11,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (old) (all),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P11 all rights on the counter form (old)",P11,save,"{""2"":[""1"",""1"",""south-0001"",""1""]}","{""2"":[""1"",""1"",""south-0001"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (old) (own+col),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P11 all rights on the counter form (old)",P11,save,"{""2"":[""1"",""1"",""south-0001"",""1""]}","{""2"":[""1"",""1"",""south-0001"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P11 all rights on the counter form (old),P11,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P11 all rights on the counter form (old) (own),P11,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 integers (old)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (old),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (old) (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 integers (old)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (old),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (old) (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 integers (old)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (old),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (old) (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 integers (old)",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 integers (old),P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 integers (old) (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 no export rights (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (old) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 no export rights (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (old) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 no export rights (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (old) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 no export rights (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 no export rights (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 no export rights (old) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 de-identified export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (old) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 de-identified export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (old) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 de-identified export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (old) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 de-identified export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 de-identified export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 de-identified export (old) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 identifiers removed (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (old) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 identifiers removed (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (old) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 identifiers removed (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (old) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 identifiers removed (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 identifiers removed (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 identifiers removed (old) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P13 full export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (old) (all+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P13 full export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (old) (all),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P13 full export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (old) (own+col),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P13 full export (old)",P13,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P13 full export (old),P13,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P13 full export (old) (own),P13,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P14 no create, rename or delete (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (old)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (old) (all+col)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P14 no create, rename or delete (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (old)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (old) (all)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P14 no create, rename or delete (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (old)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (old) (own+col)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P14 no create, rename or delete (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+"no error in the module log: P14 no create, rename or delete (old)",P14,audit,[],[],pass,tests/rights_counter_php.php
+"the scan of those records finds nothing: P14 no create, rename or delete (old) (own)",P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P14 may lock (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (old),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (old) (all+col),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P14 may lock (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (old),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (old) (all),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P14 may lock (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (old),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (old) (own+col),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P14 may lock (old)",P14,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P14 may lock (old),P14,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P14 may lock (old) (own),P14,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P15 expired (old)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (old),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (old) (all+col),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P15 expired (old)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (old),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (old) (all),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P15 expired (old)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (old),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (old) (own+col),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P15 expired (old)",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 expired (old),P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 expired (old) (own),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 codes of both generations",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 codes of both generations,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 codes of both generations (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 codes of both generations",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 codes of both generations,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 codes of both generations (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 codes of both generations",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 codes of both generations,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 codes of both generations (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 codes of both generations",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 codes of both generations,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 codes of both generations (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 an unknown code",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an unknown code,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an unknown code (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 an unknown code",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an unknown code,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an unknown code (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 an unknown code",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an unknown code,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an unknown code (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 an unknown code",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an unknown code,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an unknown code (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 the counter form missing",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 the counter form missing,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 the counter form missing (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 the counter form missing",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 the counter form missing,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 the counter form missing (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 the counter form missing",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 the counter form missing,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 the counter form missing (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 the counter form missing",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 the counter form missing,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 the counter form missing (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P12 an empty list of forms",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an empty list of forms,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an empty list of forms (all+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P12 an empty list of forms",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an empty list of forms,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an empty list of forms (all),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P12 an empty list of forms",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an empty list of forms,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an empty list of forms (own+col),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P12 an empty list of forms",P12,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P12 an empty list of forms,P12,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P12 an empty list of forms (own),P12,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P15 removed while the page was open",P15,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P15 removed while the page was open,P15,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P15 removed while the page was open (all+col),P15,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P20 capitals",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 capitals,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 capitals (all+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P20 capitals",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 capitals,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 capitals (all),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P20 capitals",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 capitals,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 capitals (own+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P20 capitals",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 capitals,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 capitals (own),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P20 dots",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 dots,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 dots (all+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P20 dots",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 dots,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 dots (all),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P20 dots",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 dots,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 dots (own+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P20 dots",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 dots,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 dots (own),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P20 e-mail",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 e-mail,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 e-mail (all+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P20 e-mail",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 e-mail,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 e-mail (all),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P20 e-mail",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 e-mail,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 e-mail (own+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P20 e-mail",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 e-mail,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 e-mail (own),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P20 accents",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 accents,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 accents (all+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P20 accents",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 accents,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 accents (all),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P20 accents",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 accents,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 accents (own+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P20 accents",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 accents,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 accents (own),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all+col"": P20 digits",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 digits,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 digits (all+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""all"": P20 digits",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""2"":[""2"",""2"",""south-0001"",""2""],""3"":[""3"",""3"",""-0001"",""3""],""4"":[""4"",""4"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 digits,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 digits (all),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own+col"": P20 digits",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 digits,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 digits (own+col),P20,scan,[],[],pass,tests/rights_counter_php.php
+"numbers of four counters, REDCap answers ""own"": P20 digits",P20,save,"{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}","{""1"":[""1"",""1"",""north-0001"",""1""],""4"":[""2"",""2"",""north-0002"",""1""]}",pass,tests/rights_counter_php.php
+no error in the module log: P20 digits,P20,audit,[],[],pass,tests/rights_counter_php.php
+the scan of those records finds nothing: P20 digits (own),P20,scan,[],[],pass,tests/rights_counter_php.php
+the note after the save tells a number of a form with no access (new codes),P11,page,no text from visit_form,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",fail,tests/rights_counter_php.php (COUNTER-2)
+"the module log says whether the saver may edit the counter form, right ""none"" (new codes)",P11,audit,0,0,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""read"" (new codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""read"" (new codes)",P11,audit,0,0,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""edit"" (new codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""edit"" (new codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""survey"" (new codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""survey"" (new codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""delete"" (new codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""delete"" (new codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+the note after the save tells a number of a form with no access (old codes),P11,page,no text from visit_form,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",fail,tests/rights_counter_php.php (COUNTER-2)
+"the module log says whether the saver may edit the counter form, right ""none"" (old codes)",P11,audit,0,0,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""read"" (old codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""read"" (old codes)",P11,audit,0,0,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""edit"" (old codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""edit"" (old codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""survey"" (old codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""survey"" (old codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+"the note after the save tells the number, form right ""delete"" (old codes)",P11,page,north-0001 told,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",pass,tests/rights_counter_php.php
+"the module log says whether the saver may edit the counter form, right ""delete"" (old codes)",P11,audit,1,1,pass,tests/rights_counter_php.php
+"an administrator viewing as a clerk, then as themselves: one count",P2,save,"[""north-0001"",""north-0002""]","[""north-0001"",""north-0002""]",pass,tests/rights_counter_php.php
+the scan after both,P2,scan,[],[],pass,tests/rights_counter_php.php
+switched to south before the save: the number is of the group the record is in,P9,save,south-0001,south-0001,pass,tests/rights_counter_php.php
+"switched to east, the record stays in south: the number stays",P9,save,south-0001,south-0001,pass,tests/rights_counter_php.php
+"the person is in east, REDCap shows them no record of south (own): no number, and the log says it",P9,audit,"["""",[""record-unseen""]]","["""",[""record-unseen""]]",pass,tests/rights_counter_php.php
+the person is told that no number was given (own),P9,page,true,false,fail,tests/rights_counter_php.php (COUNTER-3)
+"the person is in east, REDCap shows them no record of south (own+col): no number, and the log says it",P9,audit,"["""",[""record-unseen""]]","["""",[""record-unseen""]]",pass,tests/rights_counter_php.php
+the person is told that no number was given (own+col),P9,page,true,false,fail,tests/rights_counter_php.php (COUNTER-3)
+moved from north to south after the number: the number stays,P10,save,north-0001,north-0001,pass,tests/rights_counter_php.php
+and is no finding,P10,scan,[],[],pass,tests/rights_counter_php.php
+"moved while the page was open, then counted: numbered in the new group",P10,save,south-0001,south-0001,pass,tests/rights_counter_php.php
+"in no group: a count of its own, {dag} is empty",P10,save,-0001,-0001,pass,tests/rights_counter_php.php
+put into a group after the number: the number stays,P10,save,-0001,-0001,pass,tests/rights_counter_php.php
+the counter form is locked: the counter of the open form still gets its number,P14,save,1,,fail,tests/rights_counter_php.php (COUNTER-1)
+the locked form is not written,P14,save,"["""","""",""""]","["""","""",""""]",pass,tests/rights_counter_php.php
+the note does not say a number was written that was not,P14,page,"no ""was given the number"" for visit_form","×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",fail,tests/rights_counter_php.php (COUNTER-1)
+the module log says that the numbers were not written,P14,audit,true,true,pass,tests/rights_counter_php.php
+unlocked: the next save writes the same numbers,P14,save,"[""1"",""north-0001"",""1""]","[""1"",""north-0001"",""1""]",pass,tests/rights_counter_php.php
+"one counter on a locked form, one on the open form, saved three times: the open form shows its number",P14,save,1,,fail,tests/rights_counter_php.php (COUNTER-1)
+"and the audit has no ""unwritten"" for the open form",P14,audit,false,true,fail,tests/rights_counter_php.php (COUNTER-1)
+REDCap cannot read the rights: the numbers are given,P15,save,"[""1"",""north-0001""]","[""1"",""north-0001""]",pass,tests/rights_counter_php.php
+REDCap cannot read the rights: the note tells no number of another form,P15,page,no north-0001,"×Saved. The module wrote: Record 1, c_all (c_all): was given the number 1. Record 1, c_visit (c_visit): was given the number 1. Record 1, c_dag (c_dag): was given the number north-0001. Record 1, c_key (c_key): was given the number 1.",fail,tests/rights_counter_php.php (COUNTER-2)
+survey page left with status 0: no number yet,P16,survey,,,pass,tests/rights_counter_php.php
+survey page left with status 1: no number yet,P16,survey,,,pass,tests/rights_counter_php.php
+survey finished: numbered,P16,survey,"[""1"",""north-0001""]","[""1"",""north-0001""]",pass,tests/rights_counter_php.php
+no note is kept for anybody,P16,survey,,,pass,tests/rights_counter_php.php
+"a survey finished in a browser where an administrator is signed in: numbered, no note",P16,survey,"[""2"",""""]","[""2"",""""]",pass,tests/rights_counter_php.php
+the survey page source holds neither the number nor the settings of the counter,P16,survey,"no number, no ""when"", no ""key""","{""type"":""counter"",""fields"":[""c_all""]}",pass,tests/rights_counter_php.php
+"a respondent posts a number of their own into the hidden field: kept, and reported",P16,survey,"[""777"",true]","[""777"",true]",pass,tests/rights_counter_php.php
+a respondent who was counted before learns nothing from the page,P16,survey,,,pass,tests/rights_counter_php.php
+"scope user, a survey: no number",P16,survey,,,pass,tests/rights_counter_php.php
+and a later save by a person numbers it,P16,save,1,1,pass,tests/rights_counter_php.php
+Data Import Tool (no hook): the scan of a designer lists each counter field of the record,P17,scan,"[""1/351/1 c_all:not-numbered"",""1/351/1 c_dag:not-numbered"",""1/351/1 c_key:not-numbered"",""1/351/1 c_visit:not-numbered""]","[""1/351/1 c_all:not-numbered"",""1/351/1 c_dag:not-numbered"",""1/351/1 c_key:not-numbered"",""1/351/1 c_visit:not-numbered""]",pass,tests/rights_counter_php.php
+"API with the hook, no form named: every counter of the event numbers",P17,import,"[""1"",""1"",""north-0001"",""1""]","[""1"",""1"",""north-0001"",""1""]",pass,tests/rights_counter_php.php
+and keeps no note,P17,import,,,pass,tests/rights_counter_php.php
+an import that writes a number another record holds: the scan says so,P17,scan,true,true,pass,tests/rights_counter_php.php
+and the next save keeps it and reports it,P17,audit,"[""1"",true]","[""1"",true]",pass,tests/rights_counter_php.php
+double data entry: one participant takes one number,P18,save,"[""1""]","[""1"",""2""]",fail,tests/rights_counter_php.php (COUNTER-12)
+the merged record holds its number with no finding,P18,audit,[],"[""c_all:differs""]",fail,tests/rights_counter_php.php (COUNTER-12)
+"with ""key"" the two entries and the merged record share one number",P18,save,"[""1"",""1"",""1""]","[""1"",""1"",""1""]",pass,tests/rights_counter_php.php
+project in development: numbered,P19,save,north-0001,north-0001,pass,tests/rights_counter_php.php
+project in production: numbered,P19,save,north-0001,north-0001,pass,tests/rights_counter_php.php
+project in analysis or cleanup: numbered,P19,save,north-0001,north-0001,pass,tests/rights_counter_php.php
+"moved to production, all test records erased: record 1 gets the next number",P19,save,"[""2"",""north-0002""]","[""2"",""north-0002""]",pass,tests/rights_counter_php.php
+"scope user: josé, jose and an all-digit name each count for themselves",P20,save,"[""1"",""1"",""1""]","[""1"",""1"",""1""]",pass,tests/rights_counter_php.php
+"scope user: jdoe and JDoe are one person to REDCap, so one count",P20,save,"[""1"",""2""]","[""1"",""1""]",fail,tests/rights_counter_php.php (COUNTER-19)
+the page rule carries the field and nothing of the settings or of other records,P6,page,fields only,"{""type"":""counter"",""fields"":[""c_visit""]}",pass,tests/rights_counter_php.php
+setting: every record,P5,save,"[""1"",""2"",""3""]","[""1"",""2"",""3""]",pass,tests/rights_counter_php.php
+setting: empty settings,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+"setting: when, not met then met",P5,save,"["""",""1"","""",""2""]","["""",""1"","""",""2""]",pass,tests/rights_counter_php.php
+setting: from 501,P5,save,"[""501"",""502""]","[""501"",""502""]",pass,tests/rights_counter_php.php
+setting: from 0,P5,save,"[""0"",""1""]","[""0"",""1""]",pass,tests/rights_counter_php.php
+"setting: from 1,000,000,000",P5,save,"[""N001000000000"",""N001000000001""]","[""N001000000000"",""N001000000001""]",pass,tests/rights_counter_php.php
+setting: padding grows past its width,P5,save,"[""S-99"",""S-100""]","[""S-99"",""S-100""]",pass,tests/rights_counter_php.php
+setting: format with unicode text,P5,save,"[""Étude 001"",""Étude 002""]","[""Étude 001"",""Étude 002""]",pass,tests/rights_counter_php.php
+setting: with a blank value waits,P5,save,"["""",""1"",""2"",""1""]","["""",""1"",""2"",""1""]",pass,tests/rights_counter_php.php
+"setting: with, case sensitive",P5,save,"[""1"",""1""]","[""1"",""1""]",pass,tests/rights_counter_php.php
+setting: key repeats the number,P5,save,"[""1"",""1"",""2"",""""]","[""1"",""1"",""2"",""""]",pass,tests/rights_counter_php.php
+"setting: key, repeat none",P5,save,"[""1"","""",""2""]","[""1"","""",""2""]",pass,tests/rights_counter_php.php
+setting: key with accents and full-width digits are other people,P5,save,"[""1"",""2"",""3"",""4""]","[""1"",""2"",""3"",""4""]",pass,tests/rights_counter_php.php
+setting: key of 2 fields,P5,save,"[""1"",""2"",""1""]","[""1"",""2"",""1""]",pass,tests/rights_counter_php.php
+"setting: key of 1,000 characters",P5,save,"[""1"",""2"",""1""]","[""1"",""2"",""1""]",pass,tests/rights_counter_php.php
+"setting: record names with spaces, quotes, accents and 100 characters",P5,save,"[""1"",""2"",""3"",""4"",""5"",""6""]","[""1"",""2"",""3"",""4"",""5"",""6""]",pass,tests/rights_counter_php.php
+setting: record names that differ in case only,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+"setting: scope dag, stratum, key",P5,save,"[""1"",""1"",""1"",""2""]","[""1"",""1"",""1"",""2""]",pass,tests/rights_counter_php.php
+"setting: arithmetic in ""when""",P5,save,"[""1"","""",""""]","[""1"","""",""""]",pass,tests/rights_counter_php.php
+"a Missing Data Code in ""key"": not counted, and the audit says why",P5,save,"["""",""1""]","["""",""1""]",pass,tests/rights_counter_php.php
+beside @READONLY,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @HIDDEN,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @HIDDEN-FORM,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @HIDDEN-SURVEY,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @NOMISSING,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @CHARLIMIT=10,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @UVREQUIRED,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @UVUNIQUE,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+beside @UVWRITEONCE,P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+"beside @UVASSERT=""[c]<>'x'""",P5,save,"[""1"",""2""]","[""1"",""2""]",pass,tests/rights_counter_php.php
+"refused beside @DEFAULT=""1""",P3,page,a rule problem is named,"@UVCOUNTER on ""c"": @UVCOUNTER cannot number a field with @DEFAULT — REDCap writes a value into that field itself, so the number would be overwritten or never written.",pass,tests/rights_counter_php.php
+refused beside @CALCTEXT(1),P3,page,a rule problem is named,"@UVCOUNTER on ""c"": @UVCOUNTER cannot number a field with @CALCTEXT — REDCap writes a value into that field itself, so the number would be overwritten or never written.",pass,tests/rights_counter_php.php
+"refused beside @SETVALUE=""1""",P3,page,a rule problem is named,"@UVCOUNTER on ""c"": @UVCOUNTER cannot number a field with @SETVALUE — REDCap writes a value into that field itself, so the number would be overwritten or never written.",pass,tests/rights_counter_php.php
+refused beside @NOW,P3,page,a rule problem is named,"@UVCOUNTER on ""c"": @UVCOUNTER cannot number a field with @NOW — REDCap writes a value into that field itself, so the number would be overwritten or never written.",pass,tests/rights_counter_php.php
+refused beside @USERNAME,P3,page,a rule problem is named,"@UVCOUNTER on ""c"": @UVCOUNTER cannot number a field with @USERNAME — REDCap writes a value into that field itself, so the number would be overwritten or never written.",pass,tests/rights_counter_php.php
+two @UVCOUNTER on one field are refused,P3,page,a rule problem is named,"field ""c"" is given @UVCOUNTER 2 times — a field takes this tag once (its ""when"" says what is counted, not which of two applies), so keep one.",pass,tests/rights_counter_php.php
+setting refused: broken JSON,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": @UVCOUNTER JSON does not parse (Syntax error) — use double quotes around keys and string values.""]",pass,tests/rights_counter_php.php
+setting refused: unknown key,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": unknown @UVCOUNTER option(s): cap — valid: when, key, distinct, repeat, caseSensitive, scope, with, each, from, format.""]",pass,tests/rights_counter_php.php
+setting refused: from as text,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": \""from\"" must be a whole number from 0 to 1000000000 (unquoted).""]",pass,tests/rights_counter_php.php
+setting refused: from with a comma,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": \""from\"" must be a whole number from 0 to 1000000000 (unquoted).""]",pass,tests/rights_counter_php.php
+setting refused: negative from,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": \""from\"" must be a whole number from 0 to 1000000000 (unquoted).""]",pass,tests/rights_counter_php.php
+setting refused: when of a field that is not there,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": the \""when\"" condition references \""[nothere]\"", which is not a field in this project.""]",pass,tests/rights_counter_php.php
+setting refused: key of a field that is not there,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": \""key\"" names \""nothere\"", which is not a field in this project — check the spelling.""]",pass,tests/rights_counter_php.php
+setting refused: reads itself,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": the \""when\"" condition reads \""c\"", the field this counter numbers — who is counted cannot depend on the number they get.""]",pass,tests/rights_counter_php.php
+setting refused: format of 101 characters,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": \""format\"" is limited to 100 characters.""]",pass,tests/rights_counter_php.php
+setting refused: list for when,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": the \""when\"" condition must be a non-empty condition string.""]",pass,tests/rights_counter_php.php
+setting refused: null,P3,page,"no number, and a message","["""",""@UVCOUNTER on \""c\"": @UVCOUNTER takes no value, or its settings as JSON, e.g. @UVCOUNTER={\""when\"":\""[eligible]='1'\"",\""scope\"":\""dag\""}.""]",pass,tests/rights_counter_php.php
+"a counter that reads the number of another, in the same save",P6,save,"[[""1"",""""],[""2"",""1""],[""3"",""2""]]","[[""1"",""""],[""2"",""1""],[""3"",""2""]]",pass,tests/rights_counter_php.php
+each instance of a repeating form and of a repeating event has its own number,P5,save,"[""K001"",""K002"",""K003"",""K004""]","[""K001"",""K002"",""K003"",""K004""]",pass,tests/rights_counter_php.php
+"a count per arm, and one per event",P5,save,"[""1"",""1"",""2"",""1"",""1"",""2""]","[""1"",""1"",""2"",""1"",""1"",""2""]",pass,tests/rights_counter_php.php
+and the scan finds nothing,P5,scan,[],[],pass,tests/rights_counter_php.php
+a page opened before the number: the number is written back,P5,save,1,1,pass,tests/rights_counter_php.php
+typed over: kept and reported,P5,audit,"[""9"",[""c:differs""]]","[""9"",[""c:differs""]]",pass,tests/rights_counter_php.php
+cleared: the old number comes back,P5,save,1,1,pass,tests/rights_counter_php.php
+deleted and made again: the next number,P5,save,2,2,pass,tests/rights_counter_php.php
+"renamed: the number moves, with no finding",P5,save,"[""2"",[]]","[""2"",[]]",pass,tests/rights_counter_php.php
+and the next record gets the next number,P5,save,3,3,pass,tests/rights_counter_php.php
+a renamed group keeps its count,P10,save,"[""north-0001"",""nord-0002""]","[""north-0001"",""nord-0002""]",pass,tests/rights_counter_php.php
+a new group that takes the old name writes no printed number again,P10,save,not north-0001,north-0001,fail,tests/rights_counter_php.php (COUNTER-4)
+or the scan names the two records that show the same number,P10,scan,a finding for record 1 or 3,[],fail,tests/rights_counter_php.php (COUNTER-4)
+"""{dag}{seq}"": the 11th record of site1 and the 1st of site11 differ",P10,save,two texts,"[""site111"",""site111""]",fail,tests/rights_counter_php.php (COUNTER-7)
+"or the rule is refused, or the scan names them",P3,scan,a rule problem or a finding,"[[],""""]",fail,tests/rights_counter_php.php (COUNTER-7)
+the field holds 4 and the Missing Data Code 999 when the counter is made: the next number is 5,P5,save,5,1000,fail,tests/rights_counter_php.php (COUNTER-5)
+"the record marked with the code 999 is reported, as the guide says",P5,audit,"[""c:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-5)
+"old numbers 1, 2, 3 and 500 in the field: a new record gets 501",P5,save,501,501,pass,tests/rights_counter_php.php
+the scan does not call the old numbers wrong,P17,scan,[],"[""1/351/1 c:differs"",""2/351/1 c:differs"",""3/351/1 c:differs"",""4/351/1 c:differs""]",fail,tests/rights_counter_php.php (COUNTER-6)
+"77 typed into a new record, a number no record held: reported",P5,audit,"[""c:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-6)
+3 typed into a new record while record 3 holds it: the new record is reported,P5,audit,"[""c:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-6)
+and record 3 keeps its own number without a finding,P5,audit,[],"[""c:differs""]",fail,tests/rights_counter_php.php (COUNTER-6)
+a person who is not counted holds the number 1 of record 1: reported,P5,audit,"[""c:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-8)
+and the scan reports it,P17,scan,"[""2/351/1 c:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-8)
+"counted at event 1, the same form saved at event 2 with the question blank: no finding",P5,audit,[],"[""c:no-longer-counted""]",fail,tests/rights_counter_php.php (COUNTER-9)
+and none in the scan,P17,scan,[],"[""1/352/1 c:no-longer-counted""]",fail,tests/rights_counter_php.php (COUNTER-9)
+moved to another group and renamed later: the number moves with the record,P10,audit,[],"[""c:differs""]",fail,tests/rights_counter_php.php (COUNTER-10)
+"renamed 1001 to 1010, a new 1001 saved first: record 1010 keeps its number with no finding",P14,audit,[],"[""c:differs""]",fail,tests/rights_counter_php.php (COUNTER-11)
+a minute after a request died while numbering: no number yet,P5,save,,,pass,tests/rights_counter_php.php
+"and somebody is told: the person on the next page, or the module log",P5,audit,a note or a log entry,"["""",[]]",fail,tests/rights_counter_php.php (COUNTER-3)
+301 seconds after it: the next save numbers it,P5,save,2,2,pass,tests/rights_counter_php.php
+settings changed after the first number: the counter is paused,P5,save,,,pass,tests/rights_counter_php.php
+and the module log says why,P5,audit,true,true,pass,tests/rights_counter_php.php
+and the person is told that no number was given,P5,page,a note,,fail,tests/rights_counter_php.php (COUNTER-3)
+the same tag on both forms: a typed number on the other form is reported by the save that counts the person,P5,audit,"[""c_there:differs""]",[],fail,tests/rights_counter_php.php (COUNTER-15)
+two tags written differently: a typed number on the other form is reported by the save that counts the person,P5,audit,"[""c_there:differs""]","[""c_there:differs""]",pass,tests/rights_counter_php.php
+"numbered at 01:30, deleted 40 minutes later at 01:10 after the clock went back: the delete is seen",P17,save,yes,no,fail,tests/rights_counter_php.php (COUNTER-16)
+"log mode raw: the number stands in clear only under raw, the record not under none",P17,audit,"[true,true]","[true,true]",pass,tests/rights_counter_php.php
+"log mode hashed: the number stands in clear only under raw, the record not under none",P17,audit,"[false,true]","[false,true]",pass,tests/rights_counter_php.php
+"log mode none: the number stands in clear only under raw, the record not under none",P17,audit,"[false,false]","[false,false]",pass,tests/rights_counter_php.php
+"script in the record name, the label and the format does not run in the note",P5,page,escaped,0,pass,tests/rights_counter_php.php
+the box takes no typing,P1,page,value stays blank,blank and read only,pass,evidence/page_run1.txt
+the box takes no typing,P5,page,value stays blank,blank and read only,pass,evidence/page_run1.txt
+"a screen reader hears that the box is read only, and Tab still reaches it",P5,page,"aria-readonly true, focus",as expected,pass,evidence/page_run1.txt
+the blank box says when the number comes,P5,page,Assigned when the record is saved,as expected,pass,evidence/page_run1.txt
+the text of the blank box fits a box of REDCap's usual width,P5,page,text narrower than the box,text 207 px in a box of 158 px,fail,evidence/page_run1.txt (COUNTER-13)
+the box looks different from a box the person fills in,P5,page,"another colour, border or cursor","the same background, text, border and cursor",fail,evidence/page_run1.txt (COUNTER-13)
+a box that holds a number keeps it and takes no typing,P5,page,17,17,pass,evidence/page_run1.txt
+a numbered box says why it cannot be changed,P5,page,"a title, a description or another look",none of them,fail,evidence/page_run1.txt (COUNTER-13)
+375 px wide: the box is on the page and takes no typing,P5,page,read only,as expected,pass,evidence/page_run1.txt
+a survey page hides the row,P16,survey,display none,as expected,pass,evidence/page_run1.txt
+a saved record that is not counted: the blank box promises no number,P5,page,another text,Assigned when the record is saved,fail,evidence/page_run1.txt (COUNTER-13)
+a value another script puts into the box is sent and reported by the server,P5,page,55 stays,as expected,pass,evidence/page_run1.txt
+@UVREQUIRED hard on the counter box does not hold the save,P5,page,no message,as expected,pass,evidence/page_run1.txt
+"0, 1 and 25 counter boxes on forms of 50, 500 and 2,000 fields are read only",P5,page,all of them,as expected,pass,evidence/page_run1.txt
+"a change event on a form of 500 fields with 0, 1 and 25 counters",P5,page,under 50 ms,0.0 to 0.1 ms (taken at 22:33 on a busy machine),pass,evidence/page_run1.txt
+the same 24 page checks a second time,P5,page,the same answers,cut off after 5 minutes: the machine had no free memory,not-run,waiting for restart
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MySQL 8.0)",P5,save,"1 to N, each once, no gap",as expected in 6 rounds of run 1,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MySQL 5.7)",P5,save,"1 to N, each once, no gap",as expected in 6 rounds of run 1,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MariaDB 10.5)",P5,save,"1 to N, each once, no gap",as expected in 6 rounds of run 1 and 12 rounds of run 2,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record at once, first saves ever, 4 counters, 5 groups (MariaDB 10.11)",P5,save,"1 to N, each once, no gap","one person of 10 got no number in round 10002 of run 1 and round 10004 of run 2 (error 1213, deadlock); no number twice",fail,evidence/concurrency_run2.txt (COUNTER-17)
+"2, 10 and 50 saves of one new record at once, four engines",P5,save,one number and the next one free,as expected,pass,evidence/concurrency_run1.txt
+"2, 10 and 50 people save a new record of the same person at once (key), four engines",P5,save,one number between them,as expected,pass,evidence/concurrency_run1.txt
+the same: every one of those saves shows the number or says that there is none yet,P5,page,a number or a note,1 to 48 of 50 saves left the field blank with no note and no log entry,fail,evidence/concurrency_run1.txt (COUNTER-3)
+"20 people save, 10 connections are lost at a random statement, then everybody saves again (6 rounds on each engine)",P5,save,"everybody has one number, no number twice, no claim left behind",as expected,pass,evidence/concurrency_run1.txt
+another transaction holds the counter row,P17,save,"no number, logged, the next save numbers with no gap",as expected; the save waited 6.6 to 9.8 s with a lock wait limit of 2 s and 4 counters,pass,evidence/concurrency_run1.txt
+a save inside a transaction opened with START TRANSACTION,P17,save,no number (the guide),4 numbers taken inside the transaction on all four engines,fail,evidence/concurrency_run1.txt (COUNTER-14)
+another person saves while that transaction is open,P5,save,not kept waiting,waited 6.3 to 11.5 s and got no number,fail,evidence/concurrency_run1.txt (COUNTER-14)
+"live: every check of rights (direct rights, roles, groups, form levels)",P3,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P4,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P5,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P6,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P7,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+"live: every check of rights (direct rights, roles, groups, form levels)",P8,page,as in the local runs,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+live: a person in several groups switches group while the page is open,P9,page,the number follows the record's group,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+live: no access and read only on the counter's form,P11,page,the note tells no number,no approved account that is not an administrator,not-run,live-projects.json: test_account is null
+live: mobile app sync,P17,import,numbered on the next save,no device and no app login,not-run,
+live: double data entry,P18,save,one number for one participant,needs a project setting that only an administrator page changes,not-run,
+"live: production, draft changes, analysis, completed",P19,save,numbered as in development,status of the test project was not changed,not-run,
