@@ -139,6 +139,26 @@ final class DbError
     }
 
     /**
+     * Did the statement fail on a deadlock (errno 1213) or a lock wait
+     * (errno 1205)? Either undid the statement, or the transaction, and the
+     * same work tried again can go through (COUNTER-17, MariaDB 10.11). The
+     * errno where the driver gives one, else the server's own sentence, as
+     * isMissingTable() reads it.
+     */
+    public static function isLockConflict(\Throwable $e)
+    {
+        for ($depth = 0; $e !== null && $depth < 8; $e = $e->getPrevious(), $depth++) {
+            $code = (int) $e->getCode();
+            if ($code === 1213 || $code === 1205 || (string) $e->getCode() === '40001') return true;
+            $raw = (string) $e->getMessage();
+            $w = strlen($raw) > 2 * self::WINDOW
+                ? substr($raw, 0, self::WINDOW) . ' ' . substr($raw, -self::WINDOW) : $raw;
+            if (preg_match('/Deadlock found when trying to get lock|Lock wait timeout exceeded/', $w)) return true;
+        }
+        return false;
+    }
+
+    /**
      * One window against the known shapes.
      *
      * Unanchored on purpose, so a shape is still found inside a wrapper's

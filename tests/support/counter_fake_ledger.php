@@ -47,6 +47,10 @@ final class CounterFakeDb implements ScanDb
     public $staleLastId = null;
     /** What "SELECT @@autocommit" answers. */
     public $autocommit = '1';
+    /** What "SELECT @@in_transaction" answers (MariaDB: START TRANSACTION leaves autocommit at 1). */
+    public $inTransaction = '0';
+    /** What "VERSION()" answers: @@in_transaction is asked on MariaDB only. */
+    public $version = '10.11.18-MariaDB';
     /** The database's clock (UNIX_TIMESTAMP()): a callable, or the time in $now. */
     public $clock = null;
     public $now = 1000;
@@ -81,7 +85,8 @@ final class CounterFakeDb implements ScanDb
             if ($this->staleLastId !== null) return [[(string) $this->staleLastId]];
             return $this->noLastId ? [] : [[$this->lastId === null ? '0' : (string) $this->lastId]];
         }
-        if ($sql === 'SELECT @@autocommit') return [[$this->autocommit]];
+        if ($sql === 'SELECT @@autocommit, VERSION()') return [[$this->autocommit, $this->version]];
+        if ($sql === 'SELECT @@in_transaction') return [[$this->inTransaction]];
         if (strpos($sql, 'SELECT key_print, config_print, adopt_below, created_at FROM uv_counter_def ') === 0) {
             $k = $p[0] . '|' . $p[1];
             if (!isset($this->def[$k])) return [];

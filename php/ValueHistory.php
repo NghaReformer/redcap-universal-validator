@@ -329,14 +329,21 @@ final class ValueHistory
     {
         $record = (string) $record;
         $ts = (new \DateTimeImmutable('@' . (int) $since))->setTimezone($this->logZone)->format('YmdHis');
+        // The log keeps wall-clock text. When the clock went back after $since
+        // (the end of summer time), a row of the repeated hour reads earlier
+        // than $since though it came later, and was not read: a delete then
+        // went unseen (COUNTER-16). Rows from the start of the repeated hour
+        // are read too; one of them that would end the record cannot be placed
+        // before or after $since, so it answers 'unknown', never 'no'.
+        $from = $this->foldStart((int) $since, $ts);
         try {
-            $erase = $this->db->select('SELECT log_event_id FROM ' . $this->table . self::eraseWhere()
-                . ' AND ts >= ? LIMIT 1', [$this->pid, (string) $this->pid, (string) $this->pid, $ts]);
+            $erase = $this->db->select('SELECT ts FROM ' . $this->table . self::eraseWhere()
+                . ' AND ts >= ? ORDER BY ts DESC LIMIT 1', [$this->pid, (string) $this->pid, (string) $this->pid, $from]);
             if (!is_array($erase)) return 'unknown';
-            if ($erase) return 'yes';
+            if ($erase) return isset($erase[0][0]) && (string) $erase[0][0] < $ts ? 'unknown' : 'yes';
             $rows = $this->db->select($this->rowColumns()
                 . ' WHERE project_id = ? AND pk = ? AND CAST(pk AS BINARY) = ? AND event IN (\'INSERT\', \'DELETE\') AND object_type = \'redcap_data\''
-                . ' AND ts >= ? ORDER BY log_event_id + 0 DESC LIMIT ' . (self::ENDED_ROWS + 1), [$this->pid, $record, $record, $ts]);
+                . ' AND ts >= ? ORDER BY log_event_id + 0 DESC LIMIT ' . (self::ENDED_ROWS + 1), [$this->pid, $record, $record, $from]);
         } catch (\Throwable $e) {
             return 'unknown';
         }
@@ -344,6 +351,12 @@ final class ValueHistory
         $unknown = false;
         foreach ($rows as $row) {
             if (!is_array($row)) return 'unknown';
+            if ((string) $row[1] < $ts) {
+                // a row of the repeated hour: before or after $since, nobody can say
+                $v = isset($row[6]) ? strtoupper((string) $row[6]) : '';
+                if ($v === 'DELETE' || ($v === 'INSERT' && $this->idField !== null && $this->startOf(isset($row[3]) ? $row[3] : null) !== null)) $unknown = true;
+                continue;
+            }
             $verb = isset($row[6]) ? strtoupper((string) $row[6]) : '';
             if ($verb === 'INSERT') {
                 if ((string) $row[1] <= $ts) continue;
@@ -374,6 +387,29 @@ final class ValueHistory
             foreach ($formFields as $f) if (isset($fields[(string) $f])) return 'yes';
         }
         return $unknown ? 'unknown' : 'no';
+    }
+
+    /**
+     * The log text endedSince() reads from: $ts, the wall-clock text of
+     * $since, or, when the log zone's clock went back within two hours
+     * after $since, the text the repeated hour starts at, when that is
+     * earlier than $ts.
+     */
+    private function foldStart($since, $ts)
+    {
+        $from = $ts;
+        try {
+            foreach ($this->logZone->getTransitions($since, $since + 7200) ?: [] as $i => $t) {
+                if ($i === 0 || !isset($t['ts'], $t['offset'])) continue;
+                $before = $this->logZone->getOffset(new \DateTimeImmutable('@' . ((int) $t['ts'] - 1)));
+                if ((int) $t['offset'] >= $before) continue;
+                $text = (new \DateTimeImmutable('@' . (int) $t['ts']))->setTimezone($this->logZone)->format('YmdHis');
+                if ($text < $from) $from = $text;
+            }
+        } catch (\Throwable $e) {
+            return $ts;
+        }
+        return $from;
     }
 
     /**

@@ -6040,9 +6040,32 @@ class UniversalValidator extends AbstractExternalModule
         }
         $assigner = null;
         $queue = [];        // field => ['form' => string, 'text' => string]
+        // What every counter of a form reads, read once per form (COUNTER-18):
+        // the save read it once per counter. Read again after the module wrote
+        // numbers that a later counter reads.
+        $needOf = [];       // form => field => true
+        foreach ($counters as $r) {
+            foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $f) {
+                if (!isset($dd[(string) $f]['form_name'])) continue;
+                $fm = (string) $dd[(string) $f]['form_name'];
+                $needOf[$fm][(string) $f] = true;
+                foreach (ModeRegistry::refFields($r) as $x) $needOf[$fm][(string) $x] = true;
+            }
+        }
+        $pre = [];          // form => ['values' => ..., 'res' => ...]
+        $preOf = function ($form) use (&$pre, $needOf, $pid, $record, $event_id, $instance) {
+            if (!isset($needOf[$form])) return null;
+            if (!isset($pre[$form])) {
+                $res = [];
+                $values = $this->readValues($pid, $record, array_keys($needOf[$form]), $event_id, $form, $instance, true, $res);
+                $pre[$form] = ['values' => is_array($values) ? $values : [], 'res' => $res];
+            }
+            return $pre[$form];
+        };
         foreach ($counters as $i => $r) {
             if ($queue && array_intersect_key($queue, self::counterReads($r, $dd))) {
                 $this->flushCounterWrites($logMode, $pid, $record, $instrument, $event_id, $instance, $queue);
+                $pre = [];
             }
             foreach ((isset($r['fields']) && is_array($r['fields'])) ? $r['fields'] : [] as $field) {
                 $field = (string) $field;
@@ -6059,7 +6082,7 @@ class UniversalValidator extends AbstractExternalModule
                         }
                         $assigner = new Scan\CounterAssigner($this->counterStore(), $secret);
                     }
-                    $in = $this->counterInputs($r, $field, $form, $pid, $record, $event_id, $instance, null);
+                    $in = $this->counterInputs($r, $field, $form, $pid, $record, $event_id, $instance, null, $preOf($form));
                     // A field that could not be read is not settled; the audit says why.
                     if (!array_key_exists('value', $in)) {
                         // the person who saved hears that no number was given (COUNTER-3)
@@ -6077,7 +6100,16 @@ class UniversalValidator extends AbstractExternalModule
                             TemporalRules::conditionFields($r));
                         continue;
                     }
-                    $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
+                    try {
+                        $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
+                    } catch (\Throwable $e) {
+                        // A deadlock or lock wait undid the statement; the claims were given
+                        // back, so the same entry settles on a second try. A number taken
+                        // before it stays a gap (COUNTER-17).
+                        if (!Scan\DbError::isLockConflict($e)) throw $e;
+                        usleep(self::COUNTER_BUSY_PAUSE_US);
+                        $res = $this->settleCounter($assigner, $r, $field, $form, $in, $pid, $record, $event_id, $place);
+                    }
                     // Another save holds the entry: it is numbering it right now and
                     // finishes in milliseconds. A short wait and the entry reads as held,
                     // with its number written here too; one save of a record saved many
@@ -6126,12 +6158,21 @@ class UniversalValidator extends AbstractExternalModule
      * off), as a caller that saves records in one transaction leaves it: a
      * counter row locked there would make every other save of the counter
      * wait until it commits. A value that cannot be read is no transaction.
+     *
+     * START TRANSACTION (or BEGIN) leaves autocommit at 1 (COUNTER-14).
+     * MariaDB says so in @@in_transaction, which is asked there. MySQL has
+     * no such variable, and its list of open transactions (INNODB_TRX) needs
+     * the PROCESS privilege, so on MySQL such a transaction is not seen.
      */
     private function inOpenTransaction()
     {
+        $db = new Scan\ModuleDb($this);
         try {
-            $r = (new Scan\ModuleDb($this))->select('SELECT @@autocommit', []);
-            return isset($r[0][0]) && (string) $r[0][0] === '0';
+            $r = $db->select('SELECT @@autocommit, VERSION()', []);
+            if (isset($r[0][0]) && (string) $r[0][0] === '0') return true;
+            if (!isset($r[0][1]) || stripos((string) $r[0][1], 'mariadb') === false) return false;
+            $r = $db->select('SELECT @@in_transaction', []);
+            return isset($r[0][0]) && (string) $r[0][0] === '1';
         } catch (\Throwable $e) {
             Faults::swallow($e, 'UniversalValidator::inOpenTransaction');
             return false;
@@ -6543,14 +6584,20 @@ class UniversalValidator extends AbstractExternalModule
      * not be read. $values, when given, are the entry's values already read
      * (the audit, the scan); else they are read here.
      */
-    private function counterInputs(array $r, $field, $form, $pid, $record, $event_id, $instance, $values = null)
+    private function counterInputs(array $r, $field, $form, $pid, $record, $event_id, $instance, $values = null, $pre = null)
     {
         $need = [$field => true];
         foreach (ModeRegistry::refFields($r) as $f) $need[(string) $f] = true;
         $unresolved = null;
         if (!is_array($values)) {
             $res = [];
-            $values = $this->readValues($pid, $record, array_keys($need), $event_id, $form, $instance, true, $res);
+            if (is_array($pre) && isset($pre['values'], $pre['res']) && !array_diff_key($need, $pre['res'])) {
+                // read once for every counter of the form (assignCounters, COUNTER-18)
+                $values = $pre['values'];
+                foreach ($need as $f => $_) $res[$f] = $pre['res'][$f];
+            } else {
+                $values = $this->readValues($pid, $record, array_keys($need), $event_id, $form, $instance, true, $res);
+            }
             foreach ($res as $f => $s) {
                 if ($s === 'ok') continue;
                 if ((string) $f === (string) $field) {

@@ -2412,8 +2412,9 @@ gives no number, and says so. A counter whose `when`, `key` or `with` reads
 another counter's field numbers after it in the same save; counters that
 read each other are refused.
 
-The field is read-only on the form, with "Assigned when the record is saved"
-in a blank box (a `@PLACEHOLDER` of its own wins). Every other rule on the
+The field is read-only on the form, greyed, with "Numbered automatically" in a
+blank box (a `@PLACEHOLDER` of its own wins) and a title that says it cannot be
+typed in. Every other rule on the
 field reads it as a box the person cannot change, so such a rule shows its
 note and never holds the save. After a form save the next page says which
 number the module wrote: "Saved. The module wrote: Record 12, Screening

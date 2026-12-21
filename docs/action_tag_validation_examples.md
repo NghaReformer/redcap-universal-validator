@@ -5760,9 +5760,9 @@ dialog does not offer it.
 
 Every record gets the next number, from 1, the first time a form that holds the
 field is saved. The field is a Text field with no validation, or with `integer`
-or `number` validation. On the form the box is read-only, and while it is blank
-it reads "Assigned when the record is saved" (a placeholder of the field's own
-replaces that text). After the save, the next page says once which number the
+or `number` validation. On the form the box is read-only and greyed, and while it
+is blank it reads "Numbered automatically" (a placeholder of the field's own
+replaces that text). Its title says that the number cannot be typed in. After the save, the next page says once which number the
 module wrote:
 
 ```text

@@ -527,6 +527,39 @@ rcSave('1001', 'screen_form', []); RC::$clock = $T + 100; rcRename('1001', '1010
 RC::$clock = $T + 300; $m = rcSave('1010', 'screen_form', []);
 same('renamed 1001 to 1010, a new 1001 saved first: record 1010 keeps its number with no finding', 'P14', 'audit', [], rcFindings($m), 'COUNTER-RENAMEREUSE');
 
+// a deadlock while the number is written (MariaDB 10.11, COUNTER-17): the save tries once more
+$life(); RC::$clock = null;
+rcModule();
+RC::$ledger->failNext['UPDATE uv_counter_entry SET seq = ?'] = new \RuntimeException('Deadlock found when trying to get lock; try restarting transaction', 1213);
+$m = rcSave('1', 'screen_form', []);
+same('a deadlock as the number is written: the second try writes one', 'P5', 'save', '2', RC::val('1', 'c'));
+same('and no error is logged for it', 'P5', 'audit', [], rcLogged($m, 'uvalidate-audit-error'));
+
+// three counters on one form: what they read is read once for the form, not once per counter (COUNTER-18)
+$life(); RC::$clock = null;
+RC::$dict += ['c2' => rcF('screen_form', '@UVCOUNTER={"when":"[e]<>\'9\'"}'), 'c3' => rcF('screen_form', '@UVCOUNTER={"from":100}')];
+rcSave('1', 'screen_form', []);
+$m = rcModule(); RC::$reads = 0;
+rcSave('2', 'screen_form', []);
+$withThree = RC::$reads;
+RC::$dict = ['record_id' => rcF('screen_form'), 'e' => rcF('screen_form'), 'c' => rcF('screen_form', '@UVCOUNTER')];
+rcModule(); RC::$reads = 0;
+rcSave('3', 'screen_form', []);
+$withOne = RC::$reads;
+t('three counters on a form read the record as often as one counter', 'P5', 'save', 'as many reads as one counter (' . $withOne . ')', [$withOne, $withThree],
+    $withThree === $withOne);
+
+// a caller that opened a transaction with START TRANSACTION: autocommit stays 1 (COUNTER-14)
+$life(); RC::$clock = null;
+rcModule();
+RC::$ledger->inTransaction = '1';
+$m = rcSave('1', 'screen_form', []);
+same('a save inside START TRANSACTION takes no number, so no other save waits on its lock', 'P5', 'save', '', RC::val('1', 'c'));
+same('and the module log says why', 'P5', 'audit', true, (bool) array_filter($m->logCalls, function ($c) { return strpos(json_encode($c), 'transaction') !== false; }));
+RC::$ledger->inTransaction = '0';
+$m = rcSave('1', 'screen_form', []);
+same('the next save outside it numbers the record', 'P5', 'save', '1', RC::val('1', 'c'));
+
 // a request that died while it took the number: what the saves of the next 300 seconds say
 $life(); RC::$clock = $T;
 rcSave('1', 'screen_form', []); notice(rcModule());
@@ -574,7 +607,14 @@ $db = new class implements \INSPIRE\UniversalValidator\Scan\ScanDb {
 $given = (new DateTimeImmutable('2026-11-01 05:30:00', new DateTimeZone('UTC')))->getTimestamp();      // 01:30, the first time
 $db->rows = [['2', '20261101011000', null, "record_id = 'R1'", 'R1', 'ann', 'DELETE', 'Delete record', null]];   // 01:10, the second time, 40 minutes later
 $h = \INSPIRE\UniversalValidator\ValueHistory::forProject($db, 149, [], $ny, $ny, ['recordIdField' => 'record_id']);
-same('numbered at 01:30, deleted 40 minutes later at 01:10 after the clock went back: the delete is seen', 'P17', 'save', 'yes', $h->endedSince('R1', $given), 'COUNTER-DST');
+// The log text cannot place a row of the repeated hour before or after the number: "unknown"
+// (the save then writes nothing and logs why), never "no", which hid the delete.
+same('numbered at 01:30, deleted 40 minutes later at 01:10 after the clock went back: the delete is not missed', 'P17', 'save', 'unknown', $h->endedSince('R1', $given));
+$db->rows = [['2', '20261101012900', null, "record_id = 'R1'", 'R1', 'ann', 'DELETE', 'Delete record', null]];
+$early = (new DateTimeImmutable('2026-11-01 04:20:00', new DateTimeZone('UTC')))->getTimestamp();   // 00:20, before the repeated hour
+same('a delete in the repeated hour after a number of 00:20 is seen', 'P17', 'save', 'yes', $h->endedSince('R1', $early));
+$late = (new DateTimeImmutable('2026-11-01 07:00:00', new DateTimeZone('UTC')))->getTimestamp();    // 02:00 EST, after it
+same('a delete of the repeated hour before a number of 02:00 is no end', 'P17', 'save', 'no', $h->endedSince('R1', $late));
 
 // what the module log and the note show of a number and of odd names
 foreach (['raw' => true, 'hashed' => false, 'none' => false] as $mode => $clear) {
