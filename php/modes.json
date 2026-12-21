@@ -382,6 +382,7 @@
       "hooks": {"field": "annotateDeltaField", "dictionary": "annotateDeltaDictionary"},
       "evaluator": "findingsDelta",
       "missingCodes": "skip",
+      "blankInert": true,
       "justify": true,
       "branchGroup": {"key": "deltaGroup", "name": "vs and direction", "surveyOpaque": true},
       "refKeys": [

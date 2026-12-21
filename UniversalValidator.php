@@ -5165,7 +5165,9 @@ class UniversalValidator extends AbstractExternalModule
      * review DLT-2), "too-long" for a number past Logic::MAX_PLAIN digits
      * (DLT-4). A "vs" that resolved to the field itself in this same entry (the
      * extended path's deltaVsValueSelf: [baseline_arm_1][weight] saved on the
-     * baseline visit) has nothing to compare with there.
+     * baseline visit) has nothing to compare with there, but a value there
+     * that is not a number, or too long, is reported all the same: every
+     * later visit compares with it (DELTA-3).
      *
      * A previous event or instance is the nearest earlier one that holds a
      * value (AddressResolver::resolveNearest, review DLT-1). Where that is
@@ -5225,8 +5227,9 @@ class UniversalValidator extends AbstractExternalModule
             if ($onForm !== null && !isset($onForm[$field])) continue;
             $value = isset($values[$field]) ? $values[$field] : null;
             if ($value === null || is_array($value)) continue;
-            if ($self === $field) continue;
-            $r = Logic::deltaVerdict($spec, (string) $value, $earlier, $charge);
+            // The entry the rule compares with is this one: nothing to compare,
+            // but a value that can never be compared is still reported (DELTA-3).
+            $r = Logic::deltaVerdict($spec, (string) $value, $self === $field ? '' : $earlier, $charge);
             if ($r['verdict'] === 'ok' || $r['verdict'] === 'inert') continue;
             if ($r['verdict'] === 'invalid') {
                 // The value itself can never be compared (not a number in an unvalidated
