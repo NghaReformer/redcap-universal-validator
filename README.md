@@ -1799,7 +1799,8 @@ and flags a change larger than its limit:
   both. `direction` (`both`, `up` or `down`) says which changes the limits
   apply to. `previous` (`nearest`, the default, or `adjacent`) says which
   entry a previous event or instance is. Optional `unit`, `when`, `message` (a
-  text, or a map of language ids to texts), `blockSave`, `caseSensitive` and
+  text, or a map of language ids to texts; a message of spaces counts as none,
+  so the module's own sentence is shown), `blockSave`, `caseSensitive` and
   `references` (with event and instance references on). With "Enable
   arithmetic in conditions" on, `when` may use `+ - * /` and `abs()`; `vs`
   takes no arithmetic.
@@ -1930,9 +1931,12 @@ and flags a change larger than its limit:
   shows a red note but never blocks. A user without rights to that form is
   not sent the value, and the note says the change is checked when the
   record is saved, unless the project setting "Shared reference fields"
-  lists the `vs` field.
+  lists the `vs` field. A blank field shows no such note.
   A calc never blocks. A survey gets only a
-  `vs` on its own page, which the page reads by name. Of a `vs` on another
+  `vs` on its own page, which the page reads by name. When an action tag hides
+  that field from respondents (`@HIDDEN-SURVEY`, or `@HIDDEN`, under `@IF`
+  too), the note says only that the value rose or fell by more than allowed,
+  and the limit: never the earlier value or the size of the change. Of a `vs` on another
   form, event or instance, a survey's page source names neither the field nor
   the event, not even in a configuration error.
 - **Several comparisons.** Tags with different `vs` or different directions on
@@ -1940,7 +1944,11 @@ and flags a change larger than its limit:
   with the same `vs` and direction need different `when` conditions.
 - **Audited.** The post-save audit logs `type: delta` with reason `up` or
   `down` and the `vs` it compared with. Saving an earlier visit re-checks the
-  visits that compare with it. A value that is not a number is a finding on a
+  visits that compare with it. Deleting an event or an instance runs no save,
+  so the visits that compared with it are re-checked by the Validation scan
+  only. After a form save, the next page tells the
+  person who saved of a finding once, when they may read the field and the
+  `vs` field (see "Notice after a save"). A value that is not a number is a finding on a
   Text field with no validation (reason `not-a-number`) and a rule problem on
   a validated field; an earlier value that is not a number is a rule problem.
   The Validation scan counts the findings as "Rose more than allowed", "Fell
@@ -2972,7 +2980,9 @@ staff form:
   The next page the person opens says so once, naming the record and the field
   (never the value or the other record). It says the same of a value held by
   more records than a `@UVUNIQUE` rule's `max` allows, without a count. The
-  same notice reports a locked
+  same notice reports a `@UVDELTA` finding of the save (a rise or fall past the
+  limit, a value that is not a number or too long to compare), told only to a
+  person who may read the `vs` field, a locked
   `@UVWRITEONCE` value that was changed or cleared, and, with the number
   itself, the number a `@UVCOUNTER` wrote. It keeps at most 10 notes, for 10
   minutes, and has none for a survey save, an import or API save, or a finding

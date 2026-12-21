@@ -274,7 +274,7 @@ final class TemporalRules
             if($event===null||!is_string($event)||in_array($event,['event-name','previous-event-name','next-event-name','first-event-name','last-event-name'],true))continue;
             $meta=$shape->field($field);if(!$meta||!$shape->events())continue;
             $resolved=$shape->eventId($event,null,$meta['form']);
-            if($resolved['state']!=='ok'){$errors[]='Unknown event reference: '.$event.'.';continue;}
+            if($resolved['state']!=='ok'){$errors[]='Unknown event reference: ['.$event.']['.$field.'] names no event of this project.';continue;}
             $bucket=$shape->bucket($resolved['event'],$meta['form']);
             if($bucket['state']==='missing')$errors[]='Referenced instrument is not designated in '.$event.'.';
             if($bucket['state']==='ok'&&$bucket['bucket']===null&&$instance!==null)$errors[]='Instance selector targets a non-repeating instrument in '.$event.'.';
@@ -561,7 +561,11 @@ final class TemporalRules
             }
             if(isset($r['members'])){$problems[]='invalid';$node=['unknown'];}
             elseif(($r['state']??null)==='ok'&&empty($r['self'])&&$protected($op[1]))$node=['withheld'];
-            else $node=$member($r);
+            else{
+                // An operand read with every digit ("exact", @UVDELTA's vs): numberValue judges a number past
+                // 70 places as 10^70, so 1e80 after 1e80 was a rise (DELTA-7). The verdict reads its numbers itself.
+                $inArith=!empty($rk['exact']);$node=$member($r);$inArith=false;
+            }
             // The page is told where only with the value itself: a viewer who is not sent it learns nothing of it.
             if($found!==null&&isset($r['nearest'])&&$node[0]==='lit')$compiled[$found]=self::foundAt($r,$shape,$browser);
             if($browser)$compiled[$rk['op']]=$node;

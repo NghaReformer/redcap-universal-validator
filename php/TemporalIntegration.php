@@ -420,6 +420,12 @@ trait TemporalIntegration
         }
         return false;
     }
+    /** Whether every one of $fields is blank in $values (a missing field counts as blank). */
+    private static function entryBlank(array $fields,array $values)
+    {
+        foreach($fields as $f)if(isset($values[$f])&&(is_array($values[$f])||!Logic::isBlank((string)$values[$f])))return false;
+        return true;
+    }
     private function auditTemporalRules(array $rules,$pid,$record,$instrument,$event,$instance,$logMode,?array $only=null)
     {
         $extended=[];$dd=$this->dataDictionary($pid)?:[];$only=$only===null?null:array_fill_keys($only,true);
@@ -449,45 +455,59 @@ trait TemporalIntegration
         // it only in its own row changes only where that row is the saved one. Of the
         // entries elsewhere, only one whose rule can read the saved entry is queued
         // (entryReadsSaved, review DLT-3).
-        $saved=[];$rest=[];$row=(int)($instance?:1);
+        $saved=[];$row=(int)($instance?:1);
+        foreach($extended as $i=>$rule)foreach($this->ruleHostForms($rule,$pid)['forms'] as $form=>$fields)foreach($this->hostContextsFor($all,$form,$pid) as $ctx){
+            if($form===$instrument&&(string)$ctx['event_id']===(string)$event&&(int)$ctx['instance']===$row)$saved[]=[$i,$rule,$form,$fields,$ctx];
+        }
+        $named=[];
+        $judge=function(array $list)use(&$stopped,&$named,&$entries,$limit,$event,$instance,$shape,$node,$dupes,$logMode,$pid,$record){
+            foreach($list as list($i,$rule,$form,$fields,$ctx)){
+                // Once the audit stops, every rule and host it did not finish is named once.
+                // Returning after the first notice left the later rules unchecked AND unmentioned.
+                if($stopped){if(!isset($named[$i.'|'.$form])){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$event,$instance);}continue;}
+                if($this->temporalBudget->exhausted()){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$ctx['event_id'],$ctx['instance']);$stopped=true;continue;}
+                // An entry past the limit is left to the scan and named once per rule; the entries
+                // already counted are still judged for the rules that follow.
+                $entry=$form.'|'.$ctx['event_id'].'|'.$ctx['instance'];
+                if(!isset($entries[$entry])){
+                    if(count($entries)>=$limit){if(!isset($named[$i.'|'.$form])){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$ctx['event_id'],$ctx['instance']);}continue;}
+                    $entries[$entry]=true;
+                }
+                $prepared=$this->temporalPrepared($rule,$shape,$node,$this->temporalContext($ctx,$form));
+                if($prepared['problems']){
+                    // Only "absent": the entry the rule reads does not exist here (no visit before the
+                    // first, no instance before instance 1, an entry not saved yet). That is the record,
+                    // not the rule's configuration, so no such notice is written for it (wargame C8).
+                    if(in_array('absent',$prepared['problems'],true)&&!array_diff($prepared['problems'],['absent','unresolved']))continue;
+                    $this->logUnconfigurable($i,$fields,'Extended validation unavailable: '.implode(', ',$prepared['problems']),$form,$ctx['event_id'],$ctx['instance']);continue;
+                }
+                // One branch group's problem: logged, and the rest of the field is still judged.
+                if(!empty($prepared['groupProblems']))$this->logUnconfigurable($i,$fields,'Extended validation unavailable for part of this field: '.implode('; ',$prepared['groupProblems']),$form,$ctx['event_id'],$ctx['instance']);
+                // The prepared rule carries only the branches picked here: the rule as written says
+                // which fields it returns to, so a branch not picked empties its own (ruleFindings).
+                $this->auditRule($prepared['rule'],$i,$ctx['values'],$dupes,array_fill_keys($fields,true),$logMode,$pid,$record,$form,$ctx['event_id'],$ctx['instance'],
+                    null,[],['returnOwner'=>$rule,'returnKeep'=>$prepared['groupKeep']??[]]);
+            }
+        };
+        // The saved entry is judged before anything is spent on choosing the others (DELTA-1):
+        // on a long record that choice used up the budget, and the saved entry went unjudged.
+        $judge($saved);
+        $rest=[];
         $resolver=$instrument===null?null:$this->temporalResolverFor($shape,$node,false);
         foreach($extended as $i=>$rule){
             $everywhere=$instrument===null;
             $reads=$instrument===null?null:TemporalRules::crossReads($rule);
+            $blankInert=ModeRegistry::blankInert((string)($rule['type']??''));
             foreach(TemporalRules::crossFields($rule) as $f)if(!isset($dd[$f]['form_name'])||$dd[$f]['form_name']===$instrument)$everywhere=true;
             foreach($this->ruleHostForms($rule,$pid)['forms'] as $form=>$fields)foreach($this->hostContextsFor($all,$form,$pid) as $ctx){
                 $here=(string)$ctx['event_id']===(string)$event&&(int)$ctx['instance']===$row;
-                if($here&&$form===$instrument)$saved[]=[$i,$rule,$form,$fields,$ctx];
-                elseif($here||($everywhere&&($reads===null||$this->entryReadsSaved($reads,$resolver,$shape,$this->temporalContext($ctx,$form),$event,$row))))$rest[]=[$i,$rule,$form,$fields,$ctx];
+                if($here&&$form===$instrument)continue;
+                // An entry whose fields are all blank cannot change for a rule that finds nothing in blanks
+                // (ModeRegistry::blankInert): 998 blank instances between two values used up the context limit.
+                if($blankInert&&!$here&&self::entryBlank($fields,$ctx['values']))continue;
+                if($here||($everywhere&&($reads===null||$this->entryReadsSaved($reads,$resolver,$shape,$this->temporalContext($ctx,$form),$event,$row))))$rest[]=[$i,$rule,$form,$fields,$ctx];
             }
         }
-        $named=[];
-        foreach(array_merge($saved,$rest) as list($i,$rule,$form,$fields,$ctx)){
-            // Once the audit stops, every rule and host it did not finish is named once.
-            // Returning after the first notice left the later rules unchecked AND unmentioned.
-            if($stopped){if(!isset($named[$i.'|'.$form])){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$event,$instance);}continue;}
-            if($this->temporalBudget->exhausted()){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$ctx['event_id'],$ctx['instance']);$stopped=true;continue;}
-            // An entry past the limit is left to the scan and named once per rule; the entries
-            // already counted are still judged for the rules that follow.
-            $entry=$form.'|'.$ctx['event_id'].'|'.$ctx['instance'];
-            if(!isset($entries[$entry])){
-                if(count($entries)>=$limit){if(!isset($named[$i.'|'.$form])){$named[$i.'|'.$form]=true;$this->logUnconfigurable($i,$fields,'Extended audit incomplete: context limit or evaluation budget reached; run the validation scan.',$form,$ctx['event_id'],$ctx['instance']);}continue;}
-                $entries[$entry]=true;
-            }
-            $prepared=$this->temporalPrepared($rule,$shape,$node,$this->temporalContext($ctx,$form));
-            if($prepared['problems']){
-                // Only "absent": the entry the rule reads does not exist here (no visit before the
-                // first, no instance before instance 1, an entry not saved yet). That is the record,
-                // not the rule's configuration, so no such notice is written for it (wargame C8).
-                if(in_array('absent',$prepared['problems'],true)&&!array_diff($prepared['problems'],['absent','unresolved']))continue;
-                $this->logUnconfigurable($i,$fields,'Extended validation unavailable: '.implode(', ',$prepared['problems']),$form,$ctx['event_id'],$ctx['instance']);continue;
-            }
-            // One branch group's problem: logged, and the rest of the field is still judged.
-            if(!empty($prepared['groupProblems']))$this->logUnconfigurable($i,$fields,'Extended validation unavailable for part of this field: '.implode('; ',$prepared['groupProblems']),$form,$ctx['event_id'],$ctx['instance']);
-            // The prepared rule carries only the branches picked here: the rule as written says
-            // which fields it returns to, so a branch not picked empties its own (ruleFindings).
-            $this->auditRule($prepared['rule'],$i,$ctx['values'],$dupes,array_fill_keys($fields,true),$logMode,$pid,$record,$form,$ctx['event_id'],$ctx['instance'],
-                null,[],['returnOwner'=>$rule,'returnKeep'=>$prepared['groupKeep']??[]]);
-        }
+        $judge($rest);
     }
 }

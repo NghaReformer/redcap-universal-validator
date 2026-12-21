@@ -1946,6 +1946,24 @@ namespace {
     check('walkReads: a reference that does not walk says so (null)', $wr->walkReads(['qref', 'w', null, 'first-event-name', null], $from(3), 1, 1) === null);
     $wr0 = new \INSPIRE\UniversalValidator\AddressResolver($ws, $wn, 10000, new \INSPIRE\UniversalValidator\ReferenceBudget(0));
     check('walkReads: a spent budget cannot say, so the entry may read the saved one (true)', $wr0->walkReads($prev, $from(4), 1, 1) === true);
+    // The same on four instances holding 70, a blank, 80 and 90: the walk back
+    // (a resolver that does not share) and the look ahead (one that does, as the
+    // save audit's) give the same answers (DELTA-1).
+    $is = new \INSPIRE\UniversalValidator\ProjectShape([
+        1 => ['name' => 'v1_arm_1', 'arm' => 1, 'order' => 0, 'forms' => ['visit_form'], 'repeats' => ['visit_form'], 'eventRepeats' => false]],
+        ['w' => ['form' => 'visit_form']], true, 'record_id');
+    $in = ['repeat_instances' => [1 => ['visit_form' => [1 => ['w' => '70'], 2 => ['w' => ''], 3 => ['w' => '80'], 4 => ['w' => '90']]]]];
+    $iprev = ['qref', 'w', null, null, 'previous-instance'];
+    $at = function ($i) { return ['event' => 1, 'instrument' => 'visit_form', 'instance' => $i, 'values' => [], 'unsaved' => false]; };
+    foreach (['walk back' => new \INSPIRE\UniversalValidator\AddressResolver($is, $in),
+              'look ahead' => (new \INSPIRE\UniversalValidator\AddressResolver($is, $in))->shareAcrossContexts()] as $how => $ir) {
+        check("walkReads ($how): instance 3 walks past the blank instance 2 and stops on 1: it reads both",
+            $ir->walkReads($iprev, $at(3), 1, 2) === true && $ir->walkReads($iprev, $at(3), 1, 1) === true);
+        check("walkReads ($how): instance 4 stops on 3 and reads nothing before it",
+            $ir->walkReads($iprev, $at(4), 1, 3) === true && $ir->walkReads($iprev, $at(4), 1, 2) === false && $ir->walkReads($iprev, $at(4), 1, 1) === false);
+        check("walkReads ($how): no instance reads itself or a later one",
+            $ir->walkReads($iprev, $at(2), 1, 2) === false && $ir->walkReads($iprev, $at(2), 1, 3) === false);
+    }
     $m = mod($WD, $WDATA, $FULL, $REFS);
     $m->redcap_save_record(PID, '2', 'visit_form', 14, null, null, null, 1);
     check('DLT-3: the last visit saved: only itself', $eventsHit($m) === [14] && count(deltaBy($m, 14)) === 40);

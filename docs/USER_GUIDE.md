@@ -1969,7 +1969,8 @@ Project-level: **log-values** (`hashed` / `none` / `raw` / `off`, default
 line), **shared-reference-fields** (blank; fields every data-entry form may
 read for its checks, whatever the person's form rights) and
 **after-save-notice-off** (off; when off, the next page tells the person who
-saved what the check after the save found for `@UVUNIQUE` and `@UVEXISTS`). A **log-values** that cannot be read, or that
+saved what the check after the save found for `@UVUNIQUE`, `@UVEXISTS` and
+`@UVDELTA`). A **log-values** that cannot be read, or that
 holds a value other than these four, is treated as `none`: the module log and
 the scan report name records by their keyed hash.
 

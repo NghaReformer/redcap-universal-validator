@@ -34,6 +34,8 @@ final class AddressResolver
     private $notEntered = [];
     /** resolveNearest() answers: [walk][slot] => the nearest earlier entry holding a value, or false. */
     private $nearest = [];
+    /** walkReads() answers kept per record: [key] => the next instance holding a value, a held flag per event, or false when unknown. */
+    private $walkAhead = [];
 
     public function __construct(ProjectShape $shape, array $record, $limit = 10000, ?ReferenceBudget $budget = null)
     {
@@ -266,6 +268,8 @@ final class AddressResolver
         if (!$byEvent && !$byInstance) return null;
         $field = $this->shape->field($ref[1]);
         if (!$field || empty($field['form'])) return true;
+        $ahead = $this->walkReadsAhead($ref, $context, $event, $instance, $field['form'], $byEvent);
+        if ($ahead !== null) return $ahead;
         $r = $this->resolveNearest($ref, $context);
         if (!in_array($r['state'] ?? null, ['ok','absent'], true)) return true;
         // Where the walk stopped; null when it found no value and so passed every earlier entry.
@@ -285,6 +289,73 @@ final class AddressResolver
         $own = isset($context['instance']) ? (int)$context['instance'] : 1;
         if ((int)$instance >= $own) return false;
         return $stop === null || (int)$instance >= (int)$stop['instance'];
+    }
+
+    /**
+     * walkReads() without a walk back from every asker (DELTA-1). The save
+     * audit asks it once per rule and entry of the record, and each walk back
+     * rebuilt the list of earlier entries and paid the record's budget: on a
+     * record of 1,000 instances that spent the budget before the saved entry
+     * was judged. The question has a forward answer that holds for every
+     * asker: an entry reads the saved one when no entry between the two holds
+     * a value. So the entries after the saved one are read once, from the
+     * saved one forward, up to the first that holds a value (an instance), or
+     * each event's value is read once (events, nearest first from the asker).
+     * null where this does not apply (a relative instance in an event walk,
+     * values not shared across askers); the walk back answers then. An entry
+     * that cannot be read answers true, as the walk back does.
+     */
+    private function walkReadsAhead(array $ref, array $context, $event, $instance, $form, $byEvent)
+    {
+        if (!$this->shared || !empty($context['unsaved'])) return null;
+        if ($byEvent) {
+            if (in_array($ref[4] ?? null, ['current-instance','previous-instance','next-instance'], true)) return null;
+            $earlier = $this->shape->earlierEvents($context['event'], $form);
+            if ($earlier['state'] !== 'ok') return true;
+            foreach ($earlier['events'] as $id) {
+                if ((string)$id === (string)$event) return true;
+                $key = 'e|' . serialize([$ref[1], $ref[2], $ref[4] ?? null, (string)$id]);
+                if (!array_key_exists($key, $this->walkAhead)) {
+                    $name = $this->shape->event($id)['name'] ?? null;
+                    if (!is_string($name) || $name === '') return null;
+                    $r = $this->resolve([$ref[0], $ref[1], $ref[2], $name, $ref[4] ?? null], $context);
+                    $this->walkAhead[$key] = !in_array($r['state'] ?? null, ['ok','absent'], true) ? false : ($this->holdsValue($r) ? 1 : 0);
+                }
+                if ($this->walkAhead[$key] === false) return true;
+                if ($this->walkAhead[$key] === 1) return false;
+            }
+            return false;
+        }
+        $at = $this->shape->eventId($ref[3] ?? null, $context['event'], $form);
+        if ($at['state'] !== 'ok') return true;
+        if ((string)$at['event'] !== (string)$event) return false;
+        $own = isset($context['instance']) ? (int)$context['instance'] : 1;
+        if ((int)$instance >= $own) return false;
+        $key = 'i|' . serialize([$ref[1], $ref[2], (string)$at['event'], (int)$instance]);
+        if (!array_key_exists($key, $this->walkAhead)) $this->walkAhead[$key] = $this->nextHolding($ref, $context, $at['event'], $form, (int)$instance);
+        $next = $this->walkAhead[$key];
+        if ($next === false) return true;
+        return $next === null || $own <= $next;
+    }
+
+    /** The first instance after $after at $event that holds a value of $ref's field, null for none, false when one cannot be read. */
+    private function nextHolding(array $ref, array $context, $event, $form, $after)
+    {
+        $bucket = $this->shape->bucket($event, $form);
+        if ($bucket['state'] !== 'ok' || $bucket['bucket'] === null) return false;
+        $index = $this->instances($event, $bucket['bucket'], $form, null, false);
+        if ($index['state'] !== 'ok') return false;
+        $name = $this->shape->event($event)['name'] ?? null;
+        if (!is_string($name) || $name === '') return false;
+        $ids = array_map('intval', $index['instances']);
+        sort($ids);
+        foreach ($ids as $id) {
+            if ($id <= $after) continue;
+            $r = $this->resolve([$ref[0], $ref[1], $ref[2], $name, (string)$id], $context);
+            if (!in_array($r['state'] ?? null, ['ok','absent'], true)) return false;
+            if ($this->holdsValue($r)) return $id;
+        }
+        return null;
     }
 
     /** Declarative bindings. Match sources are scalar field references, never executable logic. */

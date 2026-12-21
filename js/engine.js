@@ -8828,6 +8828,8 @@ function QRIDDeltaInit(QRID_CONFIG){
              found: foundText(cfg.deltaVsFound),
              text: (typeof cfg.deltaText === "string") ? cfg.deltaText : "",
              unit: (typeof cfg.deltaUnit === "string") ? cfg.deltaUnit : "",
+             /* the "vs" field is hidden from respondents on this survey page (DELTA-6) */
+             vsHidden: cfg.deltaVsHidden === true,
              mode: { delta: true } };
   }
 
@@ -8852,7 +8854,9 @@ function QRIDDeltaInit(QRID_CONFIG){
     if(e === null){
       /* the value itself is judged without the value this viewer is not sent */
       var own = QRID_deltaVerdict(V.spec, t, "");
-      return own.verdict === "invalid" ? own : { verdict: "withheld" };
+      if(own.verdict === "invalid") return own;
+      /* a blank field has no change to check: no note, as for everyone else (DELTA-5) */
+      return QRID_deltaNumber(t, !!V.spec.decimalComma) === "" ? own : { verdict: "withheld" };
     }
     var r = QRID_deltaVerdict(V.spec, t, e);
     r.earlier = e;
@@ -8880,7 +8884,8 @@ function QRIDDeltaInit(QRID_CONFIG){
     if(!(e > 0) || !isFinite(c) || !isFinite(e)) return "";
     var p = c / e * 100;
     if(!isFinite(p) || p >= 1e6) return "";
-    var one = Math.round(p * 10) / 10;
+    /* 0.3 of 1.6 is 18.75%, which floating point holds as 18.7499...: rounded at 12 digits first, it reads 18.8% (DELTA-10) */
+    var one = Math.round(Number((p * 10).toPrecision(12))) / 10;
     /* the percent limit broken, whichever limit the verdict names first */
     var broke = r.reason === "maxPct";
     if(!broke && V.spec.maxPct !== null){
@@ -8903,6 +8908,11 @@ function QRIDDeltaInit(QRID_CONFIG){
     var earlier = tidy(QRID_deltaNumber(r.earlier, V.spec.earlierComma));
     /* Survey respondents are not told which field or entry the value is
        compared with. */
+    /* a hidden earlier value is not told, nor the size of the change, which gives it away (DELTA-6) */
+    if(QRID_IS_SURVEY && V.vsHidden){
+      return QRID_escapeHtml(r.verdict === "up" ? "This value rose by more than allowed." : "This value fell by more than allowed.") +
+        (V.text ? " " + QRID_escapeHtml("Allowed: " + V.text + ".") : "");
+    }
     var where = V.found || V.label;
     var from = shown(earlier, V.spec.earlierComma) + unit + (QRID_IS_SURVEY || !where ? "" : " (" + where + ")");
     var text = (r.verdict === "up" ? "This value rose by " : "This value fell by ") + shown(size, comma) + unit +
@@ -12987,11 +12997,11 @@ function QRIDPooledInit(QRID_MULTI_CONFIG){
                       "growthCurveKey", "growthTableKey", "growthChartWhy", "growthChartSource",
                       "deltaVs", "deltaVsOp", "deltaVsLabel", "deltaVsFound", "deltaVsComma",
                       "deltaMax", "deltaMaxPct", "deltaDirection", "deltaUnit", "deltaText",
-                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "writeonceRolesUnread",
-                      "writeonceRoleGone", "writeonceSaved", "writeonceValuesUnread",
-                      "justifyReason", "justifyStale", "confirmOf", "confirmCompare",
-                      "confirmPaste", "confirmMark", "confirmEcho", "confirmEchoSecond",
-                      "confirmHint"];
+                      "deltaGroup", "deltaComputed", "deltaUnvalidated", "deltaVsHidden",
+                      "writeonceRolesUnread", "writeonceRoleGone", "writeonceSaved",
+                      "writeonceValuesUnread", "justifyReason", "justifyStale", "confirmOf",
+                      "confirmCompare", "confirmPaste", "confirmMark", "confirmEcho",
+                      "confirmEchoSecond", "confirmHint"];
   var MODE_OF_TYPE = {
     "single": "check",
     "pooled": "check",

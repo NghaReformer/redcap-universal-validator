@@ -342,7 +342,7 @@
     },
     {
       "key": "after-save-notice-off",
-      "name": "<b>Notice after a save</b> — do not show it. A live @UVUNIQUE or @UVEXISTS lookup never keeps a save back, so the check after the save can be the first to find a value already recorded elsewhere, or one that was not found. The next page the person opens then says so once, naming the record and the field. Check this to keep such findings in the module log and the Validation scan only.",
+      "name": "<b>Notice after a save</b> — do not show it. A live @UVUNIQUE or @UVEXISTS lookup never keeps a save back, so the check after the save can be the first to find a value already recorded elsewhere, or one that was not found; a @UVDELTA comparison with another form, event or instance never keeps it back either. The next page the person opens then says so once, naming the record and the field. Check this to keep such findings in the module log and the Validation scan only.",
       "type": "checkbox"
     },
     {

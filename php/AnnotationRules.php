@@ -780,7 +780,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_UNIQUE . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $allowed = ['with', 'also', 'scope', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'references', 'max'];
         $unknown = array_diff(array_keys($cfg), $allowed);
@@ -897,7 +897,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_CHOICES . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $allowed = ['when', 'show', 'hide', 'message', 'blockSave', 'caseSensitive', 'references'];
         $unknown = array_diff(array_keys($cfg), $allowed);
@@ -966,7 +966,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_REQUIRED . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $strings = ['when', 'message', 'blockSave'];
         $allowed = array_merge($strings, ['caseSensitive', 'references']);
@@ -1014,7 +1014,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_ASSERT . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $twice = self::duplicateKey($val);
         if ($twice !== null) {
@@ -1076,7 +1076,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_WINDOW . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $allowed = ['from', 'window', 'unit', 'period', 'offset', 'weekStart', 'notFuture', 'notPast',
                     'when', 'message', 'blockSave', 'caseSensitive', 'references'];
@@ -1213,7 +1213,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_EXISTS . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         $allowed = ['in', 'project', 'event', 'scope', 'match', 'when', 'message', 'blockSave', 'surveys', 'caseSensitive', 'return',
                     'where', 'whereMessage'];
@@ -1370,7 +1370,7 @@ class AnnotationRules
         $cfg = json_decode($val, true, 512, JSON_BIGINT_AS_STRING);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_RANGE . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         // The same JSON with every number as the text it was typed as. A limit
         // is read from here, so 0.12345678901234567890 keeps all its digits
@@ -1572,6 +1572,20 @@ class AnnotationRules
     }
 
     /**
+     * The advice after a tag's JSON that does not parse. Text pasted from a
+     * word processor carries curly quotes, which look like double quotes: the
+     * advice then names them, since "use double quotes" was what the designer
+     * thought they had done (DELTA-10).
+     */
+    private static function jsonAdvice($val)
+    {
+        $curly = preg_match('/[\x{201C}\x{201D}\x{2018}\x{2019}\x{201E}\x{00AB}\x{00BB}]/u', (string) $val) === 1;
+        return $curly
+            ? 'it has curly quotes (“ ” ‘ ’), which a word processor puts in: type straight double quotes (") around keys and string values.'
+            : 'check the commas and braces, and use double quotes around keys and string values.';
+    }
+
+    /**
      * Parse one @UVDELTA value into a delta fragment: how far a number may
      * move from an earlier value. JSON form only:
      *   @UVDELTA={"vs":"previous-event","maxPct":10}
@@ -1602,7 +1616,7 @@ class AnnotationRules
         $cfg = json_decode($val, true, 512, JSON_BIGINT_AS_STRING);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_DELTA . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         // every number as the text it was typed as, so a limit keeps its digits
         $exact = json_decode(self::quoteJsonNumbers($val), true);
@@ -1658,6 +1672,8 @@ class AnnotationRules
             // null is refused, never read as left out (LKE-6).
             if (!array_key_exists($k, $cfg)) continue;
             if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+            // A message of spaces says nothing: the module's own sentence is used, as for "" (DELTA-8).
+            if ($k === 'message' && trim($cfg[$k], " \t\r\n\x0B\xC2\xA0") === '') continue;
             $out[$key] = $k === 'unit' ? trim($cfg[$k]) : $cfg[$k];
         }
         self::takeCaseSensitive($cfg, $out);
@@ -1796,7 +1812,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_WRITEONCE . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
             }
             $allowed = ['roles', 'since', 'message'];
             $unknown = array_diff(array_keys($cfg), $allowed);
@@ -1858,7 +1874,7 @@ class AnnotationRules
         $cfg = json_decode($val, true);
         if (!is_array($cfg)) {
             return ['error' => self::TAG_JUSTIFY . ' JSON does not parse ('
-                . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
         }
         foreach (['when' => '"when"', 'caseSensitive' => '"caseSensitive"', 'blockSave' => '"blockSave"', 'references' => '"references"'] as $k => $label) {
             if (array_key_exists($k, $cfg)) return ['error' => self::justifyTakesNo($label)];
@@ -1921,7 +1937,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_COUNTER . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
             }
             if ($cfg && array_values($cfg) === $cfg) {
                 return ['error' => self::TAG_COUNTER . ' takes its settings as a JSON object { ... }, e.g. ' . $eg . '.'];
@@ -2009,7 +2025,7 @@ class AnnotationRules
             $cfg = json_decode($val, true);
             if (!is_array($cfg)) {
                 return ['error' => self::TAG_CONFIRM . ' JSON does not parse ('
-                    . json_last_error_msg() . ') — check the commas and braces, and use double quotes around keys and string values.'];
+                    . json_last_error_msg() . ') — ' . self::jsonAdvice($val)];
             }
             if (array_key_exists('references', $cfg)) {
                 return ['error' => self::TAG_CONFIRM . ' takes no "references": it compares two fields of one form.'];

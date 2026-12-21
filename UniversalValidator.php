@@ -201,6 +201,15 @@ class UniversalValidator extends AbstractExternalModule
             'changed-norole' => 'this field is locked, and the value now saved is not the one it was locked with. Tell the study team, so that they can put the locked value back.',
             'cleared-norole' => 'this field is locked, and its value has been cleared. Tell the study team, so that they can put the locked value back.',
         ],
+        // A comparison with another visit, instance or form never holds the save
+        // (ex: Level 5), so this is where the person hears of it (DELTA-5). Only
+        // a person who may read the earlier value is told (the finding's "reads").
+        'delta' => [
+            'up' => 'this value rose by more than allowed since the earlier value it is compared with. Check it, and correct it if it was typed wrong.',
+            'down' => 'this value fell by more than allowed since the earlier value it is compared with. Check it, and correct it if it was typed wrong.',
+            'not-a-number' => 'this is not a number, so it cannot be compared with an earlier value.',
+            'too-long' => 'this number is too long to be compared with an earlier value.',
+        ],
     ];
     /**
      * What the next page tells the person who saved about a number a
@@ -5165,7 +5174,9 @@ class UniversalValidator extends AbstractExternalModule
      * review DLT-2), "too-long" for a number past Logic::MAX_PLAIN digits
      * (DLT-4). A "vs" that resolved to the field itself in this same entry (the
      * extended path's deltaVsValueSelf: [baseline_arm_1][weight] saved on the
-     * baseline visit) has nothing to compare with there.
+     * baseline visit) has nothing to compare with there, but a value there
+     * that is not a number, or too long, is reported all the same: every
+     * later visit compares with it (DELTA-3).
      *
      * A previous event or instance is the nearest earlier one that holds a
      * value (AddressResolver::resolveNearest, review DLT-1). Where that is
@@ -5205,6 +5216,10 @@ class UniversalValidator extends AbstractExternalModule
         // An earlier value marked with a Missing Data Code was not entered.
         if (self::isMissingCode($earlier, $this->missingDataCodes($project_id))) $earlier = '';
         $self = isset($rule['deltaVsValueSelf']) ? $rule['deltaVsValueSelf'] : null;
+        // The fields "vs" names, for the note after the save: only a person who may read them is told (DELTA-5).
+        $vsFields = [];
+        $dd = $this->dataDictionary($project_id) ?: [];
+        if (preg_match_all('/\[([A-Za-z0-9_]+)\]/', $vs, $mm)) foreach ($mm[1] as $n) if (isset($dd[$n])) $vsFields[] = $n;
         $found = self::deltaFoundKeys(isset($rule['deltaVsFound']) ? $rule['deltaVsFound'] : null);
         // Long numbers pay the record's evaluation budget (Logic::deltaVerdict).
         // The extended audit and the scan start one per record; a save with no
@@ -5225,14 +5240,15 @@ class UniversalValidator extends AbstractExternalModule
             if ($onForm !== null && !isset($onForm[$field])) continue;
             $value = isset($values[$field]) ? $values[$field] : null;
             if ($value === null || is_array($value)) continue;
-            if ($self === $field) continue;
-            $r = Logic::deltaVerdict($spec, (string) $value, $earlier, $charge);
+            // The entry the rule compares with is this one: nothing to compare,
+            // but a value that can never be compared is still reported (DELTA-3).
+            $r = Logic::deltaVerdict($spec, (string) $value, $self === $field ? '' : $earlier, $charge);
             if ($r['verdict'] === 'ok' || $r['verdict'] === 'inert') continue;
             if ($r['verdict'] === 'invalid') {
                 // The value itself can never be compared (not a number in an unvalidated
                 // field, or too long): the data's fault, so a finding, not a rule problem.
                 $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'delta', 'type' => 'delta', 'reason' => $r['reason'],
-                    'vs' => $vs];
+                    'vs' => $vs, 'reads' => $vsFields];
                 continue;
             }
             if ($r['verdict'] === 'unknown') {
@@ -5246,7 +5262,7 @@ class UniversalValidator extends AbstractExternalModule
             // vs: what the value was compared with, so two tags on one field
             // (the previous visit, baseline) log findings that can be told apart.
             $out['invalid'][] = ['field' => $field, 'value' => $value, 'algo' => 'delta', 'type' => 'delta', 'reason' => $r['verdict'],
-                'vs' => $vs] + $found;
+                'vs' => $vs, 'reads' => $vsFields] + $found;
         }
         return $out;
     }
@@ -5522,6 +5538,31 @@ class UniversalValidator extends AbstractExternalModule
         }
     }
 
+
+    /**
+     * @UVDELTA "page" hook: on a survey, a rule whose "vs" is a field of the
+     * page that an action tag hides from respondents (@HIDDEN-SURVEY, @HIDDEN,
+     * also under @IF when unsure) gets deltaVsHidden. Its note then says
+     * neither the earlier value nor the size of the change, which would give
+     * it away (DELTA-6). Staff pages are not changed.
+     */
+    private function pageDelta(array $rules, $pid, $context, $record, $instrument, $event_id, $repeat_instance)
+    {
+        if ($context !== 'survey') return $rules;
+        $hidden = function ($x) use ($pid) {
+            $op = (is_array($x) && isset($x['deltaVsOp']) && is_array($x['deltaVsOp'])) ? $x['deltaVsOp'] : null;
+            return $op !== null && ($op[0] ?? null) === 'ref' && is_string($op[1] ?? null)
+                && $this->hiddenByTag($pid, $op[1], 'survey') !== false;
+        };
+        foreach ($rules as $i => $r) {
+            if (!is_array($r) || ($r['type'] ?? '') !== 'delta') continue;
+            if ($hidden($r)) $rules[$i]['deltaVsHidden'] = true;
+            foreach ((isset($r['branches']) && is_array($r['branches'])) ? $r['branches'] : [] as $b => $br) {
+                if ($hidden($br)) $rules[$i]['branches'][$b]['deltaVsHidden'] = true;
+            }
+        }
+        return $rules;
+    }
 
     /**
      * @UVWRITEONCE "page" hook: a field is locked on the page when its saved

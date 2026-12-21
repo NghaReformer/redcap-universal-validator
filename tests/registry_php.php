@@ -199,6 +199,8 @@ check('client keys equal the old engine DEFAULT_KEYS, in order, then the new mod
     // deltaVsFound: where a value further back than the entry right before was found (DLT-1)
     'deltaVs', 'deltaVsOp', 'deltaVsLabel', 'deltaVsFound', 'deltaVsComma', 'deltaMax', 'deltaMaxPct',
     'deltaDirection', 'deltaUnit', 'deltaText', 'deltaGroup', 'deltaComputed', 'deltaUnvalidated',
+    // from the page hook: the "vs" field is hidden from respondents on this survey (DELTA-6)
+    'deltaVsHidden',
     // @UVWRITEONCE, from the page hook: the roles could not be read, a dropdown's saved code,
     // the saved values could not be read
     'writeonceRolesUnread', 'writeonceRoleGone', 'writeonceSaved', 'writeonceValuesUnread',

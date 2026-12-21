@@ -1,0 +1,18 @@
+<!doctype html><meta name="viewport" content="width=device-width"><title>delta bench</title><body><form id="form"></form><script>
+window.run=async function(n,vs,file){
+  const form=document.getElementById('form');form.innerHTML='';delete window.INSPIREUniversalValidator;
+  let h='<table><tr id="w0-tr"><td><label>w0</label></td><td><input type="text" name="w0" value="70"></td></tr>';const rules=[];
+  for(let i=1;i<=n;i++){h+=`<tr id="w${i}-tr"><td><label id="label-w${i}">Weight ${i}</label></td><td><input type="text" name="w${i}" value="${i%10?70:99}"></td></tr>`;
+    rules.push({type:'delta',fields:['w'+i],deltaVs:vs==='ref'?'[w0]':'[previous-event-name][w'+i+']',deltaVsOp:vs==='ref'?['ref','w0',null]:['lit','70'],deltaVsLabel:vs==='ref'?'[w0]':'the previous event',deltaMax:String(5+i/1000),deltaUnit:'kg',deltaText:'a change of at most 5 kg',deltaGroup:'g',blockSave:'hard'});}
+  form.innerHTML=h+'</table>';
+  const cfg={rules,context:'form',singleFields:[],pooledFields:[],blockSave:'off'};window.INSPIRE_VALIDATOR_CONFIG=cfg;
+  const src=await (await fetch(file||'../../js/engine.min.js')).text();
+  const t0=performance.now();(0,eval)(src);const t1=performance.now();
+  await new Promise(r=>setTimeout(r,200));
+  const el=form.querySelector('[name=w5]')||form.querySelector('[name=w1]');const ch=[];
+  for(let k=0;k<41;k++){el.value=k%2?'90':'71';const a=performance.now();el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur'));ch.push(performance.now()-a);}
+  const w0=form.querySelector('[name=w0]');const all=[];for(let k=0;k<11;k++){w0.value=k%2?'90':'70';const a=performance.now();w0.dispatchEvent(new Event('input',{bubbles:true}));w0.dispatchEvent(new Event('change',{bubbles:true}));w0.dispatchEvent(new Event('blur'));all.push(performance.now()-a);}
+  const q=(a,p)=>{a=a.slice().sort((x,y)=>x-y);return +a[Math.min(a.length-1,Math.floor(a.length*p))].toFixed(1)};
+  return {n,vs,first_run:+(t1-t0).toFixed(1),change_med:q(ch,.5),change_p95:q(ch,.95),vs_change_med:q(all,.5),vs_change_p95:q(all,.95),config_bytes:JSON.stringify(cfg).length,notes:[...document.querySelectorAll('[id$="-d"]')].filter(x=>x.style.display!=='none').length};
+};
+</script>

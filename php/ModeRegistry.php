@@ -84,6 +84,9 @@ final class ModeRegistry
             if (isset($m['surveySave']) && $m['surveySave'] !== 'complete') {
                 throw new \RuntimeException('mode "' . $m['mode'] . '" has a surveySave that is not complete');
             }
+            if (isset($m['blankInert']) && !is_bool($m['blankInert'])) {
+                throw new \RuntimeException('mode "' . $m['mode'] . '" has a blankInert that is not true or false');
+            }
             if (isset($m['bareValue']) && !in_array($m['bareValue'], ['token', 'condition'], true)) {
                 throw new \RuntimeException('mode "' . $m['mode'] . '" has a bareValue that is not token or condition');
             }
@@ -204,7 +207,8 @@ final class ModeRegistry
                     || ($rk['kind'] === 'operand' && (!isset($rk['op'], $rk['value'])
                         || !is_string($rk['op']) || !is_string($rk['value'])))
                     || (isset($rk['withholdIf']) && (!self::isKeyList($rk['withholdIf']) || $rk['kind'] !== 'operand'))
-                    || (isset($rk['arith']) && ($rk['arith'] !== true || $rk['kind'] !== 'cond'))) {
+                    || (isset($rk['arith']) && ($rk['arith'] !== true || $rk['kind'] !== 'cond'))
+                    || (isset($rk['exact']) && ($rk['exact'] !== true || $rk['kind'] !== 'operand'))) {
                     throw new \RuntimeException('mode "' . $m['mode'] . '" has a malformed refKeys entry');
                 }
                 if (isset($rk['nearest'])) {
@@ -628,6 +632,17 @@ final class ModeRegistry
     {
         $m = self::mode($mode);
         return isset($m['lock']);
+    }
+
+    /**
+     * Whether a rule of this type finds nothing in an entry where every field
+     * of it is blank (php/modes.json "blankInert"). The save audit leaves such
+     * an entry out when it looks for the entries a save can change (DELTA-1):
+     * a blank weight compares with nothing, whatever the earlier one is.
+     */
+    public static function blankInert($type)
+    {
+        return self::mode(self::modeOfType($type))['blankInert'] ?? false;
     }
 
     /**

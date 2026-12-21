@@ -5232,9 +5232,15 @@ instance:
   some events only (the first visit has no previous one) is fine.
 - An earlier value from another event or instance is read when the page opens.
   That check shows a red note but never blocks, and its note says it is
-  re-checked after the save.
+  re-checked after the save. A finding of that check is told once on the next
+  page after a form save, to a person who may read the `vs` field (project
+  setting *Notice after a save — do not show it* turns it off).
 - Saving an earlier visit re-checks the visits that compare with it, in the
   post-save audit.
+- On a survey, a `vs` field of the page that `@HIDDEN-SURVEY` or `@HIDDEN` hides
+  from respondents is still compared, but the note says only "This value rose
+  by more than allowed." (or fell) and the limit, never the earlier value or
+  the size of the change.
 
 ### Level 4 — several comparisons on one field
 
@@ -8108,7 +8114,7 @@ or when a designer should not edit annotations.
 | Validation scan — use the durable scan | Tick for the resumable, batch scan. Needs the installation-wide switch as well. |
 | Scan report: value beside each finding | `locations` (default), `identifier-redacted`, or `raw`. |
 | Shared reference fields | Field names, separated by commas, that every data-entry form of a record may read for its checks, whatever the person's rights to the form the field is on. A survey page is told only whether a condition on a listed field holds, never its value. List only fields every project user may know, and for a survey only what every respondent may know. |
-| Notice after a save — do not show it | Tick to keep the after-save findings of the live lookups, and the `@UVCOUNTER` note of the number given, in the module log and the scan only. |
+| Notice after a save — do not show it | Tick to keep the after-save findings of the live lookups and of `@UVDELTA`, and the `@UVCOUNTER` note of the number given, in the module log and the scan only. |
 | Quiet mode | Tick to show nothing under a field that passes; problems and notices show as before. |
 | Debug: include exception messages | Leave off in production: exception text can quote data. It also logs a `uvalidate-faults` entry per request that caught an exception, and serves the readable `js/engine.js`. |
 | Days to keep a stored value preview / a finished scan | Blank uses the server default; you may choose fewer days, never more. |
