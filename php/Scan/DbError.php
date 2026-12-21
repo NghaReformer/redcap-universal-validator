@@ -139,6 +139,26 @@ final class DbError
     }
 
     /**
+     * Did the statement fail on a deadlock (errno 1213, SQLSTATE 40001)? The
+     * server chose it as the victim at once and undid it, so the same work
+     * tried again can go through (COUNTER-17, MariaDB 10.11). A lock wait
+     * timeout (1205) is not one: it already waited innodb_lock_wait_timeout,
+     * and a second try would wait as long again. The errno where the driver
+     * gives one, else the server's own sentence, as isMissingTable() reads it.
+     */
+    public static function isDeadlock(\Throwable $e)
+    {
+        for ($depth = 0; $e !== null && $depth < 8; $e = $e->getPrevious(), $depth++) {
+            if ((int) $e->getCode() === 1213 || (string) $e->getCode() === '40001') return true;
+            $raw = (string) $e->getMessage();
+            $w = strlen($raw) > 2 * self::WINDOW
+                ? substr($raw, 0, self::WINDOW) . ' ' . substr($raw, -self::WINDOW) : $raw;
+            if (strpos($w, 'Deadlock found when trying to get lock') !== false) return true;
+        }
+        return false;
+    }
+
+    /**
      * One window against the known shapes.
      *
      * Unanchored on purpose, so a shape is still found inside a wrapper's

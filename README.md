@@ -2412,20 +2412,26 @@ gives no number, and says so. A counter whose `when`, `key` or `with` reads
 another counter's field numbers after it in the same save; counters that
 read each other are refused.
 
-The field is read-only on the form, with "Assigned when the record is saved"
-in a blank box (a `@PLACEHOLDER` of its own wins). Every other rule on the
+The field is read-only on the form, greyed, with "Numbered automatically" in a
+blank box (a `@PLACEHOLDER` of its own wins) and a title that says it cannot be
+typed in. Every other rule on the
 field reads it as a box the person cannot change, so such a rule shows its
 note and never holds the save. After a form save the next page says which
 number the module wrote: "Saved. The module wrote: Record 12, Screening
-number (screen_seq): was given the number 7." There is no such note after a
-survey save or an import, and the project setting "Notice after a save"
-(`after-save-notice-off`) turns it off.
+number (screen_seq): was given the number 7." The note comes only once the
+number is in the field: a number REDCap refused to write (a locked form) is
+told as given but not written, and a save that gave no number (another save
+was numbering the record, or the counter is paused) says so. There is no such
+note after a survey save or an import, and the project setting "Notice after a
+save" (`after-save-notice-off`) turns it off.
 A number given stays with its entry when `when` stops holding (the
 audit reports `no-longer-counted`), and is written back when the field is
 found blank (a page opened before the number was written saves it blank). A
 field that already holds text is never written over: a number it held before
-the counter was made is adopted, and the counter starts past the largest of
-them; any other text is reported as `differs`.
+the counter was made is adopted on a record as old as the counter, and the
+counter starts past the largest of them (a Missing Data Code is no number);
+any other text, and such a number on a record made since, is reported as
+`differs`.
 
 The field must be a Text field with no validation, `integer` or `number`
 (none with `format`), with no action tag that writes it: `@CALCTEXT`,
@@ -2446,8 +2452,9 @@ takes it once, and it never holds a save. Configure via field annotation
 only.
 
 Each number is logged as `uvalidate-counter` (field, outcome `numbered`,
-`repeat`, `moved`, `adopted`, `retired`, or `rekeyed` when a corrected `key`
-moved the person), with no `key` or `with` value:
+`repeat`, `moved`, `adopted`, `retired`, `rekeyed` when a corrected `key`
+moved the person, or `busy` when another save held the entry and no number
+was given), with no `key` or `with` value:
 the number and text in clear under log mode `raw`, as a keyed hash under
 `hashed`, and neither under `none`, where the record is a keyed hash too;
 nothing is logged under `off`. The

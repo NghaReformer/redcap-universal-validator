@@ -414,6 +414,42 @@ $r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => false, 'v
 check('a deleted record that is not counted now: retired, no number', $r['outcome'] === 'not-counted' && $r['retired'] === true
     && count($db->retired) === 2);
 
+// Two saves of a record made again (2026-12-14, MariaDB 10.5): A reads the
+// old entry and stops inside "ended"; B retires it and numbers the record.
+// A then retires only the entry it judged, which is gone: "busy". Without
+// the claim token in retire's WHERE, A retired B's new number.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('1'));
+$b = null;
+$inner = null;
+$r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '',
+    'ended' => function ($entry) use (&$inner, $SECRET, $db, &$clock) {
+        $inner = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '',
+            'ended' => function () { return 'yes'; }]));
+        return 'yes';
+    }]));
+check('race: the save in between retires the old entry and numbers the record (2)', $inner['outcome'] === 'numbered' && $inner['seq'] === 2);
+check('race: the first save retires nothing more: busy', $r['outcome'] === 'busy');
+check('race: one entry retired, the new number 2 live', count($db->retired) === 1 && (int) $db->retired[0]['seq'] === 1
+    && isset($db->entry['7|screen_seq|1|0|0']) && $db->entry['7|screen_seq|1|0|0']['seq'] === '2');
+$r = again($SECRET, $db, $clock)->settle(spec(), at('1', ['counted' => true, 'value' => '2', 'ended' => function () { return 'no'; }]));
+check('race: the next save holds 2', $r['outcome'] === 'held' && $r['seq'] === 2);
+
+// The same for a move: the entry found by its text is judged gone; meanwhile
+// its record id is made again and numbered. Only the judged entry moves.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('A'));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1',
+    'gone' => function ($rec) use ($SECRET, $db, &$clock) {
+        if ($rec === 'A') {
+            again($SECRET, $db, $clock)->settle(spec(), at('A', ['counted' => true, 'value' => '', 'ended' => function () { return 'yes'; }]));
+        }
+        return $rec === 'A';
+    }]));
+check('race: a move finds the judged entry retired: the new entry of A stays', $r['outcome'] !== 'moved'
+    && isset($db->entry['7|screen_seq|A|0|0']) && $db->entry['7|screen_seq|A|0|0']['seq'] === '2'
+    && !isset($db->entry['7|screen_seq|C|0|0']));
+
 // A retired person: the next entry of that person is counted afresh.
 $a = rig($SECRET, $db, $clock);
 $a->number(spec(), at('1', ['key' => ['N-1']]));
@@ -437,6 +473,21 @@ $r = again($SECRET, $db, $clock)->settle(spec(), at('E', ['counted' => true, 'va
     'gone' => function ($rec) { return null; }]));
 check('a record that cannot be read is not gone', $r['outcome'] === 'foreign');
 
+// COUNTER-11: renamed A to C, and a new record A saved first: its save retired A's entry as a
+// record made again. C shows the number; the log shows no delete of A, so the number comes back to C.
+$a = rig($SECRET, $db, $clock);
+$a->number(spec(), at('A'));
+again($SECRET, $db, $clock)->settle(spec(), at('A', ['counted' => true, 'value' => '', 'ended' => function () { return 'yes'; }]));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1', 'gone' => function () { return false; },
+    'deletedOnly' => function ($rec) { return $rec === 'A' ? 'yes' : 'no'; }]));
+check('a retired number whose record was deleted stays retired', $r['outcome'] === 'foreign' && !isset($db->entry['7|screen_seq|C|0|0']));
+$r = again($SECRET, $db, $clock)->settle(spec(), at('C', ['counted' => true, 'value' => '1', 'gone' => function () { return false; },
+    'deletedOnly' => function () { return 'no'; }]));
+check('one renamed away, not deleted, comes back to the record that shows it', $r['outcome'] === 'moved' && $r['seq'] === 1
+    && $db->entry['7|screen_seq|C|0|0']['status'] === CounterStore::STATUS_ASSIGNED && $db->entry['7|screen_seq|A|0|0']['seq'] === '2'
+    && count($db->retired) === 0);
+check('and no number is given twice', again($SECRET, $db, $clock)->number(spec(), at('D'))['seq'] === 3);
+
 // Numbers the field held before the counter: adopted, never given again.
 $a = rig($SECRET, $db, $clock);
 $calls = 0;
@@ -455,6 +506,13 @@ check('a field holding text that is not counted: not-counted', $a->settle($sp, a
 $calls = 0;
 again($SECRET, $db, $clock)->settle($sp, at('9', ['counted' => true, 'value' => '']));
 check('a counter already made does not read the field values again', $calls === 0);
+// COUNTER-6: only a record as old as the counter adopts; one made since typed or copied the number.
+$asked = [];
+$made = function ($rec, $since) use (&$asked) { $asked[] = [$rec, $since]; return $rec === 'new' ? 'yes' : ($rec === 'odd' ? 'unknown' : 'no'); };
+check('a record made since the counter adopts nothing: foreign', $a->settle($sp, at('new', ['counted' => true, 'value' => '8', 'madeSince' => $made]))['outcome'] === 'foreign'
+    && !isset($db->entry['7|screen_seq|new|0|0']) && $asked === [['new', 1000]]);
+check('a record as old as the counter adopts', $a->settle($sp, at('old', ['counted' => true, 'value' => '8', 'madeSince' => $made]))['outcome'] === 'adopted');
+check('a log that cannot say adopts, as before', $a->settle($sp, at('odd', ['counted' => true, 'value' => '9', 'madeSince' => $made]))['outcome'] === 'adopted');
 $a = rig($SECRET, $db, $clock);
 $r = $a->settle(spec(['from' => 100, 'adoptBelow' => function () { return 51; }]), at('1', ['counted' => true, 'value' => '']));
 check('"from" past the held numbers starts there', $r['seq'] === 100);

@@ -1,0 +1,127 @@
+acquired db.2
+=== ma1011
+kept db.2
+server 10.11.18-MariaDB-ubu2204, isolation REPEATABLE-READ, schema uv_counter_fib_1_445
+one save alone with 4 counters, first numbering: 506 ms, 76 statements (the test's own included)
+  10 records of one person saved at once, seed 10001: 2 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10003: 9 of them left with no number after their save
+FAIL: 10 people, first saves ever, seed 10004: no request failed or logged an error ([{"out":["{\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:78\",\"record\":\"r6\"}"],"error":null,"ms":506.742000579834}])
+FAIL: 10 people, seed 10004: c_all holds 1 to 10, each once (9 numbers)
+FAIL: 10 people, seed 10004: c_next holds 1 to 10, each once (9 numbers)
+  10 records of one person saved at once, seed 10004: 5 of them left with no number after their save
+  10 records of one person saved at once, seed 10005: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10006: 3 of them left with no number after their save
+  10 records of one person saved at once, seed 10007: 8 of them left with no number after their save
+  10 records of one person saved at once, seed 10008: 6 of them left with no number after their save
+  10 records of one person saved at once, seed 10009: 8 of them left with no number after their save
+  10 records of one person saved at once, seed 10010: 7 of them left with no number after their save
+  10 records of one person saved at once, seed 10011: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10012: 6 of them left with no number after their save
+10 people at once: median/95 % of one save [[2660,2730],[4533,4535],[2995,2997],[567,617],[407,468],[2340,2352],[2525,2527],[661,677],[888,1075],[742,753],[859,874],[765,767]] ms; left without a number: 1
+  server refused 360 x: 1146 Table 'uv_counter_fib_1_445.redcap_metadata' doesn't exist | SELECT COUNT(*), SUM(CASE WHEN LOWER(misc) LIKE '%@uv%' THEN 1 ELSE 0 END) FROM redcap_metadata WHERE project_id = 149
+  server refused 108 x: 1062 Duplicate entry '149-c_key-\x00-\x19\xB3])\xE5C*\x7F\xD5NG\xB4\xB9\xA2\xED\x7F' for key 'PRIMARY' | INSERT INTO uv_counter_unit (project_id, counter_id, part, unit_key, record, event_id, instance, seq, retired) VALUES (149, 'c_key', '\0\0\0
+  server refused 8 x: 1062 Duplicate entry '149-c_dag-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 6 x: 1062 Duplicate entry '149-c_next-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 5 x: 1062 Duplicate entry '149-c_key-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 4 x: 1062 Duplicate entry '149-c_all-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 1 x: 1213 Deadlock found when trying to get lock; try restarting transaction | UPDATE uv_counter_entry SET seq = 3, status = 'assigned', assigned_at = 1797114539, unit_key = NULL, label = '3' WHERE project_id = 149 AND 
+  server refused 1 x: 1062 Duplicate entry '149-7' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 7, 'north', 1797114539)
+  server refused 1 x: 1062 Duplicate entry '149-10' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 10, 'west', 1797114545)
+  server refused 1 x: 1062 Duplicate entry '149-11' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 11, 'mid', 1797114551)
+  server refused 1 x: 1062 Duplicate entry '149-9' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 9, 'east', 1797114551)
+  server refused 1 x: 1062 Duplicate entry '149-8' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 8, 'south', 1797114557)
+rights_counter_db_php: 96 checks, 3 failure(s) on 10.11.18-MariaDB-ubu2204
+=== ma105
+kept db.2
+server 10.5.29-MariaDB-ubu2004, isolation REPEATABLE-READ, schema uv_counter_fib_1_784
+one save alone with 4 counters, first numbering: 218 ms, 76 statements (the test's own included)
+  10 records of one person saved at once, seed 10001: 3 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10003: 6 of them left with no number after their save
+  10 records of one person saved at once, seed 10004: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10005: 4 of them left with no number after their save
+  10 records of one person saved at once, seed 10007: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10009: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10010: 5 of them left with no number after their save
+  10 records of one person saved at once, seed 10011: 4 of them left with no number after their save
+  10 records of one person saved at once, seed 10012: 9 of them left with no number after their save
+10 people at once: median/95 % of one save [[4753,4884],[643,644],[405,454],[373,393],[558,577],[656,678],[835,911],[1083,1085],[890,891],[1704,1706],[1212,1248],[876,877]] ms; left without a number: 0
+  server refused 360 x: 1146 Table 'uv_counter_fib_1_784.redcap_metadata' doesn't exist | SELECT COUNT(*), SUM(CASE WHEN LOWER(misc) LIKE '%@uv%' THEN 1 ELSE 0 END) FROM redcap_metadata WHERE project_id = 149
+  server refused 108 x: 1062 Duplicate entry '149-c_key-\x00-\x19\xB3])\xE5C*\x7F\xD5NG\xB4\xB9\xA2\xED\x7F' for key 'PRIMARY' | INSERT INTO uv_counter_unit (project_id, counter_id, part, unit_key, record, event_id, instance, seq, retired) VALUES (149, 'c_key', '\0\0\0
+  server refused 16 x: 1062 Duplicate entry '149-c_dag-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 4 x: 1062 Duplicate entry '149-c_all-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 3 x: 1062 Duplicate entry '149-c_next-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 3 x: 1062 Duplicate entry '149-c_key-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 1 x: 1062 Duplicate entry '149-9' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 9, 'east', 1797114639)
+  server refused 1 x: 1062 Duplicate entry '149-10' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 10, 'west', 1797114643)
+  server refused 1 x: 1062 Duplicate entry '149-7' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 7, 'north', 1797114645)
+  server refused 1 x: 1062 Duplicate entry '149-11' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 11, 'mid', 1797114646)
+  server refused 1 x: 1062 Duplicate entry '149-10' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 10, 'west', 1797114648)
+  server refused 1 x: 1062 Duplicate entry '149-11' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 11, 'mid', 1797114648)
+rights_counter_db_php: 96 checks, 0 failure(s) on 10.5.29-MariaDB-ubu2004
+=== my80
+kept db.2
+server 8.0.46, isolation REPEATABLE-READ, schema uv_counter_fib_1_787
+one save alone with 4 counters, first numbering: 16827 ms, 76 statements (the test's own included)
+FAIL: 10 people, first saves ever, seed 10001: no request failed or logged an error ([{"out":["{\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:78\",\"record\":\"r6\"}"],"error":null,"ms":107853.27005386353},{"out":["{\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:78\",\"record\":\"r8\"}"],"error":null,"ms":112355.96513748169}])
+FAIL: 10 people, seed 10001: c_all holds 1 to 10, each once (1 numbers)
+FAIL: 10 people, seed 10001: c_key holds 1 to 10, each once (4 numbers)
+FAIL: 10 people, seed 10001: c_next holds 1 to 10, each once (0 numbers)
+FAIL: 10 people, seed 10001: c_dag counts each group from 1 with no repeat or gap
+FAIL: 10 saves of one record at once, seed 10001: no request failed ([{"out":null,"error":"mysqli_sql_exception: Commands out of sync; you can't run this command now","ms":0.14495849609375},{"out":null,"error":"mysqli_sql_exception: Commands out of sync; you can't run this command now","ms":0.18596649169921875}])
+FAIL: 10 saves of one record at once, seed 10001: one number (3), the next one free (4)
+  10 records of one person saved at once, seed 10001: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 2 of them left with no number after their save
+  10 records of one person saved at once, seed 10003: 3 of them left with no number after their save
+  10 records of one person saved at once, seed 10004: 2 of them left with no number after their save
+  10 records of one person saved at once, seed 10005: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10006: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10007: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10008: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10009: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10010: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10011: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10012: 2 of them left with no number after their save
+10 people at once: median/95 % of one save [[112356,112356],[13312,15456],[11646,11843],[21865,21895],[7819,8269],[40248,41749],[60707,63659],[21129,21854],[22459,23580],[20155,20947],[25472,26680],[18814,18833]] ms; left without a number: 9
+  server refused 344 x: 1146 Table 'uv_counter_fib_1_787.redcap_metadata' doesn't exist | SELECT COUNT(*), SUM(CASE WHEN LOWER(misc) LIKE '%@uv%' THEN 1 ELSE 0 END) FROM redcap_metadata WHERE project_id = 149
+  server refused 100 x: 1062 Duplicate entry '149-c_key-\x00-\x19\xB3])\xE5C*\x7F\xD5NG\xB4\xB9\xA2\xED\x7F' for key 'uv_counter_unit.PRIMARY' | INSERT INTO uv_counter_unit (project_id, counter_id, part, unit_key, record, event_id, instance, seq, retired) VALUES (149, 'c_key', '\0\0\0
+  server refused 33 x: 1062 Duplicate entry '149-c_dag-same-0-0-0' for key 'uv_counter_entry.PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 18 x: 1062 Duplicate entry '149-c_next-same-0-0-0' for key 'uv_counter_entry.PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 13 x: 1062 Duplicate entry '149-c_all-same-0-0-0' for key 'uv_counter_entry.PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 11 x: 1062 Duplicate entry '149-c_key-same-0-0-0' for key 'uv_counter_entry.PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 8 x: 1205 Lock wait timeout exceeded; try restarting transaction | INSERT INTO uv_counter (project_id, counter_id, stratum_key, next_seq, created_at) VALUES (149, 'c_all', _binary'Pf\'Ô5¶ûç\0;tÂıH|', LAST_I
+  server refused 1 x: 1062 Duplicate entry '149-9' for key 'uv_counter_group.PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 9, 'east', 1797114842)
+  server refused 1 x: 1062 Duplicate entry '149-8' for key 'uv_counter_group.PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 8, 'south', 1797114842)
+  server refused 1 x: 1062 Duplicate entry '149-8' for key 'uv_counter_group.PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 8, 'south', 1797114984)
+  server refused 1 x: 1062 Duplicate entry '149-10' for key 'uv_counter_group.PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 10, 'west', 1797115026)
+  server refused 1 x: 1062 Duplicate entry '149-9' for key 'uv_counter_group.PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 9, 'east', 1797115336)
+rights_counter_db_php: 96 checks, 7 failure(s) on 8.0.46
+=== my57
+kept db.2
+server 5.7.44, isolation REPEATABLE-READ, schema uv_counter_fib_1_988
+one save alone with 4 counters, first numbering: 1238 ms, 76 statements (the test's own included)
+  10 records of one person saved at once, seed 10001: 4 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 2 of them left with no number after their save
+  10 records of one person saved at once, seed 10003: 3 of them left with no number after their save
+  10 records of one person saved at once, seed 10004: 6 of them left with no number after their save
+  10 records of one person saved at once, seed 10005: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10006: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10007: 3 of them left with no number after their save
+  10 records of one person saved at once, seed 10008: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10009: 5 of them left with no number after their save
+  10 records of one person saved at once, seed 10010: 4 of them left with no number after their save
+  10 records of one person saved at once, seed 10011: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10012: 9 of them left with no number after their save
+10 people at once: median/95 % of one save [[5992,6376],[3491,3604],[1471,1472],[3702,3703],[1923,1932],[1233,1258],[2645,2691],[958,959],[6716,6785],[3396,3397],[4291,4326],[10587,10626]] ms; left without a number: 0
+  server refused 360 x: 1146 Table 'uv_counter_fib_1_988.redcap_metadata' doesn't exist | SELECT COUNT(*), SUM(CASE WHEN LOWER(misc) LIKE '%@uv%' THEN 1 ELSE 0 END) FROM redcap_metadata WHERE project_id = 149
+  server refused 108 x: 1062 Duplicate entry '149-c_key-\x00-\x19\xB3])\xE5C*\x7F\xD5NG\xB4\xB9\xA2\xED\x7F' for key 'PRIMARY' | INSERT INTO uv_counter_unit (project_id, counter_id, part, unit_key, record, event_id, instance, seq, retired) VALUES (149, 'c_key', '\0\0\0
+  server refused 5 x: 1062 Duplicate entry '149-c_dag-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 5 x: 1062 Duplicate entry '149-c_key-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 3 x: 1062 Duplicate entry '149-c_next-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 1 x: 1062 Duplicate entry '149-9' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 9, 'east', 1797115670)
+  server refused 1 x: 1062 Duplicate entry '149-c_all-same-0-0-0' for key 'PRIMARY' | INSERT INTO uv_counter_entry (project_id, counter_id, record, event_id, instance, stratum_key, seq, repeat_of, status, source, username, cla
+  server refused 1 x: 1062 Duplicate entry '149-7' for key 'PRIMARY' | INSERT INTO uv_counter_group (project_id, group_id, token, created_at) VALUES (149, 7, 'north', 1797115702)
+rights_counter_db_php: 96 checks, 0 failure(s) on 5.7.44
+kept db.2
+=== ma1011 lock

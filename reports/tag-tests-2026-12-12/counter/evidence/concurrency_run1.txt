@@ -1,0 +1,76 @@
+already yours: db.3
+=== my80
+kept db.3
+server 8.0.46, isolation REPEATABLE-READ, schema uv_counter_fib_1_367
+one save alone with 4 counters, first numbering: 4588 ms, 76 statements (the test's own included)
+  2 records of one person saved at once, seed 2001: 1 of them left with no number after their save
+  2 records of one person saved at once, seed 2002: 1 of them left with no number after their save
+2 people at once: median/95 % of one save [[6088,6088],[4652,4652]] ms; left without a number: 0
+  10 records of one person saved at once, seed 10001: 1 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 2 of them left with no number after their save
+10 people at once: median/95 % of one save [[8677,9399],[31394,31560]] ms; left without a number: 0
+  50 records of one person saved at once, seed 50001: 1 of them left with no number after their save
+  50 records of one person saved at once, seed 50002: 1 of them left with no number after their save
+50 people at once: median/95 % of one save [[66908,74430],[58841,65151]] ms; left without a number: 0
+a save while another transaction holds the counter row (lock wait limit 2 s): 6878 ms, number "", logged 3
+START TRANSACTION then a save: @@autocommit 1, numbers taken 4, logged ["uvalidate-counter c_all numbered","uvalidate-counter c_dag numbered","uvalidate-counter c_key numbered","uvalidate-counter c_next numbered"]; another person's save meanwhile waited 10290 ms and got 0 numbers, logged ["uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","invalid-id-saved {\"field\":\"c_all\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_dag\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_key\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\""]
+FAIL: a save inside a transaction its caller opened with START TRANSACTION gives no number (the guide)
+FAIL: and keeps nobody else waiting
+rights_counter_db_php: 75 checks, 2 failure(s) on 8.0.46
+=== my57
+kept db.3
+server 5.7.44, isolation REPEATABLE-READ, schema uv_counter_fib_1_691
+one save alone with 4 counters, first numbering: 6676 ms, 76 statements (the test's own included)
+  2 records of one person saved at once, seed 2001: 1 of them left with no number after their save
+  2 records of one person saved at once, seed 2002: 1 of them left with no number after their save
+2 people at once: median/95 % of one save [[12268,12268],[864,864]] ms; left without a number: 0
+  10 records of one person saved at once, seed 10001: 4 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 2 of them left with no number after their save
+10 people at once: median/95 % of one save [[1232,1241],[1197,1210]] ms; left without a number: 0
+  50 records of one person saved at once, seed 50001: 6 of them left with no number after their save
+  50 records of one person saved at once, seed 50002: 8 of them left with no number after their save
+50 people at once: median/95 % of one save [[2602,2649],[1665,1726]] ms; left without a number: 0
+a save while another transaction holds the counter row (lock wait limit 2 s): 9082 ms, number "", logged 3
+START TRANSACTION then a save: @@autocommit 1, numbers taken 4, logged ["uvalidate-counter c_all numbered","uvalidate-counter c_dag numbered","uvalidate-counter c_key numbered","uvalidate-counter c_next numbered"]; another person's save meanwhile waited 11549 ms and got 0 numbers, logged ["uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","invalid-id-saved {\"field\":\"c_all\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_dag\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_key\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\""]
+FAIL: a save inside a transaction its caller opened with START TRANSACTION gives no number (the guide)
+FAIL: and keeps nobody else waiting
+rights_counter_db_php: 75 checks, 2 failure(s) on 5.7.44
+=== ma105
+kept db.3
+server 10.5.29-MariaDB-ubu2004, isolation REPEATABLE-READ, schema uv_counter_fib_1_885
+one save alone with 4 counters, first numbering: 3405 ms, 76 statements (the test's own included)
+  2 records of one person saved at once, seed 2001: 0 of them left with no number after their save
+  2 records of one person saved at once, seed 2002: 1 of them left with no number after their save
+2 people at once: median/95 % of one save [[564,564],[3022,3022]] ms; left without a number: 0
+  10 records of one person saved at once, seed 10001: 9 of them left with no number after their save
+  10 records of one person saved at once, seed 10002: 9 of them left with no number after their save
+10 people at once: median/95 % of one save [[5814,5935],[8554,8557]] ms; left without a number: 0
+  50 records of one person saved at once, seed 50001: 6 of them left with no number after their save
+  50 records of one person saved at once, seed 50002: 48 of them left with no number after their save
+50 people at once: median/95 % of one save [[19065,20396],[37634,38851]] ms; left without a number: 0
+a save while another transaction holds the counter row (lock wait limit 2 s): 9818 ms, number "", logged 3
+START TRANSACTION then a save: @@autocommit 1, numbers taken 4, logged ["uvalidate-counter c_all numbered","uvalidate-counter c_dag numbered","uvalidate-counter c_key numbered","uvalidate-counter c_next numbered"]; another person's save meanwhile waited 8201 ms and got 0 numbers, logged ["uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","invalid-id-saved {\"field\":\"c_all\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_dag\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_key\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\""]
+FAIL: a save inside a transaction its caller opened with START TRANSACTION gives no number (the guide)
+FAIL: and keeps nobody else waiting
+rights_counter_db_php: 75 checks, 2 failure(s) on 10.5.29-MariaDB-ubu2004
+=== ma1011
+kept db.3
+server 10.11.18-MariaDB-ubu2204, isolation REPEATABLE-READ, schema uv_counter_fib_1_343
+one save alone with 4 counters, first numbering: 623 ms, 76 statements (the test's own included)
+  2 records of one person saved at once, seed 2001: 1 of them left with no number after their save
+  2 records of one person saved at once, seed 2002: 1 of them left with no number after their save
+2 people at once: median/95 % of one save [[4266,4266],[3333,3333]] ms; left without a number: 0
+  10 records of one person saved at once, seed 10001: 1 of them left with no number after their save
+FAIL: 10 people, first saves ever, seed 10002: no request failed or logged an error ([{"out":["{\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:76\",\"record\":\"r7\"}"],"error":null,"ms":620.2859878540039}])
+FAIL: 10 people, seed 10002: c_next holds 1 to 10, each once (9 numbers)
+  10 records of one person saved at once, seed 10002: 8 of them left with no number after their save
+10 people at once: median/95 % of one save [[1316,1336],[620,620]] ms; left without a number: 0
+  50 records of one person saved at once, seed 50001: 4 of them left with no number after their save
+  50 records of one person saved at once, seed 50002: 14 of them left with no number after their save
+50 people at once: median/95 % of one save [[24563,24827],[22441,24235]] ms; left without a number: 0
+a save while another transaction holds the counter row (lock wait limit 2 s): 6586 ms, number "", logged 3
+START TRANSACTION then a save: @@autocommit 1, numbers taken 4, logged ["uvalidate-counter c_all numbered","uvalidate-counter c_dag numbered","uvalidate-counter c_key numbered","uvalidate-counter c_next numbered"]; another person's save meanwhile waited 6254 ms and got 0 numbers, logged ["uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","uvalidate-audit-error {\"stage\":\"counter\",\"instrument\":\"screen_form\",\"error\":\"mysqli_sql_exception\",\"where\":\"rights_counter_db_php.php:72\",\"r","invalid-id-saved {\"field\":\"c_all\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_dag\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\"","invalid-id-saved {\"field\":\"c_key\",\"type\":\"counter\",\"algorithm\":\"counter\",\"reason\":\"not-numbered\",\"instrument\":\"screen_form\",\"event_id\":\"351\""]
+FAIL: a save inside a transaction its caller opened with START TRANSACTION gives no number (the guide)
+FAIL: and keeps nobody else waiting
+rights_counter_db_php: 75 checks, 4 failure(s) on 10.11.18-MariaDB-ubu2204
+released db.3

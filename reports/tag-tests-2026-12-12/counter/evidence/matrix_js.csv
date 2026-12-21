@@ -1,0 +1,17 @@
+case,person,surface,expected,actual,result,evidence
+the box takes no typing,P1,page,value stays blank,blank and read only,pass,evidence/page_run1.txt
+the box takes no typing,P5,page,value stays blank,blank and read only,pass,evidence/page_run1.txt
+"a screen reader hears that the box is read only, and Tab still reaches it",P5,page,"aria-readonly true, focus",as expected,pass,evidence/page_run1.txt
+the blank box says when the number comes,P5,page,Assigned when the record is saved,as expected,pass,evidence/page_run1.txt
+the text of the blank box fits a box of REDCap's usual width,P5,page,text narrower than the box,text 207 px in a box of 158 px,fail,evidence/page_run1.txt (COUNTER-13)
+the box looks different from a box the person fills in,P5,page,"another colour, border or cursor","the same background, text, border and cursor",fail,evidence/page_run1.txt (COUNTER-13)
+a box that holds a number keeps it and takes no typing,P5,page,17,17,pass,evidence/page_run1.txt
+a numbered box says why it cannot be changed,P5,page,"a title, a description or another look",none of them,fail,evidence/page_run1.txt (COUNTER-13)
+"375 px wide: the box is on the page and takes no typing",P5,page,read only,as expected,pass,evidence/page_run1.txt
+a survey page hides the row,P16,survey,display none,as expected,pass,evidence/page_run1.txt
+"a saved record that is not counted: the blank box promises no number",P5,page,another text,Assigned when the record is saved,fail,evidence/page_run1.txt (COUNTER-13)
+a value another script puts into the box is sent and reported by the server,P5,page,55 stays,as expected,pass,evidence/page_run1.txt
+@UVREQUIRED hard on the counter box does not hold the save,P5,page,no message,as expected,pass,evidence/page_run1.txt
+"0, 1 and 25 counter boxes on forms of 50, 500 and 2,000 fields are read only",P5,page,all of them,as expected,pass,evidence/page_run1.txt
+"a change event on a form of 500 fields with 0, 1 and 25 counters",P5,page,under 50 ms,0.0 to 0.1 ms (taken at 22:33 on a busy machine),pass,evidence/page_run1.txt
+the same 24 page checks a second time,P5,page,the same answers,cut off after 5 minutes: the machine had no free memory,not-run,waiting for restart

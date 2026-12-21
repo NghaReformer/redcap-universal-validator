@@ -45,16 +45,16 @@ final class EndedLog implements ScanDb
         if (strpos($sql, 'FROM redcap_projects') !== false) return [[$this->table]];
         if ($this->fail) throw new \RuntimeException('down');
         if (strpos($sql, 'FROM ' . $this->table . ' ') === false) throw new \RuntimeException('wrong table');
-        if (strpos($sql, "event = 'DELETE' AND event_id IS NULL") !== false && preg_match('/ AND ts >= \? LIMIT 1$/', $sql)) {
+        if (strpos($sql, "event = 'DELETE' AND event_id IS NULL") !== false && preg_match('/ AND ts >= \? ORDER BY ts DESC LIMIT 1$/', $sql)) {
             list($pid, $pk, $bytes, $ts) = $params;
             foreach ($this->rows as $r) {
                 if ($r[1] !== $pid || $r[2] !== $bytes || $r[6] !== 'redcap_data' || $r[7] !== 'DELETE' || $r[3] !== null) continue;
                 $d = $r[9];
                 if ($d !== null && (stripos($d, 'delete record') === 0 || stripos($d, 'delete all record data for single') === 0
                         || stripos($d, 'delete all data on event') === 0)) continue;
-                if (strcmp($r[4], $ts) >= 0) return [[(string) $r[0]]];
+                if (strcmp($r[4], $ts) >= 0 && (!isset($top) || strcmp($r[4], $top) > 0)) $top = (string) $r[4];
             }
-            return [];
+            return isset($top) ? [[$top]] : [];
         }
         if (strpos($sql, "event IN ('INSERT', 'DELETE')") !== false && preg_match('/ AND ts >= \? ORDER BY log_event_id \+ 0 DESC LIMIT (\d+)$/', $sql, $m)) {
             list($pid, $pk, $bytes, $ts) = $params;

@@ -1,0 +1,11 @@
+server 10.11.18-MariaDB-ubu2204, isolation REPEATABLE-READ, schema uv_counter_fib_1_347
+one save alone with 4 counters, first numbering: 89 ms, 79 statements (the test's own included)
+  2 records of one person saved at once, seed 2001: 0 of them left with no number after their save
+2 people at once: median/95 % of one save [[94,94],[85,85],[95,95]] ms; left without a number: 0
+  10 records of one person saved at once, seed 10001: 0 of them left with no number after their save
+10 people at once: median/95 % of one save [[207,213],[204,210],[189,200]] ms; left without a number: 0
+  50 records of one person saved at once, seed 50001: 0 of them left with no number after their save
+50 people at once: median/95 % of one save [[999,1067],[955,1059],[894,1005]] ms; left without a number: 0
+a save while another transaction holds the counter row (lock wait limit 2 s): 6039 ms, number "", logged 3
+START TRANSACTION then a save: @@autocommit 1, numbers taken 0, logged ["uvalidate-unconfigurable {\"rule\":\"1\",\"fields\":\"\",\"why\":\"the save ran inside a database transaction its caller opened, so no counter gave a number; the record is numbered on its
+rights_counter_db: 111 checks, 0 failure(s) on 10.11.18-MariaDB-ubu2204

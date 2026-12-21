@@ -106,7 +106,13 @@ final class CounterAssigner
      *                     'gone' => callable(string $record): ?bool, whether a record is no longer there,
      *                     'deleted' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether a
      *                                record that is gone was deleted (not renamed) since $since; only 'no'
-     *                                lets its number follow a field that shows it (takeOver)]
+     *                                lets its number follow a field that shows it (takeOver),
+     *                     'deletedOnly' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether
+     *                                the record was deleted (a new start of its id is no delete) since $since;
+     *                                only 'no' brings a retired entry back to the record that shows its text,
+     *                     'madeSince' => callable(string $record, int $since): 'yes'|'no'|'unknown', whether
+     *                                the record was made, or made again, since $since (the counter's
+     *                                creation); 'yes' adopts nothing (takeOver)]
      * @return array ['outcome' => string, 'seq' => ?int, 'repeatOf' => ?int, 'label' => ?string, 'retired' => bool]
      */
     public function settle(array $spec, array $at)
@@ -135,7 +141,7 @@ final class CounterAssigner
                 if ($ended === 'unknown') return self::out('unsure');
                 if ($ended === 'yes') {
                     // The number stays given; the record that has this id now is new.
-                    if (!$this->store->retire($pid, $counter, $record, $event, $instance, $now)) return self::out('busy');
+                    if (!$this->store->retire($pid, $counter, $record, $event, $instance, $now, $entry['claim_token'])) return self::out('busy');
                     $retired = true;
                     $entry = null;
                 }
@@ -324,7 +330,7 @@ final class CounterAssigner
             $conflict = $owner === null || $owner['seq'] === null || $owner['seq'] !== $entry['repeat_of'];
         }
         if ($was !== null) $this->store->dropUnit($pid, $counter, $part, $was, $record, $event, $instance);
-        $this->store->setEntryUnit($pid, $counter, $record, $event, $instance, $unit);
+        $this->store->setEntryUnit($pid, $counter, $record, $event, $instance, $unit, (string) $entry['claim_token']);
         $out['rekeyed'] = true;
         $out['keyConflict'] = $conflict;
         return $out;
@@ -394,9 +400,9 @@ final class CounterAssigner
                 // import, a copy). Only a log that says "not deleted" moves it.
                 if ($deleted !== null && (string) call_user_func($deleted, $c['record'], (int) $c['assigned_at']) !== 'no') continue;
                 if ($from !== null) { $from = null; break; }   // two gone records hold it: no answer
-                $from = $c['record'];
+                $from = $c;
             }
-            if ($from !== null && $this->store->moveEntry($pid, $counter, $from, $record, $event, $instance)) {
+            if ($from !== null && $this->store->moveEntry($pid, $counter, $from['record'], $record, $event, $instance, $from['claim_token'])) {
                 $moved = $this->store->entry($pid, $counter, $record, $event, $instance);
                 if ($moved !== null) {
                     $h = self::heldOutcome($moved);
@@ -404,11 +410,40 @@ final class CounterAssigner
                     return $h;
                 }
             }
+            // Renamed, and its old id used for a new record that was saved
+            // first: that save retired the entry as a record made again. The
+            // log shows no delete of the old id, so the number follows the field
+            // that shows it (COUNTER-11). Only one such entry is an answer.
+            $deletedOnly = isset($at['deletedOnly']) && is_callable($at['deletedOnly']) ? $at['deletedOnly'] : null;
+            if ($from === null && $deletedOnly !== null && $instance === 0) {
+                $back = null;
+                foreach ($this->store->findRetiredByLabel($pid, $counter, $stratum, $value) as $c) {
+                    if ($c['record'] === $record || $c['event_id'] !== $event) continue;
+                    if ((string) call_user_func($deletedOnly, $c['record'], (int) $c['assigned_at']) !== 'no') continue;
+                    if ($back !== null) { $back = null; break; }
+                    $back = $c;
+                }
+                if ($back !== null && $this->store->reviveEntry($pid, $counter, $back['record'], $record, $event, $instance, $back['retired'], $back['claim_token'])) {
+                    $moved = $this->store->entry($pid, $counter, $record, $event, $instance);
+                    if ($moved !== null) {
+                        $h = self::heldOutcome($moved);
+                        $h['outcome'] = 'moved';
+                        return $h;
+                    }
+                }
+            }
         }
 
         $parse = isset($spec['parse']) && is_callable($spec['parse']) ? $spec['parse'] : null;
         $n = $parse === null ? null : call_user_func($parse, $value);
         if (!is_int($n) || $n < 0 || $n >= (int) $def['adoptBelow']) return self::out('foreign');
+        // Only a record that held the number before the counter was made adopts
+        // it: one made (or made again) since then typed or copied it, and took a
+        // number nobody was given, or another record's (COUNTER-6). A log that
+        // cannot say adopts, as before.
+        $made = isset($at['madeSince']) && is_callable($at['madeSince']) && !empty($def['createdAt'])
+            ? (string) call_user_func($at['madeSince'], $record, (int) $def['createdAt']) : 'no';
+        if ($made === 'yes') return self::out('foreign');
 
         $token = (string) call_user_func($this->tokens);
         if (!$this->store->claimEntry($pid, $counter, $record, $event, $instance, $stratum,

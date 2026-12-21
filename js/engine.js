@@ -10206,10 +10206,13 @@ function QRIDConfirmInit(QRID_CONFIG){
    assignCounters), so the page only keeps the field from being typed in.
    The box is made read-only with no lock marker: to every other mode on the
    field it reads as a field this person cannot change (QRID_cannotEdit), as
-   @READONLY does. A blank box says when the number comes. */
+   @READONLY does. A blank box says the number is given by itself, not that
+   it comes with this save: a person not counted gets none (COUNTER-13). The
+   box looks read-only, and its title says why it cannot be typed in. */
 function QRIDCounterInit(QRID_CONFIG){
   var configError = QRID_CONFIG.configErrorOverride || "";
-  var PENDING = "Assigned when the record is saved";
+  var PENDING = "Numbered automatically";
+  var TITLE = "The module gives this number when the record is saved. It cannot be typed in.";
   function attach(fieldName){
     var found = QRID_fieldAnchor(fieldName);
     if(!found || found.checkbox) return false;
@@ -10220,6 +10223,11 @@ function QRIDCounterInit(QRID_CONFIG){
     el.readOnly = true;
     el.__qridCounter = true;                    /* @UVREQUIRED asks nobody for its number (REQUIRED-14) */
     if(el.setAttribute) el.setAttribute("aria-readonly", "true");
+    if(el.getAttribute && el.setAttribute && !el.getAttribute("title")) el.setAttribute("title", TITLE);
+    if(el.style){
+      if(!el.style.backgroundColor) el.style.backgroundColor = "#eeeeee";
+      if(!el.style.cursor) el.style.cursor = "default";
+    }
     if(String(el.value == null ? "" : el.value) === "" && el.getAttribute && !el.getAttribute("placeholder")){
       el.setAttribute("placeholder", PENDING);
     }

@@ -206,8 +206,10 @@ const CT = (fields, extra) => Object.assign({ type: 'counter', fields }, extra |
   const env = boot([f], { rules: [CT(['screen_seq'])] });
   check('a counter box is read-only', f.readOnly === true);
   check('... says so to assistive technology', f.getAttribute('aria-readonly') === 'true');
-  check('... and a blank box says when the number comes', f.getAttribute('placeholder') === 'Assigned when the record is saved',
+  check('... and a blank box says it is numbered by itself, not that this save numbers it (COUNTER-13)', f.getAttribute('placeholder') === 'Numbered automatically',
     f.getAttribute('placeholder'));
+  check('... its title says why it cannot be typed in (COUNTER-13)', /cannot be typed in/.test(String(f.getAttribute('title'))), f.getAttribute('title'));
+  check('... and it looks read-only (COUNTER-13)', f.style.backgroundColor === '#eeeeee' && f.style.cursor === 'default', [f.style.backgroundColor, f.style.cursor]);
   check('... the save goes through', save(env) === 'saved');
   check('... the box is not marked as a lock of the module', f.__qridLockSetRO !== true);
   check('the factory is published as counterInit', typeof env.NS.counterInit === 'function');
@@ -267,7 +269,7 @@ const CT = (fields, extra) => Object.assign({ type: 'counter', fields }, extra |
   holder.appendChild(f); env.doc.body.appendChild(holder); env.allEls.push(holder, f);
   env.poll();
   check('a counter box drawn late is made read-only', f.readOnly === true);
-  check('... and gets the placeholder', f.getAttribute('placeholder') === 'Assigned when the record is saved', f.getAttribute('placeholder'));
+  check('... and gets the placeholder', f.getAttribute('placeholder') === 'Numbered automatically', f.getAttribute('placeholder'));
 }
 
 console.log('counter_dom_js: ' + n + ' checks, ' + fail + ' failure(s)');

@@ -5760,14 +5760,22 @@ dialog does not offer it.
 
 Every record gets the next number, from 1, the first time a form that holds the
 field is saved. The field is a Text field with no validation, or with `integer`
-or `number` validation. On the form the box is read-only, and while it is blank
-it reads "Assigned when the record is saved" (a placeholder of the field's own
-replaces that text). After the save, the next page says once which number the
+or `number` validation. On the form the box is read-only and greyed, and while it
+is blank it reads "Numbered automatically" (a placeholder of the field's own
+replaces that text). Its title says that the number cannot be typed in. After the save, the next page says once which number the
 module wrote:
 
 ```text
 Saved. The module wrote: Record 12, Screening number (screen_seq): was given the number 7.
 ```
+
+The note comes only once the number is in the field. When REDCap refuses to
+write it (the field's form is locked), the note says "was given the number 7,
+but it could not be written into the field", and the next save after the form
+is unlocked writes it. When a save gives no number, the note says so too:
+another save of the same record was numbering it at that moment ("Save the form
+again"), or the counter is paused or could not read what it needs ("The module
+log says why").
 
 ### Level 2 — number only those who qualify (`when`)
 
@@ -5983,9 +5991,14 @@ number in a calc, and require what the picked people need:
   person. The save logs the correction as outcome `rekeyed`.
 - **Numbers already in the field.** When the counter is first made, the module
   reads the largest number the field already holds anywhere in the project (read
-  under `format`) and starts every count past it. Each of those numbers becomes
-  its entry's number on that record's next save. Any other text in the field is
-  kept and reported as "Not the number the counter gave".
+  under `format`; a Missing Data Code is no number) and starts every count past
+  it. Each of those numbers becomes its entry's number on that record's next
+  save, and the scan says nothing about it until then. Only a record that existed
+  when the counter was made takes its number this way: a record made since then
+  that shows such a number had it typed or copied, so it is reported as "Not the
+  number the counter gave". Any other text in the field is kept and reported the
+  same way, also in an entry the counter does not count when the text reads as
+  one of its numbers.
 - **Changing the settings pauses the counter.** Once it has given a number,
   changing `each`, `scope`, `with`, `key`, `distinct` or `caseSensitive` pauses
   it: no save gives a number, the audit and the scan report each field as a rule
@@ -6006,8 +6019,9 @@ number in a calc, and require what the picked people need:
   does. A `@UVJUSTIFY` may not name the field as its reason, and a rule that
   returns values (`@UVRANGE` or `@UVEXISTS` `"return"`) may not read it.
 - **The log.** Each number is logged as `uvalidate-counter`, with the field and
-  its outcome (`numbered`, `repeat`, `moved`, `adopted`, `retired` or `rekeyed`)
-  and no `key` or `with` value. The number and its text are in clear under the
+  its outcome (`numbered`, `repeat`, `moved`, `adopted`, `retired` or `rekeyed`,
+  or `busy` when another save held the entry through three tries and this save
+  gave no number) and no `key` or `with` value. The number and its text are in clear under the
   log mode `raw`, a keyed hash under `hashed`, and left out under `none`; `off`
   logs nothing.
 - **The audit and the scan** report six findings:

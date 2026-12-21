@@ -47,6 +47,10 @@ final class CounterFakeDb implements ScanDb
     public $staleLastId = null;
     /** What "SELECT @@autocommit" answers. */
     public $autocommit = '1';
+    /** What "SELECT @@in_transaction" answers (MariaDB: START TRANSACTION leaves autocommit at 1). */
+    public $inTransaction = '0';
+    /** What "VERSION()" answers: @@in_transaction is asked on MariaDB only. */
+    public $version = '10.11.18-MariaDB';
     /** The database's clock (UNIX_TIMESTAMP()): a callable, or the time in $now. */
     public $clock = null;
     public $now = 1000;
@@ -81,12 +85,13 @@ final class CounterFakeDb implements ScanDb
             if ($this->staleLastId !== null) return [[(string) $this->staleLastId]];
             return $this->noLastId ? [] : [[$this->lastId === null ? '0' : (string) $this->lastId]];
         }
-        if ($sql === 'SELECT @@autocommit') return [[$this->autocommit]];
-        if (strpos($sql, 'SELECT key_print, config_print, adopt_below FROM uv_counter_def ') === 0) {
+        if ($sql === 'SELECT @@autocommit, VERSION()') return [[$this->autocommit, $this->version]];
+        if ($sql === 'SELECT @@in_transaction') return [[$this->inTransaction]];
+        if (strpos($sql, 'SELECT key_print, config_print, adopt_below, created_at FROM uv_counter_def ') === 0) {
             $k = $p[0] . '|' . $p[1];
             if (!isset($this->def[$k])) return [];
             $d = $this->def[$k];
-            return [[$d['key_print'], $d['config_print'], (string) $d['adopt_below']]];
+            return [[$d['key_print'], $d['config_print'], (string) $d['adopt_below'], (string) (isset($d['created_at']) ? $d['created_at'] : 0)]];
         }
         if (strpos($sql, 'SELECT 1 FROM uv_counter_entry WHERE project_id = ? AND counter_id = ? LIMIT 1') === 0) {
             $pre = $p[0] . '|' . $p[1] . '|';
@@ -135,14 +140,26 @@ final class CounterFakeDb implements ScanDb
             }
             return $out;
         }
-        if (strpos($sql, 'SELECT record, event_id, instance, status, assigned_at FROM uv_counter_entry ') === 0) {
+        if (strpos($sql, 'SELECT record, event_id, instance, status, assigned_at, claim_token FROM uv_counter_entry ') === 0) {
             list($pid, $counter, $stratum, $label, $s1, $s2) = $p;
             $out = [];
             foreach ($this->entry as $k => $r) {
                 $parts = explode('|', $k);
                 if ($parts[0] !== (string) $pid || $parts[1] !== (string) $counter) continue;
                 if ($r['stratum_key'] !== $stratum || $r['label'] !== $label || !in_array($r['status'], [$s1, $s2], true)) continue;
-                $out[] = [$parts[2], $parts[3], $parts[4], $r['status'], (string) $r['assigned_at']];
+                $out[] = [$parts[2], $parts[3], $parts[4], $r['status'], (string) $r['assigned_at'], (string) $r['claim_token']];
+                if (count($out) >= 3) break;
+            }
+            return $out;
+        }
+        if (strpos($sql, 'SELECT record, event_id, instance, retired, assigned_at, claim_token FROM uv_counter_entry ') === 0) {
+            list($pid, $counter, $stratum, $label, $status) = $p;
+            $out = [];
+            foreach ($this->retired as $r) {
+                $parts = explode('|', $r['k']);
+                if ($parts[0] !== (string) $pid || $parts[1] !== (string) $counter || (int) $parts[4] !== 0) continue;
+                if ($r['stratum_key'] !== $stratum || $r['label'] !== $label || $r['status'] !== $status) continue;
+                $out[] = [$parts[2], $parts[3], $parts[4], (string) $r['mark'], (string) $r['assigned_at'], (string) $r['claim_token']];
                 if (count($out) >= 3) break;
             }
             return $out;
@@ -214,7 +231,7 @@ final class CounterFakeDb implements ScanDb
         $this->maybeFail($sql);
         if (strpos($sql, 'INSERT INTO uv_counter_def ') === 0) {
             $k = $p[0] . '|' . $p[1];
-            if (!isset($this->def[$k])) { $this->def[$k] = ['key_print' => $p[2], 'config_print' => $p[3], 'adopt_below' => (int) $p[4]]; return 1; }
+            if (!isset($this->def[$k])) { $this->def[$k] = ['key_print' => $p[2], 'config_print' => $p[3], 'adopt_below' => (int) $p[4], 'created_at' => (int) $p[5]]; return 1; }
             return 0;
         }
         if (strpos($sql, 'UPDATE uv_counter_def SET config_print = ?') === 0) {
@@ -276,7 +293,7 @@ final class CounterFakeDb implements ScanDb
         if (strpos($sql, 'UPDATE uv_counter_entry SET retired = ?, status = ?') === 0) {
             list($mark, $status) = $p;
             $k = $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5] . '|' . $p[6];
-            if (!isset($this->entry[$k]) || $this->entry[$k]['status'] === $p[7]) return 0;
+            if (!isset($this->entry[$k]) || $this->entry[$k]['status'] === $p[7] || $this->entry[$k]['claim_token'] !== (string) $p[8]) return 0;
             foreach ($this->retired as $r) if ($r['k'] === $k && $r['mark'] === (int) $mark) throw new FakeDuplicateKey('PRIMARY');
             $row = $this->entry[$k];
             $row['status'] = $status;
@@ -296,10 +313,38 @@ final class CounterFakeDb implements ScanDb
             }
             return $n;
         }
+        if (strpos($sql, 'UPDATE uv_counter_entry SET record = ?, retired = 0') === 0) {
+            list($to, $sRepeat, $sAssigned, $pid, $counter, $from, $event, $instance, $mark, $sDeleted, $token) = $p;
+            $k = $pid . '|' . $counter . '|' . $from . '|' . $event . '|' . $instance;
+            $live = $pid . '|' . $counter . '|' . $to . '|' . $event . '|' . $instance;
+            foreach ($this->retired as $i => $r) {
+                if ($r['k'] !== $k || $r['mark'] !== (int) $mark || $r['status'] !== $sDeleted || $r['claim_token'] !== (string) $token) continue;
+                if (isset($this->entry[$live])) throw new FakeDuplicateKey('PRIMARY');
+                $row = $r;
+                unset($row['k'], $row['mark']);
+                $row['status'] = $row['seq'] === null ? $sRepeat : $sAssigned;
+                $this->entry[$live] = $row;
+                array_splice($this->retired, $i, 1);
+                return 1;
+            }
+            return 0;
+        }
+        if (strpos($sql, 'UPDATE uv_counter_unit SET record = ?, retired = 0') === 0) {
+            $n = 0;
+            foreach ($this->unit as $uk => $u) {
+                if (strpos($uk, $p[1] . '|' . $p[2] . '|') !== 0) continue;
+                if ($u['record'] !== (string) $p[3] || $u['event_id'] !== (int) $p[4] || $u['instance'] !== (int) $p[5] || $u['retired'] !== (int) $p[6]) continue;
+                $this->unit[$uk]['record'] = (string) $p[0];
+                $this->unit[$uk]['retired'] = 0;
+                $n++;
+            }
+            return $n;
+        }
         if (strpos($sql, 'UPDATE uv_counter_entry SET record = ?') === 0) {
             $from = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5];
             $to = $p[1] . '|' . $p[2] . '|' . $p[0] . '|' . $p[4] . '|' . $p[5];
-            if (!isset($this->entry[$from]) || !in_array($this->entry[$from]['status'], [$p[6], $p[7]], true)) return 0;
+            if (!isset($this->entry[$from]) || !in_array($this->entry[$from]['status'], [$p[6], $p[7]], true)
+                || $this->entry[$from]['claim_token'] !== (string) $p[8]) return 0;
             if (isset($this->entry[$to])) throw new FakeDuplicateKey('PRIMARY');
             $this->entry[$to] = $this->entry[$from];
             unset($this->entry[$from]);
@@ -355,7 +400,8 @@ final class CounterFakeDb implements ScanDb
         }
         if (strpos($sql, 'UPDATE uv_counter_entry SET unit_key = ?') === 0) {
             $k = $p[1] . '|' . $p[2] . '|' . $p[3] . '|' . $p[4] . '|' . $p[5];
-            if (!isset($this->entry[$k]) || !in_array($this->entry[$k]['status'], [$p[6], $p[7]], true)) return 0;
+            if (!isset($this->entry[$k]) || !in_array($this->entry[$k]['status'], [$p[6], $p[7]], true)
+                || $this->entry[$k]['claim_token'] !== (string) $p[8]) return 0;
             if ($this->entry[$k]['unit_key'] === $p[0]) return 0;
             $this->entry[$k]['unit_key'] = $p[0];
             return 1;

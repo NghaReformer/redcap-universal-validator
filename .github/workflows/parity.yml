@@ -442,6 +442,8 @@ jobs:
           php tests/counter_history_php.php
           php tests/counter_edge_php.php
           python3 tests/counter_mutations.py
+      - name: PHP @UVCOUNTER for every kind of person (save, page, audit, scan, locked forms, groups, renames, adoption, the notes after a save)
+        run: php tests/rights_counter_php.php
       - name: PHP @UVCONFIRM verdict vs fixture, grammar, registry, report wording, the module's hooks, pairing, audit and scan, the live run sheet's answers, every kind of person, random entries read by the page and the server, and the mutations the suites must kill
         run: |
           php tests/confirm_php.php
