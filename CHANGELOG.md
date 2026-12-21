@@ -3,6 +3,47 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## 2.12.0 — 2026-12-21
+
+**`@UVCOUNTER`: the findings of the 2026-12-12 test, and the race that failed the database suite on MariaDB.** Nothing in the database changes and no setting is new. A save that gave no number now says so and asks the person to save again, and a number REDCap refuses to write is reported as given but not written. A record made after a counter no longer adopts a number typed into its field; the scan reports it as `differs`. This is why the version is 2.12.0 and not 2.11.1.
+
+### Fixed
+
+- **A save could retire a number just given.** When a deleted record was made again, two saves at once could both judge the old entry; the second then retired the entry the first had just numbered. Retiring, moving and renaming an entry now touch only the entry that was read, named by its claim token. Seen in about half the MariaDB 10.5 and 10.11 runs of 2.9.0 and 2.10.0; the counter case has since passed 22 runs in a row on MariaDB 10.11.
+- **One locked form kept every counter number out of its field (COUNTER-1, High).** The numbers of a save are written one form at a time past a locked form. A number REDCap refuses to write is logged with the reason, and the note after the save says it was given but not written.
+- **A save that gave no number told nobody (COUNTER-3).** A save that finds the entry held by another save tries twice more, about 0.1 s in all, then logs outcome `busy` and asks the person to save again. A paused counter, a log that cannot answer, and a field or group that cannot be read leave a note after the save too. On the live server, 50 quick saves of one record used to leave up to 48 without a number; now they leave none.
+- A numeric Missing Data Code such as 999 in the field when the counter was made started the count at 1000. A Missing Data Code is not read as a number now (COUNTER-5).
+- Any typed number below the adoption line was adopted. Only a record as old as the counter adopts the number its field shows; the scan says nothing about an old number that the record's next save adopts (COUNTER-6).
+- A number in an entry the counter does not count was never reported (COUNTER-8).
+- A form on two events reported "no longer counted" with `each` record when the form was saved at the event where `when` was blank; `when` is read at every event that holds the form (COUNTER-9).
+- A renamed record lost its number when its old id was used for a new record first (COUNTER-11).
+- The box said "Assigned when the record is saved", also for a person never counted, and the text was cut off. It now says "Numbered automatically", is greyed, and says on hover that it cannot be typed in (COUNTER-13).
+- On MariaDB, a save inside a caller's `START TRANSACTION` takes no number and logs why, as with autocommit off (COUNTER-14). MySQL is not covered: see Deploy.
+- A delete in the repeated hour after the clock went back was missed. A log row that cannot be placed before or after the number now answers "unknown": no number is written and the log says why (COUNTER-16).
+- A deadlock lost the number of a save. The save settles the entry once more after a deadlock; a lock-wait timeout is not tried again, since it has already waited `innodb_lock_wait_timeout` (COUNTER-17).
+- Each counter of a form read the record for itself; what they read is now read once (COUNTER-18).
+
+### Changed
+
+- The log entry `uvalidate-counter` has a new outcome `busy`, and the note after a save has three new texts.
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php`, the `php` folder and the `js` folder together. On MySQL a save inside `START TRANSACTION` with autocommit left on is still not seen: MySQL has no `@@in_transaction`, and `INNODB_TRX` needs the PROCESS privilege. A save that waits on a busy entry takes at most about 0.1 s longer.
+
+### Not fixed
+
+- COUNTER-4, COUNTER-7 and COUNTER-10: the same printed number in two groups (a new group under an old name, `{dag}{seq}` with no separator, a record moved to another group and renamed). Each needs an index on `uv_counter_entry (project_id, counter_id, label)`, a schema change, and waits for a decision.
+- COUNTER-12: under Double Data Entry, "1--1" and "1--2" each get a number. Whether they and the merged record share one waits for a decision.
+- COUNTER-19: `scope` `user` counts "jdoe" and "JDoe" apart. Folding the case would change counters that already gave numbers.
+
+### Tests
+
+- New in CI: `tests/rights_counter_php.php`, every kind of person P1 to P20: 646 checks, 8 of them the open findings above, marked as known.
+- `tests/counter_php.php` and `tests/mysql/cases/counter.php` test the race with two connections; the old code fails it every time.
+- `tests/counter_mutations.py` has 113 mutations, 25 new; the suites notice each one.
+- Not in CI, since they need a database server or a browser: `rights_counter_db.php`, `rights_counter_perf.php`, `rights_counter_browser.js`.
+
 ## 2.11.0 — 2026-12-20
 
 **`@UVWRITEONCE`: the findings of the 2026-12-12 test.** Nothing in the database changes and no setting is new. Three things to know before the update. A tag that names a role the project does not have no longer shows a configuration error: the field stays locked for everyone who holds none of its other roles, and the module log names the missing role. Records made by a public survey, forms wiped with "Delete all data for this form" and deleted repeating instances are judged from now on, so the first scan can list changes and clearings made before the update. The notice after a save goes only to the person whose save made the change.
