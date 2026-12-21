@@ -561,7 +561,11 @@ final class TemporalRules
             }
             if(isset($r['members'])){$problems[]='invalid';$node=['unknown'];}
             elseif(($r['state']??null)==='ok'&&empty($r['self'])&&$protected($op[1]))$node=['withheld'];
-            else $node=$member($r);
+            else{
+                // An operand read with every digit ("exact", @UVDELTA's vs): numberValue judges a number past
+                // 70 places as 10^70, so 1e80 after 1e80 was a rise (DELTA-7). The verdict reads its numbers itself.
+                $inArith=!empty($rk['exact']);$node=$member($r);$inArith=false;
+            }
             // The page is told where only with the value itself: a viewer who is not sent it learns nothing of it.
             if($found!==null&&isset($r['nearest'])&&$node[0]==='lit')$compiled[$found]=self::foundAt($r,$shape,$browser);
             if($browser)$compiled[$rk['op']]=$node;

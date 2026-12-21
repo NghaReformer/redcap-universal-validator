@@ -207,7 +207,8 @@ final class ModeRegistry
                     || ($rk['kind'] === 'operand' && (!isset($rk['op'], $rk['value'])
                         || !is_string($rk['op']) || !is_string($rk['value'])))
                     || (isset($rk['withholdIf']) && (!self::isKeyList($rk['withholdIf']) || $rk['kind'] !== 'operand'))
-                    || (isset($rk['arith']) && ($rk['arith'] !== true || $rk['kind'] !== 'cond'))) {
+                    || (isset($rk['arith']) && ($rk['arith'] !== true || $rk['kind'] !== 'cond'))
+                    || (isset($rk['exact']) && ($rk['exact'] !== true || $rk['kind'] !== 'operand'))) {
                     throw new \RuntimeException('mode "' . $m['mode'] . '" has a malformed refKeys entry');
                 }
                 if (isset($rk['nearest'])) {

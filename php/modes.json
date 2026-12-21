@@ -379,14 +379,14 @@
         "annotationWhy": "@UVDELTA does not support \"{type}\" fields — it compares a number typed into a Text field, a calc or a slider with an earlier one.",
         "dialogWhy": "a Delta rule supports number Text fields, calc fields and sliders"
       },
-      "hooks": {"field": "annotateDeltaField", "dictionary": "annotateDeltaDictionary"},
+      "hooks": {"field": "annotateDeltaField", "dictionary": "annotateDeltaDictionary", "page": "pageDelta"},
       "evaluator": "findingsDelta",
       "missingCodes": "skip",
       "blankInert": true,
       "justify": true,
       "branchGroup": {"key": "deltaGroup", "name": "vs and direction", "surveyOpaque": true},
       "refKeys": [
-        {"key": "deltaVs", "kind": "operand", "role": "test", "op": "deltaVsOp", "value": "deltaVsValue",
+        {"key": "deltaVs", "kind": "operand", "role": "test", "op": "deltaVsOp", "value": "deltaVsValue", "exact": true,
          "nearest": {"unless": "deltaAdjacent", "found": "deltaVsFound"}}
       ],
       "branchKeys": ["deltaVs", "deltaVsName", "deltaVsLabel", "deltaVsComma", "deltaMax", "deltaMaxPct", "deltaDirection",
@@ -395,7 +395,7 @@
       "clientKeys": ["deltaVs", "deltaVsOp", "deltaVsLabel", "deltaVsFound", "deltaVsComma", "deltaMax", "deltaMaxPct",
                      "deltaDirection", "deltaUnit", "deltaText", "deltaGroup", "deltaComputed", "deltaUnvalidated", "decimalComma",
                      "blockSave", "when", "whenAst", "caseSensitive", "message", "deferred", "deferredWhy", "deferredChecked", "snapshotFields",
-                     "snapshotGate", "extendedAdvisory", "selectorBlocked", "i18n"],
+                     "snapshotGate", "extendedAdvisory", "selectorBlocked", "i18n", "deltaVsHidden"],
       "staffOnlyKeys": ["deltaVs", "deltaVsLabel", "deltaVsFound"],
       "serverKeys": ["deltaVsName", "deltaAdjacent"],
       "textKeys": ["message"],

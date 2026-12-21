@@ -1658,6 +1658,8 @@ class AnnotationRules
             // null is refused, never read as left out (LKE-6).
             if (!array_key_exists($k, $cfg)) continue;
             if (!is_string($cfg[$k])) return ['error' => '"' . $k . '" must be a string.'];
+            // A message of spaces says nothing: the module's own sentence is used, as for "" (DELTA-8).
+            if ($k === 'message' && trim($cfg[$k], " \t\r\n\x0B\xC2\xA0") === '') continue;
             $out[$key] = $k === 'unit' ? trim($cfg[$k]) : $cfg[$k];
         }
         self::takeCaseSensitive($cfg, $out);
