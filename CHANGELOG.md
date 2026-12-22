@@ -3,6 +3,29 @@
 Release notes for the Universal REDCap Validation Toolkit (called Universal Field Validator up to 2.4.x), a REDCap external module.
 Each release is tagged `vX.Y.Z` and installs as the module folder `universal_validator_vX.Y.Z` (see "Version numbers" in `docs/INSTALL.md`). A build for testing on a development project says so in its entry, not in its number.
 
+## 2.14.0 — 2026-12-22
+
+**The scan names the records whose `@UVWRITEONCE` rule it could not check.** Until now the scan said only that a write-once field was not checked in some records. A scan now shows new findings, which is why the version is 2.14.0 and not 2.13.1. Nothing in the database changes and no setting is new.
+
+### Added
+
+- **The scan lists the records whose write-once rule it could not check (WRITEONCE-1c).** When a record's own log does not let the scan read the saves of a `@UVWRITEONCE` field, the scan reports a finding with reason `not-checked` ("Not checked: the project log does not show its saves plainly") at that record, event and instance. This covers a save the log does not spell out, a value the log never shows saved, a deletion the check cannot place, a save that names no event, a record whose start the log does not show plainly, and more saves than the reader reads. The finding holds no value. The rule problem that says why is still kept once per rule and reason, and names no record. User roles or a log that cannot be read, and a field the reader was not told of, list no record, since they are faults of the project and not of one record.
+
+### Changed
+
+- `php/modes.json` has the write-once scan label `not-checked`, and `php/messages/catalog.json` the line `writeonce/not-checked`.
+- A run that lists such records has findings it did not have before. It did not certify the project before either: the rule problem already kept it from that.
+
+### Deploy
+
+Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together. The next scan of a project whose log hides some saves of a locked field lists those records. The list counts against the existing detail limit (`scan-max-detail-findings`, 1,000,000, and `scan-max-detail-bytes`, 512 MiB, by default); past it the report says some findings were not kept. Only a person who may read the run sees the list: rights to every form the run reads, and the run's group.
+
+### Tests
+
+- `tests/rights_writeonce_config_php.php`: the "3 of 50 records" case now expects records 7, 23 and 41 listed, one rule problem, a stored row with no value, a group designer told only of the group's records, and no record listed when the log cannot be read. The old case had stopped producing a rule problem after 2.11.0, so it passed without testing anything; it is rebuilt on a log row that is still not plain.
+- `tests/writeonce_module_php.php`, `tests/rights_writeonce_bypass_php.php` and `tests/writeonce_live_twin_php.php` check the list; `tests/messages_fixture.json` has the new catalogue line.
+- `tests/writeonce_mutations.py` has 343 mutations, 4 new; the suites notice each one.
+
 ## 2.13.0 — 2026-12-21
 
 **`@UVDELTA`: the findings of the 2026-12-12 test.** People now see a note after a form save when the save broke a `@UVDELTA` rule, and the scan reports text on the entry a rule compares with. This is why the version is 2.13.0 and not 2.12.1. Nothing in the database changes and no setting is new.
