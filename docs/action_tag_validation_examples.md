@@ -5542,7 +5542,11 @@ the page locks nothing before that day. The date is written YYYY-MM-DD.
   line above), a save the log names no event
   for, a save the log does not spell out, a value the log never shows saved,
   and roles that cannot be read when a change needs them are rule problems,
-  never a pass.
+  never a pass. The scan also lists each record behind such a problem, except
+  a log or roles that cannot be read, as a finding with reason `not-checked`
+  ("Not checked: the project log does not show its saves plainly") at the
+  field, event and instance. It is held to the scan's limit on stored
+  findings like any finding.
 - The log lists a save's fields in the data dictionary's order, and a line out
   of that order is how a Notes value typed to look like another field's line
   shows. From the first Text or Notes value before such a line, the save reads

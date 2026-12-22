@@ -589,6 +589,10 @@ namespace {
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
     check('audit: a save the log does not spell out is a rule problem (got ' . json_encode(problems($m, 'consent_date')) . ')',
         !isset(woBy($m)['consent_date']) && strpos(implode(' ', problems($m, 'consent_date')), 'does not say plainly') !== false);
+    $nc = function ($res) { $o = []; foreach ($res['violations'] as $v) if ($v['type'] === 'writeonce' && $v['reason'] === 'not-checked') $o[] = $v['record'] . '/' . $v['field']; sort($o); return $o; };
+    $res = $m->scanProject(PID);
+    check('scan: ... and the scan lists the record as not checked at that field (WRITEONCE-1c) (got ' . json_encode($nc($res)) . ')',
+        $nc($res) === ['2/arm', '2/baseline_wt', '2/consent_date', '2/pain', '2/site']);  // the others: a value the log never shows saved
     $GAP = [[1, '2', 351, '20261001090000', "consent_date = '2026-03-01'", 'nurse', 'INSERT']];
     $m = mod($DICT, $NOW, 'nurse', history($GAP, $FIELDS));
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
@@ -597,6 +601,9 @@ namespace {
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);
     check('audit: roles that cannot be read, for a change that needs them, are a rule problem',
         !isset(woBy($m)['arm']) && strpos(implode(' ', problems($m, 'arm')), 'user roles could not be read') !== false);
+    $res = $m->scanProject(PID);
+    check('scan: ... the scan reports that rule problem and lists no record as not checked: roles that cannot be read are no fact about a record (WRITEONCE-1c) (got ' . json_encode([$nc($res), array_column($res['unconfigurable'], 'why')]) . ')',
+        $nc($res) === [] && strpos(json_encode($res['unconfigurable']), 'user roles could not be read') !== false);
     check('... while a rule with no roles is still judged', (woBy($m)['consent_date']['reason'] ?? null) === 'changed');
     $m = mod($DICT, $NOW, 'nurse', false);
     $m->redcap_save_record(PID, '2', 'enrol_form', 351, null, null, null, 1);

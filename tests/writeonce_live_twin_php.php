@@ -291,16 +291,25 @@ namespace {
     function scanAt(array $data, array $roles, &$problems = null) {
         $m = mod($data, $roles);
         $res = $m->scanProject(149);
-        $out = []; $problems = [];
+        $out = []; $problems = []; $unchecked = [];
         foreach ($res['violations'] as $v) {
             if ($v['type'] !== 'writeonce') continue;
-            $out[] = $v['record'] . '@' . $v['event_id'] . '#' . ($v['instance'] ?? 1) . ' ' . $v['field'] . ':' . $v['reason'] . ' ' . ($v['asOf'] ?? '?');
+            $line = $v['record'] . '@' . $v['event_id'] . '#' . ($v['instance'] ?? 1) . ' ' . $v['field'] . ':' . $v['reason'] . ' ' . ($v['asOf'] ?? '?');
+            // WRITEONCE-1(c): a lock the record's own log does not let the scan check is listed apart
+            if ($v['reason'] === 'not-checked') $unchecked[] = $line; else $out[] = $line;
         }
-        sort($out);
+        sort($out); sort($unchecked);
+        $GLOBALS['UNCHECKED'] = $unchecked;
         foreach ($res['unconfigurable'] as $u) {
             if (!array_filter($u['fields'], function ($f) { return strpos($f, 'uw_bad_') === false; })) continue;
             $problems[] = $u;
         }
+        // Every such listing comes with its rule problem, and a rule problem of the record's own log comes with a listing.
+        $own = array_filter($res['unconfigurable'], function ($u) {
+            return preg_match('/does not say plainly|does not show the save|holds a deletion|names no event|does not show the record being made|could not be read plainly|holds more saves/', (string) $u['why']) === 1;
+        });
+        check('the scan lists records as not checked exactly where a rule problem lies in the record\'s own log (WRITEONCE-1c)',
+            ($unchecked !== []) === ($own !== []), [$unchecked, array_values($own)]);
         return $out;
     }
     /** "field:reason asOf" for each write-once finding of the scan, and the detail line of each */
@@ -568,6 +577,8 @@ namespace {
     check('I0: ... and the fields that row wrote from its first Text value on are not checked, as not spelled out, never as a record not made',
         strpos($why($prob, 'uw_consent'), 'does not say plainly') !== false && strpos($why($prob, 'uw_arm'), 'does not say plainly') !== false
         && strpos(json_encode($prob), 'record being made') === false, $prob);
+    check('I0: ... and the scan lists the record with each of those fields as not checked (WRITEONCE-1c)',
+        $GLOBALS['UNCHECKED'] === ['XE-M@380#1 uw_arm:not-checked ?', 'XE-M@380#1 uw_consent:not-checked ?'], $GLOBALS['UNCHECKED']);
     $LOG = $KEEP;
     logSave('20261023102000', ['record_id' => 'XE-M', 'uw_arm' => '1', 'uw_consent' => '2026-10-07'], 'tester', 'XE-M', 380, 1, 'INSERT');
     logSave('20261023102100', ['uw_arm' => '2', 'uw_consent' => '2026-10-08'], 'tester', 'XE-M', 380);

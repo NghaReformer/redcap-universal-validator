@@ -1,65 +1,44 @@
-# @UVWRITEONCE: release note for branch fix/writeonce-findings
+# @UVWRITEONCE: release note for branch fix/writeonce-1c
 
-From the tag test of 2026-12-12 and the live runs on pid 177 (2026-12-13, 2026-12-20). Built on main 0c806f0.
+WRITEONCE-1 (c), decided by the user on 2026-12-21 ("Yes, list them"). Built on main 2874aeb (2.13.0). The 2.11.0
+note of the earlier fixes is in CHANGELOG.md.
 
 ## Added
 
-- A role a `@UVWRITEONCE` tag names that is not a role of the project no longer refuses the rule. Staff see the note
-  "A user role this lock names is not a role of the project any more. Tell the study team." (page key
-  `writeonceRoleGone`; server key `writeonceRolesMissing`). A survey respondent is not told.
-- The audit and the scan report such a rule as a rule problem that names the missing role.
-- The Validation scan judges each deleted instance of a repeating form that REDCap's log shows with a save of a
-  locked field (`ValueHistory::instancesSaved`).
-- `Logic::userKey`: a REDCap user name trimmed and folded to lower case, also outside A to Z.
-
-## Fixed
-
-- WRITEONCE-1: a Notes or Text value with `',` typed at the end of a line no longer hides every later change of the
-  record's locked fields. The line after it is read as more of the typed value. A rule problem of one record now names
-  the record (`record`, or `record_hmac` in log mode none) and is written once per record, not once per form.
-- WRITEONCE-14: a record made by a public survey was never checked. REDCap 17.0.6 writes the survey's first row with
-  the record id line before the form's status line; that row is now read as the record's start. "Create Response"
-  counts as a creating row too.
-- WRITEONCE-2: renaming or deleting a role on the User Rights page opened the locked field for everybody. The field
-  now stays locked for everyone who holds none of the roles that are left.
-- WRITEONCE-3: the scan missed a locked value wiped by "Delete all data for this form" or by deleting a repeating
-  instance, and called the scan complete.
-- WRITEONCE-4: the notice after a save named a locked field at every later save of the form, by anyone. It now goes
-  only to the save that made the change. When the tag names no roles the notice asks the person to tell the study team.
-- WRITEONCE-6: a value of only spaces no one can see (no-break space, zero-width space, form feed, byte-order mark)
-  locked the field. It now counts as blank, on the page and in the audit, as for `@UVREQUIRED`. A role name of such
-  spaces is refused.
-- WRITEONCE-7: when REDCap did not give a saved value back, the field was open with no note. Staff now see the note.
-- WRITEONCE-9: in a dropdown with search the lock note now follows the search box and describes it for a screen reader.
-- WRITEONCE-10: a user name with a capital letter outside A to Z ("Élodie") was not found in its role.
-- WRITEONCE-12: a save an administrator makes while viewing the project as another user is judged by that user's
-  roles. REDCap logs the administrator's name for it.
-- WRITEONCE-15: picking another choice in a locked dropdown with search left the new text in the search box.
-- WRITEONCE-16: a locked slider moved under the mouse and the arrow keys when REDCap built it after the lock ran.
-- WRITEONCE-17: a locked slider's note sat in the 24 px number cell and covered the next questions.
+- **The scan lists the records whose write-once rule it could not check (WRITEONCE-1c).** A `@UVWRITEONCE` field
+  whose record's own log does not let the scan read its saves is a finding with reason `not-checked` ("Not checked:
+  the project log does not show its saves plainly") at its record, event and instance. This covers a save the log
+  does not spell out, a value the log never shows saved, a deletion the check cannot place, a save that names no
+  event, a record whose start the log does not show or does not show plainly, and more saves than are read. The
+  rule problem that says why stays, once per rule and reason, and names no record. Roles or a log that cannot be
+  read list no record: they are not facts about a record.
 
 ## Changed
 
-- README and guide: a role that is not a role of the project keeps the field locked; a deleted repeating instance is
-  found by the scan only; a change over a randomised value logged outside a data save goes unseen (WRITEONCE-11);
-  view-as saves.
-- `docs/testbed/WRITEONCE_LIVE_ACCEPTANCE.md`: steps A1, F and H2/H3 match the code.
+- `php/modes.json`: the write-once scan label `not-checked`. `php/messages/catalog.json`: the line
+  `writeonce/not-checked`.
+- A run that lists such records has findings it did not have before. It certified nothing before either: the rule
+  problem already kept it from certifying the project.
 
 ## Deploy
 
-- No schema change, no new setting. `js/engine.min.js` rebuilt.
-- After the update, a tag whose role was misspelt stops showing a configuration error and locks the field for
-  everyone who holds none of its other roles. Check the module log for the new rule problems naming roles.
-- Records made by a public survey before the update are checked from now on: the first scan after the update may list
-  changes made on them in the past.
-- Forms wiped by "Delete all data for this form" and deleted repeating instances are judged by the scan: past wipes of
-  locked values show up as `cleared`.
+Nothing in the database changes. Deploy `UniversalValidator.php` and the `php` folder together. The next scan of a
+project whose log hides some saves of a locked field lists those records as `not-checked` findings. The list is
+held to the existing detail limit (`scan-max-detail-findings`, 1,000,000, and `scan-max-detail-bytes`, 512 MiB, by
+default); past it the report says some findings were not kept. Only a person who may read the run sees it: rights to
+every form the run reads, and the run's group.
 
 ## Tests
 
-- New: `tests/rights_writeonce_php.php`, `_bypass_php.php`, `_config_php.php`, `_cost_php.php` (in parity.yml),
-  `_db_php.php` and `rights_writeonce_browser.py` (by hand), on the simulated REDCap `tests/rights_writeonce_sim.php`.
-- Changed: `writeonce_php.php` (V6 decided again: a later `[instance = N]` line is typed text), `writeonce_module_php.php`,
-  `writeonce_live_twin_php.php` and `_js.cjs`, `writeonce_live_pages.json` regenerated, `writeonce_dom_js.cjs`
-  (a stub slider throws before it is built, as jQuery UI does), `registry_php.php` key lists.
-- `writeonce_mutations.py`: 11 anchors updated, 21 mutations added for the fixes.
+- `tests/rights_writeonce_config_php.php`: the "3 of 50 records" case now expects records 7, 23 and 41 listed, one
+  rule problem, a stored row with no value, a group designer told of the group's records only, and no record listed
+  when the log read fails (117 checks, 5 new; the old case had stopped producing the problem after the 2.11.0 fix,
+  so it was rebuilt on a log row that is still not plain).
+- `tests/writeonce_module_php.php`: a save not spelled out is listed with every field it leaves unchecked, and roles
+  that cannot be read list no record (172 checks, 2 new).
+- `tests/rights_writeonce_bypass_php.php`: section 2 expects the record listed (178 checks).
+- `tests/writeonce_live_twin_php.php`: every scan holds the list to the rule problems, and I0 names both fields
+  (129 checks).
+- `tests/messages_fixture.json`: a case for the new catalogue line.
+- `tests/writeonce_mutations.py`: 343 mutations, 4 new; 331 killed, 12 skipped (SQL, no database server).
+- Not run: live on pid 177 (the REDCap login is lost), the MySQL matrix.

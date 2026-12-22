@@ -440,7 +440,7 @@
       "findingKeys": {"lockedAt": {"log": "locked_at", "scan": "asOf"}, "changedAt": {"log": "changed_at"},
                       "lockedBy": {"log": "locked_by"}, "changedBy": {"log": "changed_by"}},
       "lock": {"returnWhy": "@UVWRITEONCE cannot lock \"[{field}]\": the rule on \"{by}\" returns a value to it, which is written again on every save."},
-      "scan": {"issueLabels": {"changed": "Changed after it was locked", "cleared": "Cleared after it was locked", "*": "Changed after it was locked"}}
+      "scan": {"issueLabels": {"changed": "Changed after it was locked", "cleared": "Cleared after it was locked", "not-checked": "Not checked: the project log does not show its saves plainly", "*": "Changed after it was locked"}}
     },
     {
       "mode": "justify",

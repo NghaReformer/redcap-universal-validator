@@ -2135,7 +2135,13 @@ first save of a value and locks it from then on:
   record whose creating row has its record id line after a Text or Notes
   value, other than REDCap 17's last line above; a save the log names no event for (for the fields it names); a save the log
   does not spell out; a value the log never shows saved; and roles that cannot
-  be read when a change needs them. The log lists a save's fields in the data
+  be read when a change needs them. The scan lists each record behind a
+  problem of the record's own log (all of the above but a log, or roles, that
+  cannot be read) as a finding with reason `not-checked`, at the field, event
+  and instance it could not check, beside the rule problem that says why. It
+  is an ordinary finding: the detail limit below bounds the list, a report
+  past it says some findings were not kept, and only a person who may read
+  the run sees it. The log lists a save's fields in the data
   dictionary's order. A Notes value typed to look like the log line of another
   field is caught when that field comes earlier in the data dictionary: from
   the first Text or Notes value before the line out of order, the row's values
@@ -2765,7 +2771,10 @@ values are not held to the limit.
 
 **Rule problems.** A rule the scan cannot evaluate is counted as a rule
 problem, with its reason, and a run with a rule problem does not certify the
-project.
+project. A rule problem names no record. One kind is also listed record by
+record: a `@UVWRITEONCE` field whose record's own log does not let the scan
+check the lock is a finding with reason `not-checked`, held to the detail
+limit like any finding.
 
 ### The findings page
 

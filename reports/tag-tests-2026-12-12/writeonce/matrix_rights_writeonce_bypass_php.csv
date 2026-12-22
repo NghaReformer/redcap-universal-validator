@@ -16,7 +16,8 @@ case,person,surface,expected,actual,result,evidence
 "log hashed: a save the log does not spell out is a rule problem, one entry per record, named as a finding is",P17,audit,"[""1"",""2""]","[""1"",""2""]",pass,rights_writeonce_bypass_php.php
 "log none: a save the log does not spell out is a rule problem, one entry per record, named as a finding is",P17,audit,"[""hash"",""hash""]","[""hash"",""hash""]",pass,rights_writeonce_bypass_php.php
 "log off: a save the log does not spell out is a rule problem, one entry per record, named as a finding is",P17,audit,"[""withheld""]","[""withheld""]",pass,rights_writeonce_bypass_php.php
-"the scan reports the rule problem (it does not list the records: open, needs the user)",P17,scan,true,true,pass,"[""arm: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+"the scan reports the rule problem",P17,scan,true,true,pass,"[""arm: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+"... and lists the record whose lock it could not check (WRITEONCE-1c)",P17,scan,"[""1/arm/1=not-checked""]","[""1/arm/1=not-checked""]",pass,rights_writeonce_bypass_php.php
 "record XE-3 asked for as xe-3 (REDCap 17.0.6 does not: it corrects the address): nothing locked",P5,page,[],[],pass,rights_writeonce_bypass_php.php
 "... and the note says the saved value could not be read",P5,page,true,true,pass,rights_writeonce_bypass_php.php
 "saved values unreadable (getData throws): staff see the note",P5,page,"[""arm"",""consent"",""note"",""v_text""]","[""arm"",""consent"",""note""]",pass,rights_writeonce_bypass_php.php

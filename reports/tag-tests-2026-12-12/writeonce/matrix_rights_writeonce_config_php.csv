@@ -108,7 +108,11 @@ case,person,surface,expected,actual,result,evidence
 "a repeating instance with a locked value was deleted: the scan finds it",P14,scan,"[""1/x/2=cleared""]","[""1/x/2=cleared""]",pass,"docs: ""the deletion ... of a repeating instance. Each is found afterwards""; scan status complete"
 "... the audit of the next save of another instance does not judge the deleted one (docs now say the scan finds it)",P14,audit,[],[],pass,"docs changed for WRITEONCE-3"
 "cleared by an import: the scan finds it",P17,scan,"[""1/x/1=cleared""]","[""1/x/1=cleared""]",pass,rights_writeonce_config_php.php
-"3 of 50 records have a save the log does not spell out: the scan does not yet say which records (open, needs the user)",P17,scan,"no record named","no record named",pass,[]
+"3 of 50 records have a save the log does not spell out: the scan lists each of them as not checked (WRITEONCE-1c)",P17,scan,"[""23/x/1=not-checked"",""41/x/1=not-checked"",""7/x/1=not-checked""]","[""23/x/1=not-checked"",""41/x/1=not-checked"",""7/x/1=not-checked""]",pass,"[""x: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+"... and says why once, in a rule problem that names no record",P17,scan,"[1,""no record named""]","[1,""no record named""]",pass,"[""x: the project log does not say plainly what one save of it wrote \u2014 field not checked""]"
+"... the stored scan keeps one finding row for record 7 and none for record 8, with no value",P17,scan,"[""7 enrol x writeonce not-checked null""]","[""7 enrol x writeonce not-checked null""]",pass,rights_writeonce_config_php.php
+"... a designer in group north is told of the records of north only",P4,scan,"[""41/x/1=not-checked"",""7/x/1=not-checked""]","[""41/x/1=not-checked"",""7/x/1=not-checked""]",pass,rights_writeonce_config_php.php
+"the log read fails for one record: a rule problem, and no record listed as not checked",P17,scan,"[[],true]","[[],true]",pass,"[""x: the project log could not be read \u2014 field not checked""]"
 "message in two languages reaches the page",P5,page,"[true,true]","[true,true]",pass,rights_writeonce_config_php.php
 "... script in it does not close the config element",P5,page,0,0,pass,rights_writeonce_config_php.php
 "a saved dropdown code that is not valid UTF-8: the other locked fields of the form stay locked",P5,page,true,true,pass,"[[[""x"",""y""],true]]"

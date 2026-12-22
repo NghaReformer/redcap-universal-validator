@@ -71,11 +71,12 @@ foreach (['raw' => 'record', 'hashed' => 'record', 'none' => 'record_hmac', 'off
     Matrix::row("log $mode: a save the log does not spell out is a rule problem, one entry per record, named as a finding is", 'P17', 'audit',
         $key === null ? ['withheld'] : ($key === 'record_hmac' ? ['hash', 'hash'] : ['1', '2']), $named);
 }
-// Open, decided for the user (needs a word before it is built): the scan's rule problems are kept per rule and reason,
-// with no record list, because a list would change what a scan stores. The audit entries above name the records.
+// WRITEONCE-1(c), decided by the user 2026-12-21: the scan lists the record as a finding `not-checked`,
+// and its rule problem, kept per rule and reason, still says why.
 world(); start('1'); Sim::logRow('1', 351, "arm = '2',\nwhat is this", 'nurse', 'UPDATE', 'Update record'); Sim::$data['1'][351]['arm'] = '2'; Sim::tick();
 $s = Sim::scan('ann');
-Matrix::row('the scan reports the rule problem (it does not list the records: open, needs the user)', 'P17', 'scan', true, has($s['problems'], 'does not say plainly'), json_encode($s['problems']));
+Matrix::row('the scan reports the rule problem', 'P17', 'scan', true, has($s['problems'], 'does not say plainly'), json_encode($s['problems']));
+Matrix::row('... and lists the record whose lock it could not check (WRITEONCE-1c)', 'P17', 'scan', ['1/arm/1=not-checked'], $s['findings']);
 
 // ---- 3) the record opened under another letter case -------------------------------------------------------------------
 world(); start('XE-3');

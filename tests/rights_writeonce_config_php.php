@@ -145,10 +145,38 @@ Matrix::row('cleared by an import: the scan finds it', 'P17', 'scan', ['1/x/1=cl
 // ---- 6) many records with a history that cannot be read ----------------------------------------------------------------------------------------------
 world(['x' => fld('enrol', '@UVWRITEONCE')]);
 for ($i = 1; $i <= 50; $i++) { Sim::save('ann', (string) $i, 'enrol', ['x' => 'v' . $i]); Sim::tick(); }
-foreach ([7, 23, 41] as $i) { Sim::save('nurse', (string) $i, 'enrol', ['x' => 'bad', 'free' => "a',\nb"], ['via' => 'import-nohook']); Sim::tick(); }
+// a row the log does not spell out (a line of no known shape after the value), written by no save hook
+foreach (['7', '23', '41'] as $i) { Sim::logRow($i, 351, "x = 'bad',\nwhat is this", 'nurse', 'UPDATE', 'Update record'); Sim::$data[$i][351]['x'] = 'bad'; Sim::tick(); }
 $s = Sim::scan('ann');
-// Open, needs the user (WRITEONCE-1 part c): naming the records would change what a scan stores. The save audit names them.
-Matrix::row('3 of 50 records have a save the log does not spell out: the scan does not yet say which records (open, needs the user)', 'P17', 'scan', 'no record named', preg_match('/\b(7|23|41)\b/', implode(' ', $s['problems'])) ? 'records named' : 'no record named', json_encode($s['problems']));
+// WRITEONCE-1(c), decided by the user 2026-12-21: the scan lists the records, each as a finding `not-checked`,
+// and says why once, as a rule problem that names no record.
+Matrix::row('3 of 50 records have a save the log does not spell out: the scan lists each of them as not checked (WRITEONCE-1c)', 'P17', 'scan',
+    ['23/x/1=not-checked', '41/x/1=not-checked', '7/x/1=not-checked'], $s['findings'], json_encode($s['problems']));
+Matrix::row('... and says why once, in a rule problem that names no record', 'P17', 'scan', [1, 'no record named'],
+    [count($s['problems']), preg_match('/\b(7|23|41)\b/', implode(' ', $s['problems'])) ? 'records named' : 'no record named'], json_encode($s['problems']));
+// The stored scan, as pages/scan.php runs it: each is an ordinary finding row, so the detail budget bounds the list and the
+// report's gate (every form the run reads, the run's group) decides who sees it. No value is stored for it.
+$m = Sim::module('ann'); $ctx = $m->durableScanContext(Sim::PID, ['generation' => null]);
+$got = $ctx['read'](['7', '8']); $rows = [];
+foreach (['7', '8'] as $r) {
+    $d = $m->durableEvaluateRecord($ctx['plan'], Sim::PID, $r, $got['data'][$r], 1, str_repeat('k', 32), $ctx['plan']['ruleIds']);
+    foreach ($d['findings'] as $f) $rows[] = implode(' ', [$f['record_id_bin'], $f['host_form'], $f['field'], $f['check_type'], $f['reason_code'], json_encode($f['value_bin'] ?? null)]);
+}
+Matrix::row('... the stored scan keeps one finding row for record 7 and none for record 8, with no value', 'P17', 'scan', ['7 enrol x writeonce not-checked null'], $rows);
+// A designer in a group scans only the group's records, so the list holds only those.
+Sim::$groups = [7 => 'north', 8 => 'south']; Sim::$dagOf = ['7' => 'north', '23' => 'south', '41' => 'north'];
+REDCap::$rights['gd'] = ['forms' => ['enrol' => '130', 'visit' => '130'], 'group_id' => 7, 'design' => 1]; Sim::$rightsRows['gd'] = [null, null];
+Matrix::row('... a designer in group north is told of the records of north only', 'P4', 'scan', ['41/x/1=not-checked', '7/x/1=not-checked'], Sim::scan('gd', 7)['findings']);
+Sim::$dagOf = Sim::$groups = [];
+// Roles that cannot be read list no record either: tests/writeonce_module_php.php, "roles that cannot be read".
+// A read of the project log that fails for one record is a moment, not a fact about the record: a rule problem only.
+world(['x' => fld('enrol', '@UVWRITEONCE')]);
+Sim::save('ann', '1', 'enrol', ['x' => 'v']); Sim::tick(); Sim::save('ann', '2', 'enrol', ['x' => 'v']); Sim::tick();
+Sim::$log->queries = 0; Sim::$log->failOn = 6;
+$s = Sim::scan('ann');
+Sim::$log->failOn = 0;
+Matrix::row('the log read fails for one record: a rule problem, and no record listed as not checked', 'P17', 'scan', [[], true],
+    [$s['findings'], strpos(implode(' ', $s['problems']), 'the project log could not be read') !== false], json_encode($s['problems']));
 
 // ---- 7) messages in two languages, script in them -------------------------------------------------------------------------------------------------------------
 world(['x' => fld('enrol', '@UVWRITEONCE={"message":{"en":"Locked </script><script>alert(1)</script>","fr":"Verrouillé & fermé"}}')]);
