@@ -407,6 +407,15 @@
       "survey": {"catalogue": "This answer was removed after it was first saved.", "engine": null}
     },
     {
+      "key": "writeonce/not-checked",
+      "rule": {"type": "writeonce", "fields": ["consent_date"]},
+      "finding": {"type": "writeonce", "reason": "not-checked", "field": "consent_date"},
+      "form": null,
+      "formAbsent": "Only the scan writes this finding, for a record whose own log does not show its saves of the locked field plainly (WRITEONCE-1c). The form judges nothing from the log.",
+      "staff":  {"catalogue": "The lock could not be checked: the project log does not show this record's saves of the field plainly. The rule problems of the scan say why.", "engine": null},
+      "survey": {"catalogue": "This answer could not be checked.", "engine": null}
+    },
+    {
       "key": "writeonce/*",
       "rule": {"type": "writeonce", "fields": ["consent_date"]},
       "finding": {"type": "writeonce", "reason": "writeonce", "field": "consent_date"},

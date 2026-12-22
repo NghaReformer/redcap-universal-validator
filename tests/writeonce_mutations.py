@@ -999,6 +999,15 @@ MUTATIONS = [
      "$held = $this->userHoldsRole($project_id, $user, $roles);", RIGHTS),
     ("the search box's text not put back after the widget writes it (WRITEONCE-15)", ENGINE,
      'setTimeout(function(){ syncCompanion(fieldName, el); }, 0);', '', DOM),
+    ('the scan does not list the records whose lock it could not check (WRITEONCE-1c)', 'php/ScanRuns.php',
+     "                            if (empty($u['recordLevel'])) continue;", "                            continue;", CONFIG),
+    ('the list names a record for a fault of the roles, not of its log (WRITEONCE-1c)', UV,
+     "+ ($r['why'] !== 'roles' ? ['recordLevel' => true] : []);", "+ ['recordLevel' => true];", MODULE),
+    ('a record whose log row is not plain left out of the list (WRITEONCE-1c)', UV,
+     "+ ($r['why'] !== 'roles' ? ['recordLevel' => true] : []);", "+ [];", BYPASS),
+    ('a fault of the whole log named as one of the record (WRITEONCE-1c)', UV,
+     "$mine = $h['state'] === 'capped' || (isset($h['why']) && in_array($h['why'], self::WRITEONCE_RECORD_FAULTS, true));",
+     "$mine = true;", CONFIG),
 ]
 
 

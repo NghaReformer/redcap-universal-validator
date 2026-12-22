@@ -5387,9 +5387,12 @@ class UniversalValidator extends AbstractExternalModule
                             'unnamed' => 'the log reader was not told to keep this field',
                             'read' => 'the project log could not be read'];
                 $why = isset($h['why'], $unknown[$h['why']]) ? $unknown[$h['why']] : $unknown['read'];
+                // A fault of this record's own log is listed by the scan with the record (WRITEONCE-1c);
+                // one of the whole log or of the reader stays a rule problem only
+                $mine = $h['state'] === 'capped' || (isset($h['why']) && in_array($h['why'], self::WRITEONCE_RECORD_FAULTS, true));
                 $out['unconfigurable'][] = ['fields' => [$field], 'why' => ($h['state'] === 'capped'
                     ? 'the project log holds more saves of this record and event than are read, so its first save of this value is not known'
-                    : $why) . ' — field not checked'];
+                    : $why) . ' — field not checked'] + ($mine ? ['recordLevel' => true] : []);
                 continue;
             }
             $since = isset($rule['writeonceSince']) && is_string($rule['writeonceSince']) ? $rule['writeonceSince'] : null;
@@ -5404,7 +5407,8 @@ class UniversalValidator extends AbstractExternalModule
                 $why = ['ambiguous' => 'the project log does not say plainly what one save of it wrote',
                         'gap' => 'the project log does not show the save of the value it holds',
                         'roles' => 'the user roles could not be read to tell whether a change was made by a role that may make it'];
-                $out['unconfigurable'][] = ['fields' => [$field], 'why' => (isset($why[$r['why']]) ? $why[$r['why']] : $why['gap']) . ' — field not checked'];
+                $out['unconfigurable'][] = ['fields' => [$field], 'why' => (isset($why[$r['why']]) ? $why[$r['why']] : $why['gap']) . ' — field not checked']
+                    + ($r['why'] !== 'roles' ? ['recordLevel' => true] : []);
                 continue;
             }
             $finding = ['field' => $field, 'value' => $value, 'algo' => 'writeonce', 'type' => 'writeonce', 'reason' => $r['verdict']];
@@ -5427,6 +5431,16 @@ class UniversalValidator extends AbstractExternalModule
         }
         return $out;
     }
+
+    /**
+     * The reasons ValueHistory gives for a history it cannot read that lie in
+     * one record's own log (a deletion it cannot place, a save that names no
+     * event, a start it cannot find or read). The scan lists each such record
+     * as a `not-checked` finding (WRITEONCE-1c). A log that cannot be read at
+     * all, or a field the reader was not told of, is a fault of the project and
+     * stays a rule problem.
+     */
+    const WRITEONCE_RECORD_FAULTS = ['delete', 'noevent', 'start', 'startrow'];
 
     /** The module log entry that keeps whether the maker of one save held a role of the rule (WON-6). */
     const WRITEONCE_ROLE_MESSAGE = 'uvalidate-writeonce-role';

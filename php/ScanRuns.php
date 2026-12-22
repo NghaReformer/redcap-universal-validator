@@ -2057,6 +2057,22 @@ trait ScanRuns
                               ? ['justified' => true, 'justifiedBy' => (string) $v['justifiedBy']] : []));
                         if (!empty($v['justified']) && isset($v['justifiedBy'])) $this->scanJustified++;
                     }
+                    // WRITEONCE-1c: a write-once field this record's own log does not let the scan
+                    // judge is listed with the record, as a finding with reason `not-checked`, so it
+                    // goes where every finding goes: bounded by the detail budget, filtered by the
+                    // viewer's group and form rights, carried and closed by later runs. The rule
+                    // problem below still says why, once.
+                    if ($evaluatedMode === 'writeonce') {
+                        foreach ($f['unconfigurable'] as $u) {
+                            if (empty($u['recordLevel'])) continue;
+                            foreach ($u['fields'] as $uf) {
+                                $sink->violation(['record' => $this->reportRecordId($plan, $rec), 'event_id' => $ctx['event_id'],
+                                    'instance' => $ctx['instance'], 'field' => (string) $uf, 'type' => 'writeonce',
+                                    'reason' => 'not-checked', 'rule' => $i + 1, 'value' => null, 'valueWithheld' => false,
+                                    'locus' => '', 'instrument' => $hostForm, 'dag' => $recDag]);
+                            }
+                        }
+                    }
                     foreach ($f['unconfigurable'] as $u) {
                         $key = $i . '|' . $u['why'];
                         if (!isset($unconf[$key])) {

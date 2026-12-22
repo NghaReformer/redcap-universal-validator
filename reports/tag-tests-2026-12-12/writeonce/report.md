@@ -37,8 +37,8 @@ The other findings are in `findings.md`.
 ## Fix run, 2026-12-20 (branch fix/writeonce-findings, from main 0c806f0)
 
 Every finding has a fix state and the check that proves it in `findings.md` ("Fix state"). In short: fixed
-WRITEONCE-1 (a, b), 2, 3, 4, 6, 7, 9, 10, 12, 14, 15, 16, 17. Refuted live: 8. Not fixed: 1 (c) (scan record
-list, changes what a scan stores), 5 (needs a stored row floor), 11 (how REDCap logs an allocation is unknown; the
+WRITEONCE-1 (a, b), 2, 3, 4, 6, 7, 9, 10, 12, 14, 15, 16, 17; 1 (c) on 2026-12-22 (below). Refuted live: 8. Not
+fixed: 5 (needs a stored row floor), 11 (how REDCap logs an allocation is unknown; the
 guide now says so), 13 (left as written, testbed sheet corrected).
 
 Live on pid 177 (built-in browser, live slot, 2026-12-13 05:12 to 05:35 and 2026-12-20 20:57 to 21:05): the server
@@ -70,8 +70,29 @@ Mutations (`tests/writeonce_mutations.py`): 339, of which 327 killed and 12 skip
 
 1. WRITEONCE-1 (b), built: a `@UVWRITEONCE` rule problem of one record names it in the module log, as a finding
    does, and the user guide says so. It changes what the log stores; confirm or ask for it to be taken out.
-2. WRITEONCE-1 (c), not built: should the scan list the records it could not check? It changes what a scan stores.
+2. WRITEONCE-1 (c): the user decided on 2026-12-21 that the scan lists the records. Built on 2026-12-22, see below.
 3. WRITEONCE-2 and WRITEONCE-3 were built as proposed (locked when a role is gone; the scan fixed, not the guide).
+
+## WRITEONCE-1 (c), 2026-12-22 (branch fix/writeonce-1c, from main 2874aeb)
+
+What the scan stores. A `@UVWRITEONCE` field whose history the record's own log does not let the scan read (a save
+the log does not spell out, a value the log never shows saved, a deletion it cannot place, a save that names no
+event, a record whose start it cannot find or read, more saves than are read) becomes one finding row: record,
+event, instance, field, check `writeonce`, reason `not-checked`, no value. The rule problem that says why is kept as
+before, once per rule and reason, naming no record. Roles that cannot be read, a log that cannot be read, and a field
+the reader was not told of are faults of the project or of the moment, and list no record.
+
+The bound. These rows are findings, so the existing detail limit holds them: `scan-max-detail-findings` (1,000,000)
+and `scan-max-detail-bytes` (512 MiB), never above the system limits. Past either limit the run keeps counting,
+stores no more rows, is marked truncated, and the report says "Some findings were not kept, because the scan
+reached the limit this project allows." The findings page reads them a page at a time, as it reads every finding.
+
+Who sees them. The report gate is unchanged: a reader needs rights to every form the run reads and must be in the
+run's group scope (a group designer's run holds only the group's records). A row is on the rule's own form, which
+the run reads. No new store, no schema change.
+
+Not run: the live steps (the REDCap login is lost, and only the user may sign in), the MySQL matrix and the DB-backed
+mutations (12 skipped, no `UV_DB_HOST`).
 
 ## Files (2026-12-13; now committed on fix/writeonce-findings)
 
