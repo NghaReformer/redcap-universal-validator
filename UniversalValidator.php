@@ -500,6 +500,10 @@ class UniversalValidator extends AbstractExternalModule
         // of this request shows this record as it was before this save.
         $this->existsLookupMemo = [];
         $this->refreshExistsReads($project_id, $record);
+        // ... and the log of this record read for an earlier save of it holds no row of this one (JUSTIFY-9)
+        $read = $this->valueHistoryOverride !== null ? $this->valueHistoryOverride
+              : (isset($this->valueHistoryMemo[(string) (int) $project_id]) ? $this->valueHistoryMemo[(string) (int) $project_id] : null);
+        if ($read instanceof ValueHistory && $record !== null && (string) $record !== '') $read->forget((string) $record);
         // One evaluation budget per record: findingsDelta starts one when the
         // event/instance audit did not, and the next record of an import must
         // not inherit what this one spent.
@@ -1303,14 +1307,20 @@ class UniversalValidator extends AbstractExternalModule
      * a save of the field that is newer than the newest save of the reason
      * field. REDCap logs a field only in a save that changes it, so a value
      * and a reason written in one save carry one time and the reason stands;
-     * a value changed alone afterwards makes the reason older. Times are the
-     * log's, to the second.
+     * a value changed alone afterwards makes the reason older. The order is
+     * that of the log's ids, not of its clock (JUSTIFY-4): two saves in one
+     * second, and the hour when clocks go back, are told apart.
+     * ValueHistory::newestSave says which save counts: a plain one before a
+     * doubtful one (JUSTIFY-5), and for a calculated value the save that made
+     * REDCap calculate it (JUSTIFY-2). A history past the reader's cap is
+     * judged from its newest rows (JUSTIFY-1).
      *
-     * When the log cannot say (it cannot be read, runs past the reader's
-     * cap, does not hold the record's start, or shows no save of either
-     * field, as for a checkbox, whose options it logs one by one) the answer
-     * is no and the reason stands as given: what cannot be told is only its
-     * age, and the reason itself is on record.
+     * When the log cannot say (it cannot be read, does not hold the record's
+     * start, or shows no save of either field, as for a checkbox, whose
+     * options it logs one by one, or the value was last saved before every
+     * row of a history past the cap) the answer is no and the reason stands
+     * as given: what cannot be told is only its age, and the reason itself is
+     * on record.
      */
     private function reasonOlderThanValue($pid, $record, $event_id, $instance, $field, $reason)
     {
@@ -1318,16 +1328,14 @@ class UniversalValidator extends AbstractExternalModule
         try {
             $history = $this->valueHistory($pid);
             if (!is_object($history)) return false;
-            $newest = function ($f) use ($history, $record, $event_id, $instance) {
-                $h = $history->saves($record, $event_id, max(1, (int) $instance), $f);
-                if ($h['state'] !== 'read' || !$h['saves']) return null;
-                $ts = (string) $h['saves'][count($h['saves']) - 1]['ts'];
-                return preg_match('/^\d{14}$/D', $ts) ? $ts : null;
-            };
-            $valueAt = $newest($field);
-            if ($valueAt === null) return false;
-            $reasonAt = $newest($reason);
-            return $reasonAt !== null && strcmp($reasonAt, $valueAt) < 0;
+            $value = $history->newestSave($record, $event_id, max(1, (int) $instance), $field);
+            if (($value['state'] !== 'read' && $value['state'] !== 'window') || $value['save'] === null) return false;
+            $why = $history->newestSave($record, $event_id, max(1, (int) $instance), $reason);
+            if ($why['state'] !== $value['state']) return false;
+            // past the cap the newest rows still say it: a reason saved before all of them is older (JUSTIFY-1)
+            if ($why['save'] === null) return $value['state'] === 'window';
+            // the log id, not the second: two saves in one second, or clocks set back (JUSTIFY-4)
+            return ValueHistory::logIdBefore($why['save']['order'], $value['save']['order']);
         } catch (\Throwable $e) {
             return false;
         }
@@ -8827,7 +8835,8 @@ class UniversalValidator extends AbstractExternalModule
         $finding = null;
         if (in_array($message, self::FINDING_MESSAGES, true)) {
             $fparts = array_slice($parts, 1, 8);
-            foreach ($extra as $k => $v) if ($k !== 'justified_by') { $fparts[] = (string) $k; $fparts[] = (string) $v; }
+            // nor whether a reason stood or was given for an earlier value (JUSTIFY-3)
+            foreach ($extra as $k => $v) if ($k !== 'justified_by' && $k !== 'reason_stale') { $fparts[] = (string) $k; $fparts[] = (string) $v; }
             $finding = $this->logFingerprint($pid, array_merge(['finding'], $fparts));
         }
         if ($this->loggedAlready($message, $where, $scope, $fp, $finding)) return;

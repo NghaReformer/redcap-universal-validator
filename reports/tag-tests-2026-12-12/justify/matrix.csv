@@ -1,0 +1,765 @@
+case,person,surface,expected,actual,result,evidence
+the reason was given for an earlier value: the page is told,"P1 administrator, no group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P1 administrator, no group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P1 administrator, no group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P1 administrator, no group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P1 administrator, no group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P1 administrator, no group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P1 administrator, no group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P1 administrator, no group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P1 administrator, no group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P1 administrator, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P1 administrator, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P1 administrator, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P1 administrator, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P2 administrator viewing the project as a clerk,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P2 administrator viewing the project as a clerk,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P2 administrator viewing the project as a clerk,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P2 administrator viewing the project as a clerk,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P2 administrator viewing the project as a clerk,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P2 administrator viewing the project as a clerk,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P2 administrator viewing the project as a clerk,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P2 administrator viewing the project as a clerk,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P2 administrator viewing the project as a clerk,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P2 administrator viewing the project as a clerk,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P2 administrator viewing the project as a clerk,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P2 administrator viewing the project as a clerk,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P2 administrator viewing the project as a clerk,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P2 administrator viewing as a person the framework cannot find,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P2 administrator viewing as a person the framework cannot find,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P2 administrator viewing as a person the framework cannot find,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P2 administrator viewing as a person the framework cannot find,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P2 administrator viewing as a person the framework cannot find,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P2 administrator viewing as a person the framework cannot find,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P2 administrator viewing as a person the framework cannot find,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P2 administrator viewing as a person the framework cannot find,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P2 administrator viewing as a person the framework cannot find,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P2 administrator viewing as a person the framework cannot find,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P2 administrator viewing as a person the framework cannot find,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P2 administrator viewing as a person the framework cannot find,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P2 administrator viewing as a person the framework cannot find,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P3 design rights, no group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P3 design rights, no group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P3 design rights, no group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P3 design rights, no group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P3 design rights, no group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P3 design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P3 design rights, no group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P3 design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P3 design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P3 design rights, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P3 design rights, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P3 design rights, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P3 design rights, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P4 design rights, in a group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P4 design rights, in a group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P4 design rights, in a group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P4 design rights, in a group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P4 design rights, in a group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P4 design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P4 design rights, in a group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P4 design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P4 design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P4 design rights, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P4 design rights, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P4 design rights, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P4 design rights, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P5 no design rights, no group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P5 no design rights, no group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P5 no design rights, no group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P5 no design rights, no group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P5 no design rights, no group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P5 no design rights, no group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P5 no design rights, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P5 no design rights, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P5 no design rights, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P5 no design rights, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P6 no design rights, in a group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P6 no design rights, in a group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P6 no design rights, in a group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P6 no design rights, in a group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P6 no design rights, in a group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P6 no design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P6 no design rights, in a group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P6 no design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P6 no design rights, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P6 no design rights, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P6 no design rights, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P6 no design rights, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P6 no design rights, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P7 rights from a role, no group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P7 rights from a role, no group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P7 rights from a role, no group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P7 rights from a role, no group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P7 rights from a role, no group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P7 rights from a role, no group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P7 rights from a role, no group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P7 rights from a role, no group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P7 rights from a role, no group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P7 rights from a role, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P7 rights from a role, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P7 rights from a role, no group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P7 rights from a role, no group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P8 rights from a role, in a group",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P8 rights from a role, in a group",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P8 rights from a role, in a group",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P8 rights from a role, in a group",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P8 rights from a role, in a group",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P8 rights from a role, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P8 rights from a role, in a group",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P8 rights from a role, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P8 rights from a role, in a group",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P8 rights from a role, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P8 rights from a role, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P8 rights from a role, in a group",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P8 rights from a role, in a group",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P8 role that gives other rights than the old direct ones,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P8 role that gives other rights than the old direct ones,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P8 role that gives other rights than the old direct ones,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P8 role that gives other rights than the old direct ones,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P8 role that gives other rights than the old direct ones,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P8 role that gives other rights than the old direct ones,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P8 role that gives other rights than the old direct ones,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P8 role that gives other rights than the old direct ones,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P8 role that gives other rights than the old direct ones,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P8 role that gives other rights than the old direct ones,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P8 role that gives other rights than the old direct ones,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P8 role that gives other rights than the old direct ones,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P8 role that gives other rights than the old direct ones,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P9 several groups, switched to the record's",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P9 several groups, switched to the record's",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P9 several groups, switched to the record's",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P9 several groups, switched to the record's",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P9 several groups, switched to the record's",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P9 several groups, switched to the record's",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P9 several groups, switched to the record's",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P9 several groups, switched to the record's",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P9 several groups, switched to the record's",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P9 several groups, switched to the record's",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P9 several groups, switched to the record's",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P9 several groups, switched to the record's",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P9 several groups, switched to the record's",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P11a this form: read only,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P11a this form: read only,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P11a this form: read only,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P11a this form: read only,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P11a this form: read only,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P11a this form: read only,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P11a this form: read only,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P11a this form: read only,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P11a this form: read only,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P11a this form: read only,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P11a this form: read only,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P11a this form: read only,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P11a this form: read only,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P11a this form: edit survey responses,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P11a this form: edit survey responses,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P11a this form: edit survey responses,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P11a this form: edit survey responses,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P11a this form: edit survey responses,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P11a this form: edit survey responses,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P11a this form: edit survey responses,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P11a this form: edit survey responses,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P11a this form: edit survey responses,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P11a this form: edit survey responses,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P11a this form: edit survey responses,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P11a this form: edit survey responses,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P11a this form: edit survey responses,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P11a this form: no access (a save by hand),page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P11a this form: no access (a save by hand),page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P11a this form: no access (a save by hand),page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P11a this form: no access (a save by hand),page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P11a this form: no access (a save by hand),save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P11a this form: no access (a save by hand),save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P11a this form: no access (a save by hand),audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P11a this form: no access (a save by hand),save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P11a this form: no access (a save by hand),save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P11a this form: no access (a save by hand),scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P11a this form: no access (a save by hand),scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P11a this form: no access (a save by hand),scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P11a this form: no access (a save by hand),scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P11b form the reason's branching reads: no access,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P11b form the reason's branching reads: no access,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P11b form the reason's branching reads: no access,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P11b form the reason's branching reads: no access,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P11b form the reason's branching reads: no access,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P11b form the reason's branching reads: no access,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P11b form the reason's branching reads: no access,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P11b form the reason's branching reads: no access,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P11b form the reason's branching reads: no access,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P11b form the reason's branching reads: no access,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P11b form the reason's branching reads: no access,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P11b form the reason's branching reads: no access,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P11b form the reason's branching reads: no access,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P11c form named only in ""when"": no access",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P11c form named only in ""when"": no access",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P11c form named only in ""when"": no access",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P11c form named only in ""when"": no access",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P11c form named only in ""when"": no access",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P11c form named only in ""when"": no access",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P11c form named only in ""when"": no access",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P11c form named only in ""when"": no access",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P11c form named only in ""when"": no access",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P11c form named only in ""when"": no access",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P11c form named only in ""when"": no access",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P11c form named only in ""when"": no access",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P11c form named only in ""when"": no access",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 levels 130 / 130 / 130,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 levels 130 / 130 / 130,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 levels 130 / 130 / 130,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 levels 130 / 130 / 130,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 levels 130 / 130 / 130,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 levels 130 / 130 / 130,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 levels 130 / 130 / 130,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 levels 130 / 130 / 130,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 levels 130 / 130 / 130,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 levels 130 / 130 / 130,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 levels 130 / 130 / 130,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 levels 130 / 130 / 130,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 levels 130 / 130 / 130,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 levels as whole numbers,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 levels as whole numbers,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 levels as whole numbers,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 levels as whole numbers,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 levels as whole numbers,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 levels as whole numbers,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 levels as whole numbers,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 levels as whole numbers,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 levels as whole numbers,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 levels as whole numbers,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 levels as whole numbers,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 levels as whole numbers,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 levels as whole numbers,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 levels 154 / 129 / 128,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 levels 154 / 129 / 128,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 levels 154 / 129 / 128,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 levels 154 / 129 / 128,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 levels 154 / 129 / 128,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 levels 154 / 129 / 128,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 levels 154 / 129 / 128,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 levels 154 / 129 / 128,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 levels 154 / 129 / 128,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 levels 154 / 129 / 128,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 levels 154 / 129 / 128,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 levels 154 / 129 / 128,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 levels 154 / 129 / 128,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 levels 138 / 146 / 136,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 levels 138 / 146 / 136,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 levels 138 / 146 / 136,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 levels 138 / 146 / 136,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 levels 138 / 146 / 136,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 levels 138 / 146 / 136,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 levels 138 / 146 / 136,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 levels 138 / 146 / 136,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 levels 138 / 146 / 136,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 levels 138 / 146 / 136,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 levels 138 / 146 / 136,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 levels 138 / 146 / 136,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 levels 138 / 146 / 136,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 both generations mixed,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 both generations mixed,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 both generations mixed,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 both generations mixed,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 both generations mixed,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 both generations mixed,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 both generations mixed,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 both generations mixed,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 both generations mixed,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 both generations mixed,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 both generations mixed,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 both generations mixed,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 both generations mixed,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 an unknown level,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 an unknown level,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 an unknown level,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 an unknown level,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 an unknown level,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 an unknown level,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 an unknown level,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 an unknown level,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 an unknown level,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 an unknown level,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 an unknown level,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 an unknown level,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 an unknown level,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 no key for the form,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 no key for the form,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 no key for the form,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 no key for the form,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 no key for the form,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 no key for the form,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 no key for the form,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 no key for the form,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 no key for the form,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 no key for the form,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 no key for the form,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 no key for the form,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 no key for the form,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P12 an empty list of forms,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P12 an empty list of forms,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P12 an empty list of forms,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P12 an empty list of forms,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P12 an empty list of forms,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P12 an empty list of forms,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P12 an empty list of forms,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P12 an empty list of forms,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P12 an empty list of forms,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P12 an empty list of forms,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P12 an empty list of forms,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P12 an empty list of forms,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P12 an empty list of forms,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P13 export rights: none,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P13 export rights: none,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P13 export rights: none,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P13 export rights: none,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P13 export rights: none,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P13 export rights: none,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P13 export rights: none,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P13 export rights: none,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P13 export rights: none,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P13 export rights: none,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P13 export rights: none,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P13 export rights: none,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P13 export rights: none,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P13 export rights: de-identified,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P13 export rights: de-identified,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P13 export rights: de-identified,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P13 export rights: de-identified,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P13 export rights: de-identified,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P13 export rights: de-identified,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P13 export rights: de-identified,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P13 export rights: de-identified,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P13 export rights: de-identified,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P13 export rights: de-identified,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P13 export rights: de-identified,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P13 export rights: de-identified,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P13 export rights: de-identified,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P13 export rights: identifiers removed,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P13 export rights: identifiers removed,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P13 export rights: identifiers removed,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P13 export rights: identifiers removed,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P13 export rights: identifiers removed,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P13 export rights: identifiers removed,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P13 export rights: identifiers removed,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P13 export rights: identifiers removed,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P13 export rights: identifiers removed,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P13 export rights: identifiers removed,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P13 export rights: identifiers removed,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P13 export rights: identifiers removed,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P13 export rights: identifiers removed,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P13 export rights per instrument,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P13 export rights per instrument,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P13 export rights per instrument,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P13 export rights per instrument,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P13 export rights per instrument,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P13 export rights per instrument,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P13 export rights per instrument,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P13 export rights per instrument,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P13 export rights per instrument,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P13 export rights per instrument,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P13 export rights per instrument,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P13 export rights per instrument,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P13 export rights per instrument,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P14 may not create, rename or delete records",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P14 may not create, rename or delete records",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P14 may not create, rename or delete records",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P14 may not create, rename or delete records",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P14 may not create, rename or delete records",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P14 may not create, rename or delete records",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P14 may not create, rename or delete records",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P14 may not create, rename or delete records",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P14 may not create, rename or delete records",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P14 may not create, rename or delete records",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P14 may not create, rename or delete records",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P14 may not create, rename or delete records",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P14 may not create, rename or delete records",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P14 may lock records,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P14 may lock records,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P14 may lock records,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P14 may lock records,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P14 may lock records,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P14 may lock records,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P14 may lock records,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P14 may lock records,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P14 may lock records,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P14 may lock records,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P14 may lock records,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P14 may lock records,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P14 may lock records,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P15 expired person,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P15 expired person,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P15 expired person,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P15 expired person,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P15 expired person,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P15 expired person,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P15 expired person,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P15 expired person,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P15 expired person,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P15 expired person,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P15 expired person,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P15 expired person,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P15 expired person,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P15 removed from the project,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P15 removed from the project,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P15 removed from the project,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P15 removed from the project,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P15 removed from the project,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P15 removed from the project,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P15 removed from the project,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P15 removed from the project,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P15 removed from the project,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P15 removed from the project,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P15 removed from the project,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P15 removed from the project,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P15 removed from the project,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P15 rights that cannot be read,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P15 rights that cannot be read,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P15 rights that cannot be read,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P15 rights that cannot be read,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P15 rights that cannot be read,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P15 rights that cannot be read,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P15 rights that cannot be read,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P15 rights that cannot be read,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P15 rights that cannot be read,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P15 rights that cannot be read,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P15 rights that cannot be read,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P15 rights that cannot be read,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P15 rights that cannot be read,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,"P17 no signed-in person (cron, API)",page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,"P17 no signed-in person (cron, API)",page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,"P17 no signed-in person (cron, API)",page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,"P17 no signed-in person (cron, API)",page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,"P17 no signed-in person (cron, API)",save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,"P17 no signed-in person (cron, API)",save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,"P17 no signed-in person (cron, API)",audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,"P17 no signed-in person (cron, API)",save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does","P17 no signed-in person (cron, API)",save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,"P17 no signed-in person (cron, API)",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,"P17 no signed-in person (cron, API)",scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,"P17 no signed-in person (cron, API)",scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,"P17 no signed-in person (cron, API)",scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P18 double data entry person 1,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P18 double data entry person 1,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P18 double data entry person 1,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P18 double data entry person 1,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P18 double data entry person 1,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P18 double data entry person 1,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P18 double data entry person 1,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P18 double data entry person 1,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P18 double data entry person 1,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P18 double data entry person 1,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P18 double data entry person 1,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P18 double data entry person 1,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P18 double data entry person 1,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P20 username in capitals,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P20 username in capitals,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P20 username in capitals,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P20 username in capitals,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P20 username in capitals,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P20 username in capitals,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P20 username in capitals,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P20 username in capitals,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P20 username in capitals,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P20 username in capitals,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P20 username in capitals,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P20 username in capitals,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P20 username in capitals,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P20 username that is an e-mail address,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P20 username that is an e-mail address,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P20 username that is an e-mail address,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P20 username that is an e-mail address,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P20 username that is an e-mail address,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P20 username that is an e-mail address,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P20 username that is an e-mail address,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P20 username that is an e-mail address,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P20 username that is an e-mail address,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P20 username that is an e-mail address,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P20 username that is an e-mail address,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P20 username that is an e-mail address,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P20 username that is an e-mail address,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P20 username with accents,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P20 username with accents,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P20 username with accents,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P20 username with accents,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P20 username with accents,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P20 username with accents,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P20 username with accents,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P20 username with accents,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P20 username with accents,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P20 username with accents,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P20 username with accents,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P20 username with accents,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P20 username with accents,scan,justified,justified,pass,tests/rights_justify_php.php
+the reason was given for an earlier value: the page is told,P20 username of digits,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+the reason text is not in the page source,P20 username of digits,page,false,false,pass,tests/rights_justify_php.php
+the reason stands for its value: the page is told nothing,P20 username of digits,page,[],[],pass,tests/rights_justify_php.php
+a new reason after the value: the page is told nothing,P20 username of digits,page,[],[],pass,tests/rights_justify_php.php
+earlier value: the audit leaves it open and says why,P20 username of digits,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+reason stands: the audit logs it as justified,P20 username of digits,save,justified,justified,pass,tests/rights_justify_php.php
+the reason text is in no log entry,P20 username of digits,audit,false,false,pass,tests/rights_justify_php.php
+new reason: the audit logs it as justified,P20 username of digits,save,justified,justified,pass,tests/rights_justify_php.php
+"a rule whose ""when"" reads another form, and a reason whose branching does",P20 username of digits,save,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the scan says open,P20 username of digits,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the scan says saved with a reason,P20 username of digits,scan,justified,justified,pass,tests/rights_justify_php.php
+earlier value: the stored scan says open,P20 username of digits,scan,open,open,pass,tests/rights_justify_php.php
+reason stands: the stored scan says saved with a reason,P20 username of digits,scan,justified,justified,pass,tests/rights_justify_php.php
+record in another group: the page says nothing of the saved reason,P10 record in another group,page,[],[],pass,tests/rights_justify_php.php
+record in another group: the reason text is not in the page source,P10 record in another group,page,false,false,pass,tests/rights_justify_php.php
+"record in another group: a save whose record REDCap will not show is logged, never passed in silence",P10 record in another group,save,true,true,pass,tests/rights_justify_php.php
+record in no group: the page says nothing of the saved reason,P10 record in no group,page,[],[],pass,tests/rights_justify_php.php
+record in no group: the reason text is not in the page source,P10 record in no group,page,false,false,pass,tests/rights_justify_php.php
+"record in no group: a save whose record REDCap will not show is logged, never passed in silence",P10 record in no group,save,true,true,pass,tests/rights_justify_php.php
+survey page: told that the reason is for an earlier value,P16 survey respondent,survey,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+survey page: the reason text is not in the page source,P16 survey respondent,survey,false,false,pass,tests/rights_justify_php.php
+survey save: earlier value stays open,P16 survey respondent,survey,open:stale,open:stale,pass,tests/rights_justify_php.php
+survey save: a reason that stands,P16 survey respondent,survey,justified,justified,pass,tests/rights_justify_php.php
+survey: a new response has no saved reason to judge,P16 survey respondent,survey,[],[],pass,tests/rights_justify_php.php
+"survey: a record the survey made, changed by staff later",P16 survey respondent,survey,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+survey page: told that the reason is for an earlier value,"P16 survey, administrator signed in in the same browser",survey,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+survey page: the reason text is not in the page source,"P16 survey, administrator signed in in the same browser",survey,false,false,pass,tests/rights_justify_php.php
+survey save: earlier value stays open,"P16 survey, administrator signed in in the same browser",survey,open:stale,open:stale,pass,tests/rights_justify_php.php
+survey save: a reason that stands,"P16 survey, administrator signed in in the same browser",survey,justified,justified,pass,tests/rights_justify_php.php
+survey: a new response has no saved reason to judge,"P16 survey, administrator signed in in the same browser",survey,[],[],pass,tests/rights_justify_php.php
+"survey: a record the survey made, changed by staff later","P16 survey, administrator signed in in the same browser",survey,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+entry 1: its own log makes the reason stale,P18 double data entry person 1,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+entry 2: the log of entry 1 says nothing of it,P18 double data entry person 2,page,[],[],pass,tests/rights_justify_php.php
+a project in development: the page is told,P19 development,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+a project in development: the audit,P19 development,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+a project in production: the page is told,P19 production,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+a project in production: the audit,P19 production,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+a project in analysis/cleanup: the page is told,P19 analysis/cleanup,page,"[""wt""]","[""wt""]",pass,tests/rights_justify_php.php
+a project in analysis/cleanup: the audit,P19 analysis/cleanup,save,open:stale,open:stale,pass,tests/rights_justify_php.php
+"value changed alone, a day later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the value was changed by another person,"P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the value was changed by an import,"P5 no design rights, no group",import,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the value was changed through the API,"P5 no design rights, no group",import,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the record was made by an import (record id line first),"P5 no design rights, no group",import,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the log is in another log table,"P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+a value saved back to an earlier one under an old reason,"P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+the reason was cleared and typed again,"P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+value and reason changed in one save,"P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+value saved one second after the reason,"P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"value saved alone in the same second as the reason, by a later log row (an API script)","P5 no design rights, no group",import,stale/open:stale/open,stands/justified/justified,fail,tests/rights_justify_php.php
+"clocks set back: value changed after the reason, at an earlier clock time","P5 no design rights, no group",audit,stale/open:stale/open,stands/justified/justified,fail,tests/rights_justify_php.php
+"clocks set back: reason written after the value, at an earlier clock time","P5 no design rights, no group",audit,stands/justified/justified,stale/open:stale/open,fail,tests/rights_justify_php.php
+"a renamed record, both last saves under the new name (documented: the reason stands)","P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+a record deleted and made again,"P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+"4,900 other saves of the record before the value was changed","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"10,000 other saves of the record before the value was changed","P5 no design rights, no group",audit,stale/open:stale/open,stands/justified/justified,fail,tests/rights_justify_php.php
+"a comment typed as ""wt_why = ..."" does not renew an old reason","P5 no design rights, no group",audit,open:stale,justified,fail,tests/rights_justify_php.php
+"a comment typed as ""wt = ..."" does not void a reason that stands","P5 no design rights, no group",audit,justified,open:stale,fail,tests/rights_justify_php.php
+a calculated field takes the tag,"P5 no design rights, no group",page,[],[],pass,tests/rights_justify_php.php
+"a calculated field imported with its reason, calculated in the same second","P5 no design rights, no group",import,justified,justified,pass,tests/rights_justify_php.php
+"a calculated field imported with its reason, calculated 3 seconds later","P5 no design rights, no group",import,justified,open:stale,fail,tests/rights_justify_php.php
+"a save of the form ""when"" reads judges the rule with its reason","P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+"record named two words, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"record named O'Brien-1, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"record named ÉLODIE 3, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"record named 007, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"record named a%b_c, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"record named with 100 characters, value changed alone later","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"repeating form, instance 1: its own saves","P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+"repeating form, instance 2: its own saves","P5 no design rights, no group",audit,stale/open:stale/open,stale/open:stale/open,pass,tests/rights_justify_php.php
+"repeating form, instance 12: its own saves","P5 no design rights, no group",audit,stands/justified/justified,stands/justified/justified,pass,tests/rights_justify_php.php
+the module has its log key in this harness,"P5 no design rights, no group",audit,true,true,pass,tests/rights_justify_php.php
+"the same value, stale, then with its reason, then without one: an entry each time","P5 no design rights, no group",audit,"[""20/R1=open:stale"",""20/R2=justified"",""20/=open""]","[""20/R1=open:stale"",""20/R2=justified"",""20/=open""]",pass,tests/rights_justify_php.php
+"one value stale twice: after the reason was given, then out of date again, the loss is logged again","P5 no design rights, no group",audit,"[""20/R1=open:stale"",""20/R2=justified"",""25/R2=open:stale"",""20/R2=open:stale""]","[""20/R1=open:stale"",""20/R2=justified"",""25/R2=open:stale"",""20/R2=""]",fail,tests/rights_justify_php.php
+a save that changes nothing writes no second entry,"P5 no design rights, no group",audit,"[""20/R1=open:stale"",""20/R1=""]","[""20/R1=open:stale"",""20/R1=""]",pass,tests/rights_justify_php.php
+two saves in one request: the second is judged by the log as it is then,"P5 no design rights, no group",audit,"justified,open:stale","justified,justified",fail,tests/rights_justify_php.php
+scan report: an open finding whose reason field holds an old reason says so (its row: The value is below the lowest plausible value for this field. Allowed 40 to 200.),"P3 design rights, no group",scan,true,false,fail,tests/rights_justify_php.php
+a broken @UVALIDATE with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVALIDATE with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVASSERT with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVASSERT with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVREQUIRED with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVREQUIRED with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVCHOICES with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVCHOICES with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVWINDOW with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVWINDOW with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVRANGE with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVRANGE with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVDELTA with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVDELTA with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVEXISTS with the reason given,"P5 no design rights, no group",save,justified,justified,pass,tests/rights_justify_php.php
+a broken @UVEXISTS with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVUNIQUE with @UVALIDATE with the reason given,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVUNIQUE with @UVALIDATE with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVCONFIRM with @UVALIDATE with the reason given,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+a broken @UVCONFIRM with @UVALIDATE with no reason,"P5 no design rights, no group",save,open,open,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY names @UVJUSTIFY, reason in: @UVJUSTIFY on ""wt"": @UVJUSTIFY needs the field that holds the reason, e.g. @UVJUSTIFY={""reason"":""[weight_reason]""}.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY=wt_why names @UVJUSTIFY in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes its settings as JSON, e.g. @UVJUSTIFY={""reason"":""[weight_reason]""}.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY=[wt_why] names @UVJUSTIFY, JSON in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes its settings as JSON, e.g. @UVJUSTIFY={""reason"":""[weight_reason]""}.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={} names reason in: @UVJUSTIFY on ""wt"": @UVJUSTIFY needs ""reason"", the field that holds the reason — e.g. ""reason"":""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":null} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":5} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":true} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":[""[wt_why]""]} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":{""a"":""[wt_why]""}} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""wt_why""} names reason, [ in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting as written: @UVJUSTIFY={""reason"":""[wt_why] ""}","P3 design rights, no group",page,recorded only,accepted,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[WT_WHY]""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why][1]""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" names one field on this form, with no event or instance — e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[event_1_arm_1][wt_why]""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" names one field on this form, with no event or instance — e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why(1)]""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why:value]""} names reason in: @UVJUSTIFY on ""wt"": ""reason"" must be one field reference, e.g. ""[weight_reason]"".","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""reason"":""[far_sw]""} names reason, twice in: @UVJUSTIFY on ""wt"": @UVJUSTIFY names ""reason"" twice. Only the last one would be read, so keep one.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""message"":5} names message in: @UVJUSTIFY on ""wt"": ""message"" must be a string.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""message"":null} names message in: @UVJUSTIFY on ""wt"": ""message"" must be a string.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""message"":[]} names message in: @UVJUSTIFY on ""wt"": ""message"" must be a string, or an object of language id to text — e.g. ""message"":{""default"":""…"",""fr"":""…""}.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""message"":{""en"":5}} names message in: @UVJUSTIFY on ""wt"": ""message"" text for ""en"" must be a non-empty string.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting as written: @UVJUSTIFY={""reason"":""[wt_why]"",""message"":""""}","P3 design rights, no group",page,recorded only,accepted,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""when"":""[site]='A'""} names when in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes no ""when"": a reason stands for the other rules on the field whenever they apply.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""blockSave"":""hard""} names blockSave in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes no ""blockSave"": a reason stands for the other rules on the field whenever they apply.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""caseSensitive"":true} names caseSensitive in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes no ""caseSensitive"": a reason stands for the other rules on the field whenever they apply.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""references"":""x""} names references in: @UVJUSTIFY on ""wt"": @UVJUSTIFY takes no ""references"": a reason stands for the other rules on the field whenever they apply.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""roles"":[""PI""]} names roles in: @UVJUSTIFY on ""wt"": unknown @UVJUSTIFY option(s): roles — valid: reason, message.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"",""minLength"":10} names minLength in: @UVJUSTIFY on ""wt"": unknown @UVJUSTIFY option(s): minLength — valid: reason, message.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""Reason"":""[wt_why]""} names Reason in: @UVJUSTIFY on ""wt"": unknown @UVJUSTIFY option(s): Reason — valid: reason, message.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={""reason"":""[wt_why]"" names @UVJUSTIFY in: @UVJUSTIFY on ""wt"": @UVJUSTIFY JSON does not parse (Syntax error) — use double quotes around keys and string values.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={'reason':'[wt_why]'} names @UVJUSTIFY in: @UVJUSTIFY on ""wt"": @UVJUSTIFY JSON does not parse (Syntax error) — use double quotes around keys and string values.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"setting: @UVJUSTIFY={ / ""reason"": / ""[wt_why]"" / }","P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+"setting as written: @uvjustify={""reason"":""[wt_why]""}","P3 design rights, no group",page,recorded only,accepted,pass,tests/rights_justify_php.php
+"reason field with @DEFAULT=""x"" is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @DEFAULT — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @READONLY is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @READONLY — the person cannot write a reason there; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @READONLY-FORM is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @READONLY-FORM — the person cannot write a reason there; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @READONLY-SURVEY is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @READONLY-SURVEY — the person cannot write a reason there; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @HIDDEN is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @HIDDEN — the field is hidden on every page, so the person cannot write a reason there; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @HIDDEN-SURVEY is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @HIDDEN-SURVEY — the field is hidden on the survey, so the person cannot write a reason there; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @RICHTEXT is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @RICHTEXT — the rich text editor keeps its own copy of the text and saves markup for an empty box, which would count as a reason; name a plain Text or Notes field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @CALCTEXT(""x"") is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @CALCTEXT — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @NOW is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @NOW — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @USERNAME is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @USERNAME — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @SETVALUE=""x"" is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @SETVALUE — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @UVWRITEONCE is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which carries @UVWRITEONCE — a saved reason could not be cleared when the value changes for another reason; name a field the person can clear.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @UVJUSTIFY={""reason"":""[bp]""} is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which carries @UVJUSTIFY itself — the two fields could stand for each other; name a field that only holds the reason.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @IF([site]=""A"", @DEFAULT=""x"", """") is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @DEFAULT — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @UVCOUNTER is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which carries @UVCOUNTER — the module writes a number there, so it would release every broken value; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field with @MC-PARTICIPANT-CODE is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", which has @MC-PARTICIPANT-CODE — REDCap fills it in, so it would hold a reason nobody wrote; name a field the person fills in.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type calc is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""calc"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type checkbox is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""checkbox"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type yesno is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""yesno"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type truefalse is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""truefalse"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type slider is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""slider"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type file is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""file"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+"reason field of type descriptive is refused: @UVJUSTIFY on ""wt"": ""reason"" names ""[wt_why]"", a ""descriptive"" field — the reason is written in a Text or Notes field, or picked in a dropdown, radio or SQL field.","P3 design rights, no group",page,true,true,pass,tests/rights_justify_php.php
+reason field of type text,"P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+reason field of type notes,"P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+reason field of type dropdown,"P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+reason field of type radio,"P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+reason field of type sql,"P3 design rights, no group",page,accepted,accepted,pass,tests/rights_justify_php.php
+form: no note while the value is right,"P5 no design rights, no group",page,,,pass,tests/rights_justify_js.cjs
+form: a note under the broken value asks for the reason,"P5 no design rights, no group",page,"Fix this value, or say why it is right in “Why weight 1 is right”.","Fix this value, or say why it is right in “Why weight 1 is right”.",pass,tests/rights_justify_js.cjs
+form: Save is held and says what to do,"P5 no design rights, no group",page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+form: focus goes to the broken field,"P5 no design rights, no group",page,wt_1,wt_1,pass,tests/rights_justify_js.cjs
+"form: the note is a polite status, is named by the field, and the field is marked invalid","P5 no design rights, no group",page,"[""status"",""polite"",true,""true""]","[""status"",""polite"",true,""true""]",pass,tests/rights_justify_js.cjs
+form: spaces alone: still held,"P5 no design rights, no group",page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+form: one full stop is a reason (documented),"P5 no design rights, no group",page,saved,saved,pass,tests/rights_justify_js.cjs
+form: the note goes once a reason is given,"P5 no design rights, no group",page,,,pass,tests/rights_justify_js.cjs
+form: the reason cleared: held again,"P5 no design rights, no group",page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+form: script text as a reason saves and does not run,"P5 no design rights, no group",page,"[""saved"",false]","[""saved"",false]",pass,tests/rights_justify_js.cjs
+form: what was typed stays after each held save,"P5 no design rights, no group",page,300,300,pass,tests/rights_justify_js.cjs
+survey: no note while the value is right,P16 survey respondent,page,,,pass,tests/rights_justify_js.cjs
+survey: a note under the broken value asks for the reason,P16 survey respondent,page,"Fix this value, or say why it is right in “Why weight 1 is right”.","Fix this value, or say why it is right in “Why weight 1 is right”.",pass,tests/rights_justify_js.cjs
+survey: Save is held and says what to do,P16 survey respondent,page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+survey: focus goes to the broken field,P16 survey respondent,page,wt_1,wt_1,pass,tests/rights_justify_js.cjs
+"survey: the note is a polite status, is named by the field, and the field is marked invalid",P16 survey respondent,page,"[""status"",""polite"",true,""true""]","[""status"",""polite"",true,""true""]",pass,tests/rights_justify_js.cjs
+survey: spaces alone: still held,P16 survey respondent,page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+survey: one full stop is a reason (documented),P16 survey respondent,page,saved,saved,pass,tests/rights_justify_js.cjs
+survey: the note goes once a reason is given,P16 survey respondent,page,,,pass,tests/rights_justify_js.cjs
+survey: the reason cleared: held again,P16 survey respondent,page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+survey: script text as a reason saves and does not run,P16 survey respondent,page,"[""saved"",false]","[""saved"",false]",pass,tests/rights_justify_js.cjs
+survey: what was typed stays after each held save,P16 survey respondent,page,300,300,pass,tests/rights_justify_js.cjs
+"read-only form with a broken saved value: no note, no hold",P11a this form: read only,page,"["""",""saved""]","["""",""saved""]",pass,tests/rights_justify_js.cjs
+"a phone, 375 px wide: the note stays on the screen","P5 no design rights, no group",page,true,true,pass,tests/rights_justify_js.cjs
+"a 1,200 px window at 200 % zoom: the note stays on the screen","P5 no design rights, no group",page,true,true,pass,tests/rights_justify_js.cjs
+"an old reason: held, a new one is asked for","P5 no design rights, no group",page,Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a new reason in “Why weight 1 is right”),Cannot save yet — please fix the flagged field(s): / • Weight 1 (or give a new reason in “Why weight 1 is right”),pass,tests/rights_justify_js.cjs
+the message in the project's language asks for a missing reason,"P5 no design rights, no group",page,Dites pourquoi.,Dites pourquoi.,pass,tests/rights_justify_js.cjs
+a message set in the project's language also stands for an old reason,"P5 no design rights, no group",page,false,true,fail,tests/rights_justify_js.cjs
+a new reason releases the save,"P5 no design rights, no group",page,saved,saved,pass,tests/rights_justify_js.cjs
+shared reason: the value it was saved with stands,"P5 no design rights, no group",page,,,pass,tests/rights_justify_js.cjs
+shared reason: a first value in another field is not called a change of an earlier value,"P5 no design rights, no group",page,false,true,fail,tests/rights_justify_js.cjs
+MySQL 5.7.44: value changed alone after 10 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 5.7.44: value changed alone after 100 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 5.7.44: value changed alone after 1000 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 5.7.44: value changed alone after 4900 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 5.7.44: value changed alone after 10000 saves of the record,"P5 no design rights, no group",audit,stale,stands (cannot tell: capped),fail,tests/rights_justify_mysql.php
+"MySQL 5.7.44: record ""1"", 1,000 other projects hold a record ""1"" in the same log table","P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+"MySQL 5.7.44: scan of 1,000 records with a finding and an old reason","P3 design rights, no group",scan,1000 stale,1000 stale,pass,tests/rights_justify_mysql.php
+MySQL 5.7.44: the module's own database cases history and justified,"P17 no signed-in person (cron, API)",scan,0 failures of 96 checks,0 failures of 96 checks,pass,"UV_CASES=history,justified dbtest.sh my57"
+MySQL 8.0: value changed alone after 10 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 8.0: value changed alone after 100 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 8.0: value changed alone after 1000 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 8.0: value changed alone after 4900 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MySQL 8.0: value changed alone after 10000 saves of the record,"P5 no design rights, no group",audit,stale,stands (cannot tell: capped),fail,tests/rights_justify_mysql.php
+"MySQL 8.0: record ""1"", 1,000 other projects hold a record ""1"" in the same log table","P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+"MySQL 8.0: scan of 1,000 records with a finding and an old reason","P3 design rights, no group",scan,1000 stale,1000 stale,pass,tests/rights_justify_mysql.php
+MySQL 8.0: the module's own database cases history and justified,"P17 no signed-in person (cron, API)",scan,0 failures of 96 checks,0 failures of 96 checks,pass,"UV_CASES=history,justified dbtest.sh my80"
+MariaDB 10.5.29: value changed alone after 10 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.5.29: value changed alone after 100 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.5.29: value changed alone after 1000 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.5.29: value changed alone after 4900 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.5.29: value changed alone after 10000 saves of the record,"P5 no design rights, no group",audit,stale,stands (cannot tell: capped),fail,tests/rights_justify_mysql.php
+"MariaDB 10.5.29: record ""1"", 1,000 other projects hold a record ""1"" in the same log table","P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+"MariaDB 10.5.29: scan of 1,000 records with a finding and an old reason","P3 design rights, no group",scan,1000 stale,1000 stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.5.29: the module's own database cases history and justified,"P17 no signed-in person (cron, API)",scan,0 failures of 96 checks,0 failures of 96 checks,pass,"UV_CASES=history,justified dbtest.sh ma105"
+MariaDB 10.11.18: value changed alone after 10 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.11.18: value changed alone after 100 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.11.18: value changed alone after 1000 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.11.18: value changed alone after 4900 saves of the record,"P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.11.18: value changed alone after 10000 saves of the record,"P5 no design rights, no group",audit,stale,stands (cannot tell: capped),fail,tests/rights_justify_mysql.php
+"MariaDB 10.11.18: record ""1"", 1,000 other projects hold a record ""1"" in the same log table","P5 no design rights, no group",audit,stale,stale,pass,tests/rights_justify_mysql.php
+"MariaDB 10.11.18: scan of 1,000 records with a finding and an old reason","P3 design rights, no group",scan,1000 stale,1000 stale,pass,tests/rights_justify_mysql.php
+MariaDB 10.11.18: the module's own database cases history and justified,"P17 no signed-in person (cron, API)",scan,0 failures of 96 checks,0 failures of 96 checks,pass,"UV_CASES=history,justified dbtest.sh ma1011"
+existing suite justify_php,"P5 no design rights, no group",audit,"101 checks, 0 failures","101 checks, 0 failures",pass,tests/justify_php.php
+existing suite justify_module_php,"P5 no design rights, no group",audit,"176 checks, 0 failures","176 checks, 0 failures",pass,tests/justify_module_php.php
+existing suite justify_live_twin_php,"P5 no design rights, no group",audit,"220 checks, 0 failures","220 checks, 0 failures",pass,tests/justify_live_twin_php.php
+existing suite writeonce_module_php,"P5 no design rights, no group",audit,"167 checks, 0 failures","167 checks, 0 failures",pass,tests/writeonce_module_php.php
+existing suite writeonce_php,"P5 no design rights, no group",audit,"256 checks, 0 failures","256 checks, 0 failures",pass,tests/writeonce_php.php
+existing suite form_rights_php,"P5 no design rights, no group",audit,"253 checks, 0 failures","253 checks, 0 failures",pass,tests/form_rights_php.php
+existing suite hook_php,"P5 no design rights, no group",audit,"720 checks, 0 failures","720 checks, 0 failures",pass,tests/hook_php.php
+existing suite docs_examples_php,"P5 no design rights, no group",audit,"1080 checks, 0 failures","1080 checks, 0 failures",pass,tests/docs_examples_php.php
+existing suite justify_js,"P5 no design rights, no group",page,"51 checks, 0 failures","51 checks, 0 failures",pass,tests/justify_js.cjs
+existing suite justify_dom_js,"P5 no design rights, no group",page,"143 checks, 0 failures","143 checks, 0 failures",pass,tests/justify_dom_js.cjs
+existing suite justify_live_twin_js,"P5 no design rights, no group",page,"207 checks, 0 failures","207 checks, 0 failures",pass,tests/justify_live_twin_js.cjs
+existing suite save_guard_enter_dom_js,"P5 no design rights, no group",page,"129 checks, 0 failures","129 checks, 0 failures",pass,tests/save_guard_enter_dom_js.cjs
+existing suite engine_min_js,"P5 no design rights, no group",page,"69 checks, 0 failures","69 checks, 0 failures",pass,tests/engine_min_js.cjs
+existing mutation run justify_mutations.py,"P5 no design rights, no group",audit,every mutation killed,"171 killed, 0 survived, 22 skipped (they need a database)",pass,tests/justify_mutations.py
+the tag adds no AJAX action: nothing to call by hand,"P6 no design rights, in a group",ajax,no action names the tag,no action names the tag,pass,config.json:16-17
+the work of one change does not grow from 50 to 500 fields (49 steps),"P5 no design rights, no group",page,49 steps,49 steps,pass,tests/rights_justify_steps_js.cjs
+"live, pid 176: hold, reason, save, old reason","P1 administrator, no group",save,as in the local tests,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: hold, reason, save, old reason",P2 administrator viewing the project as a clerk,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P3 design rights, no group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P4 design rights, in a group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P5 no design rights, no group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P6 no design rights, in a group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P7 rights from a role, no group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason","P8 rights from a role, in a group",save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P9 several groups,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P10 record in another group,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P11 form rights,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P12 both generations of form rights,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P13 export rights,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P14 record rights and locking,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P15 expired or removed person,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P16 survey respondent,survey,as in the local tests,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: hold, reason, save, old reason","P17 import, API, cron",import,as in the local tests,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: hold, reason, save, old reason",P18 double data entry,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: hold, reason, save, old reason",P19 project status,save,as in the local tests,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: hold, reason, save, old reason",P20 odd usernames,save,as in the local tests,,not-run,not run live: no approved account that is not an administrator (test_account is null)
+"live, pid 176: the log rows REDCap 17 writes for a calculated field after an import that holds its reason","P17 import, API, cron",import,a row of its own after the import,"""Update record (import) (Auto calculation)"", after the import row",pass,"live 2026-12-23, v2.6.2 deployed, record JC1; the same rows are in tests/rights_justify_php.php"
+"live, pid 176: record renamed after the reason was given","P1 administrator, no group",save,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: reason field hidden by branching logic that still shows because it has a saved value: page and audit must agree","P1 administrator, no group",page,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: import that spells the record name in another case than the record","P17 import, API, cron",import,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: a comment typed to look like log lines","P1 administrator, no group",save,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: ""Save changes and leave"", Enter key, double click on Save","P1 administrator, no group",save,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: Validation scan report with justified and old reasons","P1 administrator, no group",scan,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"live, pid 176: the note in a second language (Multi-Language Management)",P16 survey respondent,survey,,,not-run,not run: Chrome did not answer script calls on chpr-redcap.org from 22:05; the computer must be restarted first
+"real browser: 2,000 fields with the tag, time to first run and of one change","P5 no design rights, no group",page,,,not-run,not run: waiting for restart of the computer
+"timings of page load, save and scan while holding the bench slot","P5 no design rights, no group",page,,,not-run,not run: waiting for restart of the computer
+"live, pid 176: 50 records imported with the inputs of a calculated field and its reason","P17 import, API, cron",page,the reason stands,the reason stands (3 of 50 opened),pass,"live 2026-12-23, v2.6.2 deployed, records JB01, JB25, JB50"
+"live, pid 176: an input of a calculated field imported alone after the reason","P1 administrator, no group",page,the reason is old,the reason is old,pass,"live 2026-12-23, v2.6.2 deployed, record JC1"

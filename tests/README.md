@@ -81,6 +81,11 @@ node tests/justify_dom_js.cjs     # @UVJUSTIFY page (a reason releases the modes
 php  tests/justify_module_php.php # @UVJUSTIFY hooks, applyJustify, page config, audit, legacy and durable scan
 php  tests/justify_live_twin_php.php  # @UVJUSTIFY live run sheet: every answer, from the module
 node tests/justify_live_twin_js.cjs   # @UVJUSTIFY live run sheet: every note, hold and dialog line, from the engine
+php  tests/rights_justify_php.php    # @UVJUSTIFY for every kind of person (P1 to P20): page, save, audit, scan; the log's order, its cap, calculated values, typed log lines (UVTAG_MATRIX=file writes the rows)
+node reports/tag-tests-2026-12-12/justify/browser/rights_justify_browser.cjs  # @UVJUSTIFY in headless Chrome (by hand, needs a browser slot): notes, hold, focus, screen reader, phone width, zoom
+node tests/rights_justify_steps.cjs  # @UVJUSTIFY page work counted in steps on forms of 50 and 100 fields (UV_SIZES=50,100,500 for more): one change costs the same on each
+php  tests/rights_justify_perf.php   # @UVJUSTIFY server time of page, save and scan with 50 to 2,000 justified fields (a timing, by hand)
+php  tests/rights_justify_mysql.php  # @UVJUSTIFY log reads on MySQL and MariaDB, 10 to 10,000 saves (needs the uvtag databases)
 php  tests/confirm_php.php        # @UVCONFIRM verdict vs confirm_fixture.json, grammar, registry, report wording
 node tests/confirm_js.cjs         # @UVCONFIRM verdict, browser twin, same fixture
 node tests/confirm_dom_js.cjs     # @UVCONFIRM page (mask, Show, paste refused, verdict on leaving, save guard)
@@ -1201,7 +1206,7 @@ to a finding saved with a reason.
   that is no reason: blank, spaces, a Missing Data Code, a hidden row, a
   read-only field, and a reason on another survey page. A reason typed in
   the embedded box releases the field (C8).
-- `justify_mutations.py` applies 193 mutations to a copy of the code, one at a
+- `justify_mutations.py` applies 205 mutations to a copy of the code, one at a
   time, and fails if the named suite still passes on any of them. Twenty-two mutate
   the stores, the rollup, the kept counts and the status poll of the durable
   scan and are killed only by `tests/mysql/run.php`; they run

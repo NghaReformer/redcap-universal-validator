@@ -1,0 +1,23 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,t_main,,text,Record ID,,,,,,,,,,,,,
+jl_wt,t_main,,text,Weight,,,number,,,,,,,,,,"@UVRANGE={""hard"":[30,250],""hardBlock"":""hard"",""unit"":""kg""} @UVJUSTIFY={""reason"":""[jl_wt_why]""}"
+jl_wt_why,t_main,,notes,Why this weight,,,,,,,,,,,,,
+jl_h,t_main,,text,Height (cm),,,number,,,,,,,,,,
+jl_k,t_main,,text,Mass (kg),,,number,,,,,,,,,,
+jl_bmi,t_main,,calc,BMI,"round([jl_k]/([jl_h]*[jl_h]/10000),1)",,,,,,,,,,,,"@UVRANGE={""hard"":[10,60],""hardBlock"":""hard""} @UVJUSTIFY={""reason"":""[jl_bmi_why]""}"
+jl_bmi_why,t_main,,text,Why this BMI,,,,,,,,,,,,,
+jl_show,t_main,,yesno,Show the heart rate reason,,,,,,,,,,,,,
+jl_hr,t_main,,text,Heart rate,,,number,,,,,,,,,,"@UVRANGE={""hard"":[30,250],""hardBlock"":""hard"",""unit"":""kg""} @UVJUSTIFY={""reason"":""[jl_hr_why]""}"
+jl_hr_why,t_main,,text,Why this heart rate,,,,,,,[jl_show] = '1',,,,,,
+jl_cmt,t_main,,notes,Comment,,,,,,,,,,,,,
+jl_vis,t_main,,text,Visit date,,,date_dmy,,,,,,,,,,"@UVWINDOW={""notFuture"":true,""blockSave"":""hard""} @UVJUSTIFY={""reason"":""[jl_vis_why]"",""message"":""Pick why the date is right.""}"
+jl_vis_why,t_main,,dropdown,Why this date,"1, Clinic closed | 2, Patient travelled",,,,,,,,,,,,
+jl_s1,t_main,,text,Systolic,,,integer,,,,,,,,,,"@UVRANGE={""hard"":[30,250],""hardBlock"":""hard"",""unit"":""kg""} @UVJUSTIFY={""reason"":""[jl_s_why]""}"
+jl_s2,t_main,,text,Diastolic,,,integer,,,,,,,,,,"@UVRANGE={""hard"":[30,250],""hardBlock"":""hard"",""unit"":""kg""} @UVJUSTIFY={""reason"":""[jl_s_why]""}"
+jl_s_why,t_main,,text,Why this pressure,,,,,,,,,,,,,
+jl_uid,t_main,,text,Sample ID,,,,,,,,,,,,,"@UVALIDATE={""pattern"":""JL-[0-9]{3}"",""blockSave"":""hard""} @UVUNIQUE={""blockSave"":""hard""} @UVJUSTIFY={""reason"":""[jl_uid_why]""}"
+jl_uid_why,t_main,,text,Why this sample ID,,,,,,,,,,,,,
+jl_x,t_main,,text,Weight at the clinic,,,number,,,,,,,,,,"@UVRANGE={""hard"":[30,250],""hardBlock"":""hard"",""when"":""[to_sw]='1'""} @UVJUSTIFY={""reason"":""[jl_x_why]""}"
+jl_x_why,t_main,,text,Why this clinic weight,,,,,,,,,,,,,
+to_sw,t_other,,text,Switch on the other form,,,,,,,,,,,,,
+ts_note,t_secret,,text,Note,,,,,,,,,,,,,

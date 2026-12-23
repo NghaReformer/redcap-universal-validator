@@ -60,6 +60,9 @@ SCANCLIENT_T = 'tests/scan_client_js.cjs'
 TEMPORAL = 'php/TemporalIntegration.php'
 TEMPORAL_T = 'tests/temporal_integration_php.php'
 ANNOTATION_T = 'tests/annotation_php.php'
+VH = 'php/ValueHistory.php'
+# every kind of person, the log's order and its cap (the tag test of 2026-12-12)
+RIGHTS_T = 'tests/rights_justify_php.php'
 # The SQL itself: run only when UV_DB_HOST names a server (tests/mysql/run.php, cases "justified", "perf"
 # and "store", which runs the store contract).
 MYSQL = 'tests/mysql/run.php'
@@ -159,8 +162,8 @@ MUTATIONS = [
      '      "evaluator": "findingsUnique",\n      "missingCodes": "skip",\n      "justify": false,',
      '      "evaluator": "findingsUnique",\n      "missingCodes": "skip",\n      "justify": true,', MODULE),
     ('a reason does not stand for @UVDELTA', MODES,
-     '      "evaluator": "findingsDelta",\n      "missingCodes": "skip",\n      "justify": true,',
-     '      "evaluator": "findingsDelta",\n      "missingCodes": "skip",\n      "justify": false,', VERDICT),
+     '      "evaluator": "findingsDelta",\n      "missingCodes": "skip",\n      "blankInert": true,\n      "justify": true,',
+     '      "evaluator": "findingsDelta",\n      "missingCodes": "skip",\n      "blankInert": true,\n      "justify": false,', VERDICT),
 
     # ---- pairing a reason with the rules it stands for (applyJustify) ----
     ('applyJustify never run', UV,
@@ -616,11 +619,11 @@ MUTATIONS = [
      '            if ($this->reasonOlderThanValue($project_id, $record, $event_id, $instance, $f, $reason)) {',
      '            if (false) {', MODULE),
     ('a reason saved with its value called older than it (JUS-1)', UV,
-     '            return $reasonAt !== null && strcmp($reasonAt, $valueAt) < 0;',
-     '            return $reasonAt !== null && strcmp($reasonAt, $valueAt) <= 0;', MODULE),
+     "            return ValueHistory::logIdBefore($why['save']['order'], $value['save']['order']);",
+     "            return !ValueHistory::logIdBefore($value['save']['order'], $why['save']['order']);", MODULE),
     ('a log that shows no save of the reason field makes the reason stale (JUS-1)', UV,
-     '            return $reasonAt !== null && strcmp($reasonAt, $valueAt) < 0;',
-     '            return $reasonAt === null || strcmp($reasonAt, $valueAt) < 0;', MODULE),
+     "            if ($why['save'] === null) return $value['state'] === 'window';",
+     "            if ($why['save'] === null) return true;", MODULE),
     ('the page not told that a saved reason is older than its value (JUS-1)', UV,
      "            if ($stale) $rules[$i]['justifyStale'] = $stale;",
      '', MODULE),
@@ -689,6 +692,43 @@ MUTATIONS = [
     ('the preflight judges no field sharing (D1)', TEMPORAL,
      "Branching::fieldConflicts(AnnotationRules::groupMulti($perField))",
      "Branching::fieldConflicts([])", TEMPORAL_T),
+    # ---- tag test 2026-12-12: the age of a reason, from the log's order and its newest rows ----
+    ('a history past the cap answers nothing, so an old reason stands (JUSTIFY-1)', VH,
+     "        } elseif ($state === 'capped' && isset($this->window[$key])) {",
+     "        } elseif (false) {", RIGHTS_T),
+    ('a reason saved before every row read stands (JUSTIFY-1)', UV,
+     "            if ($why['save'] === null) return $value['state'] === 'window';",
+     "            if ($why['save'] === null) return false;", RIGHTS_T),
+    ('a calculated value ordered by its own log row (JUSTIFY-2)', VH,
+     "        $order = !empty($pick[4]) && is_array($pick[5]) && $pick[5][1] !== '' ? (string) $pick[5][1] : $id;",
+     "        $order = $id;", RIGHTS_T),
+    ("the calculation's cause never read (JUSTIFY-2)", VH,
+     "$this->saves[$key][$p[0]][$p[1]][$p[2]][5] = [isset($row[1]) ? (string) $row[1] : '', $id];",
+     "$this->saves[$key][$p[0]][$p[1]][$p[2]][5] = null;", RIGHTS_T),
+    ('the age of a reason read from the clock (JUSTIFY-4)', UV,
+     "            return ValueHistory::logIdBefore($why['save']['order'], $value['save']['order']);",
+     "            return strcmp($why['save']['ts'], $value['save']['ts']) < 0;", RIGHTS_T),
+    ('log ids ordered as text (JUSTIFY-4)', VH,
+     "        return strlen($a) !== strlen($b) ? strlen($a) < strlen($b) : strcmp($a, $b) < 0;",
+     "        return strcmp($a, $b) < 0;", RIGHTS_T),
+    ('a doubtful save counted before a plain one (JUSTIFY-5)', VH,
+     "            if ($r[2] !== null) { $pick = $r; break; }",
+     "            $pick = $r; break;", RIGHTS_T),
+    ('whether the reason was old kept in the finding key (JUSTIFY-3)', UV,
+     "if ($k !== 'justified_by' && $k !== 'reason_stale') {",
+     "if ($k !== 'justified_by') {", RIGHTS_T),
+    ('a second save in one request judged by the log the first one read (JUSTIFY-9)', UV,
+     "        if ($read instanceof ValueHistory && $record !== null && (string) $record !== '') $read->forget((string) $record);\n",
+     "", RIGHTS_T),
+    ('a first value under a shared reason called a change (JUSTIFY-7)', ENGINE,
+     "(first ? NOTE_FIRST : NOTE_STALE)",
+     "NOTE_STALE", DOM),
+    ('every old reason called one for a first value (JUSTIFY-7)', ENGINE,
+     'var first = staleSaved[fieldName] !== true && opened.values[fieldName] === "";',
+     'var first = true;', DOM),
+    ('the message error leaves out the map of languages (JUSTIFY-10)', RULES,
+     """            if (!is_string($cfg['message'])) return ['error' => '"message" must be a string, or an object of language id to text'\n                . ' — e.g. "message":{"default":"…","fr":"…"}.'];""",
+     """            if (!is_string($cfg['message'])) return ['error' => '"message" must be a string.'];""", RIGHTS_T),
 ]
 
 

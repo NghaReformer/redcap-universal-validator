@@ -2256,9 +2256,12 @@ reason text to any log. A project may use both:
   releases the save. The audit and the scan decide the same from REDCap's
   log: a reason last saved before the field's value was last saved is no
   reason, also for a value written by an import or the API. A value and a
-  reason saved together, or a reason saved later, stand. Where the log
-  cannot say (it could not be read, the record was renamed or came with a
-  copied project, or the field is a checkbox) the reason stands as given. A
+  reason saved together, or a reason saved later, stand. A calculated value
+  that REDCap writes on its own after an import counts as saved with that
+  import. Where the log cannot say (it could not be read, the record was
+  renamed or came with a copied project, the field is a checkbox, or both
+  were last saved before the newest 5,000 saves of the record) the reason
+  stands as given. A
   reason picked from a list is the saved reason until another choice is
   picked, so use a Text or Notes field where one reason may apply to
   several values in a row. Opening a form whose reason field is filled reads

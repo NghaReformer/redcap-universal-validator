@@ -741,6 +741,21 @@ const NOTE_STALE = (label) => 'The reason in “' + label + '” was given for a
   check('JUS-1 one new reason releases both', save(env) === 'saved' && shown(env, 'wt', 'j') === '' && shown(env, 'ht', 'j') === '');
 }
 {
+  // JUSTIFY-7: a reason shared by two fields, the second blank as the page opened: no earlier value to speak of
+  const NOTE_FIRST = (label) => 'The reason in “' + label + '” was saved before this value was entered. Fix this value, or change the reason so that it also says why this value is right.';
+  const s1 = text('s1', '30'), s2 = text('s2', ''), why = text('why', 'cuff too small');
+  const env = boot([s1, s2, why], { rules: [{ type: 'constraint', fields: ['s1'], assert: '[s1]>40', blockSave: 'hard' },
+    { type: 'constraint', fields: ['s2'], assert: '[s2]>40', blockSave: 'hard' }, J(['s1', 's2'], 'why')] });
+  check('JUSTIFY-7 the saved value under the shared reason stands', save(env) === 'saved');
+  type(env, s2, '20');
+  check('JUSTIFY-7 a first value in the other field: held, a new reason asked for', save(env) === 'held' && /• s2 \(or give a new reason in “why”\)/.test(said(env)), said(env));
+  check('JUSTIFY-7 ... the note does not speak of an earlier value', shown(env, 's2', 'j') === NOTE_FIRST('why'), shown(env, 's2', 'j'));
+  type(env, s1, '25');
+  check('JUSTIFY-7 ... a field that had a value keeps the earlier-value note', shown(env, 's1', 'j') === NOTE_STALE('why'), shown(env, 's1', 'j'));
+  type(env, why, 'cuff too small for both');
+  check('JUSTIFY-7 a new reason releases both', save(env) === 'saved');
+}
+{
   // a reason picked in a dropdown: the same pick is the saved reason
   const wt = text('wt', '30'), why = select('wt_why', ['', '1', '2'], '1');
   const env = boot([wt, why], { rules: [LIGHT('hard'), J(['wt'], 'wt_why')] });

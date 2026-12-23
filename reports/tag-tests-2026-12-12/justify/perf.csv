@@ -1,0 +1,78 @@
+what,size,ms_median,ms_p95,queries,bytes
+"page load: check whether the reason is old, saves of the record (same on 4 servers)",10,not run,not run,3,4082
+"page load: check whether the reason is old, saves of the record (same on 4 servers)",100,not run,not run,3,48213
+"page load: check whether the reason is old, saves of the record (same on 4 servers)",1000,not run,not run,5,493114
+"page load: check whether the reason is old, saves of the record (same on 4 servers)",4900,not run,not run,12,2432303
+"page load: check whether the reason is old, saves of the record (same on 4 servers)",10000,not run,not run,13,2744078
+"the same, record ""1"" with 20 saves, 1,000 other projects also hold a ""1"" (rows in the log table)",100020,not run,not run,3,8999
+scan: records that have a finding and a reason,10,not run,not run,12,41058
+scan: records that have a finding and a reason,100,not run,not run,102,411329
+scan: records that have a finding and a reason,1000,not run,not run,1002,4123840
+"page configuration without @UVJUSTIFY, fields",50,not run,not run,,1598
+"page configuration with @UVJUSTIFY, half of the reasons old, fields",50,not run,not run,,5350
+"page configuration without @UVJUSTIFY, fields",100,not run,not run,,2800
+"page configuration with @UVJUSTIFY, half of the reasons old, fields",100,not run,not run,,10329
+"page configuration without @UVJUSTIFY, fields",500,not run,not run,,13200
+"page configuration with @UVJUSTIFY, half of the reasons old, fields",500,not run,not run,,51929
+"page configuration without @UVJUSTIFY, fields",2000,not run,not run,,54202
+"page configuration with @UVJUSTIFY, half of the reasons old, fields",2000,not run,not run,,212433
+"page steps, a reason field each, without @UVJUSTIFY: page start: 450 steps (0 look-ups, 400 value reads, 50 note writes)",50,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",50,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",50,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",50,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: Save pressed: 510 steps (160 look-ups, 300 value reads, 50 note writes)",50,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: page start: 804 steps (0 look-ups, 704 value reads, 100 note writes)",50,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",50,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",50,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: a reason typed: 13 steps (6 look-ups, 6 value reads, 1 note writes)",50,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: Save pressed: 523 steps (167 look-ups, 306 value reads, 50 note writes)",50,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: page start: 900 steps (0 look-ups, 800 value reads, 100 note writes)",100,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",100,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",100,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",100,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: Save pressed: 1010 steps (310 look-ups, 600 value reads, 100 note writes)",100,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: page start: 1604 steps (0 look-ups, 1404 value reads, 200 note writes)",100,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",100,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",100,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: a reason typed: 13 steps (6 look-ups, 6 value reads, 1 note writes)",100,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: Save pressed: 1023 steps (317 look-ups, 606 value reads, 100 note writes)",100,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: page start: 4500 steps (0 look-ups, 4000 value reads, 500 note writes)",500,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",500,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",500,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",500,not run,not run,,
+"page steps, a reason field each, without @UVJUSTIFY: Save pressed: 5010 steps (1510 look-ups, 3000 value reads, 500 note writes)",500,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: page start: 8004 steps (0 look-ups, 7004 value reads, 1000 note writes)",500,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",500,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",500,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: a reason typed: 13 steps (6 look-ups, 6 value reads, 1 note writes)",500,not run,not run,,
+"page steps, a reason field each, with @UVJUSTIFY: Save pressed: 5023 steps (1517 look-ups, 3006 value reads, 500 note writes)",500,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: page start: 450 steps (0 look-ups, 400 value reads, 50 note writes)",50,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",50,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",50,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",50,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: Save pressed: 510 steps (160 look-ups, 300 value reads, 50 note writes)",50,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: page start: 706 steps (0 look-ups, 606 value reads, 100 note writes)",50,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",50,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",50,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: a reason typed: 118 steps (60 look-ups, 8 value reads, 50 note writes)",50,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: Save pressed: 514 steps (160 look-ups, 304 value reads, 50 note writes)",50,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: page start: 900 steps (0 look-ups, 800 value reads, 100 note writes)",100,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",100,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",100,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",100,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: Save pressed: 1010 steps (310 look-ups, 600 value reads, 100 note writes)",100,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: page start: 1406 steps (0 look-ups, 1206 value reads, 200 note writes)",100,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",100,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",100,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: a reason typed: 218 steps (110 look-ups, 8 value reads, 100 note writes)",100,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: Save pressed: 1014 steps (310 look-ups, 604 value reads, 100 note writes)",100,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: page start: 4500 steps (0 look-ups, 4000 value reads, 500 note writes)",500,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a good value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",500,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: change to a broken value: 34 steps (9 look-ups, 22 value reads, 3 note writes)",500,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: a reason typed: 0 steps (0 look-ups, 0 value reads, 0 note writes)",500,not run,not run,,
+"page steps, one reason field for all, without @UVJUSTIFY: Save pressed: 5010 steps (1510 look-ups, 3000 value reads, 500 note writes)",500,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: page start: 7006 steps (0 look-ups, 6006 value reads, 1000 note writes)",500,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a good value: 36 steps (10 look-ups, 22 value reads, 4 note writes)",500,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: change to a broken value: 49 steps (19 look-ups, 26 value reads, 4 note writes)",500,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: a reason typed: 1018 steps (510 look-ups, 8 value reads, 500 note writes)",500,not run,not run,,
+"page steps, one reason field for all, with @UVJUSTIFY: Save pressed: 5014 steps (1510 look-ups, 3004 value reads, 500 note writes)",500,not run,not run,,
