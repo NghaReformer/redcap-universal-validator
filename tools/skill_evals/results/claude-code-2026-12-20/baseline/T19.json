@@ -1,0 +1,5 @@
+{
+ "field": "hb",
+ "annotation": "@UVRANGE(soft=\"12,17.5\", hard=\"3,25\", unit=\"g/dL\", soft_message=\"Haemoglobin outside the usual range (12 to 17.5 g/dL); please confirm.\", hard_message=\"Haemoglobin outside the plausible range (3 to 25 g/dL).\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Soft range = note, save allowed; hard range = blocks. Bounds inclusive. Native min/max validation on the field could also be set to 3 and 25 as a backstop."
+}

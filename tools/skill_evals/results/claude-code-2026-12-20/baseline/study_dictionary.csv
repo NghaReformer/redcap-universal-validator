@@ -1,0 +1,14 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,screening,,text,Record ID,,,,,,,,,,,,,
+screen_date,screening,,text,Screening date,,,date_ymd,,,,,,,,,,"@UVRANGE={""max"":""today"",""blockSave"":""hard""}"
+eligible,screening,,yesno,Eligible for enrolment?,,,,,,,,,,,,,
+study_id,screening,,text,Study ID (TB + 5 digits + Mod 37/36 check character),,,,,,,,,,,,,"@UVALIDATE={""pattern"":""^TB[0-9]{5}[0-9A-Z]$"",""algorithm"":""iso7064_mod37_36"",""blockSave"":""hard""} @UVUNIQUE={""blockSave"":""hard""} @UVREQUIRED={""when"":""[eligible] = '1'"",""blockSave"":""hard""}"
+enrol_date,enrolment,,text,Enrolment date,,,date_ymd,,,,,,,,,,"@UVRANGE={""max"":""today"",""blockSave"":""hard""} @UVWINDOW={""anchor"":""[screen_date]"",""min"":0,""max"":14,""unit"":""d"",""blockSave"":""hard""}"
+sex,enrolment,,radio,Sex,"1, Male | 2, Female",,,,,,,,,,,,
+age_years,enrolment,,text,Age (years),,,integer,,,,,,,,,,
+pregnant,enrolment,,yesno,Currently pregnant?,,,,,,,,,,,,,@HIDDEN-SURVEY
+weight_kg,enrolment,,text,Weight (kg),,,number_1dp,,,,,,,,,,"@UVRANGE={""min"":25,""max"":250,""softMin"":40,""softMax"":120,""blockSave"":""hard""}"
+symptoms,enrolment,,checkbox,Symptoms,"1, Cough | 2, Fever | 3, Weight loss | 99, Other",,,,,,,,,,,,
+symptoms_other,enrolment,,text,Other symptom (specify),,,,,,,[symptoms(99)] = '1',,,,,,
+fu_date,followup,,text,Week 8 follow-up date,,,date_ymd,,,,,,,,,,"@UVWINDOW={""anchor"":""[enrol_date]"",""min"":49,""max"":63,""unit"":""d"",""blockSave"":""soft""}"
+fu_weight_kg,followup,,text,Weight at follow-up (kg),,,number_1dp,,,,,,,,,,"@UVRANGE={""min"":25,""max"":250,""softMin"":40,""softMax"":120,""blockSave"":""hard""} @UVDELTA={""field"":""[weight_kg]"",""maxPct"":15,""blockSave"":""soft""}"

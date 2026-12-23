@@ -1,0 +1,5 @@
+{
+ "field": "specimen_date",
+ "annotation": "@UVWINDOW(anchor=\"today\", min=\"-6d\", max=\"0d\", action=\"block\", message=\"Specimen date must be within the last 7 days (including today) and not in the future.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Last 7 days counting today = today-6 through today, inclusive. Action set to block because 'never in the future' is a hard rule; change to warn if a message-only check is wanted. 'today' depends on the server/browser time zone."
+}

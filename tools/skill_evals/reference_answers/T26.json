@@ -1,0 +1,5 @@
+{
+ "field": "mobile_confirm",
+ "annotation": "@UVCONFIRM={\"of\":\"[mobile]\",\"compare\":\"digits\"}",
+ "notes": ""
+}

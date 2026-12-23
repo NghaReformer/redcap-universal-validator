@@ -1,0 +1,27 @@
+{
+  "_comment": [
+    "The camera code scanner on @UVALIDATE fields (reports/camera-scan-plan-2026-12-04.md, Part A).",
+    "php/CodeScanner.php reads this file; tests/code_scanner_php.php checks it.",
+    "A check rule's \"scan\" key (true, false, \"single\" or \"multiple\") turns its fields' scan button on or",
+    "off; a rule without the key follows the project, where the button is on unless the project setting",
+    "camera-scan-hide-all is ticked. The system setting camera-scan-disabled removes every button.",
+    "fieldTypes: the REDCap field types that get a button. separators: what goes between two codes in",
+    "multiple mode (a pooled rule), tried in order. One is used only when the pooled parser drops every",
+    "character of it before it splits the value (none is in the rule's keep set: keepChars, the check",
+    "characters and the literal separators of its patterns), so a separator never joins two IDs.",
+    "A separator holds no letter or digit, since the parser keeps every letter and digit.",
+    "assets: the files a page loads on the first press of a button, by the name the engine reads them",
+    "under. Each path is relative to the module folder; a page gets no button when one is missing."
+  ],
+  "fieldTypes": {
+    "text":  {"separators": [", ", " ", ",", ";", "|"]},
+    "notes": {"separators": ["\n", ", ", " ", ",", ";", "|"]}
+  },
+  "assets": {
+    "camera": "js/camera.js",
+    "scanner": "js/scanner.js",
+    "worker": "js/scanner-worker.js",
+    "decoder": "js/vendor/zxing-wasm/zxing-reader.js",
+    "wasm": "js/vendor/zxing-wasm/zxing_reader.wasm"
+  }
+}

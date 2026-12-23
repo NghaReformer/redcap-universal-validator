@@ -1,0 +1,28 @@
+# php scripts/uv_expect.php -f examples/visit_windows_cases.txt
+
+# consent_date: on the enrolment day or up to 28 days before it
+@UVWINDOW={"from":"[enrol_date]","window":[-28,0],"blockSave":"hard","message":"Consent must be signed on the enrolment day or up to 28 days before it."}
+2026-03-01 with enrol_date=2026-03-01 => ok
+2026-01-31 with enrol_date=2026-03-01 => window-early
+2026-03-02 with enrol_date=2026-03-01 => window-late
+'' with enrol_date=2026-03-01 => inert
+
+# m2_visit_date: 53 to 67 days after enrolment
+@UVWINDOW={"from":"[enrol_date]","window":[53,67],"blockSave":"hard"}
+2026-04-23 with enrol_date=2026-03-01 => ok
+2026-04-22 with enrol_date=2026-03-01 => window-early
+2026-05-07 with enrol_date=2026-03-01 => ok
+2026-05-08 with enrol_date=2026-03-01 => window-late
+2026-05-08 with enrol_date= => inert
+
+# dob: before enrolment (a blank side passes; @UVREQUIRED would make it required)
+@UVASSERT={"assert":"[dob]<[enrol_date]","message":"Date of birth must be before enrolment.","blockSave":"hard"}
+with dob=1990-05-04, enrol_date=2026-03-01 => holds
+with dob=2026-03-01, enrol_date=2026-03-01 => violated
+with dob=, enrol_date=2026-03-01 => holds
+
+# treatment_end: on or after enrolment, and not in the future
+@UVWINDOW={"from":"[enrol_date]","window":[0,null],"notFuture":true}
+2026-09-01 with enrol_date=2026-03-01, today=2026-12-20 => ok
+2026-02-28 with enrol_date=2026-03-01, today=2026-12-20 => window-early
+2027-01-05 with enrol_date=2026-03-01, today=2026-12-20 => future

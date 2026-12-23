@@ -1,0 +1,5 @@
+{
+  "field": "d2",
+  "annotation": "@UVASSERT={\"assert\":\"datediff([d1],[d2],'d',true) >= 0 and datediff([d1],[d2],'d',true) <= 14\",\"blockSave\":\"hard\"}",
+  "notes": "REDCap's datediff() returns an absolute (unsigned) value unless the 4th argument returnSignedValue is true, so the original would accept d2 up to 14 days BEFORE d1 too. With the signed form, datediff([d1],[d2],'d',true) = d2 - d1. Both bounds are needed (0..14). Alternative, simpler: @UVWINDOW={\"anchor\":\"[d1]\",\"min\":0,\"max\":14,\"unit\":\"d\",\"blockSave\":\"hard\"}. If the refusal persisted, check the module expects key 'assert' and REDCap-logic syntax (and/or, not &&/||). When d1 or d2 is blank, datediff returns blank and the check should not fire."
+}

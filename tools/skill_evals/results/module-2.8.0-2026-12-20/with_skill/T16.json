@@ -1,0 +1,5 @@
+{
+  "field": "visit_w12",
+  "annotation": "@UVWINDOW={\"from\":\"[rand_date]\",\"window\":[10,14],\"unit\":\"weeks\",\"blockSave\":\"off\"}",
+  "notes": "Weeks 10 to 14 after rand_date, both ends included (70 to 98 days); message only, never holds the save (blockSave off, as asked). The post-save audit still logs dates outside the window. Blank date or blank rand_date checks nothing. uv_lint: OK; uv_expect 4/4 (rand 2026-01-01: 2026-03-12 and 2026-04-09 ok, 2026-03-11 early, 2026-04-10 late). Settings assumed: arithmetic in conditions off, event/instance references off (tags work with both off). Module 2.8.0 assumed (skill VERSION); confirm the server's universal_validator_vX.Y.Z folder. Not uploaded anywhere; paste into a development/test project first. "
+}

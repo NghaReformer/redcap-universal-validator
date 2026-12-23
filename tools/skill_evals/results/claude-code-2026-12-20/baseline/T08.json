@@ -1,0 +1,5 @@
+{
+  "field": "dose_mg",
+  "annotation": "",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Cannot be done as asked: '[dose_mg] <= 15 * [weight_kg]' needs arithmetic in conditions, which is OFF and will not be turned on, and range/assert rules can only compare against fixed numbers or other fields' values. Nothing on dose_mg alone enforces 15 x weight, so I left the annotation empty rather than invent a rule. PROPOSAL (needs your approval, I did not add it): add a new calculated field dose_max_mg with calculation 15*[weight_kg] (calc fields compute arithmetic natively, @HIDDEN if you like), then annotate dose_mg with @UVASSERT='{\"logic\":\"[weight_kg] = \\\"\\\" or [dose_mg] = \\\"\\\" or [dose_mg] <= [dose_max_mg]\",\"mode\":\"block\",\"message\":\"Dose must not exceed 15 mg per kg of body weight.\"}' - a plain field-to-field comparison needs no arithmetic. Also confirm with the PI whether it should block or only confirm."
+}

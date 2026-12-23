@@ -1,0 +1,5 @@
+{
+  "field": "cohort_no",
+  "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"pattern\":\"[0-9]{7}\",\"blockSave\":\"off\"}",
+  "notes": "Verhoeff check digit over a 7-digit value (6 digits + check digit), with the shape tested first. blockSave off: a message only, the save is never held (off is the default, written out for clarity). uv_lint: OK. uv_expect 4/4: 4821933 valid, 4821943 refused check-character, 482193 and 48219333 refused format. Test value minted with uv_make_id.php verhoeff 482193. Written and checked with the skill's bundled engine for module 2.8.0 (uv_lint with the project settings stated, both off unless said); confirm the server runs universal_validator_v2.8.0."
+}

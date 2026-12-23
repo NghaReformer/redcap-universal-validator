@@ -1,0 +1,5 @@
+{
+ "field": "hb2",
+ "annotation": "@UVRANGE={\"soft\":[12,15.5],\"hard\":[3,25],\"when\":\"[sex]='2'\"} @UVRANGE={\"soft\":[13.5,17.5],\"hard\":[3,25],\"when\":\"[sex]='1'\"}",
+ "notes": ""
+}

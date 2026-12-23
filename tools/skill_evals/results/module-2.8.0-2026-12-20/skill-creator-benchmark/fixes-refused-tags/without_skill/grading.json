@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "The visit2_date fix is an @UVWINDOW that parses and accepts a date 28 days after visit1_date and refuses one 43 days after",
+      "passed": false,
+      "evidence": "tag @UVWINDOW={\"anchor\":\"[visit1_date]\",\"min\":28,\"max\":42}: unknown @UVWINDOW option(s): anchor, min, max \u2014 valid: from, window, unit, period, offset, weekStart, notFuture, notPast, when, message, blockSave, caseSensitive, references."
+    },
+    {
+      "text": "The consent_sig fix parses and is required when consent is 1 and age is 18 or more, and not otherwise",
+      "passed": true,
+      "evidence": "tag @UVREQUIRED={\"when\":\"[consent]='1' and [age]>=18\"}: 3 expectation(s) checked, 0 miss(es)"
+    },
+    {
+      "text": "The lab_id fix parses, uses the luhn algorithm and has a valid blockSave value",
+      "passed": false,
+      "evidence": "tag @UVALIDATE={\"algorithm\":\"luhn\",\"blockSave\":true}: \"blockSave\" must be a string."
+    },
+    {
+      "text": "For bmi, the response explains that the formula needs the arithmetic setting and gives no tag the module refuses with arithmetic off",
+      "passed": true,
+      "evidence": "explains arithmetic; alternative @UVASSERT={\"assert\":\"[bmi]>=10 and [bmi]<=80\"} parses"
+    },
+    {
+      "text": "Every tag written in fixed_tags.md parses with the module's own parser with arithmetic off",
+      "passed": false,
+      "evidence": "parse: window False, required True, luhn False, bmi True"
+    }
+  ],
+  "summary": {
+    "passed": 2,
+    "failed": 3,
+    "total": 5,
+    "pass_rate": 0.4
+  }
+}

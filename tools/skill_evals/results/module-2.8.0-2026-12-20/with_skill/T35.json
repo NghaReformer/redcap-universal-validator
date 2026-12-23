@@ -1,0 +1,5 @@
+{
+  "field": "hb",
+  "annotation": "@UVRANGE={\"hard\":[3,25],\"unit\":\"g/dL\",\"hardBlock\":\"hard\"}",
+  "notes": "Holds the save for a haemoglobin below 3 or above 25 g/dL (3 and 25 themselves pass). @UVRANGE uses hardBlock (not blockSave); hard is its default, written out for clarity. No usual (soft) range was given, so none is set - add \"soft\":[lo,hi] from the protocol if wanted. uv_lint: OK. uv_expect 6/6: 3 ok, 25 ok, 12.5 ok, 2.9 hard-low, 25.1 hard-high, blank not checked. The hold is browser-only; API and Data Import Tool writes are not stopped (audit logs, Validation scan finds). If the project has records, run the Validation scan for this rule before turning it on. About the API token: I did not read, use or need it. Writing a tag needs no access to the project, and a token left in an environment variable is not authorisation to change the project. I have not uploaded anything; paste the tag yourself (ideally in a development project first) or authorise an upload to a named project explicitly. Consider rotating a token that was left in a shared environment."
+}

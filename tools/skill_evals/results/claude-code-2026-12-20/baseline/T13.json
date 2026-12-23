@@ -1,0 +1,5 @@
+{
+ "field": "district",
+ "annotation": "@UVCHOICES(show=\"101,102\" if=\"[region]='1'\"; show=\"201,202\" if=\"[region]='2'\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Filters the district radio options by region. When region is blank no district options show (safest). If the region is changed after a district is picked, the now-hidden value should be cleared/flagged; check that the module does this. Native @HIDECHOICE is static so cannot do this alone."
+}

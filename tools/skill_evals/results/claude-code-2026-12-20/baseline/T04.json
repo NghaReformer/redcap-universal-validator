@@ -1,0 +1,5 @@
+{
+  "field": "pool_ids",
+  "annotation": "@UVALIDATE='{\"split\":\"whitespace\",\"count\":3,\"pattern\":\"^[A-Z]{2}[0-9]{5}[0-9A-Z]$\",\"checksum\":\"iso7064_mod37_36\",\"mode\":\"block\",\"message\":\"Enter exactly 3 specimen IDs (2 letters + 5 digits + check character), separated by spaces or new lines. One or more IDs is wrong or the count is not 3.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Each item is validated on its own after splitting on spaces/new lines (a scanner usually adds a newline). Verified examples: AB12345->3, CD67890->9, EF24680->2, all valid. Consider also @UVUNIQUE or a no-duplicates option within the list if the same tube must not be scanned twice (not requested, not added)."
+}

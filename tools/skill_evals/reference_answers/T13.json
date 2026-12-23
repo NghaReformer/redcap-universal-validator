@@ -1,0 +1,5 @@
+{
+ "field": "district",
+ "annotation": "@UVCHOICES={\"when\":\"[region]='1'\",\"show\":[\"101\",\"102\"]} @UVCHOICES={\"when\":\"[region]='2'\",\"show\":[\"201\",\"202\"]}",
+ "notes": ""
+}

@@ -1,0 +1,5 @@
+{
+  "field": "pregnancy_test",
+  "annotation": "@UVREQUIRED='{\"when\":\"[sex] = \\\"2\\\" and [age_years] >= 15\",\"mode\":\"block\",\"message\":\"Pregnancy test is required for female participants aged 15 or over.\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Required only when sex = 2 and age_years >= 15; otherwise not required. If age_years is blank the condition is false and nothing is required - consider requiring age_years too. Consider branching logic with the same condition so the field is hidden for others."
+}

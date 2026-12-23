@@ -1,0 +1,5 @@
+{
+ "field": "participant_id",
+ "annotation": "@UVALIDATE={\"algorithm\":\"3736\",\"pattern\":\"TB-[0-9]{5}[0-9A-Z]\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}

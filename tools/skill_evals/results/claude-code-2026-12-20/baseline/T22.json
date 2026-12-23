@@ -1,0 +1,5 @@
+{
+ "field": "weight",
+ "annotation": "@UVDELTA(compare=\"[previous-event-name][weight]\", max_pct=\"10\", action=\"warn\", message=\"Weight changed by more than 10% since the previous event; please confirm.\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Uses REDCap's [previous-event-name] smart variable (event references are on). Percent change = |new - previous| / previous. Action assumed warn (task did not say block). At the first event, or when the previous weight is blank, the check is skipped. For a repeating event, the instance used for 'previous' should be confirmed."
+}

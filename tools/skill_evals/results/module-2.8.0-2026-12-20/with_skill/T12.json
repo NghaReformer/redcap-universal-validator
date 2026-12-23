@@ -1,0 +1,5 @@
+{
+  "field": "hospital_no",
+  "annotation": "@UVUNIQUE={\"scope\":\"dag\",\"blockSave\":\"off\"}",
+  "notes": "Uniqueness within each Data Access Group: a message (never a block) when another record in the same DAG already holds this hospital_no; records in different DAGs may share it. blockSave off written out to make 'message only' explicit (same as @UVUNIQUE=dag). Records in no DAG form one group of their own. uv_lint: OK; a live project is needed to see the lookup (save two records in the same DAG with the same hospital number, then one in another DAG). Comparison ignores letter case by default; not checked on surveys unless \"surveys\":true. Written and checked with the skill's bundled engine for module 2.8.0 (uv_lint with the project settings stated, both off unless said); confirm the server runs universal_validator_v2.8.0."
+}

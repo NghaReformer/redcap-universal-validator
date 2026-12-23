@@ -1,0 +1,5 @@
+{
+ "field": "rand_arm",
+ "annotation": "@UVWRITEONCE={\"roles\":[\"Data manager\"]}",
+ "notes": ""
+}

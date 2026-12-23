@@ -1,0 +1,5 @@
+{
+  "field": "referral_id",
+  "annotation": "@UVEXISTS={\"in\":\"[screening_id]\",\"where\":\"[eligible]='1'\",\"message\":\"No screening record has this ID.\",\"whereMessage\":\"This screening ID exists, but that participant was not eligible.\"}",
+  "notes": "referral_id must equal a screening_id saved in an entry whose eligible field is 1 (where is tested on the entry found, so eligible must be saved in the same event/instance entry as screening_id, or on a non-repeating form in that event). An ID saved only with eligible blank or 0 gets the whereMessage. No strictness was given, so blockSave is the default (off, message only); add \"blockSave\":\"hard\" to hold the browser save (still not enforced for API/imports, which the audit logs). Assumes eligible is a radio/yes-no storing 1 for eligible. Users need rights to the forms holding screening_id and eligible. uv_lint: OK; uv_expect where: eligible=1 found, 0 filtered, blank filtered (3/3)."
+}

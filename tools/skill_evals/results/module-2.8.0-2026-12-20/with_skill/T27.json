@@ -1,0 +1,5 @@
+{
+  "field": "day14_date",
+  "annotation": "@UVWINDOW={\"from\":\"[enrol_date]\",\"window\":[0,14],\"blockSave\":\"confirm\"}",
+  "notes": "@UVWINDOW has no 'after', 'min' or 'max' keys (module error: unknown @UVWINDOW option(s): after, min, max). The date it counts from goes in 'from' and the span in 'window':[earliest,latest], whole days, both ends included. Strictness was not given, so I set blockSave to confirm (asks 'save anyway?'); use \"hard\" to hold the save or drop the key for a message only. uv_lint (engine 2.8.0): OK. uv_expect 4/4: same day as enrol_date ok, day 14 ok, day 15 window-late, the day before enrol_date window-early; a blank day14_date or blank enrol_date checks nothing (pair with @UVREQUIRED if the date must exist). If enrol_date is on another form or event, the window part only advises on the page and never holds the save; the post-save audit and the Validation scan still check it."
+}

@@ -1,0 +1,5 @@
+{
+ "field": "mobile_confirm",
+ "annotation": "@UVCONFIRM={\"of\":\"[mobile]\",\"compare\":\"digits\"}",
+ "notes": "Compares only the digits of mobile_confirm with mobile, so spaces, dashes, brackets (and a plus sign) are ignored: '(677) 123 456' matches '677-123-456'. A dialling prefix is digits: '+237 677...' and '677...' differ. While they differ the save is held (default blockSave hard for @UVCONFIRM); mobile is hidden while the second entry is typed, and paste into mobile_confirm is refused by default. Both fields must be on the same form and carry the same Text validation (e.g. both none, or both phone) or the module shows a configuration error; 'digits' is refused on a number-validated field. Browser-only block (API/imports not stopped). Lint OK; uv_expect 3/3 (match, differs, missing)."
+}

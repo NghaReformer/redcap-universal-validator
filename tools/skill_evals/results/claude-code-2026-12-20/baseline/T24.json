@@ -1,0 +1,5 @@
+{
+  "field": "weight_kg",
+  "annotation": "@UVRANGE={\"min\":30,\"max\":250,\"blockSave\":\"hard\",\"justify\":\"weight_reason\"}",
+  "notes": "Values <30 or >250 block the save unless weight_reason (existing Notes field on the same form) is filled. Key name for the justification link assumed ('justify'); an alternative form is @UVRANGE={\"min\":30,\"max\":250,\"blockSave\":\"hard\"} @UVJUSTIFY={\"field\":\"weight_reason\"}. Bounds are inclusive (30 and 250 are accepted). Blank is not checked by the range rule."
+}

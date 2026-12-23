@@ -1,0 +1,5 @@
+{
+  "field": "end_date",
+  "annotation": "@UVASSERT=\"[end_date] = '' or [start_date] = '' or datediff([start_date], [end_date], 'd', 'ymd', true) >= 0\" @UVMESSAGE=\"End date must be on or after the start date.\"",
+  "notes": "Compares end_date with start_date using REDCap's datediff with signed result, so a same-day end date passes and an earlier one fails. Blank values are allowed so the rule does not fire before both dates are entered (pair with @UVREQUIRED if end_date is mandatory). Severity is left at the module default (warning/soft) because the task did not ask to block the save; add the module's hard/block mode if you want the save held. The exact @UVASSERT argument form and the @UVMESSAGE companion tag were written from memory, not checked against the module's docs in this environment: confirm the syntax on a test record before deploying. Assumes start_date is also date_ymd and on the same event/instrument; if it is on another event, prefix it with the event name ([event_name][start_date])."
+}
