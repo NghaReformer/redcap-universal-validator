@@ -503,7 +503,7 @@ class UniversalValidator extends AbstractExternalModule
         // ... and the log of this record read for an earlier save of it holds no row of this one (JUSTIFY-9)
         $read = $this->valueHistoryOverride !== null ? $this->valueHistoryOverride
               : (isset($this->valueHistoryMemo[(string) (int) $project_id]) ? $this->valueHistoryMemo[(string) (int) $project_id] : null);
-        if (is_object($read) && $record !== null && (string) $record !== '') $read->forget((string) $record);
+        if ($read instanceof ValueHistory && $record !== null && (string) $record !== '') $read->forget((string) $record);
         // One evaluation budget per record: findingsDelta starts one when the
         // event/instance audit did not, and the next record of an import must
         // not inherit what this one spent.
