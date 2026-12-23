@@ -438,6 +438,15 @@ namespace {
     check('a calculated field takes the tag', $who, 'page', [], page(mod($DC, $cd, []))['errors']);
     check('a calculated field imported with its reason, calculated in the same second', $who, 'import', 'justified', entries(save(mod($DC, $cd, $imp(0)))));
     check('a calculated field imported with its reason, calculated 3 seconds later', $who, 'import', 'justified', entries(save(mod($DC, $cd, $imp(3)))));
+    // the rows REDCap 17.0.6 wrote on pid 176 (2026-12-23) for an import with the reason, then one of the input alone
+    $live = [[1, $T1, "visit_form_complete = '0'", 'UPDATE', 'Update record (import)'],
+             [2, $T1, "record_id = '2',\nkg = '20',\nwt_why = 'measured twice'", 'INSERT', 'Create record (import)'],
+             [3, (string) ($T1 + 1), "wt = '20'", 'UPDATE', 'Update record (import) (Auto calculation)']];
+    $cl = function ($kg) { return ['2' => [351 => ['record_id' => '2', 'kg' => $kg, 'wt' => $kg, 'wt_why' => 'measured twice']]]; };
+    check('a calculated field, the rows of a real import with its reason', $who, 'import', 'justified', entries(save(mod($DC, $cl('20'), $live))));
+    $live[] = [4, $T2, "kg = '22'", 'UPDATE', 'Update record (import)'];
+    $live[] = [5, $T2, "wt = '22'", 'UPDATE', 'Update record (import) (Auto calculation)'];
+    check('a calculated field, a later real import of its input alone', $who, 'import', 'open:stale', entries(save(mod($DC, $cl('22'), $live))));
     // the form that holds the "when" field is saved: the rule on the other form is judged with its own reason
     check('a save of the form "when" reads judges the rule with its reason', $who, 'save', 'justified',
         entries(save(mod($DICT, ['2' => [351 => $row('30')]], [$made]), '2', false, 351, 1, 'far_form'), 'bp'));
