@@ -133,6 +133,7 @@ jobs:
           node tests/justify_js.cjs
           node tests/justify_dom_js.cjs
           node tests/justify_live_twin_js.cjs
+          node tests/rights_justify_steps.cjs
       - name: JS counter (@UVCOUNTER) page contract (read-only box, the placeholder, never holds the save, reads as a field the person cannot change)
         run: node tests/counter_dom_js.cjs
       - name: JS double entry (@UVCONFIRM) verdict vs fixture, and its DOM contract (the first entry hidden once typed, paste and drop refused into the second, copy out of the hidden first refused, Show, the fallback mask, the verdict on leaving the second, the save held, a survey page turn not held), and the live run sheet's clicks replayed through the engine
@@ -450,6 +451,7 @@ jobs:
           php tests/justify_php.php
           php tests/justify_module_php.php
           php tests/justify_live_twin_php.php
+          php tests/rights_justify_php.php
           python3 tests/justify_mutations.py
       - name: PHP @UVCOUNTER grammar, ledger keys, CounterAssigner against an in-memory ledger, the module's hooks, save, restore, scope, key repeats and audit, and the tag at its limits (grammar corners, read-back, byte limits, corrections, seeded random walks)
         run: |

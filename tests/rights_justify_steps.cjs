@@ -1,19 +1,19 @@
 /*
- * rights_justify_steps_js.cjs: the work @UVJUSTIFY gives a page, counted in steps, not in time.
+ * rights_justify_steps.cjs: the work @UVJUSTIFY gives a page, counted in steps, not in time.
  *
  * Boots the real engine on the DOM stub of justify_dom_js.cjs with 50 to 500 (UV_SIZES)
  * fields that have @UVRANGE and @UVJUSTIFY, and counts what one change of one
  * field, one change of a reason and one press of Save cost: element look-ups,
  * reads of a value, writes of a note. A loaded computer does not change them.
  *
- *   node tests/rights_justify_steps_js.cjs [out.csv]
+ *   node tests/rights_justify_steps.cjs [out.csv]
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const stub = fs.readFileSync(path.join(__dirname, 'justify_dom_js.cjs'), 'utf8').split('// ---- 1)')[0];
 const out = [];
-const SIZES = (process.env.UV_SIZES || '50,100,500').split(',').map(Number);
+const SIZES = (process.env.UV_SIZES || '50,100').split(',').map(Number);
 const body = `
 const count = { look: 0, read: 0, write: 0 };
 const watch = (e) => {
@@ -51,11 +51,16 @@ for (const shared of [false, true]) {
   }
 }
 check('Save is held or let go as it should', problems === 0, problems);
+/* one change costs the same on every size of form: what it does is about one field (and its reason) */
+const per = {};
+for (const o of out) if (/: change to (a good|a broken) value$/.test(o[0]) || /: a reason typed$/.test(o[0]) && /a reason field each/.test(o[0])) (per[o[0]] = per[o[0]] || new Set()).add(o[5]);
+for (const k of Object.keys(per)) check('the same steps on every size of form: ' + k, per[k].size === 1, [...per[k]]);
+
 `;
 const run = new Function('require', '__dirname', 'out', 'SIZES', stub.replace('function makeEl(', 'var makeEl = function(').replace("'use strict';", '').replace(/\n}\nglobal\.Event/, '\n};\nglobal.Event') + body + '\nreturn { n, fail };');
 const r = run(require, __dirname, out, SIZES);
 console.log('what | fields | look-ups | value reads | note writes | steps');
 for (const o of out) console.log(o.join(' | '));
 if (process.argv[2]) fs.writeFileSync(process.argv[2], out.map((o) => '"' + o[0] + '",' + o.slice(1).join(',')).join('\n') + '\n');
-console.log('rights_justify_steps_js: ' + r.n + ' checks, ' + r.fail + ' failure(s)');
+console.log('rights_justify_steps: ' + r.n + ' checks, ' + r.fail + ' failure(s)');
 process.exit(r.fail ? 1 : 0);

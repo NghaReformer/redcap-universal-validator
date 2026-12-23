@@ -1,9 +1,9 @@
 /*
- * rights_justify_js.cjs: @UVJUSTIFY on a page drawn by a real browser (headless
+ * rights_justify_browser.cjs: @UVJUSTIFY on a page drawn by a real browser (headless
  * Chrome or Edge), with the module's own configuration and js/engine.min.js.
  *
- *   node tests/rights_justify_js.cjs               what the person sees
- *   node tests/rights_justify_js.cjs perf [out.csv] times on forms of 50, 100, 500 and 2,000 fields
+ *   node reports/tag-tests-2026-12-12/justify/browser/rights_justify_browser.cjs               what the person sees
+ *   node reports/tag-tests-2026-12-12/justify/browser/rights_justify_browser.cjs perf [out.csv] times on forms of 50, 100, 500 and 2,000 fields
  *   UVTAG_MATRIX=out.csv                            one CSV row per check
  *
  * BROWSER=<path> picks the browser.
@@ -20,7 +20,7 @@ function check(name, person, want, got) {
   n++;
   const ok = JSON.stringify(want) === JSON.stringify(got);
   if (!ok) { fail++; console.error('FAIL: [' + person + '] ' + name + ': expected ' + JSON.stringify(want) + ', got ' + JSON.stringify(got)); }
-  rows.push(csv([name, person, 'page', typeof want === 'string' ? want : JSON.stringify(want), typeof got === 'string' ? got : JSON.stringify(got), ok ? 'pass' : 'fail', 'tests/rights_justify_js.cjs']));
+  rows.push(csv([name, person, 'page', typeof want === 'string' ? want : JSON.stringify(want), typeof got === 'string' ? got : JSON.stringify(got), ok ? 'pass' : 'fail', 'reports/tag-tests-2026-12-12/justify/browser/rights_justify_browser.cjs']));
 }
 const HELP = `
 const $f = (x) => document.getElementsByName(x)[0];
@@ -51,7 +51,7 @@ async function stop() {
 async function run(fields, kind, ro, shared, script, o = {}) {
   const js = path.join(tmp, 's.js'), html = path.join(tmp, 'p' + Math.random().toString(36).slice(2) + '.html');
   fs.writeFileSync(js, HELP + '(async () => { try { ' + script + ' } catch (e) { done({ error: String(e && e.stack || e) }); } })();');
-  const p = spawnSync('php', [path.join(__dirname, 'rights_justify_page.php'), String(fields), kind, ro ? '1' : '0', shared ? '1' : '0', js], { maxBuffer: 1 << 28 });
+  const p = spawnSync('php', [path.join(__dirname, '../../../../tests/rights_justify_page.php'), String(fields), kind, ro ? '1' : '0', shared ? '1' : '0', js], { maxBuffer: 1 << 28 });
   let out = p.stdout.toString('utf8');
   if (o.edit) out = o.edit(out);
   fs.writeFileSync(html, out);
@@ -191,7 +191,7 @@ for (const [kind, who] of [['form', 'P5 no design rights, no group'], ['survey',
   check('shared reason: a first value in another field is not called a change of an earlier value', 'P5 no design rights, no group', false, /earlier value/.test(a.second));
 }
 if (process.env.UVTAG_MATRIX) fs.writeFileSync(process.env.UVTAG_MATRIX, rows.join('\n') + '\n');
-console.log('rights_justify_js: ' + n + ' checks, ' + fail + ' failure(s)');
+console.log('rights_justify_browser: ' + n + ' checks, ' + fail + ' failure(s)');
 await stop();
 process.exit(fail ? 1 : 0);
 })().catch(async (e) => { console.error(e); await stop(); process.exit(1); });
