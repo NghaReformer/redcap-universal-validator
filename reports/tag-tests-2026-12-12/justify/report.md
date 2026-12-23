@@ -7,8 +7,8 @@ proof of each one, `changelog.md` the release text. v2.14.0 had fixed none of th
 
 Live on pid 176 (v2.6.2 is deployed there): the dictionary of ten made-up fields and 52 made-up records (JC1, JC2,
 JB01 to JB50) were imported. REDCap 17.0.6 writes a calculated value as its own row "Update record (import) (Auto
-calculation)" after the import, as JUSTIFY-2 supposed. In these imports both rows had the same time or the reason stood,
-so the fault itself was not seen live. No rights were changed and nobody was viewed as another user.
+calculation)" after the import, as JUSTIFY-2 supposed. v2.6.2 called no
+reason of these imports old by mistake, so the fault itself was not seen live: it needs the two rows in different seconds. No rights were changed and nobody was viewed as another user.
 
 Still not run: the fixed code live (v2.6.2 is deployed), rights live with `uvtag_tester`, the databases (Docker is
 down), timings, and Chrome on the new note. The rest of this report describes v2.6.2.
