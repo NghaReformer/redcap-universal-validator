@@ -500,6 +500,10 @@ class UniversalValidator extends AbstractExternalModule
         // of this request shows this record as it was before this save.
         $this->existsLookupMemo = [];
         $this->refreshExistsReads($project_id, $record);
+        // ... and the log of this record read for an earlier save of it holds no row of this one (JUSTIFY-9)
+        $read = $this->valueHistoryOverride !== null ? $this->valueHistoryOverride
+              : (isset($this->valueHistoryMemo[(string) (int) $project_id]) ? $this->valueHistoryMemo[(string) (int) $project_id] : null);
+        if (is_object($read) && $record !== null && (string) $record !== '') $read->forget((string) $record);
         // One evaluation budget per record: findingsDelta starts one when the
         // event/instance audit did not, and the next record of an import must
         // not inherit what this one spent.
@@ -8831,7 +8835,8 @@ class UniversalValidator extends AbstractExternalModule
         $finding = null;
         if (in_array($message, self::FINDING_MESSAGES, true)) {
             $fparts = array_slice($parts, 1, 8);
-            foreach ($extra as $k => $v) if ($k !== 'justified_by') { $fparts[] = (string) $k; $fparts[] = (string) $v; }
+            // nor whether a reason stood or was given for an earlier value (JUSTIFY-3)
+            foreach ($extra as $k => $v) if ($k !== 'justified_by' && $k !== 'reason_stale') { $fparts[] = (string) $k; $fparts[] = (string) $v; }
             $finding = $this->logFingerprint($pid, array_merge(['finding'], $fparts));
         }
         if ($this->loggedAlready($message, $where, $scope, $fp, $finding)) return;

@@ -1900,7 +1900,9 @@ class AnnotationRules
         if (($e = self::takeTexts($cfg, $out)) !== null) return ['error' => $e];
         // null is refused, never read as left out (LKE-6).
         if (array_key_exists('message', $cfg)) {
-            if (!is_string($cfg['message'])) return ['error' => '"message" must be a string.'];
+            // the words takeTexts uses: a map of languages is allowed too (JUSTIFY-10)
+            if (!is_string($cfg['message'])) return ['error' => '"message" must be a string, or an object of language id to text'
+                . ' — e.g. "message":{"default":"…","fr":"…"}.'];
             $out['message'] = $cfg['message'];
         }
         $errs = self::checkFragment($out, $opts);

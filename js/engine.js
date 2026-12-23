@@ -9400,6 +9400,9 @@ function QRIDJustifyInit(QRID_CONFIG){
             i18n: (QRID_CONFIG.i18n && typeof QRID_CONFIG.i18n === "object") ? QRID_CONFIG.i18n : null };
   var NOTE = "Fix this value, or say why it is right in \u201C{reason}\u201D.";
   var NOTE_STALE = "The reason in \u201C{reason}\u201D was given for an earlier value. Fix this value, or change the reason to say why this value is right.";
+  /* a field that was blank as the page opened had no earlier value: a reason
+     it shares with another field was written before this value (JUSTIFY-7) */
+  var NOTE_FIRST = "The reason in \u201C{reason}\u201D was saved before this value was entered. Fix this value, or change the reason so that it also says why this value is right.";
   if(!configError && !/^[a-z][a-z0-9_]*$/.test(reason)) configError = "@UVJUSTIFY needs the field that holds the reason.";
   /* the fields whose saved reason is older than their saved value (JUS-1) */
   var staleSaved = Object.create(null);
@@ -9456,7 +9459,8 @@ function QRIDJustifyInit(QRID_CONFIG){
       /* a function, so a label holding "$&" or "$$" is not read as a pattern.
          A reason written for an earlier value gets its own words: the rule's
          message asks for a reason the person sees already written. */
-      msg.innerHTML = stale() ? QRID_escapeHtml(NOTE_STALE.replace("{reason}", function(){ return label(); }))
+      var first = staleSaved[fieldName] !== true && opened.values[fieldName] === "";
+      msg.innerHTML = stale() ? QRID_escapeHtml((first ? NOTE_FIRST : NOTE_STALE).replace("{reason}", function(){ return label(); }))
         : (QRID_ruleHtml(V, "message") || QRID_escapeHtml(NOTE.replace("{reason}", function(){ return label(); })));
     }
     var queued = false;

@@ -317,6 +317,22 @@ final class ValueHistory
         return ['state' => $state, 'save' => ['ts' => (string) $pick[0], 'id' => $id, 'order' => $order]];
     }
 
+    /**
+     * Drop what was read of $record, at every event, so the next question
+     * reads its log again: a second save of the record in one request wrote
+     * rows after the first read (JUSTIFY-9).
+     */
+    public function forget($record)
+    {
+        $head = (string) $record . "\x1F";
+        foreach (array_keys($this->kept) as $key) {
+            $key = (string) $key;
+            if (strncmp($key, $head, strlen($head)) !== 0) continue;
+            unset($this->kept[$key], $this->state[$key], $this->saves[$key], $this->why[$key], $this->voidInstance[$key], $this->voidField[$key],
+                  $this->window[$key], $this->pendingCalc[$key], $this->newest[$key]);
+        }
+    }
+
     /** Whether log id $a was written before log id $b (ids are whole numbers of any length). */
     public static function logIdBefore($a, $b)
     {
