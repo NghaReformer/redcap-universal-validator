@@ -165,8 +165,19 @@ final class ValueHistory
     private $eraseRead = false;
     /** history key => state (read|capped|none|unknown) once the history was read */
     private $state = [];
-    /** history key => instance => field => list of [ts, user, value|null], newest first */
+    /**
+     * history key => instance => field => list of [ts, user, value|null, log id,
+     * whether REDCap's auto calculation wrote it, [ts, log id] of the row that
+     * made it calculate or null], newest first
+     */
     private $saves = [];
+    /**
+     * history key => what a history that ran past the cap read before it
+     * stopped (THE NEWEST SAVES): [saves, voidInstance, voidField]
+     */
+    private $window = [];
+    /** history key => list of [instance, field, index] of auto-calculation saves whose cause is not read yet */
+    private $pendingCalc = [];
     /** history key => true, in the order the histories were first read */
     private $kept = [];
     /** history key => why it is "unknown": read (the log could not be read), delete, start, startrow */
@@ -248,9 +259,70 @@ final class ValueHistory
         $out = [];
         for ($i = count($rows) - 1; $i >= 0; $i--) {
             list($ts, $user, $value) = $rows[$i];
-            $out[] = ['at' => $this->toClock($ts), 'ts' => $ts, 'user' => $user, 'value' => $value];
+            $out[] = ['at' => $this->toClock($ts), 'ts' => $ts, 'user' => $user, 'value' => $value, 'id' => isset($rows[$i][3]) ? $rows[$i][3] : ''];
         }
         return ['state' => 'read', 'saves' => $out];
+    }
+
+    /**
+     * The newest save of $field on this record, event and instance, for a
+     * question that needs no more than that, such as whether a reason is older
+     * than its value (@UVJUSTIFY):
+     * ['state' => read|window|capped|none|unknown, 'save' => null or
+     * ['ts' => ..., 'id' => log id, 'order' => log id that orders it]].
+     *
+     * THE NEWEST SAVES. A history that runs past the cap still holds its
+     * newest rows: state "window" answers from them, and save null then means
+     * the field was saved, if ever, before every row read. A save whose value
+     * the log does not say plainly (parseRow) is passed over for an older one
+     * that it does say plainly: text typed in a Notes field can look like a
+     * line of this field (JUSTIFY-5). Only when the field has no plain save
+     * does the doubtful one count.
+     *
+     * THE CAUSE OF A CALCULATION. A value REDCap's auto calculation wrote, in
+     * a row of its own after the save that changed its inputs (an import does
+     * so, seconds later), is ordered by that save: the record's next older
+     * row that is no calculation (JUSTIFY-2). "order" is that row's log id.
+     */
+    public function newestSave($record, $eventId, $instance, $field)
+    {
+        $record = (string) $record;
+        $field = (string) $field;
+        if (!isset($this->fields[$field])) return ['state' => 'unknown', 'save' => null];
+        $eventId = (string) (int) $eventId;
+        $key = $record . "\x1F" . $eventId;
+        $this->keep($key);
+        if (!isset($this->state[$key])) $this->state[$key] = $this->read($key, $record, $eventId);
+        $state = $this->state[$key];
+        if ($state === 'read') {
+            list($saves, $voidI, $voidF) = [isset($this->saves[$key]) ? $this->saves[$key] : [],
+                isset($this->voidInstance[$key]) ? $this->voidInstance[$key] : [], isset($this->voidField[$key]) ? $this->voidField[$key] : []];
+        } elseif ($state === 'capped' && isset($this->window[$key])) {
+            list($saves, $voidI, $voidF) = $this->window[$key];
+            $state = 'window';
+        } else {
+            return ['state' => $state, 'save' => null];
+        }
+        $instance = max(1, (int) $instance);
+        if (isset($voidI[$instance]) || isset($voidF[$field])) return ['state' => 'unknown', 'save' => null];
+        $rows = isset($saves[$instance][$field]) ? $saves[$instance][$field] : [];
+        $pick = null;
+        foreach ($rows as $r) {
+            if ($r[2] !== null) { $pick = $r; break; }
+        }
+        if ($pick === null && $rows) $pick = $rows[0];
+        if ($pick === null) return ['state' => $state, 'save' => null];
+        $id = isset($pick[3]) ? (string) $pick[3] : '';
+        $order = !empty($pick[4]) && is_array($pick[5]) && $pick[5][1] !== '' ? (string) $pick[5][1] : $id;
+        return ['state' => $state, 'save' => ['ts' => (string) $pick[0], 'id' => $id, 'order' => $order]];
+    }
+
+    /** Whether log id $a was written before log id $b (ids are whole numbers of any length). */
+    public static function logIdBefore($a, $b)
+    {
+        $a = ltrim((string) $a, '0');
+        $b = ltrim((string) $b, '0');
+        return strlen($a) !== strlen($b) ? strlen($a) < strlen($b) : strcmp($a, $b) < 0;
     }
 
     /**
@@ -458,7 +530,8 @@ final class ValueHistory
         if (count($this->kept) <= self::RECORDS_KEPT) return;
         reset($this->kept);
         $old = (string) key($this->kept);
-        unset($this->kept[$old], $this->state[$old], $this->saves[$old], $this->why[$old], $this->voidInstance[$old], $this->voidField[$old]);
+        unset($this->kept[$old], $this->state[$old], $this->saves[$old], $this->why[$old], $this->voidInstance[$old], $this->voidField[$old],
+              $this->window[$old], $this->pendingCalc[$old]);
     }
 
     /**
@@ -572,10 +645,13 @@ final class ValueHistory
         if ($event !== $eventId) return null;
         $ts = isset($row[1]) ? (string) $row[1] : '';
         $user = isset($row[5]) && $row[5] !== null ? (string) $row[5] : '';
+        $id = isset($row[0]) ? (string) $row[0] : '';
+        $calc = self::autoCalculation($row);
         foreach ($parsed as $inst => $values) {
             foreach ($values as $f => $v) {
                 if (!isset($this->fields[$f])) continue;
-                $this->saves[$key][$inst][$f][] = [$ts, $user, $v];
+                $this->saves[$key][$inst][$f][] = [$ts, $user, $v, $id, $calc, null];
+                if ($calc) $this->pendingCalc[$key][] = [$inst, $f, count($this->saves[$key][$inst][$f]) - 1];
             }
         }
         return null;
@@ -602,7 +678,7 @@ final class ValueHistory
         foreach ($this->fields as $f => $kept) {
             $f = (string) $f;
             if ($fields !== null && !isset($fields[$f])) continue;
-            $this->saves[$key][$instance][$f][] = [$ts, $user, ''];
+            $this->saves[$key][$instance][$f][] = [$ts, $user, '', isset($row[0]) ? (string) $row[0] : '', false, null];
         }
         return true;
     }
@@ -783,11 +859,31 @@ final class ValueHistory
         return $before[2] || (count($before[1]) === 1 && $this->freeText && !isset($this->freeText[$before[0]]));
     }
 
+    /**
+     * "capped": the history ran past the cap. What was read so far is kept
+     * apart (THE NEWEST SAVES) and saves() answers nothing.
+     */
+    private function capped($key)
+    {
+        $this->window[$key] = [$this->saves[$key],
+            isset($this->voidInstance[$key]) ? $this->voidInstance[$key] : [],
+            isset($this->voidField[$key]) ? $this->voidField[$key] : []];
+        $this->saves[$key] = [];
+        unset($this->voidInstance[$key], $this->voidField[$key], $this->pendingCalc[$key]);
+        return 'capped';
+    }
+
+    /** Whether REDCap's own calculation wrote the row ("Update record (Auto calculation)"), not a person or an import. */
+    private static function autoCalculation(array $row)
+    {
+        return isset($row[7]) && preg_match('/\\(auto[ -]?calculation\\)/i', (string) $row[7]) === 1;
+    }
+
     /** Read the log of one record and event, newest first, into $saves. Returns its state. */
     private function read($key, $record, $eventId)
     {
         $this->saves[$key] = [];
-        unset($this->newest[$key]);
+        unset($this->newest[$key], $this->window[$key], $this->pendingCalc[$key]);
         unset($this->voidInstance[$key], $this->voidField[$key]);
         if ($this->eraseFloor() === false) return 'unknown';
         $cursor = null;
@@ -815,10 +911,7 @@ final class ValueHistory
                     return 'unknown';
                 }
                 $cursor = $id;
-                if (++$fetched > self::MAX_ROWS_READ) {
-                    $this->saves[$key] = [];
-                    return 'capped';
-                }
+                if (++$fetched > self::MAX_ROWS_READ) return $this->capped($key);
                 $mine = isset($row[4]) && (string) $row[4] === $record;
                 if ($mine) $any = true;
                 if ($mine && !isset($this->newest[$key]) && isset($row[2]) && (string) $row[2] === $eventId) $this->newest[$key] = isset($row[1]) ? (string) $row[1] : '';
@@ -830,12 +923,19 @@ final class ValueHistory
                         if (isset($row[6]) && strtoupper((string) $row[6]) === 'DELETE' && !$this->multiArm && self::wholeRecordDelete($row)) {
                             return $this->started($key, $started);
                         }
-                        $this->saves[$key] = [];
-                        return 'capped';
+                        return $this->capped($key);
                     }
                     $rows++;
                 }
                 $end = $this->take($key, $record, $eventId, $row, $started);
+                // the row that made REDCap calculate: the record's next older save of its own (THE CAUSE OF A CALCULATION)
+                if ($mine && !empty($this->pendingCalc[$key]) && in_array(isset($row[6]) ? strtoupper((string) $row[6]) : '', ['INSERT', 'UPDATE'], true)
+                    && !self::autoCalculation($row)) {
+                    foreach ($this->pendingCalc[$key] as $p) {
+                        if (isset($this->saves[$key][$p[0]][$p[1]][$p[2]])) $this->saves[$key][$p[0]][$p[1]][$p[2]][5] = [isset($row[1]) ? (string) $row[1] : '', $id];
+                    }
+                    unset($this->pendingCalc[$key]);
+                }
                 if ($end === 'read') return $this->started($key, $started);
                 if ($end !== null) {
                     $this->saves[$key] = [];

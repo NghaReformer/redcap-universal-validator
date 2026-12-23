@@ -402,6 +402,11 @@ namespace {
     check('clocks set back: reason written after the value, at an earlier clock time', $who, 'audit', $OK,
         $say([[1, '20261101005000', "record_id = '2',\nwt = '30',\nwt_why = 'old'", 'INSERT', 'Create record'], [2, '20261101015000', "wt = '20'"],
               [3, '20261101011000', "wt_why = 'new reason'"]]));
+    // log ids are ordered as numbers: 9 comes before 10
+    check('reason in log row 9, value changed alone in row 10 of the same second', $who, 'audit', $STALE,
+        $say([[9, $T1, "record_id = '2',\nwt = '30',\nwt_why = 'x'", 'INSERT', 'Create record'], [10, $T1, "wt = '20'"]]));
+    check('value in log row 99, a new reason in row 100 of the same second', $who, 'audit', $OK,
+        $say([[98, $T1, "record_id = '2',\nwt = '30',\nwt_why = 'old'", 'INSERT', 'Create record'], [99, $T1, "wt = '20'"], [100, $T1, "wt_why = 'new reason'"]]));
     // renamed: its first rows stay under the old name, the newest ones are there to read
     $renamed = [[5, '20261004090000', "wt = '30',\nwt_why = 'x'"], [6, '20261005090000', "wt = '20'"]];
     check('a renamed record, both last saves under the new name (documented: the reason stands)', $who, 'audit', $OK, $say($renamed));
