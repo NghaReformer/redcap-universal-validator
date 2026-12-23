@@ -100,15 +100,14 @@ $utc = new DateTimeZone('UTC');
 $opts = ['order' => ['record_id' => 0, 'wt' => 1, 'wt_why' => 2, 'note' => 3, 'score' => 4, 'visit_complete' => 5],
          'freeText' => ['record_id' => true, 'wt' => true, 'wt_why' => true, 'note' => true, 'score' => true], 'recordIdField' => 'record_id', 'multiArm' => false];
 $reader = function ($db) use ($PID, $utc, $opts) { return ValueHistory::forProject($db, $PID, ['wt', 'wt_why'], $utc, $utc, $opts); };
-/** As UniversalValidator::reasonOlderThanValue decides it. */
+/** As UniversalValidator::reasonOlderThanValue decides it: by newestSave, whose state past the cap is "window" (JUSTIFY-1). */
 $older = function ($h, $pk) {
-    $newest = function ($f) use ($h, $pk) {
-        $s = $h->saves($pk, 41, 1, $f);
-        return $s['state'] === 'read' && $s['saves'] ? $s['saves'][count($s['saves']) - 1]['ts'] : null;
-    };
-    $v = $newest('wt'); if ($v === null) return 'stands (cannot tell: ' . $h->saves($pk, 41, 1, 'wt')['state'] . ')';
-    $w = $newest('wt_why');
-    return $w !== null && strcmp($w, $v) < 0 ? 'stale' : 'stands';
+    $v = $h->newestSave($pk, 41, 1, 'wt');
+    if (($v['state'] !== 'read' && $v['state'] !== 'window') || $v['save'] === null) return 'stands (cannot tell: ' . $v['state'] . ')';
+    $w = $h->newestSave($pk, 41, 1, 'wt_why');
+    if ($w['state'] !== $v['state']) return 'stands (cannot tell: ' . $w['state'] . ')';
+    if ($w['save'] === null) return $v['state'] === 'window' ? 'stale' : 'stands';
+    return ValueHistory::logIdBefore($w['save']['order'], $v['save']['order']) ? 'stale' : 'stands';
 };
 /** The same question asked of the newest row of each field only: what a fix could cost. */
 $direct = function ($db, $pk) use ($PID) {
