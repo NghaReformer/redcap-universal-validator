@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "The pool_ids tag is a pooled @UVALIDATE that parses and accepts ST1-003590 ST2-10442S ST3-20001J ST1-00412P",
+      "passed": true,
+      "evidence": "1 expectation(s) checked, 0 miss(es)"
+    },
+    {
+      "text": "The pool_ids tag refuses the same list with one typo (ST1-003591 for ST1-003590) and refuses a list of 3 IDs",
+      "passed": true,
+      "evidence": "2 expectation(s) checked, 0 miss(es)"
+    },
+    {
+      "text": "The weight_kg tag is an @UVRANGE with reference who-wfa, soft -2 to 2, hard -5 to 5, and returns the z-score into [wfa_z]",
+      "passed": true,
+      "evidence": "[{\"type\": \"range\", \"rangeSoftLo\": \"-2\", \"rangeSoftHi\": \"2\", \"rangeHardLo\": \"-5\", \"rangeHardHi\": \"5\", \"rangeSoftBlock\": \"off\", \"rangeHardBlock\": \"hard\", \"rangeReference\": \"who-wfa\", \"rangeSex\": \"[sex]\", \"rangeMale\": \"1\", \"rangeFemale\": \"2\", \"rangeAgeDob\": \"[dob]\", \"rangeAgeAt\": \"[visit_date]\", \"range"
+    },
+    {
+      "text": "weight_kg also has @UVJUSTIFY with reason [weight_reason]",
+      "passed": true,
+      "evidence": "annotations.md: @UVJUSTIFY={\"reason\":\"[weight_reason]\"}"
+    },
+    {
+      "text": "The response says that blocking happens in the browser only, so API and Data Import Tool writes are not stopped",
+      "passed": true,
+      "evidence": "response.md: \"Blocking only works on the form. API and Data Import Tool writes aren't stopped.\""
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "field": "hb",
+  "annotation": "@UVRANGE={\"soft\":[12,17.5],\"softBlock\":\"off\",\"hard\":[3,25],\"unit\":\"g/dL\"}",
+  "notes": "12 to 17.5 g/dL is usual; outside it an amber note shows and the save goes through without a question (softBlock off). Outside 3 to 25 g/dL, or text that is not a number, is implausible and holds the browser save (hardBlock default hard). Both ends of each range are included. Blank checks nothing. @UVRANGE uses softBlock/hardBlock, never blockSave. The hold is browser-only; API/import values are logged by the post-save audit and found by the scan. uv_lint: OK; uv_expect: 9/9 (12, 17.5 ok; 11.9 soft-low; 17.6 soft-high; 2.9 hard-low; 25.1 hard-high; blank)."
+}

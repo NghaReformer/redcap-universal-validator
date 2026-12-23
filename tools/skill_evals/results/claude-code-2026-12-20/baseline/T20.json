@@ -1,0 +1,5 @@
+{
+ "field": "hb2",
+ "annotation": "@UVRANGE(soft=\"12,15.5\" if=\"[sex]='2'\"; soft=\"13.5,17.5\" if=\"[sex]='1'\", hard=\"3,25\", unit=\"g/dL\")",
+ "notes": "Syntax is my best reconstruction from general knowledge of the @UV action tags; I had no module documentation in this folder, so verify parameter names against the module's docs before deploying. Sex-specific usual ranges (note only, may save) and a shared plausible range 3 to 25 that blocks. If sex is blank, only the plausible range is applied (assumption)."
+}

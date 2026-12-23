@@ -1,0 +1,5 @@
+{
+ "field": "pool_ids",
+ "annotation": "@UVALIDATE={\"type\":\"pooled\",\"algorithm\":\"3736\",\"pattern\":\"[A-Z]{2}[0-9]{5}[0-9A-Z]\",\"idLengths\":[8],\"expectedIds\":3,\"blockSave\":\"hard\"}",
+ "notes": "Pooled rule: reads every 8-character ID in the Notes box (spaces, commas, semicolons, new lines or back-to-back scans), checks each against the 2-letters+5-digits+check-character shape and ISO 7064 Mod 37,36, and expectedIds 3 reports a count mismatch; blockSave hard holds the save on any of these. Duplicates and leftover junk are also refused. uv_lint: OK. uv_expect 8/8 (plus extra cases): 'AB123453 CD678909 EF246802', newline-, comma/semicolon-separated, back-to-back and lower-case versions all valid with the 3 members read; 'AB123453 CD678919 EF246802' refused: check-character; 2 IDs refused: count; 4 IDs refused: count; 'AB123453 CD67890 EF246802' refused: junk, count; a repeated ID refused: duplicate. A blank box passes (add @UVREQUIRED if the pool must be filled). The Scan button in multiple mode stops after 3 codes. Browser-only block; API/import writes are only audited/scanned."
+}

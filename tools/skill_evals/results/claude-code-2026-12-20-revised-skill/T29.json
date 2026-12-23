@@ -1,0 +1,5 @@
+{
+  "field": "kit_no",
+  "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+  "notes": "Two errors: the JSON used single quotes (must be double quotes around keys and string values), and 'block' is not a valid blockSave value (valid: off, confirm, hard). 'hard' holds the save when the Verhoeff check digit is wrong, as asked. Tested with made-up IDs from uv_make_id: 123451 valid, 123461 refused (check-character), 12345 refused; a blank value passes (add @UVREQUIRED if kit_no must be filled). Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. If the project already has records, run the Validation scan for this rule first. uv_lint: OK; uv_expect: 1/1 plus 3 printed verdicts as expected."
+}

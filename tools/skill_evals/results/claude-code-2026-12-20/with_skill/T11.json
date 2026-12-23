@@ -1,0 +1,5 @@
+{
+ "field": "specimen_id",
+ "annotation": "@UVUNIQUE={\"with\":[\"site\"],\"message\":\"This specimen ID is already registered at this site.\",\"blockSave\":\"hard\"}",
+ "notes": "Composite key: specimen_id + site must be unique across the project, so the same specimen_id may appear at different sites but not twice at one site; blockSave hard holds the save. (@UVUNIQUE=site is refused; 'with' is the right form. Use \"scope\":\"dag\" instead only if sites are Data Access Groups rather than a field.) uv_lint: OK; @UVUNIQUE has no offline verdict, so test live: save two records with the same ID and site (blocked), and same ID with different sites (allowed). Notes: 'site' must be a real scalar field collected in the same event/instance as specimen_id; values are trimmed and letter case is ignored (SP-1 = sp-1; add \"caseSensitive\":true if case matters); records with a blank site share the blank value, so add @UVREQUIRED on site. Two simultaneous saves can both pass the live check - the post-save audit logs the collision; API/imports are not blocked, only audited and found by the Validation scan."
+}

@@ -1,0 +1,5 @@
+{
+ "field": "rand_arm",
+ "annotation": "@UVWRITEONCE={\"roles\":[\"Data manager\"]}",
+ "notes": "Locks rand_arm after its first save of a value (a blank or missing-data code locks nothing); members of the user role 'Data manager' still see it open and may change or clear it. The role name must match a role on the project's User Rights page (display name or unique role name, case-insensitive), otherwise the field shows a configuration error. Radio buttons are disabled and their reset link hidden for everyone else; a survey respondent holds no role, so on a survey it is locked for all. Enforcement is browser-only: the API, Data Import Tool and Mobile App are not stopped; such changes are found afterwards by the post-save audit (from REDCap's log) and the Validation scan, and the old value is not written back. If rand_arm is filled by REDCap's randomisation module, that is not a tested use (the allocation may not be logged as a data save) - test on a copy first. @UVWRITEONCE takes no when/blockSave. Lint: uv_lint OK (engine 2.6.2)."
+}

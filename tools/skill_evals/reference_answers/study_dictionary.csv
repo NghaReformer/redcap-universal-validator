@@ -1,0 +1,14 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,screening,,text,Record ID,,,,,,,,,,,,,
+screen_date,screening,,text,Screening date,,,date_ymd,,,,,,,,,,"@UVWINDOW={""notFuture"":true,""blockSave"":""hard""}"
+eligible,screening,,yesno,Eligible for enrolment?,,,,,,,,,,,,,
+study_id,screening,,text,Study ID (TB + 5 digits + Mod 37/36 check character),,,,,,,,,,,,,"@UVREQUIRED={""when"":""[eligible]='1'"",""blockSave"":""hard""} @UVALIDATE={""algorithm"":""3736"",""pattern"":""TB[0-9]{5}[0-9A-Z]"",""blockSave"":""hard""} @UVUNIQUE={""blockSave"":""hard""}"
+enrol_date,enrolment,,text,Enrolment date,,,date_ymd,,,,,,,,,,"@UVWINDOW={""from"":""[screen_date]"",""window"":[0,14],""notFuture"":true,""blockSave"":""hard""}"
+sex,enrolment,,radio,Sex,"1, Male | 2, Female",,,,,,,,,,,,
+age_years,enrolment,,text,Age (years),,,integer,,,,,,,,,,
+pregnant,enrolment,,yesno,Currently pregnant?,,,,,,,,,,,,,@HIDDEN-SURVEY
+weight_kg,enrolment,,text,Weight (kg),,,number_1dp,,,,,,,,,,"@UVRANGE={""soft"":[40,120],""hard"":[25,250],""unit"":""kg""}"
+symptoms,enrolment,,checkbox,Symptoms,"1, Cough | 2, Fever | 3, Weight loss | 99, Other",,,,,,,,,,,,
+symptoms_other,enrolment,,text,Other symptom (specify),,,,,,,[symptoms(99)] = '1',,,,,,
+fu_date,followup,,text,Week 8 follow-up date,,,date_ymd,,,,,,,,,,"@UVWINDOW={""from"":""[enrol_date]"",""window"":[49,63]}"
+fu_weight_kg,followup,,text,Weight at follow-up (kg),,,number_1dp,,,,,,,,,,"@UVDELTA={""vs"":""[weight_kg]"",""maxPct"":15}"

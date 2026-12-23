@@ -32,6 +32,9 @@ tests          export-ignore
 # The project website, the assistant notes, plans, the flier and the graph
 # scope file are for the repository, not for a REDCap server (QUA-6).
 site           export-ignore
+# The agent skill (skills/redcap-validation-architect) is for coding agents that
+# write the module's tags, not for a REDCap server: it holds PHP scripts.
+skills         export-ignore
 CLAUDE.md      export-ignore
 .graphifyignore export-ignore
 PLAN-*.md      export-ignore

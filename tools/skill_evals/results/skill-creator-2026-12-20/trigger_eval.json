@@ -1,0 +1,82 @@
+[
+  {
+    "query": "hey can u write me the action tag so visit_2_date has to be 28 to 42 days after baseline_date? we use the universal validator EM on our redcap 14 server",
+    "should_trigger": true
+  },
+  {
+    "query": "our lab techs keep mistyping the pooled sputum IDs. field pool_ids (notes) holds 4 IDs like ST1-003590 ST2-10442S ... each ends in a mod 37,36 check char. can redcap refuse the save if one is off?",
+    "should_trigger": true
+  },
+  {
+    "query": "attached is tb_cohort_DD.csv, our redcap data dictionary. can you fill in the field annotation column with proper validation for the ID, the visit dates and the weights? dont touch anything else",
+    "should_trigger": true
+  },
+  {
+    "query": "REDCap shows 'unknown @UVRANGE option(s): min, max' under weight_kg. my annotation is @UVRANGE={\"min\":30,\"max\":200}. what's wrong",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I stop a hospital number being entered twice within the same DAG in redcap? I don't want to write a hook",
+    "should_trigger": true
+  },
+  {
+    "query": "nurses enter weight for under-5s in redcap and we want the weight-for-age z-score worked out on the form, with a warning below -2 and they must explain anything beyond -5",
+    "should_trigger": true
+  },
+  {
+    "query": "in redcap can I force dose_mg to be less than or equal to max_dose_mg and block the save otherwise? arithmetic setting is off on our project",
+    "should_trigger": true
+  },
+  {
+    "query": "we need consecutive enrolment numbers like S-0001 given only to eligible participants, numbered per site, in our REDCap project",
+    "should_trigger": true
+  },
+  {
+    "query": "double data entry for mobile_number on our redcap survey: second box must match the first, ignoring spaces and dashes",
+    "should_trigger": true
+  },
+  {
+    "query": "my @UVJUSTIFY isnt doing anything, here's the field annotation: @UVRANGE={\"hard\":[30,250]} @UVJUSTIFY={\"reason\":\"[wt_reason]\"} and wt_reason is on another form",
+    "should_trigger": true
+  },
+  {
+    "query": "pull all records from our redcap project through the API into a pandas dataframe and flag participants with missing weights",
+    "should_trigger": false
+  },
+  {
+    "query": "write a python function that computes ISO 7064 mod 37,36 check characters so I can print barcode labels for our sample tubes",
+    "should_trigger": false
+  },
+  {
+    "query": "set up a REDCap Data Quality rule to list all existing visits that fall outside the 49-63 day window so the monitors can query them",
+    "should_trigger": false
+  },
+  {
+    "query": "my branching logic [sex]='2' and [age]>=15 isn't showing the pregnancy_test field in redcap, the field stays hidden. why?",
+    "should_trigger": false
+  },
+  {
+    "query": "I have lab_results.csv. using pandas, flag weights outside 25-250 kg and any sample dates in the future, then save a report",
+    "should_trigger": false
+  },
+  {
+    "query": "how do I make a calculated field in redcap for BMI when height is in cm and weight in kg",
+    "should_trigger": false
+  },
+  {
+    "query": "as the redcap admin, how do I install an external module from the REDCap repo and enable it for one project?",
+    "should_trigger": false
+  },
+  {
+    "query": "write a Power BI DAX measure that counts children with a weight-for-age z-score below -2 by district",
+    "should_trigger": false
+  },
+  {
+    "query": "turn our redcap data dictionary csv into a nice codebook PDF with the field labels, choices and validation",
+    "should_trigger": false
+  },
+  {
+    "query": "what regex should I put in REDCap's built-in text validation for Cameroonian mobile numbers (+237 6xx xxx xxx)?",
+    "should_trigger": false
+  }
+]

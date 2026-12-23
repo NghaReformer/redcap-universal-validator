@@ -1,0 +1,5 @@
+{
+ "field": "specimen_date",
+ "annotation": "@UVWINDOW={\"from\":\"today\",\"window\":[-7,0],\"notFuture\":true}",
+ "notes": ""
+}

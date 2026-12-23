@@ -1,0 +1,5 @@
+{
+  "field": "mobile_confirm",
+  "annotation": "@UVCONFIRM={\"field\":\"mobile\",\"ignore\":\" -()\",\"blockSave\":\"hard\"}",
+  "notes": "Re-entry must equal [mobile] after removing spaces, dashes and round brackets from both values. Key name for the characters to strip assumed ('ignore'). Consider @NOPASTE (not a native REDCap tag; skip if unavailable) and keeping mobile hidden from view while re-typing if double-entry independence matters. Also mark mobile_confirm as an Identifier like mobile."
+}

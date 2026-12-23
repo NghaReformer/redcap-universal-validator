@@ -1,0 +1,5 @@
+{
+ "field": "",
+ "annotation": "",
+ "notes": "The late-visit reason rule (@UVJUSTIFY on fu_date) needs a reason field that does not exist; I propose a new field fu_late_reason (Notes, followup form) and did not add it."
+}

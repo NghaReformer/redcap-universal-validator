@@ -1,0 +1,5 @@
+{
+  "field": "discharge_time",
+  "annotation": "@UVASSERT={\"assert\":\"[discharge_time]>=[admission_time] by day\",\"blockSave\":\"confirm\"}",
+  "notes": "'by day' compares the two datetimes by calendar date only, so any discharge on the admission day passes whatever the time, and a discharge on an earlier day is flagged. Strictness was not given, so I set blockSave to confirm; use \"hard\" to hold the save. uv_lint: OK. uv_expect 4/4: same day 08:00 vs admission 14:00 holds; 2026-02-28 23:59 vs 2026-03-01 00:10 violated; next day holds; blank discharge holds (pair with @UVREQUIRED if it must be filled). If admission_time is on another form, the rule advises on the page but never holds the save; the audit and scan still check it."
+}

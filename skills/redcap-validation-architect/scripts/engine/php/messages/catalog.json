@@ -1,0 +1,277 @@
+{
+  "_comment": [
+    "Plain-language wording for a validation finding, keyed <type>/<reason>.",
+    "",
+    "DATA, not code, because two runtimes were meant to share the words: js/engine.js",
+    "telling a person filling in a form, and the scan report telling whoever cleans",
+    "the data afterwards. Only the report reads this file.",
+    "",
+    "js/engine.js DOES NOT READ THIS FILE. It carries its own sentences, and for most",
+    "findings they differ from these. tests/messages_fixture.json holds, for every",
+    "key, the sentence this file renders and the sentence the form shows for the",
+    "same rule, marked \"same\" or \"differs\"; tests/messages_fixture_php.php and",
+    "tests/messages_fixture_js.cjs fail when either side changes and the fixture",
+    "does not. A key added here needs a case there.",
+    "",
+    "{placeholders} are substituted from the finding. A placeholder with no value",
+    "is dropped along with the sentence fragment around it, never printed raw.",
+    "",
+    "'detail' is an optional second sentence for staff, filled from the RULE: the",
+    "keys a mode lists under scan.detailKeys in php/modes.json are copied into the",
+    "report's rule snapshot. A detail whose placeholders are not all set is left out.",
+    "",
+    "'staff' is what a data manager reads in the report. 'survey' is the line for a",
+    "respondent: shorter, no field names, no rule numbers. No page shows it: the",
+    "report renders staff wording only, and a respondent reads the form's own",
+    "sentence, which the fixture records beside it."
+  ],
+
+  "required/required-blank": {
+    "staff":  "This field must not be left blank.",
+    "survey": "This field is required."
+  },
+  "unique/duplicate-value": {
+    "staff":  "This value is already recorded on another record.",
+    "survey": "This value is already recorded."
+  },
+  "unique/over-limit": {
+    "staff":  "This value is held more often than this rule allows.",
+    "survey": "This value is no longer available.",
+    "detail": ["At most {uniqueRecordMax} entries of one record may hold this value.",
+               "At most {uniqueMax} records may hold this value."]
+  },
+  "unique/duplicate": {
+    "staff":  "This value is recorded more than once where this rule requires it to be unique.",
+    "survey": "This value is already recorded."
+  },
+  "choices/hidden-choice": {
+    "staff":  "The saved answer is no longer one of the available choices for this field.",
+    "survey": "The selected choice is no longer available."
+  },
+  "window/window-early": {
+    "staff":  "The date is earlier than its allowed window.",
+    "survey": "This date is too early.",
+    "detail": ["The window opens {windowOpens}.",
+               "The window opens {windowLo} {windowUnit} from {windowFrom}.",
+               "The window opens {windowLo} {windowUnit} from {windowAnchor}.",
+               "The date must be in {windowPeriodText}."]
+  },
+  "window/window-late": {
+    "staff":  "The date is later than its allowed window.",
+    "survey": "This date is too late.",
+    "detail": ["The window closes {windowCloses}.",
+               "The window closes {windowHi} {windowUnit} from {windowFrom}.",
+               "The window closes {windowHi} {windowUnit} from {windowAnchor}.",
+               "The date must be in {windowPeriodText}."]
+  },
+  "window/future": {
+    "staff":  "The date is in the future.",
+    "survey": "This date cannot be in the future."
+  },
+  "window/past": {
+    "staff":  "The date is in the past.",
+    "survey": "This date cannot be in the past."
+  },
+  "window/*": {
+    "staff":  "The date is outside its allowed window.",
+    "survey": "This date is not allowed here.",
+    "asOf":   "Judged against {asOf}, when this value was saved."
+  },
+  "exists/not-found": {
+    "staff":  "The value is not saved where this rule looks for it.",
+    "survey": "This value was not found."
+  },
+  "exists/filtered": {
+    "staff":  "The value is saved, but not in an entry that meets this rule's conditions.",
+    "survey": "This value was not found."
+  },
+  "exists/*": {
+    "staff":  "The value is not saved where this rule looks for it.",
+    "survey": "This value was not found."
+  },
+  "range/soft-low": {
+    "staff":  "The value is lower than usual for this field.",
+    "survey": "This value is lower than expected. Please check it.",
+    "detail": "Expected {rangeSoftText}."
+  },
+  "range/soft-high": {
+    "staff":  "The value is higher than usual for this field.",
+    "survey": "This value is higher than expected. Please check it.",
+    "detail": "Expected {rangeSoftText}."
+  },
+  "range/hard-low": {
+    "staff":  "The value is below the lowest plausible value for this field.",
+    "survey": "This value is too low.",
+    "detail": "Allowed {rangeHardText}."
+  },
+  "range/hard-high": {
+    "staff":  "The value is above the highest plausible value for this field.",
+    "survey": "This value is too high.",
+    "detail": "Allowed {rangeHardText}."
+  },
+  "range/plausible-low": {
+    "staff":  "The value is below the plausible range of its growth rule, which judged it because its z-score could not be worked out.",
+    "survey": "This value is too low.",
+    "detail": "Allowed {rangePlausibleText}."
+  },
+  "range/plausible-high": {
+    "staff":  "The value is above the plausible range of its growth rule, which judged it because its z-score could not be worked out.",
+    "survey": "This value is too high.",
+    "detail": "Allowed {rangePlausibleText}."
+  },
+  "range/not-a-number": {
+    "staff":  "The value is not a number.",
+    "survey": "Please enter a number."
+  },
+  "range/not-positive": {
+    "staff":  "The measurement is 0 or below.",
+    "survey": "Please enter a measurement above 0."
+  },
+  "exists/returned-stale": {
+    "staff":  "This field holds a value its lookup copied for an earlier value or from an entry changed since. An import does not refill it; open the form and save it to write the current value.",
+    "survey": "This value is out of date."
+  },
+  "range/returned-stale": {
+    "staff":  "This field holds a value its growth rule returned for an earlier measurement or input. An import does not refill it; open the form and save it to write the current value.",
+    "survey": "This value is out of date."
+  },
+  "range/*": {
+    "staff":  "The value is outside its plausible range.",
+    "survey": "This value is not allowed here.",
+    "zScore": "Its z-score is {z} on the growth reference {reference}."
+  },
+  "delta/up": {
+    "staff":  "The value rose more than allowed from the value it is compared with.",
+    "survey": "This value is much higher than before. Please check it.",
+    "detail": "Allowed {deltaText} from {deltaVsLabel}.",
+    "asOf":   "Compared with {asOf}, the nearest earlier entry that holds a value."
+  },
+  "delta/down": {
+    "staff":  "The value fell more than allowed from the value it is compared with.",
+    "survey": "This value is much lower than before. Please check it.",
+    "detail": "Allowed {deltaText} from {deltaVsLabel}.",
+    "asOf":   "Compared with {asOf}, the nearest earlier entry that holds a value."
+  },
+  "delta/not-a-number": {
+    "staff":  "The value is not a number, so its change cannot be checked.",
+    "survey": "This is not a number."
+  },
+  "delta/too-long": {
+    "staff":  "The number is too long to compare with an earlier value.",
+    "survey": "This number is too long."
+  },
+  "delta/*": {
+    "staff":  "The value changed more than allowed from the value it is compared with.",
+    "survey": "This value changed more than expected. Please check it."
+  },
+  "writeonce/changed": {
+    "staff":  "The value was changed after its first save locked it.",
+    "survey": "This answer was changed after it was first saved.",
+    "asOf":   "It was locked on {asOf}."
+  },
+  "writeonce/cleared": {
+    "staff":  "The value was cleared after its first save locked it.",
+    "survey": "This answer was removed after it was first saved.",
+    "asOf":   "It was locked on {asOf}."
+  },
+  "writeonce/not-checked": {
+    "staff":  "The lock could not be checked: the project log does not show this record's saves of the field plainly. The rule problems of the scan say why.",
+    "survey": "This answer could not be checked."
+  },
+  "writeonce/*": {
+    "staff":  "The value was changed after its first save locked it.",
+    "survey": "This answer was changed after it was first saved.",
+    "asOf":   "It was locked on {asOf}."
+  },
+  "justify/*": {
+    "staff":  "A reason given in another field stands for this field's broken rules.",
+    "survey": "A reason was given for this answer."
+  },
+  "confirm/differs": {
+    "staff":  "The value typed again differs from the first entry.",
+    "survey": "The two entries of this answer differ."
+  },
+  "confirm/missing": {
+    "staff":  "The first entry has not been typed again.",
+    "survey": "This answer has not been typed a second time."
+  },
+  "confirm/*": {
+    "staff":  "The value typed again differs from the first entry.",
+    "survey": "The two entries of this answer differ."
+  },
+  "counter/not-numbered": {
+    "staff":  "This entry meets the counter's condition, but the counter has given it no number yet. Saving the form again gives it one.",
+    "survey": "This answer has not been given its number yet."
+  },
+  "counter/unwritten": {
+    "staff":  "The counter gave this entry a number, but the field is blank. Saving the form again writes it back.",
+    "survey": "This answer has not been given its number yet."
+  },
+  "counter/differs": {
+    "staff":  "The field does not hold the number the counter gave this entry.",
+    "survey": "This number is not the one this answer was given."
+  },
+  "counter/no-longer-counted": {
+    "staff":  "The counter gave this entry a number, but the entry no longer meets the counter's condition. The number stays with the entry and is not given again.",
+    "survey": "This answer no longer meets the condition it was numbered under."
+  },
+  "counter/key-changed": {
+    "staff":  "The counter's key fields were changed after this entry was numbered, and they now name a person who holds another number. The module keeps both numbers; check which one this person should hold.",
+    "survey": "This answer's number belongs to another entry."
+  },
+  "counter/holder-changed": {
+    "staff":  "This entry repeats the number of an earlier entry, but the key fields of that earlier entry were changed since, and they now name someone else. Check whether this entry is the same person as the one who holds the number.",
+    "survey": "This answer's number may belong to someone else."
+  },
+  "constraint/assert": {
+    "staff":  "The value does not satisfy this rule's condition.",
+    "survey": "This entry is not valid together with the other answers."
+  },
+  "single/format": {
+    "staff":  "The value does not match the format this field requires.",
+    "survey": "This entry is not in the expected format."
+  },
+  "single/check-character": {
+    "staff":  "The format is right but the check character does not match, so one character is mistyped.",
+    "survey": "This ID looks mistyped - please check it."
+  },
+  "single/too-long": {
+    "staff":  "The value is longer than 512 characters, more than any ID field holds, so it was not checked.",
+    "survey": "This entry is too long."
+  },
+  "pooled/no-id": {
+    "staff":  "No recognisable ID could be found in this field.",
+    "survey": "No ID was found here."
+  },
+  "pooled/check-character": {
+    "staff":  "At least one ID in this field has a check character that does not match, so a character is mistyped.",
+    "survey": "An ID here looks mistyped - please check it."
+  },
+  "pooled/junk": {
+    "staff":  "This field contains text that is not a recognisable ID.",
+    "survey": "Some of this entry is not a recognisable ID."
+  },
+  "pooled/duplicate": {
+    "staff":  "The same ID appears more than once in this field.",
+    "survey": "The same ID appears more than once."
+  },
+  "pooled/count": {
+    "staff":  "This field does not hold the expected number of IDs.",
+    "survey": "This entry does not hold the expected number of IDs."
+  },
+
+  "single/*": {
+    "staff":  "This value failed the ID check configured for the field.",
+    "survey": "This entry is not valid."
+  },
+  "pooled/*": {
+    "staff":  "One or more IDs in this field are not valid.",
+    "survey": "One or more IDs here are not valid."
+  },
+
+  "*/*": {
+    "staff":  "Rule {rule} reported \"{reason}\" for this value. No wording is configured for this kind of finding.",
+    "survey": "This entry is not valid.",
+    "justified": "It was saved with a reason, given in [{reasonField}]."
+  }
+}

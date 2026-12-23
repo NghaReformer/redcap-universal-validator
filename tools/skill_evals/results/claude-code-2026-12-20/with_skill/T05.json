@@ -1,0 +1,5 @@
+{
+ "field": "sample_id",
+ "annotation": "@UVALIDATE={\"blockSave\":\"hard\",\"alternates\":[{\"label\":\"New ID (check character)\",\"pattern\":\"NW[0-9]{5}[0-9A-Z]\",\"algorithm\":\"3736\"},{\"label\":\"Legacy ID (no check character)\",\"pattern\":\"OL[0-9]{6}\",\"algorithm\":\"none\"}]}",
+ "notes": "One @UVALIDATE with alternates (never two unconditional @UVALIDATE tags, which conflict). A value fitting the NW pattern must pass ISO 7064 Mod 37,36; OL + 6 digits is accepted on format alone; anything else is refused: format. The two patterns cannot match the same value (different prefixes), so the module accepts the rule. blockSave hard holds the save. uv_lint: OK. uv_expect 12/12: NW12345A, NW00001B, nw12345a, OL123456 valid; NW12346A, NW12345B, NW123456 refused: check-character; OL12345, OL1234567, OL12345A, XX123456, NW1234A refused: format. Blank passes (add @UVREQUIRED if mandatory). Browser-only block; API/imports are audited, not stopped."
+}

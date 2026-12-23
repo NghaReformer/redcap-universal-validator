@@ -1,0 +1,5 @@
+{
+ "field": "discharge_date",
+ "annotation": "@UVASSERT={\"assert\":\"[discharge_date]>=[admission_date]\",\"message\":\"Discharge cannot be before admission.\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}

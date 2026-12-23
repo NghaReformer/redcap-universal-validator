@@ -1,0 +1,5 @@
+{
+  "field": "day14_date",
+  "annotation": "@UVWINDOW={\"from\":\"[enrol_date]\",\"window\":[0,14],\"blockSave\":\"confirm\"}",
+  "notes": "The original was refused because @UVWINDOW has no 'after', 'min' or 'max' keys (lint: 'unknown @UVWINDOW option(s): after, min, max'). The anchor date goes in 'from' and the bounds in 'window':[earliest,latest], counted in days with both ends included, so 0 to 14 days after enrol_date. Strictness was not stated, so I chose blockSave 'confirm' (asks 'save anyway?'); use 'hard' to hold the save or 'off' for a message only. A blank day14_date or blank enrol_date checks nothing (add @UVREQUIRED if the date must exist). If enrol_date is on another form, the window is read when the page opens and is advisory there (never blocks); the post-save audit and the scan still check it. Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. uv_lint: OK; uv_expect: 4/4 (day 0 ok, day 14 ok, day 15 window-late, day -1 window-early)."
+}

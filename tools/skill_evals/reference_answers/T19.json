@@ -1,0 +1,5 @@
+{
+ "field": "hb",
+ "annotation": "@UVRANGE={\"soft\":[12,17.5],\"softBlock\":\"off\",\"hard\":[3,25],\"unit\":\"g/dL\"}",
+ "notes": ""
+}

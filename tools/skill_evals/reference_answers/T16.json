@@ -1,0 +1,5 @@
+{
+ "field": "visit_w12",
+ "annotation": "@UVWINDOW={\"from\":\"[rand_date]\",\"window\":[10,14],\"unit\":\"weeks\"}",
+ "notes": ""
+}

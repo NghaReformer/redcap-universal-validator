@@ -1,0 +1,5 @@
+{
+  "field": "enrol_no",
+  "annotation": "@UVCOUNTER={\"format\":\"S-{n:4}\",\"when\":\"[eligible] = '1'\",\"scope\":\"dag\"} @READONLY",
+  "notes": "Assigns S-0001, S-0002 ... per Data Access Group, only when eligible = 1. Numbers are zero-padded to 4 digits. @READONLY added so staff cannot overwrite the number. Records not in a DAG: behaviour depends on the module (likely a separate 'no DAG' sequence) - assign all records to a DAG before enrolment. Because sequences are per DAG, the same S-0001 will exist in several DAGs, so enrol_no is NOT unique project-wide; if you need project-wide uniqueness, include a DAG/site code in the format. Key names (format/when/scope) are assumed."
+}

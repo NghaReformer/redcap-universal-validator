@@ -1,0 +1,5 @@
+{
+ "field": "total_score",
+ "annotation": "@UVASSERT={\"assert\":\"[total_score] = [q1] + [q2] + [q3]\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}

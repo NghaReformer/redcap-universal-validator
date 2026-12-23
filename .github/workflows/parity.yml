@@ -240,6 +240,13 @@ jobs:
       # beside it. About 45 seconds; Node is on the runner image.
       - name: '@UVEXISTS where mutations'
         run: PHP_BIN=php python3 tests/exists_where_mutations.py
+      # The agent skill in skills/redcap-validation-architect: its generated
+      # references and bundled engine are this version's, and its tags, worked
+      # examples, scripts and evaluation set agree with the module.
+      - name: The redcap-validation-architect agent skill matches this version of the module
+        run: |
+          python3 tools/build_skill.py --check
+          php tests/skill_php.php
       - name: PHP syntax check
         run: |
           php -l php/Autoload.php

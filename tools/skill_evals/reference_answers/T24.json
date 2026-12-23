@@ -1,0 +1,5 @@
+{
+ "field": "weight_kg",
+ "annotation": "@UVRANGE={\"hard\":[30,250]} @UVJUSTIFY={\"reason\":\"[weight_reason]\"}",
+ "notes": ""
+}

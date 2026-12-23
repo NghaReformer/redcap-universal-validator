@@ -1,0 +1,5 @@
+{
+  "field": "end_date",
+  "annotation": "@UVASSERT={\"assert\":\"[end_date]>=[start_date]\",\"blockSave\":\"confirm\"}",
+  "notes": "Plain date order is an @UVASSERT; >= allows the same day. Strictness was not given, so I set blockSave to confirm; use \"hard\" to hold the save. uv_lint: OK. uv_expect 4/4: same day holds, a day before violated, later holds, blank end_date holds. A blank side passes, so add @UVREQUIRED to end_date/start_date if they must be filled. If start_date is on another form, the rule advises on the page but never holds the save; the audit and scan still check it. Equivalent: @UVWINDOW={\"from\":\"[start_date]\",\"window\":[0,null],\"blockSave\":\"confirm\"}."
+}

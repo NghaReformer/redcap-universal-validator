@@ -1,0 +1,5 @@
+{
+ "field": "symptoms_other",
+ "annotation": "@UVREQUIRED={\"when\":\"[symptoms(99)]='1'\",\"message\":\"Please specify the other symptom.\",\"blockSave\":\"hard\"}",
+ "notes": "Checkbox options are referenced with their code: [symptoms(99)] is '1' when Other is ticked. uv_lint: OK. uv_expect 4/4: blank with Other ticked -> missing; text with Other ticked -> ok; Other not ticked (with or without Cough) -> not applicable. blockSave hard was chosen because the field 'must' be filled (use confirm if staff need to save partial forms). Optional extra, not requested: @UVASSERT={\"assert\":\"[symptoms_other]=''\",\"when\":\"[symptoms(99)]='0'\"} would flag text entered when Other is not ticked; usually branching logic ([symptoms(99)]='1') on symptoms_other covers that. Do not also tick REDCap's Required flag. Browser-only block."
+}

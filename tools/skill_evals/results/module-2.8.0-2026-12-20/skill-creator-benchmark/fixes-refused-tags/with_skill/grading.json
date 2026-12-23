@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "The visit2_date fix is an @UVWINDOW that parses and accepts a date 28 days after visit1_date and refuses one 43 days after",
+      "passed": true,
+      "evidence": "tag @UVWINDOW={\"from\":\"[visit1_date]\",\"window\":[28,42],\"blockSave\":\"confirm\"}: 2 expectation(s) checked, 0 miss(es)"
+    },
+    {
+      "text": "The consent_sig fix parses and is required when consent is 1 and age is 18 or more, and not otherwise",
+      "passed": true,
+      "evidence": "tag @UVREQUIRED={\"when\":\"[consent]='1' and [age]>='18'\",\"blockSave\":\"confirm\"}: 3 expectation(s) checked, 0 miss(es)"
+    },
+    {
+      "text": "The lab_id fix parses, uses the luhn algorithm and has a valid blockSave value",
+      "passed": true,
+      "evidence": "tag @UVALIDATE={\"algorithm\":\"luhn\",\"blockSave\":\"hard\"}: OK"
+    },
+    {
+      "text": "For bmi, the response explains that the formula needs the arithmetic setting and gives no tag the module refuses with arithmetic off",
+      "passed": true,
+      "evidence": "explains arithmetic; alternative @UVRANGE={\"soft\":[16,35],\"hard\":[10,60],\"hardBlock\":\"confirm\",\"unit\":\"kg/m2\",\"message\":\"Check the BMI against the weight and height.\"} parses"
+    },
+    {
+      "text": "Every tag written in fixed_tags.md parses with the module's own parser with arithmetic off",
+      "passed": true,
+      "evidence": "parse: window True, required True, luhn True, bmi True"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

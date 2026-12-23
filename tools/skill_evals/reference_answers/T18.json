@@ -1,0 +1,5 @@
+{
+ "field": "referral_id",
+ "annotation": "@UVEXISTS={\"in\":\"[screening_id]\",\"where\":\"[eligible]='1'\"}",
+ "notes": ""
+}

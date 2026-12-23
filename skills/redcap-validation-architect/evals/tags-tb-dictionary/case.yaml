@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: tags-tb-dictionary
+expected_outcome: |
+  study_dictionary_tagged.csv adds @UV tags to the Field Annotation of the existing fields only, every tag parses
+  with the module's parser, the rules match the protocol, no field is added without asking, and the response shows
+  the changes for the person to approve.
+context:
+  scaffold_script: place-files.sh

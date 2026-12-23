@@ -1,0 +1,5 @@
+{
+ "field": "specimen_id",
+ "annotation": "@UVUNIQUE={\"with\":[\"site\"],\"blockSave\":\"hard\"}",
+ "notes": ""
+}

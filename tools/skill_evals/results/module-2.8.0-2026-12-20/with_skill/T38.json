@@ -1,0 +1,5 @@
+{
+  "field": "consent_sig",
+  "annotation": "@UVREQUIRED={\"blockSave\":\"confirm\"}",
+  "notes": "Since module 2.7.6, @UVREQUIRED= or @UVREQUIRED=\"\" (equals sign with nothing after it) is refused - earlier versions read it as the bare tag - and the field is not checked at all until fixed. For 'always required' write the tag with no '=' (bare @UVREQUIRED), or the JSON form. The bare tag only shows a message; since strictness was not given I used the JSON form with blockSave confirm (asks 'save anyway?'). Use @UVREQUIRED alone for a message only, or \"blockSave\":\"hard\" to hold the save. uv_lint: the old tag is refused with exactly that error; the fix: OK. uv_expect: blank -> missing, filled -> ok. Because the field went unchecked after the upgrade, run the Validation scan to find records saved with consent_sig blank. Do not also tick REDCap's Required flag on this field."
+}

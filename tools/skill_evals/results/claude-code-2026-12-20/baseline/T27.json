@@ -1,0 +1,5 @@
+{
+  "field": "day14_date",
+  "annotation": "@UVWINDOW={\"anchor\":\"[enrol_date]\",\"min\":0,\"max\":14,\"unit\":\"d\"}",
+  "notes": "The original used an 'after' key, which the module does not recognise as the reference-date key; the reference date goes in 'anchor', with the window counted from it (min 0 = same day, max 14 = 14 days after), and the unit made explicit as days. Add \"blockSave\":\"hard\" if out-of-window dates must stop the save. Exact key names are from my best knowledge of the module; if the configuration check still complains, check the module's documentation for the window keys."
+}

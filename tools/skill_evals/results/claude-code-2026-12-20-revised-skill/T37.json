@@ -1,0 +1,5 @@
+{
+  "field": "visit_date",
+  "annotation": "@UVWINDOW={\"notFuture\":true,\"blockSave\":\"hard\"}",
+  "notes": "VERSION MISMATCH: your server runs module 2.5.0, but this skill and its checker are built from 2.6.2 (uv_lint --module-version 2.5.0 reports the mismatch). The tag is verified only against 2.6.2: uv_lint OK; uv_expect 3/3 (today ok, tomorrow future, past date ok; blank checks nothing). I cannot confirm that 2.5.0 accepts this exact syntax or behaves the same. Before relying on it, use the skill built for 2.5.0, or upgrade the module to 2.6.2, or paste it into a 2.5.0 development project and check the Online Designer shows no configuration error under the field. 'Today' is the server's date (set the project's time zone setting for @UVWINDOW if the server is in another zone). Enforcement is browser-only: blockSave holds/asks on data-entry forms and surveys, but REDCap API and Data Import Tool writes are not stopped; the post-save audit logs violations and the Validation scan finds them. If the project already has records, run the Validation scan for this rule first."
+}

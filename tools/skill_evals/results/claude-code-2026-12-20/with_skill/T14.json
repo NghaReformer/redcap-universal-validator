@@ -1,0 +1,5 @@
+{
+  "field": "fu_visit_date",
+  "annotation": "@UVWINDOW={\"from\":\"[baseline_date]\",\"window\":[21,35],\"blockSave\":\"hard\"}",
+  "notes": "fu_visit_date must be 21 to 35 days after baseline_date, both ends included (e.g. baseline 2026-01-01 accepts 2026-01-22 to 2026-02-05); outside, the browser save is held. A blank fu_visit_date or blank baseline_date checks nothing. Caveats: if baseline_date is on another form the window part is advisory on the page (shows the verdict but never blocks) - name baseline_date in the project setting 'Shared reference fields' to let it be read by all users; if baseline_date is in another event, use [event_name][baseline_date] with event/instance references on. blockSave holds browser saves only: API and Data Import Tool writes are not stopped, they are logged by the post-save audit and found by the Validation scan. uv_lint: OK; uv_expect: 6/6 (21 and 35 days ok, 20 early, 36 late, blank baseline inert, blank date inert)."
+}

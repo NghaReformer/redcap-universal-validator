@@ -5,6 +5,7 @@
     { "pattern": "^tools/", "why": "build and measurement tools" },
     { "pattern": "^reports/", "why": "review and deployment reports" },
     { "pattern": "^site/", "why": "the project website" },
+    { "pattern": "^skills/", "why": "the agent skill for coding agents, with its own PHP scripts" },
     { "pattern": "^graphify-out/", "why": "the knowledge graph" },
     { "pattern": "(^|/)\\.[^/]+", "why": "repository and editor dot files" },
     { "pattern": "^CLAUDE\\.md$", "why": "assistant notes" },

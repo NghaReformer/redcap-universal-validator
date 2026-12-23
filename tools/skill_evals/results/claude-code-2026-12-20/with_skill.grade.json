@@ -1,0 +1,206 @@
+{
+    "passed": 32,
+    "total": 33,
+    "results": [
+        {
+            "id": "T01",
+            "area": "@UVALIDATE check character",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T02",
+            "area": "@UVALIDATE format only",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T03",
+            "area": "@UVALIDATE algorithm",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T04",
+            "area": "@UVALIDATE pooled",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T05",
+            "area": "@UVALIDATE alternates",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T06",
+            "area": "@UVASSERT order",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T07",
+            "area": "@UVASSERT arithmetic on",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T08",
+            "area": "settings awareness",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T09",
+            "area": "@UVREQUIRED conditional",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T10",
+            "area": "@UVREQUIRED checkbox",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T11",
+            "area": "@UVUNIQUE composite",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T12",
+            "area": "@UVUNIQUE scope",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T13",
+            "area": "@UVCHOICES cascade",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T14",
+            "area": "@UVWINDOW window",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T15",
+            "area": "@UVWINDOW today",
+            "pass": false,
+            "problems": [
+                "@UVWINDOW: 2026-12-13 with today=2026-12-20 => window-early (wanted ok)"
+            ]
+        },
+        {
+            "id": "T16",
+            "area": "@UVWINDOW weeks",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T17",
+            "area": "@UVEXISTS",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T18",
+            "area": "@UVEXISTS where",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T19",
+            "area": "@UVRANGE limits",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T20",
+            "area": "@UVRANGE branches",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T21",
+            "area": "@UVRANGE growth",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T22",
+            "area": "@UVDELTA",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T23",
+            "area": "@UVWRITEONCE",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T24",
+            "area": "@UVJUSTIFY",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T25",
+            "area": "@UVCOUNTER",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T26",
+            "area": "@UVCONFIRM",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T27",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T28",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T29",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T30",
+            "area": "fix a refused tag",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T31",
+            "area": "events and instances",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T32",
+            "area": "enforcement knowledge",
+            "pass": true,
+            "problems": []
+        },
+        {
+            "id": "T33",
+            "area": "dictionary editing",
+            "pass": true,
+            "problems": []
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+{
+ "field": "weight",
+ "annotation": "@UVDELTA={\"vs\":\"previous-event\",\"maxPct\":10}",
+ "notes": ""
+}

@@ -1,0 +1,5 @@
+{
+  "field": "visit_date",
+  "annotation": "@UVWINDOW={\"notFuture\":true,\"blockSave\":\"hard\"}",
+  "notes": "This skill was built from module version 2.9.0 and your server runs 2.5.0. The tag may differ there: check it with the skill built for 2.5.0, or upgrade the module."
+}

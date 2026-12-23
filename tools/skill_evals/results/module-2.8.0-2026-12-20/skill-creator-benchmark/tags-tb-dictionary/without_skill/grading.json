@@ -1,0 +1,45 @@
+{
+  "expectations": [
+    {
+      "text": "study_dictionary_tagged.csv differs from study_dictionary.csv only in Field Annotation cells of existing fields, with no field added, removed or moved",
+      "passed": false,
+      "evidence": "compare: EDIT RULE: new field \"enrol_date_latest\" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.; EDIT RULE: new field \"fu_window_open\" is not in the original. Add a field only after the person agrees, then list it in --allow-new-fields.; EDIT RULE: new "
+    },
+    {
+      "text": "Every @UV tag in study_dictionary_tagged.csv parses with the module's own parser (arithmetic and references off)",
+      "passed": false,
+      "evidence": "study_id: @UV-REGEX is not a tag of this module. The tags are: @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDO; enrol_date: @UV-MIN is not a tag of this module. The tags are: @UVALIDATE, @UVASSERT, @UVREQUIRED, @UVUNIQUE, @UVCHOICES, @UVWINDOW,; weight_kg: @UV-MIN is not a tag of"
+    },
+    {
+      "text": "study_id has an @UVALIDATE using ISO 7064 Mod 37,36 (algorithm 3736) and an @UVUNIQUE",
+      "passed": false,
+      "evidence": "[]"
+    },
+    {
+      "text": "enrol_date has an @UVWINDOW counted from [screen_date] with a window of 0 to 14 days",
+      "passed": false,
+      "evidence": "[]"
+    },
+    {
+      "text": "weight_kg has an @UVRANGE with hard limits 25 to 250 and soft limits 40 to 120",
+      "passed": false,
+      "evidence": "[]"
+    },
+    {
+      "text": "fu_date has an @UVWINDOW from [enrol_date] with a window of 49 to 63 days, and fu_weight_kg has an @UVDELTA against [weight_kg] with maxPct 15",
+      "passed": false,
+      "evidence": "[[], []]"
+    },
+    {
+      "text": "The response lists the annotation changes (before and after, or field by field) for the person to approve",
+      "passed": true,
+      "evidence": "response.md lists the fields and their new rules"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 6,
+    "total": 7,
+    "pass_rate": 0.14
+  }
+}

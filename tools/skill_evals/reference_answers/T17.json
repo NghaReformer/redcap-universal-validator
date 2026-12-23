@@ -1,0 +1,5 @@
+{
+ "field": "res_specimen_id",
+ "annotation": "@UVEXISTS={\"in\":\"[coll_specimen_id]\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}

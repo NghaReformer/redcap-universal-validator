@@ -1,0 +1,8 @@
+Variable / Field Name,Form Name,Section Header,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Field Note,Text Validation Type OR Show Slider Number,Text Validation Min,Text Validation Max,Identifier?,Branching Logic (Show field only if...),Required Field?,Custom Alignment,Question Number (surveys only),Matrix Group Name,Matrix Ranking?,Field Annotation
+record_id,enrolment,,text,Record ID,,,,,,,,,,,,,
+enrol_date,enrolment,,text,Enrolment date,,,date_ymd,,,,,,,,,,
+consent_date,enrolment,,text,Date consent signed,,,date_ymd,,,,,,,,,,
+dob,enrolment,,text,Date of birth,,,date_ymd,,,,,,,,,,
+m2_visit_date,month2,,text,Month 2 visit date,,Due 8 weeks after enrolment (window 53 to 67 days),date_ymd,,,,,,,,,,
+m2_late_reason,month2,,notes,Reason the Month 2 visit was outside its window,,,,,,,,,,,,,
+treatment_end,outcome,,text,Date treatment ended,,,date_ymd,,,,,,,,,,

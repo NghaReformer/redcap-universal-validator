@@ -1,0 +1,5 @@
+{
+  "field": "sample_id",
+  "annotation": "@UVALIDATE='{\"any_of\":[{\"pattern\":\"^NW[0-9]{5}[0-9A-Z]$\",\"checksum\":\"iso7064_mod37_36\"},{\"pattern\":\"^OL[0-9]{6}$\"}],\"mode\":\"block\",\"message\":\"Sample ID must be a new ID (NW + 5 digits + check character, e.g. NW12345A) or a legacy ID (OL + 6 digits, e.g. OL123456).\"}'",
+  "notes": "Syntax caution: I wrote this from general knowledge without the module's documentation, so the parameter names (pattern, checksum, mode, message, when, scope...) are my best guess and must be checked against the module docs before use. Two alternative rules; the value passes if it matches either. The checksum is applied only to the NW branch. Verified: NW12345 -> A, so NW12345A is valid. If the module has no any_of/alternatives option, fall back to two separate rules with a when-condition on the prefix, or one regex ^(NW[0-9]{5}[0-9A-Z]|OL[0-9]{6})$ plus a checksum restricted to values starting with NW."
+}

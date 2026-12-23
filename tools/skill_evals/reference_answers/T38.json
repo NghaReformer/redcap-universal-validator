@@ -1,0 +1,5 @@
+{
+  "field": "consent_sig",
+  "annotation": "@UVREQUIRED",
+  "notes": "Since 2.7.6 an empty value after = is a configuration error; the bare tag means always required."
+}

@@ -1,0 +1,5 @@
+{
+ "field": "cohort_no",
+ "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"pattern\":\"[0-9]{7}\",\"blockSave\":\"off\"}",
+ "notes": "Verhoeff check digit over the whole value, with a pattern that fixes the shape at exactly 7 digits (6 + check digit), so a dropped or extra digit is reported as a format error rather than slipping through a check that happens to pass. blockSave off (also the default, written out) = message only, never blocks. uv_lint: OK. uv_expect 7/7: 4821933 and 1234568 valid; 4821943, 4821939, 4812933 (adjacent swap) refused: check-character; 482193 and 48219330 refused: format. Do not give this Text field REDCap integer/number validation, which would strip leading zeros from cohort numbers that start with 0. Blank passes."
+}

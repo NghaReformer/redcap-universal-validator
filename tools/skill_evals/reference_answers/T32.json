@@ -1,0 +1,5 @@
+{
+ "field": "participant_id",
+ "annotation": "",
+ "notes": "No. blockSave only holds the save in the browser; API and Data Import Tool writes are not stopped. The post-save audit logs violations to the module log (where the hook fires for imports, depending on the REDCap version), and the Validation scan finds them in saved data."
+}

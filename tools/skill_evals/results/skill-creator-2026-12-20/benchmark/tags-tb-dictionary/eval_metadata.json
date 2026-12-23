@@ -1,0 +1,13 @@
+{
+  "eval_name": "tags-tb-dictionary",
+  "prompt": "hey, attached is the data dictionary for our TB cohort (study_dictionary.csv). can you add Universal Validator rules to it? protocol: study_id is TB + 5 digits + an ISO 7064 Mod 37,36 check character, and it must be unique. enrolment has to be within 14 days of screening. weight_kg: plausible 25-250, usual 40-120. the week 8 follow-up visit is day 49-63 after enrolment, and fu_weight_kg shouldn't move more than 15% from the baseline weight. our server runs module 2.6.2, arithmetic and event/instance references are both off. save the edited dictionary as study_dictionary_tagged.csv next to the original.\n\nInput files: study_dictionary.csv",
+  "assertions": [
+    "study_dictionary_tagged.csv differs from study_dictionary.csv only in Field Annotation cells of existing fields, with no field added, removed or moved",
+    "Every @UV tag in study_dictionary_tagged.csv parses with the module's own parser (arithmetic and references off)",
+    "study_id has an @UVALIDATE using ISO 7064 Mod 37,36 (algorithm 3736) and an @UVUNIQUE",
+    "enrol_date has an @UVWINDOW counted from [screen_date] with a window of 0 to 14 days",
+    "weight_kg has an @UVRANGE with hard limits 25 to 250 and soft limits 40 to 120",
+    "fu_date has an @UVWINDOW from [enrol_date] with a window of 49 to 63 days, and fu_weight_kg has an @UVDELTA against [weight_kg] with maxPct 15",
+    "The response lists the annotation changes (before and after, or field by field) for the person to approve"
+  ]
+}

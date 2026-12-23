@@ -1,0 +1,5 @@
+{
+  "field": "reason_text",
+  "annotation": "@UVREQUIRED={\"when\":\"[a]='1' and [b]<>'2'\",\"blockSave\":\"confirm\"}",
+  "notes": "The condition language does not accept &&, == or != (module error: the \"when\" condition uses \"&&\" - write \"and\" instead). Use and, =, <>. Literals are quoted with single quotes inside the double-quoted JSON string. Strictness was not given, so I set blockSave to confirm; use \"hard\" to hold the save. uv_lint: OK. uv_expect 4/4: a=1,b=1 blank -> missing; a=1,b=2 -> not applicable; a=2 -> not applicable; a=1,b=1 filled -> ok. Note: with a=1 and b blank, [b]<>'2' is true, so reason_text is required then too; if it should be required only once b has an answer, use \"[a]='1' and [b]<>'' and [b]<>'2'\". With a blank, the rule is inert. Do not also tick REDCap's own Required flag on this field."
+}

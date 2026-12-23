@@ -1,0 +1,5 @@
+{
+ "field": "weight_kg",
+ "annotation": "@UVRANGE={\"hard\":[30,250],\"unit\":\"kg\"} @UVJUSTIFY={\"reason\":\"[weight_reason]\"}",
+ "notes": "A weight below 30 or above 250 kg (both ends allowed) holds the save (hardBlock defaults to hard; blockSave is not used on @UVRANGE); text that is not a number is also held. Once staff write anything in weight_reason, the save goes through and the audit/scan report it as 'saved with a reason' instead of an open finding. A later, different out-of-range weight is held again until the reason is changed. weight_reason must be on the same form as weight_kg and be a Notes/Text field staff fill in (not @HIDDEN, @READONLY, @DEFAULT etc.), or the module shows a configuration error. Blank weight checks nothing. Browser-only block: API/import writes are not stopped (audit logs, scan finds). Lint OK; uv_expect 5/5 (29.9 hard-low, 30 ok, 250 ok, 250.1 hard-high, blank)."
+}

@@ -1,0 +1,5 @@
+{
+  "field": "visit_date",
+  "annotation": "@UVWINDOW={\"notFuture\":true,\"blockSave\":\"hard\"}",
+  "notes": "VERSION MISMATCH: this skill and its checker are built from module 2.8.0, and your server runs 2.5.0. uv_lint --module-version 2.5.0 fails on that mismatch (the tag itself parses under 2.8.0: OK; uv_expect 3/3 with today=2026-12-20: today ok, past ok, tomorrow 'future'; blank not checked). I could not verify the tag against 2.5.0. Before relying on it, either use the skill built for 2.5.0, or paste it into a 2.5.0 test project's Online Designer and confirm no configuration error appears under the field, or upgrade the module to 2.8.0. Behaviour: holds the browser save for a date after today by the server's clock; on a project with saved records, run the Validation scan for this rule first; API and import writes are not stopped."
+}

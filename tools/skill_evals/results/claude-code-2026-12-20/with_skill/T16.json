@@ -1,0 +1,5 @@
+{
+  "field": "visit_w12",
+  "annotation": "@UVWINDOW={\"from\":\"[rand_date]\",\"window\":[10,14],\"unit\":\"weeks\"}",
+  "notes": "visit_w12 must fall 10 to 14 whole weeks after rand_date, both ends included (70 to 98 days: with rand_date 2026-01-01, 2026-03-12 to 2026-04-09 pass; 2026-03-11 early, 2026-04-10 late). Message only: blockSave left at default (off). Blank values check nothing. If rand_date is on another form the window is advisory; in another event write [event_name][rand_date] (needs event/instance references). uv_lint: OK; uv_expect: 4/4 boundary cases."
+}

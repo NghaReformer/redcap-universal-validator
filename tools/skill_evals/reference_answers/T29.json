@@ -1,0 +1,5 @@
+{
+ "field": "kit_no",
+ "annotation": "@UVALIDATE={\"algorithm\":\"verhoeff\",\"blockSave\":\"hard\"}",
+ "notes": ""
+}
