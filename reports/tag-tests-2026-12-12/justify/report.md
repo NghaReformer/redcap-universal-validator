@@ -1,6 +1,21 @@
 # @UVJUSTIFY: test report, v2.6.2 (a3209a7), 2026-12-12
 
-State: the local tests are complete. The live tests, the timings and the runs with a real browser on
+## Fixes, 2026-12-23, branch `fix/justify-findings` (from v2.14.0)
+
+Fixed: JUSTIFY-1, -2, -3, -4, -5, -7, -9 and -10. Open for the user: JUSTIFY-6 and JUSTIFY-8. `findings.md` has the
+proof of each one, `changelog.md` the release text. v2.14.0 had fixed none of the ten.
+
+Live on pid 176 (v2.6.2 is deployed there): the dictionary of ten made-up fields and 52 made-up records (JC1, JC2,
+JB01 to JB50) were imported. REDCap 17.0.6 writes a calculated value as its own row "Update record (import) (Auto
+calculation)" after the import, as JUSTIFY-2 supposed. In these imports both rows had the same time or the reason stood,
+so the fault itself was not seen live. No rights were changed and nobody was viewed as another user.
+
+Still not run: the fixed code live (v2.6.2 is deployed), rights live with `uvtag_tester`, the databases (Docker is
+down), timings, and Chrome on the new note. The rest of this report describes v2.6.2.
+
+## State on 2026-12-12
+
+The local tests are complete. The live tests, the timings and the runs with a real browser on
 large forms wait for the restart of the computer.
 
 ## Tested
@@ -66,9 +81,7 @@ two settings only: `reason` and `message`. Anybody who can type in the reason fi
 3. A decision: should "who may justify" be a setting (a role, as @UVWRITEONCE has)? Today everybody may.
 4. A decision: should a reason have a minimum length? Today one full stop is enough, as documented.
 
-## Files in the worktree `test-tag-justify-c0b1c2` (not committed)
+## Files
 
-`tests/rights_justify_php.php`, `rights_justify_js.cjs`, `rights_justify_page.php`, `rights_justify_steps_js.cjs`,
-`rights_justify_mysql.php`, `rights_justify_perf_php.php`, and this folder. A guard of the app stops this
-session from writing in the main checkout, so these four files are in the worktree, at the same path:
-`reports/tag-tests-2026-12-12/justify/`.
+`tests/rights_justify_php.php`, `rights_justify_page.php`, `rights_justify_steps.cjs`, `rights_justify_mysql.php`,
+`rights_justify_perf.php`, and in this folder `browser/rights_justify_browser.cjs`.

@@ -1,12 +1,33 @@
 # @UVJUSTIFY: findings on v2.6.2 (a3209a7)
 
 Each finding failed on two runs, the second from a clean start. Line numbers are those of a3209a7.
-"PHP test" is `tests/rights_justify_php.php`, "page test" is `tests/rights_justify_js.cjs` (real Chrome,
+"PHP test" is `tests/rights_justify_php.php`, "page test" is `browser/rights_justify_browser.cjs` in this folder (real Chrome,
 headless) and "database test" is `tests/rights_justify_mysql.php`, all three in the worktree
 `test-tag-justify-c0b1c2`. "Examples" is `docs/action_tag_validation_examples.md`.
 
 Rights do not change what this tag does. The 10 failures of the PHP test are the same for every person,
 so "who" names the paths where the fault shows.
+
+## State on 2026-12-23, branch `fix/justify-findings`
+
+The findings below are as they were on v2.6.2. All ten still failed on v2.14.0 (b4aa77b). "PHP" is
+`tests/rights_justify_php.php`, "DOM" is `tests/justify_dom_js.cjs`.
+
+| Finding | State | Proof |
+|---|---|---|
+| JUSTIFY-1 | Fixed | PHP: "10,000 other saves of the record ..." and the checks beside it |
+| JUSTIFY-2 | Fixed, log row seen live | PHP: "a calculated field ..." (four checks) |
+| JUSTIFY-3 | Fixed | PHP: "one value stale twice ..." |
+| JUSTIFY-4 | Fixed | PHP: "value saved alone in the same second ...", "clocks set back ...", log ids 9/10 and 99/100 |
+| JUSTIFY-5 | Fixed | PHP: "a comment typed as ..." (two checks) |
+| JUSTIFY-6 | Open, for the user | needs a new key or the translation of the built-in sentences |
+| JUSTIFY-7 | Fixed | DOM: the checks of a reason field shared by two values |
+| JUSTIFY-8 | Open, for the user | needs a stored column or index; PHP counts it as a known defect |
+| JUSTIFY-9 | Fixed | PHP: "two saves in one request ..." |
+| JUSTIFY-10 | Fixed | PHP: `"message":5` and `"message":null`; docs/INSTALL.md |
+
+JUSTIFY-1 is fixed by judging the rows already read, not by stopping earlier, so the cost in `report.md`
+is unchanged.
 
 ### JUSTIFY-1 [Medium] [PROVEN] After 5,000 saves of one record, an old reason excuses any new value, without a word
 
